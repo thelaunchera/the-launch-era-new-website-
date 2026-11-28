@@ -24,7 +24,9 @@ function check(s){
  test("card selector has ten vintage ids and no static legacy designs",[...s.cards.matchAll(/"id":"vintage-([^"]+)"/g)].length===10&&!s.cards.includes('data-pick="birthday"'));
  test("vintage preview loads protected artwork in live renderer",s.cards.includes("previewArtwork:art")&&s.renderer.includes("options.previewArtwork"));
  test("vintage sales start disabled until server readiness is known",/\blet\s+vintageSaleReady\s*=\s*false\b/.test(s.cards));
- test("vintage purchase UI and add handler require originals, validated prices and checkout",s.cards.includes("$('add').disabled=!vintageSaleReady||!cardPricesReady||!cardCheckoutReady")&&s.cards.includes("if(!vintageSaleReady||!cardPricesReady||!cardCheckoutReady)return;"));
+ // Both the visible CTA and the action must fail closed, including during extras staging/restoration.
+ const purchaseGate="!vintageSaleReady||!cardPricesReady||!cardCheckoutReady||savingExtras||restoringExtras";
+ test("vintage purchase UI and add handler require originals, validated prices, checkout and idle extras",s.cards.includes("$('add').disabled="+purchaseGate+";")&&s.cards.includes("$('add').onclick=async()=>{if("+purchaseGate+")return;"));
  test("checkout forwards all four product families and server quote",["singles:","packs:","cards:","planners:","expected_total:"].every(x=>s.shop.includes(x)));
  test("storefront preserves other product selections on save",s.shop.includes("if(!cardsChanged)")&&s.shop.includes("if(!plannersChanged)"));
  test("card editor retains planner selections",/planners\s*:\s*Array\.isArray/.test(s.cards));
