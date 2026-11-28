@@ -41,6 +41,8 @@ function show(container,v,interactive=false,options={}){
  if(!valid(v))throw Error('Invalid card');const m=material(v),es=v.lang==='es',reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,watermark=options.preview===true;container.replaceChildren();container.classList.add('pp-card-experience');container.classList.toggle('pp-photo-experience',Boolean(interactive&&m.photo));container.style.background=m.css;
  const scene=document.createElement('div');scene.className='pp-card-scene';scene.dataset.state=interactive?'closed':'open';const face=document.createElement('article');face.className='pp-card-face';const art=document.createElement('div');art.className='pp-card-art';art.dataset.design=v.id;art.innerHTML=svgFor(v);
  if(v.id==='birthday'){const svg=art.querySelector('svg');for(const el of svg.querySelectorAll('g[fill="#f3a534"] path'))el.setAttribute('data-pp-flame','')}
+ const previewPhoto=watermark&&typeof options.previewArtwork==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(options.previewArtwork)&&options.previewArtwork.length<150000;
+ if(previewPhoto){const photo=document.createElement('img');photo.src=options.previewArtwork;photo.alt=typeof options.previewTitle==='string'?options.previewTitle:'';photo.style.cssText='display:block;width:100%;height:auto;aspect-ratio:5/7;object-fit:contain;background:#fff8e7';photo.draggable=false;art.replaceChildren(photo)}
  if(watermark){const proof=document.createElement('div');proof.className='pp-card-watermark';proof.setAttribute('aria-hidden','true');for(let i=0;i<5;i++){const p=document.createElement('span');p.textContent=es?'POP & PEEL · VISTA PREVIA':'POP & PEEL · PREVIEW';proof.append(p)}art.append(proof)}
  face.append(art);let note=null;if(v.to||v.message||v.from){note=document.createElement('div');note.hidden=true;note.className='pp-card-note';for(const [tag,t] of [['strong',v.to],['p',v.message],['em',v.from]])if(t){const node=document.createElement(tag);node.textContent=t;note.append(node)}face.append(note)}scene.append(face);container.append(scene);
  const turn=document.createElement('button');turn.type='button';turn.className='pp-card-turn';turn.hidden=!note;turn.textContent=es?'Leer mensaje':'Read message';let inside=false;
@@ -89,9 +91,9 @@ function show(container,v,interactive=false,options={}){
   ritualTimer=setTimeout(clearOverlay,4500);
  }
  function ritualReset(){ritualStep=0;clearOverlay();showFlames(false);ritualButton.textContent=words(0);ritualStatus.textContent='';ritualPanel.hidden=true;ritualPanel.style.display='none'}
- function ritualOpen(){ritualPanel.hidden=false;ritualPanel.style.display='grid';ritualStatus.textContent=es?'Toca la ilustración o el botón.':'Touch the illustration or the button.'}
+ function ritualOpen(){if(previewPhoto)return;ritualPanel.hidden=false;ritualPanel.style.display='grid';ritualStatus.textContent=es?'Toca la ilustración o el botón.':'Touch the illustration or the button.'}
  function act(){
-  if(scene.dataset.state!=='open'||inside)return;
+  if(previewPhoto||scene.dataset.state!=='open'||inside)return;
   if(v.id==='birthday'){
    if(ritualStep===0){ritualStep=1;showFlames(true);ritualButton.textContent=words(4);ritualStatus.textContent=words(2)}
    else if(ritualStep===1){ritualStep=2;showFlames(false);burst(50,32);ritualButton.textContent=note?(es?'Descubre tu mensaje':'Discover your message'):(es?'Enciende otra vez':'Light them again');ritualStatus.textContent=es?'Que se cumpla tu deseo.':'May your wish come true.'}
