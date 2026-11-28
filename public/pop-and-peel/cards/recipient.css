@@ -103,7 +103,7 @@
 /* Owner-approved embossed stationery: fixed physical envelope, shared by editor, recipient and offline file. */
 .pp-card-experience.pp-photo-experience .pp-card-scene{position:relative;display:block;width:100%;height:clamp(390px,122vw,510px);min-height:0!important;padding:0!important;transition:none;isolation:isolate}
 .pp-photo-experience .pp-card-scene .pp-envelope-wrap{position:absolute;width:min(92%,350px);left:50%;top:50%;margin:0;transform:translate(-50%,-50%);z-index:3;gap:12px;transition:top .75s cubic-bezier(.22,.75,.25,1),transform .75s cubic-bezier(.22,.75,.25,1);animation:none}
-.pp-photo-experience .pp-card-scene[data-state=opening] .pp-envelope-wrap,.pp-photo-experience .pp-card-scene[data-state=open] .pp-envelope-wrap{display:grid;top:auto;bottom:0;transform:translateX(-50%);animation:none;pointer-events:none}
+.pp-photo-experience .pp-card-scene[data-state=opening] .pp-envelope-wrap,.pp-photo-experience .pp-card-scene[data-state=open] .pp-envelope-wrap{display:grid;top:100%;bottom:auto;transform:translate(-50%,-100%);animation:none;pointer-events:none}
 .pp-photo-experience .pp-card-envelope{width:100%;aspect-ratio:1200/888;transform:none!important;overflow:visible;isolation:auto;perspective:1100px}
 .pp-photo-experience .pp-card-envelope .pp-env-back,.pp-photo-experience .pp-card-envelope .pp-env-front,.pp-photo-experience .pp-card-envelope .pp-env-flap{inset:0;width:100%;height:100%;border:0;border-radius:0;clip-path:none;background:none!important;filter:none;box-shadow:none}
 .pp-photo-experience .pp-env-back{z-index:1;box-shadow:0 10px 20px #4a28252b!important}
