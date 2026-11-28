@@ -70,3 +70,29 @@
 #recipientDialog .pp-card-scene[data-state=opening]{min-height:clamp(250px,48dvh,380px)}
 #recipientDialog .recipient-shell .muted{font-size:11px;margin:9px 0 0;color:#786a61}
 @media(max-width:480px){#recipientDialog{width:calc(100% - 24px)}#recipientDialog .recipient-shell{padding:12px}#recipientDialog .stage{padding:13px 8px}#recipientDialog .pp-card-face{width:min(100%,260px,48dvh)}}
+
+/* Photographic envelope atelier. */
+.pp-card-scene[data-vintage]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:0;min-height:0!important;align-content:center}
+.pp-card-scene[data-vintage] .pp-card-face{grid-area:1/1;position:relative;inset:auto;width:min(78%,270px);z-index:5;min-height:0}
+.pp-card-scene[data-vintage][data-state=closed] .pp-card-face{display:none}
+.pp-card-scene[data-vintage] .pp-envelope-wrap{grid-area:2/1;display:grid;width:min(100%,330px);gap:12px;z-index:3;opacity:1;transform:none;animation:none}
+.pp-card-scene[data-vintage] .pp-card-envelope{aspect-ratio:1200/888;transform:none!important;max-width:100%;height:auto}
+.pp-card-scene[data-vintage][data-state=opening] .pp-card-face{visibility:visible;animation:ppVintageLetter 1.65s cubic-bezier(.22,.72,.25,1) both}
+.pp-card-scene[data-vintage][data-state=open] .pp-card-face{visibility:visible;opacity:1;transform:none}
+.pp-card-scene[data-vintage][data-state=open] .pp-envelope-wrap{display:grid}
+.pp-card-scene[data-vintage][data-state=open] .pp-envelope-caption,.pp-card-scene[data-vintage][data-state=opening] .pp-envelope-caption{display:none}
+.pp-card-scene[data-vintage][data-state=open] .pp-env-flap{transform:rotateX(180deg);z-index:0}
+.pp-card-scene[data-vintage][data-state=open] .pp-env-seal{opacity:0}
+.pp-card-scene[data-vintage] .pp-env-name{font:italic 600 clamp(13px,3.2vw,17px)/1.2 Georgia,serif;bottom:7%;left:18%;right:18%;color:var(--name-ink,#52313b);text-shadow:0 1px 2px #fff5}
+.pp-card-scene[data-vintage] .pp-card-envelope[data-art=ready] .pp-env-back,.pp-card-scene[data-vintage] .pp-card-envelope[data-art=ready] .pp-env-front,.pp-card-scene[data-vintage] .pp-card-envelope[data-art=ready] .pp-env-flap{background-color:transparent;background-size:100% 100%;background-repeat:no-repeat;background-position:center;border:0;border-radius:0;clip-path:none}
+.pp-card-envelope[data-art=ready] .pp-env-front:after,.pp-card-envelope[data-art=ready] .pp-env-flap:before{display:none}
+.pp-card-envelope[data-art=ready] .pp-env-flap{transform-origin:50% 1px;transition:transform .82s cubic-bezier(.25,.75,.25,1),z-index 0s .42s}
+.pp-card-envelope[data-art=ready] .pp-env-seal{top:66%;width:19%;height:auto;aspect-ratio:1;background-color:transparent;background-size:contain;background-repeat:no-repeat;background-position:center;border:0;box-shadow:none;filter:var(--seal-filter,none) drop-shadow(0 3px 3px #4c1d2344)}
+.pp-card-envelope[data-art=ready] .pp-env-seal svg{display:none}
+.pp-card-scene[data-vintage] .pp-env-back{box-shadow:0 10px 20px #4a28252b}
+.pp-card-scene[data-vintage][data-state=opening] .pp-env-flap{transform:rotateX(180deg);z-index:0;transition-delay:.18s,.42s}
+.pp-card-scene[data-vintage][data-state=opening] .pp-env-seal{opacity:0;transform:translate(-50%,-85%) rotate(18deg) scale(.85)}
+@keyframes ppVintageLetter{0%,28%{opacity:0;transform:translateY(55%) scale(.6)}35%{opacity:1;transform:translateY(52%) scale(.6)}75%{opacity:1;transform:translateY(4%) scale(.96)}100%{opacity:1;transform:none}}
+.pp-card-petals{z-index:12}
+@media(max-width:480px){.pp-card-scene[data-vintage] .pp-envelope-wrap{width:min(100%,310px)}.pp-card-scene[data-vintage] .pp-card-face{width:min(78%,250px)}}
+@media(prefers-reduced-motion:reduce){.pp-card-scene[data-vintage] .pp-card-face,.pp-card-scene[data-vintage] .pp-envelope-wrap{animation:none!important;transition:none!important}}
