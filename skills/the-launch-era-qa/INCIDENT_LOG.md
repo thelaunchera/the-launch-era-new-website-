@@ -1666,3 +1666,9 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 ## 2026-11-28 — Vintage card original import and paid artwork retrieval
 - All 20 private Drive JPEG originals (10 EN, 10 ES) copied into private `pop-peel-card-delivery` storage; byte length and SHA-256 verified by readback. Asset manifest readiness returned true. Import authorization expired and import endpoint retired; staging empty. No public original links.
 - Commerce v20 and card-gift v3 add authenticated paid-only vintage artwork retrieval using existing order/share checks; renderer recognizes verified JPEG payloads in live viewer, PNG/PDF exports and self-contained HTML. Existing legacy card support retained. No Stripe/Make/pricing modifications. New purchase gate remains closed pending checkout quote and customization persistence, browser QA and release verification. No real order or email sent.
+
+
+## 2026-11-28 — Pop & Peel first-paint jump on iPhone
+- Owner reports old-looking storefront followed by new layout jump. Source confirmed redundant first catalog repaint, late URL-language override and asynchronous hero image presentation. Actual cached prior HTML on device not independently reproduced.
+- Scope: storefront source `public/pop-and-peel/index.html`, assembled by Pages at / and /es/ and direct /pop-and-peel/. Added bounded logo first-paint cover, selected language before first paint, one hydrated catalog render after route selection, reserved empty catalog areas and display only decoded/loaded mini hero previews. Existing cart, Stripe, prices, protected assets and other agents' card/planner files untouched.
+- Inline JavaScript syntax checked. Full deployment and iPhone Safari cold-load verification pending; no claim of measured CLS or verified cache behavior.
