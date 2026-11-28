@@ -45,15 +45,68 @@ function show(container,v,interactive=false,options={}){
  face.append(art);let note=null;if(v.to||v.message||v.from){note=document.createElement('div');note.hidden=true;note.className='pp-card-note';for(const [tag,t] of [['strong',v.to],['p',v.message],['em',v.from]])if(t){const node=document.createElement(tag);node.textContent=t;note.append(node)}face.append(note)}scene.append(face);container.append(scene);
  const turn=document.createElement('button');turn.type='button';turn.className='pp-card-turn';turn.hidden=!note;turn.textContent=es?'Leer mensaje':'Read message';let inside=false;
  const setSide=(value)=>{inside=Boolean(value&&note);art.hidden=inside;if(note)note.hidden=!inside;face.dataset.side=inside?'inside':'cover';turn.textContent=inside?(es?'Ver portada':'View cover'):(es?'Leer mensaje':'Read message');turn.setAttribute('aria-pressed',String(inside))};
- turn.onclick=()=>setSide(!inside);
+ turn.onclick=()=>{setSide(!inside);if(interactive&&typeof ritualPanel!=='undefined'){ritualPanel.hidden=inside;ritualPanel.style.display=inside?'none':'grid'}};
  if(!interactive){if(note){const nav=document.createElement('div');nav.className='pp-card-controls';nav.append(turn);container.append(nav)}return;}
  const holder=document.createElement('div');holder.className='pp-envelope-wrap';const env=document.createElement('button');env.type='button';env.className='pp-card-envelope';env.style.setProperty('--env',m.env);env.setAttribute('aria-label',es?'Abrir tarjeta':'Open card');env.innerHTML='<span class="pp-env-back"></span><span class="pp-env-front"></span><span class="pp-env-flap"></span><span class="pp-env-seal" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 26C8 20 5 14 8 10Q12 5 16 11Q20 5 24 10C27 14 24 20 16 26Z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M16 20V12M16 17Q11 12 11 16Q11 19 16 20M16 17Q21 12 21 16Q21 19 16 20" fill="none" stroke="currentColor" stroke-width="1.1"/></svg></span>';const name=document.createElement('span');name.className='pp-env-name';name.textContent=v.to||(es?'Para ti':'For you');env.append(name);const caption=document.createElement('p');caption.className='pp-envelope-caption';caption.textContent=es?'Toca el sobre para descubrir tu tarjeta':'Tap the envelope to discover your card';holder.append(env,caption);scene.append(holder);
  const controls=document.createElement('div');controls.className='pp-card-controls';controls.hidden=true;const again=document.createElement('button');again.type='button';again.className='pp-card-again';again.textContent=es?'Volver a abrir':'Open again';const celebrate=document.createElement('button');celebrate.type='button';celebrate.className='pp-card-celebrate';celebrate.textContent=es?'Un poco más de magia':'A little more magic';controls.append(turn,again,celebrate);container.append(controls);
  let lastBurst=0;
  function burst(x=50,y=40){if(reduce||scene.dataset.state!=='open'||Date.now()-lastBurst<380)return;lastBurst=Date.now();container.querySelectorAll('.pp-card-petals').forEach(p=>p.remove());const p=document.createElement('div');p.className='pp-card-petals';p.setAttribute('aria-hidden','true');const category=['holiday','mistletoe'].includes(v.id)?'winter':['love','hug','thanks','ribbon','letter','coffee'].includes(v.id)?'petal':'celebrate';const colors=category==='winter'?['#fffdf4','#eadbc4','#c4d1bc','#c7dce0']:category==='petal'?['#ac536b','#e8b6bf','#d6a76a','#f5ddc1']:['#b94e6d','#dca867','#e9c0b8','#b8acc9','#94b6b1'];const shapes=category==='winter'?['<path d="M12 1v22M1 12h22M4 4l16 16M20 4L4 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>','<circle cx="12" cy="12" r="5" fill="currentColor"/>']:category==='petal'?['<path d="M12 22C3 14 1 9 5 5Q9 1 12 7Q15 1 19 5C23 9 21 14 12 22Z" fill="currentColor"/>','<path d="M4 20C-1 6 13 1 21 3C24 14 14 24 4 20Z" fill="currentColor"/>']:['<path d="M2 5Q10 2 13 12T22 19L19 23Q11 22 9 14T0 9Z" fill="currentColor"/>','<path d="M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z" fill="currentColor"/>','<rect x="5" y="4" width="14" height="16" rx="2" fill="currentColor"/>','<circle cx="12" cy="12" r="6" fill="currentColor"/>'];for(let i=0;i<30;i++){const item=document.createElement('span');item.className='pp-piece';const color=colors[i%colors.length],ang=i*2.399963,dx=Math.cos(ang)*(65+(i%8)*25),rise=-50-(i%6)*23,dy=130+(i%8)*28,spin=(i%2?-1:1)*(90+i*19);item.style.cssText='color:'+color+';--x:'+x+'%;--y:'+y+'%;--size:'+(9+i%6*2)+'px;--mid-x:'+(dx*.68)+'px;--rise:'+rise+'px;--dx:'+dx+'px;--dy:'+dy+'px;--spin-half:'+(spin*.45)+'deg;--spin:'+spin+'deg;--time:'+(2.6+i%6*.21)+'s;animation-delay:'+(i%5*.018)+'s';item.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+shapes[i%shapes.length]+'</svg>';p.append(item)}container.append(p);setTimeout(()=>p.remove(),4200)}
- const reveal=()=>{if(!scene.isConnected)return;scene.dataset.state='open';face.removeAttribute('inert');face.removeAttribute('aria-hidden');controls.hidden=false;burst(50,34)};
+
+ // Recipient-led rituals. All dependencies live in show() so paid offline HTML uses the same interaction.
+ const ritualThemes={
+ birthday:['Light the candles','Enciende las velas','Make a wish, then blow them out.','Pide un deseo y luego apaga las velas.','Blow out the candles','Apaga las velas'],
+ coffee:['Warm the coffee','Calienta el café','A little warmth, just for you.','Un poquito de calidez para ti.','Warm it again','Calienta de nuevo'],
+ love:['Send a little love','Envía un poquito de amor','A little love goes a long way.','Un poquito de amor llega muy lejos.','Send more love','Envía más amor'],
+ hug:['Send a hug','Envía un abrazo','A warm hug from here.','Un abrazo cálido desde aquí.','Send another hug','Envía otro abrazo'],
+ thanks:['Make the flowers bloom','Haz florecer las flores','Good things grow with gratitude.','Las cosas bonitas crecen con gratitud.','Bloom again','Florecer otra vez'],
+ proud:['Celebrate your growth','Celebra tu crecimiento','Look how far you have come.','Mira todo lo que has avanzado.','Celebrate again','Celebra otra vez'],
+ holiday:['Light the tree','Enciende el árbol','A little holiday magic.','Un poquito de magia navideña.','Let it sparkle again','Ilumina otra vez'],
+ mistletoe:['Make it snow','Haz que nieve','A little winter magic.','Un poquito de magia de invierno.','Snow again','Que nieve otra vez'],
+ cherries:['Pick a sweet surprise','Elige una sorpresa dulce','Life is sweeter with you.','La vida es más dulce contigo.','Another sweet moment','Otro momento dulce'],
+ ribbon:['Untie the ribbon','Desata el lazo','The little things matter.','Los pequeños detalles importan.','Tie the ribbon again','Vuelve a atar el lazo'],
+ disco:['Make it shine','Hazlo brillar','Here is to your sparkle.','Que nunca dejes de brillar.','Shine again','Brilla otra vez'],
+ letter:['Discover a little note','Descubre una notita','A little moment of gratitude.','Un pequeño momento de gratitud.','Discover again','Descubre otra vez']};
+ const theme=ritualThemes[v.id]||ritualThemes.love;
+ const words=(i)=>theme[i+(es?1:0)];
+ const ritualPanel=document.createElement('div');ritualPanel.className='pp-ritual-panel';ritualPanel.hidden=true;ritualPanel.style.cssText='width:min(100%,340px);display:grid;gap:7px;text-align:center;margin:12px auto 0';
+ const ritualButton=document.createElement('button');ritualButton.type='button';ritualButton.className='pp-ritual-action';ritualButton.style.cssText='min-height:44px;width:100%;padding:10px 15px;border:1px solid #8f6977;border-radius:99px;background:#fff9ef;color:#543645;font:700 13px system-ui,sans-serif;cursor:pointer';
+ const ritualStatus=document.createElement('p');ritualStatus.setAttribute('role','status');ritualStatus.style.cssText='font:italic 13px/1.45 Georgia,serif;color:#553b43;min-height:19px;overflow-wrap:anywhere';
+ ritualPanel.append(ritualButton,ritualStatus);container.insertBefore(ritualPanel,controls);
+ const svg=art.querySelector('svg'),NS='http://www.w3.org/2000/svg';let ritualStep=0,overlay=null,ritualTimer=0;
+ const flames=Array.from(art.querySelectorAll('[data-pp-flame]'));
+ function showFlames(on){for(const f of flames)f.style.visibility=on?'visible':'hidden'}
+ function clearOverlay(){if(overlay){overlay.remove();overlay=null}if(ritualTimer){clearTimeout(ritualTimer);ritualTimer=0}}
+ function layer(){clearOverlay();if(!svg)return null;overlay=document.createElementNS(NS,'g');overlay.setAttribute('aria-hidden','true');overlay.setAttribute('pointer-events','none');svg.append(overlay);return overlay}
+ function node(parent,tag,attrs){const n=document.createElementNS(NS,tag);for(const [k,val]of Object.entries(attrs))n.setAttribute(k,String(val));parent.append(n);return n}
+ function motion(el,frames,timing){if(!reduce&&typeof el.animate==='function')el.animate(frames,timing)}
+ function themedArt(){
+  const g=layer();if(!g)return;
+  if(v.id==='coffee'){for(let i=0;i<3;i++){const p=node(g,'path',{d:'M'+(215+i*35)+' 247q-22-32 0-56t0-48',fill:'none',stroke:'#fffdf5','stroke-width':5,'stroke-linecap':'round',opacity:.88});motion(p,[{transform:'translateY(12px)',opacity:0},{opacity:.9},{transform:'translateY(-24px)',opacity:0}],{duration:1900,delay:i*130,iterations:2})}}
+  else if(v.id==='holiday'){for(const [x,y]of [[250,182],[216,273],[284,295],[250,316],[195,338],[295,352]]){const n=node(g,'circle',{cx:x,cy:y,r:11,fill:'#fff3b3',stroke:'#be9760','stroke-width':1,opacity:.85});motion(n,[{opacity:.25},{opacity:1},{opacity:.25}],{duration:1400,iterations:3,delay:x%190})}}
+  else if(v.id==='thanks'||v.id==='proud'||v.id==='mistletoe'){for(let i=0;i<5;i++){const x=170+i*40,y=235+Math.abs(i-2)*24;const bloom=node(g,'g',{transform:'translate('+x+' '+y+')'});for(let k=0;k<5;k++)node(bloom,'ellipse',{cy:-9,rx:5,ry:9,fill:'#fff2cf',stroke:'#9e7769','stroke-width':.7,transform:'rotate('+k*72+')'});node(bloom,'circle',{r:4,fill:'#d5a56a'});bloom.style.transformBox='fill-box';bloom.style.transformOrigin='center';motion(bloom,[{scale:'.2',opacity:0},{scale:'1.15',opacity:1},{scale:'1',opacity:1}],{duration:700,delay:i*120,fill:'both'})}}
+  else if(v.id==='ribbon'){const n=node(g,'path',{d:'M250 262Q180 220 178 259Q191 293 250 262Q320 220 322 259Q309 293 250 262',fill:'none',stroke:'#fff6d6','stroke-width':3,'stroke-linecap':'round','stroke-dasharray':'10 9'});motion(n,[{opacity:0,strokeDashoffset:40},{opacity:1},{opacity:0,strokeDashoffset:0}],{duration:1700})}
+  else if(v.id==='disco'){for(let i=0;i<9;i++){const x=140+(i%3)*110,y=200+Math.floor(i/3)*90;const n=node(g,'path',{d:'M'+x+' '+(y-12)+'l3 9 9 3-9 3-3 9-3-9-9-3 9-3Z',fill:'#fff6d7',stroke:'#ad8259','stroke-width':.8});motion(n,[{opacity:0},{opacity:1},{opacity:0}],{duration:1100,delay:i*90,iterations:2})}}
+  else if(v.id==='love'||v.id==='hug'||v.id==='letter'||v.id==='cherries'){const n=node(g,'path',{d:'M250 405C210 377 199 353 218 338Q236 324 250 345Q264 324 282 338C301 353 290 377 250 405Z',fill:'#fff4dc',stroke:'#a45d73','stroke-width':1.4,opacity:.8});motion(n,[{transform:'translateY(15px)',opacity:0},{opacity:1},{transform:'translateY(-35px)',opacity:0}],{duration:1800})}
+  ritualTimer=setTimeout(clearOverlay,4500);
+ }
+ function ritualReset(){ritualStep=0;clearOverlay();showFlames(false);ritualButton.textContent=words(0);ritualStatus.textContent='';ritualPanel.hidden=true;ritualPanel.style.display='none'}
+ function ritualOpen(){ritualPanel.hidden=false;ritualPanel.style.display='grid';ritualStatus.textContent=es?'Toca la ilustración o el botón.':'Touch the illustration or the button.'}
+ function act(){
+  if(scene.dataset.state!=='open'||inside)return;
+  if(v.id==='birthday'){
+   if(ritualStep===0){ritualStep=1;showFlames(true);ritualButton.textContent=words(4);ritualStatus.textContent=words(2)}
+   else if(ritualStep===1){ritualStep=2;showFlames(false);burst(50,32);ritualButton.textContent=note?(es?'Descubre tu mensaje':'Discover your message'):(es?'Enciende otra vez':'Light them again');ritualStatus.textContent=es?'Que se cumpla tu deseo.':'May your wish come true.'}
+   else if(note){setSide(true)}else{ritualStep=0;act()}
+   return
+  }
+  ritualStep++;themedArt();burst(50,40);ritualStatus.textContent=words(2);ritualButton.textContent=words(4);
+  if(v.id==='letter'&&note)setSide(true);
+ }
+ ritualButton.onclick=act;
+ art.addEventListener('click',e=>{if(e.detail!==0)act()});
+ const reveal=()=>{if(!scene.isConnected)return;scene.dataset.state='open';face.removeAttribute('inert');face.removeAttribute('aria-hidden');controls.hidden=false;ritualOpen();burst(50,34)};
  celebrate.onclick=()=>burst(50,36);face.addEventListener('pointerdown',e=>{if(scene.dataset.state!=='open'||e.button>0)return;const rect=container.getBoundingClientRect();burst(Math.max(8,Math.min(92,(e.clientX-rect.left)/rect.width*100)),Math.max(10,Math.min(85,(e.clientY-rect.top)/rect.height*100)))});
- const reset=()=>{container.querySelectorAll('.pp-card-petals').forEach(p=>p.remove());scene.dataset.state='closed';face.setAttribute('inert','');face.setAttribute('aria-hidden','true');controls.hidden=true;env.disabled=false;lastBurst=0;setSide(false);};reset();
+ const reset=()=>{container.querySelectorAll('.pp-card-petals').forEach(p=>p.remove());scene.dataset.state='closed';face.setAttribute('inert','');face.setAttribute('aria-hidden','true');controls.hidden=true;env.disabled=false;lastBurst=0;setSide(false);ritualReset();};reset();
  env.onclick=()=>{if(scene.dataset.state!=='closed')return;env.disabled=true;scene.dataset.state='opening';setTimeout(reveal,reduce?0:1660)};again.onclick=reset;
 }
 function makeCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
