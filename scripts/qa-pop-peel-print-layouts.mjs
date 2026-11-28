@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {Script,createContext} from 'node:vm';
+const source=readFileSync(new URL('../public/pop-and-peel/cards/print-layouts.js',import.meta.url),'utf8');
+const context=createContext({TextEncoder,TextDecoder,Blob,URL});new Script(source).runInContext(context);const p=context.PopPeelPrint;
+for(const paper of ['letter','a4'])for(const style of ['flat','fold'])for(const lang of ['en','es']){const pages=p.layouts(paper,style,lang);assert.equal(pages.length,2);for(const page of pages){assert.ok(page.w>=360&&page.h>=504);assert.ok(page.content.includes('360 0 0 504'));assert.equal(page.content.includes('[3 3]'),style==='fold');}}
+const jpg=new Uint8Array([255,216,1,2,255,217]);const fake=new Blob(['%PDF-1.4\n','/Subtype /Image /Width 1500 /Height 2100 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length 6 >>\nstream\n',jpg,'\nendstream\n','/Subtype /Image /Width 1500 /Height 2100 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length 6 >>\nstream\n',jpg,'\nendstream\n']);
+const faces=p.extractFaces(new Uint8Array(await fake.arrayBuffer()));assert.equal(faces.length,2);
+const pdf=p.makePDF(p.layouts('letter','fold','en'),faces),txt=new TextDecoder('latin1').decode(await pdf.arrayBuffer());assert.ok(txt.includes('/MediaBox [0 0 792 612]'));assert.ok(txt.includes('/Count 2'));const offset=Number(txt.match(/startxref\n(\d+)/)[1]);assert.equal(txt.slice(offset,offset+4),'xref');assert.throws(()=>p.layouts('invalid','flat','en'));
+const editor=readFileSync(new URL('../public/pop-and-peel/cards/index.html',import.meta.url),'utf8'),delivery=readFileSync(new URL('../public/pop-and-peel/download/index.html',import.meta.url),'utf8');assert.ok(editor.includes('PopPeelPrint?.preview'));assert.ok(delivery.includes("v.format==='print'&&window.PopPeelPrint"));assert.ok(delivery.includes('PopPeelCards.pdf(c)'));for(const html of [editor,delivery]){assert.ok(html.includes('print-layouts.js?v=1'));for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)){if(!/\bsrc\s*=|application\/ld\+json|application\/json|type=['"]module/.test(m[1]))new Script(m[2]);}}
+console.log('PASS: 8 paper/layout/language combinations, 5x7 placement, fold marks, PDF xref, paid integration and inline syntax');
