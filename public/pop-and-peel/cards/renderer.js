@@ -63,7 +63,7 @@ function show(container,v,interactive=false,options={}){
  holiday:['Light the tree','Enciende el árbol','A little holiday magic.','Un poquito de magia navideña.','Let it sparkle again','Ilumina otra vez'],
  mistletoe:['Make it snow','Haz que nieve','A little winter magic.','Un poquito de magia de invierno.','Snow again','Que nieve otra vez'],
  cherries:['Pick a sweet surprise','Elige una sorpresa dulce','Life is sweeter with you.','La vida es más dulce contigo.','Another sweet moment','Otro momento dulce'],
- ribbon:['Untie the ribbon','Desata el lazo','The little things matter.','Los pequeños detalles importan.','Tie the ribbon again','Vuelve a atar el lazo'],
+ ribbon:['Reveal the ribbon detail','Descubre el detalle del lazo','The little things matter.','Los pequeños detalles importan.','Make the ribbon shine again','Ilumina el lazo otra vez'],
  disco:['Make it shine','Hazlo brillar','Here is to your sparkle.','Que nunca dejes de brillar.','Shine again','Brilla otra vez'],
  letter:['Discover a little note','Descubre una notita','A little moment of gratitude.','Un pequeño momento de gratitud.','Discover again','Descubre otra vez']};
  const theme=ritualThemes[v.id]||ritualThemes.love;
@@ -96,14 +96,14 @@ function show(container,v,interactive=false,options={}){
   if(v.id==='birthday'){
    if(ritualStep===0){ritualStep=1;showFlames(true);ritualButton.textContent=words(4);ritualStatus.textContent=words(2)}
    else if(ritualStep===1){ritualStep=2;showFlames(false);burst(50,32);ritualButton.textContent=note?(es?'Descubre tu mensaje':'Discover your message'):(es?'Enciende otra vez':'Light them again');ritualStatus.textContent=es?'Que se cumpla tu deseo.':'May your wish come true.'}
-   else if(note){setSide(true)}else{ritualStep=0;act()}
+   else if(note){setSide(true);ritualPanel.hidden=true;ritualPanel.style.display='none'}else{ritualStep=0;act()}
    return
   }
   ritualStep++;themedArt();burst(50,40);ritualStatus.textContent=words(2);ritualButton.textContent=words(4);
-  if(v.id==='letter'&&note)setSide(true);
+  if(v.id==='letter'&&note){setSide(true);ritualPanel.hidden=true;ritualPanel.style.display='none'}
  }
  ritualButton.onclick=act;
- art.addEventListener('click',e=>{if(e.detail!==0)act()});
+ art.addEventListener('click',()=>act());
  const reveal=()=>{if(!scene.isConnected)return;scene.dataset.state='open';face.removeAttribute('inert');face.removeAttribute('aria-hidden');controls.hidden=false;ritualOpen();burst(50,34)};
  celebrate.onclick=()=>burst(50,36);face.addEventListener('pointerdown',e=>{if(scene.dataset.state!=='open'||e.button>0)return;const rect=container.getBoundingClientRect();burst(Math.max(8,Math.min(92,(e.clientX-rect.left)/rect.width*100)),Math.max(10,Math.min(85,(e.clientY-rect.top)/rect.height*100)))});
  const reset=()=>{container.querySelectorAll('.pp-card-petals').forEach(p=>p.remove());scene.dataset.state='closed';face.setAttribute('inert','');face.setAttribute('aria-hidden','true');controls.hidden=true;env.disabled=false;lastBurst=0;setSide(false);ritualReset();};reset();
