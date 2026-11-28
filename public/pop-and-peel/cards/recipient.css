@@ -99,3 +99,30 @@
 @keyframes ppStampLift{0%{opacity:1;transform:rotate(8deg)}100%{opacity:0;transform:translateY(-18px) rotate(19deg)}}
 @media(max-width:480px){.pp-env-seal{width:43px;height:43px}.pp-env-seal svg{width:25px;height:25px}.pp-env-postage{width:29px;height:34px}.pp-env-postage svg{width:21px;height:21px}}
 @media(prefers-reduced-motion:reduce){.pp-card-envelope *, .pp-card-envelope{animation:none!important;transition:none!important}}
+
+/* Owner-approved embossed stationery: fixed physical envelope, shared by editor, recipient and offline file. */
+.pp-card-experience.pp-photo-experience .pp-card-scene{position:relative;display:block;width:100%;height:clamp(390px,122vw,510px);min-height:0!important;padding:0!important;transition:none;isolation:isolate}
+.pp-photo-experience .pp-card-scene .pp-envelope-wrap{position:absolute;width:min(92%,350px);left:50%;top:50%;margin:0;transform:translate(-50%,-50%);z-index:3;gap:12px;transition:top .75s cubic-bezier(.22,.75,.25,1),transform .75s cubic-bezier(.22,.75,.25,1);animation:none}
+.pp-photo-experience .pp-card-scene[data-state=opening] .pp-envelope-wrap,.pp-photo-experience .pp-card-scene[data-state=open] .pp-envelope-wrap{display:grid;top:auto;bottom:0;transform:translateX(-50%);animation:none;pointer-events:none}
+.pp-photo-experience .pp-card-envelope{width:100%;aspect-ratio:1200/888;transform:none!important;overflow:visible;isolation:auto;perspective:1100px}
+.pp-photo-experience .pp-card-envelope .pp-env-back,.pp-photo-experience .pp-card-envelope .pp-env-front,.pp-photo-experience .pp-card-envelope .pp-env-flap{inset:0;width:100%;height:100%;border:0;border-radius:0;clip-path:none;background:none!important;filter:none;box-shadow:none}
+.pp-photo-experience .pp-env-back{z-index:1;box-shadow:0 10px 20px #4a28252b!important}
+.pp-photo-experience .pp-env-front{z-index:3}
+.pp-photo-experience .pp-env-flap{z-index:4;transform-origin:50% 2px;transition:transform .82s cubic-bezier(.25,.75,.25,1),z-index 0s .42s}
+.pp-photo-experience .pp-card-envelope .pp-env-front:after,.pp-photo-experience .pp-card-envelope .pp-env-flap:before{display:none;content:none}
+.pp-photo-experience .pp-env-layer-image{width:100%;height:100%;display:block;object-fit:fill;pointer-events:none}
+.pp-photo-experience .pp-card-envelope .pp-env-seal{background:none;box-shadow:none;border:0;border-radius:0;left:50%;top:66%;width:19%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);filter:drop-shadow(0 3px 3px #4c1d2344);z-index:5}
+.pp-photo-experience .pp-env-seal img{display:block;width:100%;height:100%;object-fit:contain}
+.pp-photo-experience .pp-env-name{display:none}
+.pp-photo-experience .pp-envelope-caption{background:#ffd83d;color:#191919;border:1.5px solid #191919;border-radius:99px;padding:9px 18px;min-height:44px;font:800 13px Nunito,system-ui,sans-serif;cursor:pointer}
+.pp-photo-experience .pp-card-scene[data-state=opening] .pp-envelope-caption,.pp-photo-experience .pp-card-scene[data-state=open] .pp-envelope-caption{visibility:hidden;pointer-events:none}
+.pp-photo-experience .pp-card-scene[data-state=opening] .pp-env-flap,.pp-photo-experience .pp-card-scene[data-state=open] .pp-env-flap{transform:rotateX(180deg);z-index:0;transition-delay:.18s,.42s}
+.pp-photo-experience .pp-card-scene[data-state=opening] .pp-env-seal,.pp-photo-experience .pp-card-scene[data-state=open] .pp-env-seal{opacity:0;transform:translate(-50%,-85%) rotate(18deg) scale(.85)}
+.pp-card-experience.pp-photo-experience .pp-card-scene .pp-card-face{position:absolute;inset:auto;top:0;left:50%;width:min(56%,210px);margin:0;transform:translateX(-50%);z-index:6;overflow:hidden;box-shadow:0 10px 22px #50302f35}
+.pp-card-experience.pp-photo-experience .pp-card-scene[data-state=closed] .pp-card-face{visibility:hidden;opacity:0;transform:translate(-50%,115%) scale(.85)}
+.pp-card-experience.pp-photo-experience .pp-card-scene[data-state=opening] .pp-card-face{visibility:visible;animation:ppPhotoLetter 1.65s cubic-bezier(.22,.75,.24,1) both}
+.pp-card-experience.pp-photo-experience .pp-card-scene[data-state=open] .pp-card-face{visibility:visible;opacity:1;transform:translateX(-50%);animation:none}
+.pp-photo-experience .pp-card-petals{z-index:9;pointer-events:none}
+@keyframes ppPhotoLetter{0%,24%{opacity:0;transform:translate(-50%,115%) scale(.85)}34%{opacity:1;transform:translate(-50%,80%) scale(.85)}72%{opacity:1;transform:translate(-50%,-3%) scale(1)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+@media(max-width:480px){.pp-card-experience.pp-photo-experience .pp-card-scene{height:clamp(375px,118vw,460px)}.pp-photo-experience .pp-card-scene .pp-envelope-wrap{width:min(92%,320px)}.pp-card-experience.pp-photo-experience .pp-card-scene .pp-card-face{width:min(56%,180px)}}
+@media(prefers-reduced-motion:reduce){.pp-photo-experience .pp-card-scene .pp-envelope-wrap,.pp-photo-experience .pp-card-scene .pp-card-face,.pp-photo-experience .pp-env-flap{animation:none!important;transition:none!important}}
