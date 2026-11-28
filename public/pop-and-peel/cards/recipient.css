@@ -70,3 +70,32 @@
 #recipientDialog .pp-card-scene[data-state=opening]{min-height:clamp(250px,48dvh,380px)}
 #recipientDialog .recipient-shell .muted{font-size:11px;margin:9px 0 0;color:#786a61}
 @media(max-width:480px){#recipientDialog{width:calc(100% - 24px)}#recipientDialog .recipient-shell{padding:12px}#recipientDialog .stage{padding:13px 8px}#recipientDialog .pp-card-face{width:min(100%,260px,48dvh)}}
+
+/* Pop & Peel envelope collection: same material choice in editor and paid HTML. */
+.pp-card-envelope{--seal:#a65870;--seal-light:#e7b7bd;--env-ink:#4f293a;--env-pattern:none;transform:rotate(0);aspect-ratio:1.64}
+.pp-card-envelope[data-material=rose]{--seal:#a34e67;--seal-light:#efb5c3;--env-pattern:repeating-linear-gradient(0deg,#fff3 0 10px,transparent 10px 20px),repeating-linear-gradient(90deg,#fff3 0 10px,transparent 10px 20px)}
+.pp-card-envelope[data-material=butter]{--seal:#9e6c37;--seal-light:#e8c78d;--env-pattern:repeating-linear-gradient(90deg,#fff6 0 5px,transparent 5px 13px)}
+.pp-card-envelope[data-material=sage]{--seal:#55704d;--seal-light:#bccda4;--env-ink:#233c29;--env-pattern:repeating-linear-gradient(0deg,#fff3 0 1px,transparent 1px 4px)}
+.pp-card-envelope[data-material=lavender]{--seal:#72588c;--seal-light:#dac5ea;--env-ink:#402c59;--env-pattern:radial-gradient(circle,#fff8 1px,transparent 2px)}
+.pp-card-envelope[data-material=blue]{--seal:#365f81;--seal-light:#c2dce8;--env-ink:#203950;--env-pattern:repeating-linear-gradient(0deg,#fff3 0 9px,transparent 9px 18px),repeating-linear-gradient(90deg,#fff3 0 9px,transparent 9px 18px)}
+.pp-card-envelope[data-material=berry]{--seal:#592239;--seal-light:#e8a9a8;--env-ink:#fff6e7;--env-pattern:repeating-linear-gradient(135deg,#fff1 0 2px,transparent 2px 7px)}
+.pp-card-envelope[data-material=ivory]{--seal:#88643e;--seal-light:#e6cba3;--env-ink:#4f3926;--env-pattern:repeating-linear-gradient(135deg,#fff4 0 1px,transparent 1px 5px)}
+.pp-card-envelope:not([data-material=original]) .pp-env-flap:before{background-image:var(--env-pattern);background-size:18px 18px;opacity:.9}
+.pp-card-envelope[data-material=butter] .pp-env-flap,.pp-card-envelope[data-material=ivory] .pp-env-flap{clip-path:polygon(0 0,100% 0,100% 5%,75% 39%,50% 63%,25% 39%,0 5%)}
+.pp-card-envelope[data-material=sage] .pp-env-flap,.pp-card-envelope[data-material=blue] .pp-env-flap{clip-path:polygon(0 0,100% 0,100% 5%,78% 45%,50% 53%,22% 45%,0 5%)}
+.pp-card-envelope[data-material=berry] .pp-env-flap{clip-path:polygon(0 0,100% 0,100% 6%,54% 65%,50% 68%,46% 65%,0 6%)}
+.pp-env-seal{width:48px;height:48px;background:radial-gradient(ellipse at 30% 22%,var(--seal-light),var(--seal) 70%);box-shadow:0 4px 6px #40232c40,inset 0 0 0 2px var(--seal-light),inset 0 0 0 5px var(--seal),inset 0 0 0 6px #fff4;color:#fff5dd;top:56%;border-radius:47% 50% 46% 49%}
+.pp-env-seal svg{width:29px;height:29px;color:#fff5dd;filter:drop-shadow(0 1px 1px #43263144)}
+.pp-env-name{color:var(--env-ink);bottom:10%;left:20%;right:20%;font-size:clamp(16px,4.3vw,22px);text-shadow:0 1px 1px #ffffff25}
+.pp-env-postage{position:absolute;z-index:5;right:7%;bottom:10%;width:34px;height:40px;background:#fff8e8;color:var(--seal);border:3px dotted var(--seal-light);box-shadow:0 2px 3px #39202a22;display:grid;place-items:center;transform:rotate(8deg);pointer-events:none}
+.pp-env-postage svg{width:24px;height:24px}
+.pp-card-envelope[data-material=sage] .pp-env-seal,.pp-card-envelope[data-material=blue] .pp-env-seal{top:49%}
+.pp-card-envelope[data-material=berry] .pp-env-seal{top:63%}
+.pp-card-scene[data-state=closed] .pp-env-postage{animation:ppStampBreathe 3.5s ease-in-out infinite}
+.pp-card-scene[data-state=opening] .pp-env-seal{animation:ppSealLift .65s ease both}
+.pp-card-scene[data-state=opening] .pp-env-postage{animation:ppStampLift .8s ease both}
+@keyframes ppStampBreathe{0%,100%{transform:rotate(8deg) translateY(0)}50%{transform:rotate(4deg) translateY(-2px)}}
+@keyframes ppSealLift{0%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg)}60%{opacity:1;transform:translate(-50%,-83%) rotate(12deg) scale(1.06)}100%{opacity:0;transform:translate(-50%,-115%) rotate(18deg) scale(.85)}}
+@keyframes ppStampLift{0%{opacity:1;transform:rotate(8deg)}100%{opacity:0;transform:translateY(-18px) rotate(19deg)}}
+@media(max-width:480px){.pp-env-seal{width:43px;height:43px}.pp-env-seal svg{width:25px;height:25px}.pp-env-postage{width:29px;height:34px}.pp-env-postage svg{width:21px;height:21px}}
+@media(prefers-reduced-motion:reduce){.pp-card-envelope *, .pp-card-envelope{animation:none!important;transition:none!important}}
