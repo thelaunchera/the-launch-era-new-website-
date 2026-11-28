@@ -23,7 +23,8 @@ function check(s){
  test("studio lists both freebies",s.studio.includes("Freebie · Fitness Sticker Pack")&&s.studio.includes("Freebie · Mini Planner"));
  test("card selector has ten vintage ids and no static legacy designs",[...s.cards.matchAll(/"id":"vintage-([^"]+)"/g)].length===10&&!s.cards.includes('data-pick="birthday"'));
  test("vintage preview loads protected artwork in live renderer",s.cards.includes("previewArtwork:art")&&s.renderer.includes("options.previewArtwork"));
- test("unreleased vintage art cannot be purchased",s.cards.includes("const vintageSaleReady=false")&&s.cards.includes("if(!vintageSaleReady||!cardPricesReady||!cardCheckoutReady)return;"));
+ test("vintage sales start disabled until server readiness is known",/\blet\s+vintageSaleReady\s*=\s*false\b/.test(s.cards));
+ test("vintage purchase UI and add handler require originals, validated prices and checkout",s.cards.includes("$('add').disabled=!vintageSaleReady||!cardPricesReady||!cardCheckoutReady")&&s.cards.includes("if(!vintageSaleReady||!cardPricesReady||!cardCheckoutReady)return;"));
  test("checkout forwards all four product families and server quote",["singles:","packs:","cards:","planners:","expected_total:"].every(x=>s.shop.includes(x)));
  test("storefront preserves other product selections on save",s.shop.includes("if(!cardsChanged)")&&s.shop.includes("if(!plannersChanged)"));
  test("card editor retains planner selections",/planners\s*:\s*Array\.isArray/.test(s.cards));
@@ -42,6 +43,30 @@ function check(s){
 const root=new URL('../',import.meta.url);
 const s=Object.fromEntries(Object.entries(paths).map(([key,path])=>[key,readFileSync(fileURLToPath(new URL(path,root)),'utf8')]));
 const results=check(s);
+
+ // Exercise the actual readiness refresh with isolated server fixtures, not a live purchase.
+ const refresh=s.cards.match(/async function refreshCardPrices\(\)\{[\s\S]*?(?=const usd=)/)?.[0];
+ const valid={currency:'usd',prices:{digital:100,print:200,animated:300},checkout_enabled:true,vintage_ready:true};
+ const fixtures=[
+  ['ready originals and enabled checkout permit purchase',valid,true,true],
+  ['missing originals block purchase',{...valid,vintage_ready:false},true,false],
+  ['missing readiness flag blocks purchase',{...valid,vintage_ready:undefined},true,false],
+  ['non-boolean readiness cannot enable purchase',{...valid,vintage_ready:'true'},true,false],
+  ['disabled checkout blocks purchase',{...valid,checkout_enabled:false},true,false],
+  ['invalid server price blocks purchase',{...valid,prices:{...valid.prices,digital:0}},true,false],
+  ['HTTP failure blocks purchase',valid,false,false],
+  ['network failure blocks purchase',null,true,false]
+ ];
+ for(const [name,payload,httpOk,expected] of fixtures){
+  try{
+   if(!refresh)throw Error('Card readiness refresh not found');
+   const code="(async()=>{const prices={digital:null,print:null,animated:null};let vintageSaleReady=false,cardPricesReady=false,cardCheckoutReady=false;const drawFormats=()=>{},drawBag=()=>{},updateVintageNotice=()=>{};"+refresh+";await refreshCardPrices();const initial=vintageSaleReady&&cardPricesReady&&cardCheckoutReady;await refreshCardPrices();return {initial,after:vintageSaleReady&&cardPricesReady&&cardCheckoutReady};})()";
+   let calls=0;
+   const actual=await new Script(code).runInNewContext({fetch:async()=>{calls++;if(calls===2||payload===null)throw Error('mock network failure');return {ok:httpOk,json:async()=>payload};}});
+   results.push({name:'mock: '+name+'; subsequent failure revokes access',ok:actual.initial===expected&&actual.after===false&&calls===2});
+  }catch(e){results.push({name:'mock: '+name+': '+e.message,ok:false});}
+ }
+
 for(const [key,source] of Object.entries(s)){
  const snippets=paths[key].endsWith('.js')?[source]:[...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m=>! /\bsrc\s*=/.test(m[1])&&! /\btype\s*=\s*['"](?:application\/ld\+json|application\/json|module)['"]/i.test(m[1])).map(m=>m[2]);
  for(const [i,code] of snippets.entries()){try{new Script(code,{filename:paths[key]+':script-'+i});results.push({name:key+' script '+i+' parses',ok:true})}catch(e){results.push({name:key+' script '+i+' parses: '+e.message,ok:false})}}
