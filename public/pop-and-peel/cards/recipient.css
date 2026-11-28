@@ -126,3 +126,10 @@
 @keyframes ppPhotoLetter{0%,24%{opacity:0;transform:translate(-50%,115%) scale(.85)}34%{opacity:1;transform:translate(-50%,80%) scale(.85)}72%{opacity:1;transform:translate(-50%,-3%) scale(1)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
 @media(max-width:480px){.pp-card-experience.pp-photo-experience .pp-card-scene{height:clamp(375px,118vw,460px)}.pp-photo-experience .pp-card-scene .pp-envelope-wrap{width:min(92%,320px)}.pp-card-experience.pp-photo-experience .pp-card-scene .pp-card-face{width:min(56%,180px)}}
 @media(prefers-reduced-motion:reduce){.pp-photo-experience .pp-card-scene .pp-envelope-wrap,.pp-photo-experience .pp-card-scene .pp-card-face,.pp-photo-experience .pp-env-flap{animation:none!important;transition:none!important}}
+
+/* Compact closed presentation: no reserved blank card area until opening. */
+.pp-card-experience.pp-photo-experience .pp-card-scene[data-state=closed]{height:auto!important;min-height:0!important;display:grid;place-items:center;padding:8px 0 2px!important}
+.pp-card-experience.pp-photo-experience .pp-card-scene[data-state=closed] .pp-envelope-wrap{position:relative;top:auto;left:auto;bottom:auto;transform:none;justify-self:center;width:min(92%,350px)}
+.pp-card-experience.pp-photo-experience .pp-card-scene[data-state=opening],.pp-card-experience.pp-photo-experience .pp-card-scene[data-state=open]{height:clamp(390px,122vw,510px)}
+.pp-photo-experience .pp-card-petals{z-index:15;pointer-events:none}
+@media(max-width:480px){.pp-card-experience.pp-photo-experience .pp-card-scene[data-state=closed] .pp-envelope-wrap{width:min(92%,320px)}.pp-card-experience.pp-photo-experience .pp-card-scene[data-state=opening],.pp-card-experience.pp-photo-experience .pp-card-scene[data-state=open]{height:clamp(375px,118vw,460px)}}
