@@ -1686,3 +1686,6 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 
 ## 2026-11-28 — Card Club mobile editor sequence
 - Reordered the existing DOM (not cloned controls): horizontally scrollable design gallery first, live preview, paper/texture and envelope controls, message and extras, draft/gifts, formats/prices, full-width add-to-cart last. Desktop keeps preview sticky; paper changes no longer auto-scroll to top. Existing bilingual IDs, protected art, shared cart, prices, bonus, print layouts and delivery logic preserved. Source order and unique IDs checked; integrated CI and physical Safari verification pending.
+
+## 2026-11-28 — Card back preview broken images and contrast
+- Owner screenshot showed question-mark images, low-contrast cyan script and heavy texture. Supabase function logs confirmed repeated GET 503 for bonus decor previews; all ten private PNG originals present. Edge function `pop-peel-card-bonus` v3 corrects pngjs input to Node Buffer, preserving existing auth, signed original delivery and low-resolution decor limits. Frontend hides images until successfully loaded, suppresses broken image placeholders, cache-busts changed assets, applies readable ink and cleaner paper, defaults stickers to lower corners. No price, checkout or order mutations. Physical Safari and all image responses still require verification.
