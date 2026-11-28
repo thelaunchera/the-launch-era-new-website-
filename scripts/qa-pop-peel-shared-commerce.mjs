@@ -35,7 +35,7 @@ function check(s){
  test("paid planner path removes fragment",s.access.includes("history.replaceState")&&s.access.includes("location.hash"));
  test("card renderer provides PNG, PDF, HTML",/window\.PopPeelCards\s*=\s*\{[^}]*\bpng\b[^}]*\bpdf\b[^}]*\bhtml\b/.test(s.renderer));
  test("mini planner has consent-aware freebie gate",s.mini.includes("mini-planner")&&s.mini.includes("signupConsent")&&s.mini.includes("planner_ready"));
- test("mini planner has local access and no required marketing consent",s.mini.includes("pop-peel-mini-access-v1")&&!/id="signupConsent"[^>]*required/.test(s.mini));
+ test("mini planner has local access and no required marketing consent",s.mini.includes("pop-peel-mini-access-v2")&&s.mini.includes("verification_pending")&&s.mini.includes("action:'confirm'")&&s.mini.includes("action:'validate'")&&!/id="signupConsent"[^>]*required/.test(s.mini));
  for(const [page,source] of Object.entries(s))test(page+" has no unresolved merge markers",!/^<{7} |^={7}$|^>{7} /m.test(source));
  return out;
 }
