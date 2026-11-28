@@ -17,8 +17,13 @@ const paths={
 };
 function check(s){
  const out=[];const test=(name,ok)=>out.push({name,ok:!!ok});
- const key="popPeelSelectionV1";
- for(const page of ["shop","cards","planners"])test(page+" shares the cart storage key",s[page].includes(key));
+ const key="popPeelSessionCartV2";
+ for(const page of ["shop","cards","planners"]){const k=page==="planners"?"key":"BAG_KEY";test(page+" shares the session cart storage key",s[page].includes(key)&&s[page].includes("sessionStorage.getItem("+k+")")&&s[page].includes("sessionStorage.setItem("+k+",")&&!s[page].includes("popPeelSelectionV1"));}
+ test("shop lists both freebie sections",s.shop.includes('id="starter-pack"')&&s.shop.includes('id="mini-planner-freebie"'));
+ test("studio lists both freebies",s.studio.includes("Freebie · Fitness Sticker Pack")&&s.studio.includes("Freebie · Mini Planner"));
+ test("card selector has ten vintage ids and no static legacy designs",[...s.cards.matchAll(/"id":"vintage-([^"]+)"/g)].length===10&&!s.cards.includes('data-pick="birthday"'));
+ test("vintage preview loads protected artwork in live renderer",s.cards.includes("previewArtwork:art")&&s.renderer.includes("options.previewArtwork"));
+ test("unreleased vintage art cannot be purchased",s.cards.includes("const vintageSaleReady=false")&&s.cards.includes("if(!vintageSaleReady||!cardPricesReady||!cardCheckoutReady)return;"));
  test("checkout forwards all four product families and server quote",["singles:","packs:","cards:","planners:","expected_total:"].every(x=>s.shop.includes(x)));
  test("storefront preserves other product selections on save",s.shop.includes("if(!cardsChanged)")&&s.shop.includes("if(!plannersChanged)"));
  test("card editor retains planner selections",/planners\s*:\s*Array\.isArray/.test(s.cards));
