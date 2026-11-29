@@ -83,7 +83,7 @@
 .pp-card-scene[data-vintage][data-state=open] .pp-envelope-caption,.pp-card-scene[data-vintage][data-state=opening] .pp-envelope-caption{display:none}
 .pp-card-scene[data-vintage][data-state=open] .pp-env-flap{transform:rotateX(180deg);z-index:0}
 .pp-card-scene[data-vintage][data-state=open] .pp-env-seal{opacity:0}
-.pp-card-scene[data-vintage] .pp-env-name{font:italic 600 clamp(20px,5.8vw,29px)/1.12 'Snell Roundhand','Apple Chancery','Segoe Script','URW Chancery L',Georgia,serif;bottom:9%;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:84%;max-height:15%;padding:0 4px 2px;background:transparent;color:var(--name-ink,#57213d);text-shadow:var(--name-shadow,0 1px 1px #ffffff55);box-shadow:none;box-sizing:border-box;overflow-wrap:anywhere;text-align:center;pointer-events:none}.pp-card-scene[data-vintage] .pp-env-name[data-long-name]{font-size:clamp(16px,4.5vw,23px)}
+.pp-card-scene[data-vintage] .pp-env-name{font:italic 600 clamp(16px,4.2vw,23px)/1.18 Georgia,'Times New Roman',serif;bottom:9%;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:62%;max-height:17%;padding:0 4px;background:transparent;color:var(--name-ink,#57213d);text-shadow:none;box-shadow:none;box-sizing:border-box;overflow-wrap:anywhere;text-align:center;pointer-events:none}.pp-card-scene[data-vintage] .pp-env-name[data-long-name]{font-size:clamp(12px,3.4vw,17px);line-height:1.12}
 .pp-card-scene[data-vintage] .pp-card-envelope[data-art=ready] .pp-env-back,.pp-card-scene[data-vintage] .pp-card-envelope[data-art=ready] .pp-env-front,.pp-card-scene[data-vintage] .pp-card-envelope[data-art=ready] .pp-env-flap{background-color:transparent;background-size:100% 100%;background-repeat:no-repeat;background-position:center;border:0;border-radius:0;clip-path:none}
 .pp-card-envelope[data-art=ready] .pp-env-front:after,.pp-card-envelope[data-art=ready] .pp-env-flap:before{display:none}
 .pp-card-envelope[data-art=ready] .pp-env-flap{transform-origin:50% 1px;transition:transform .82s cubic-bezier(.25,.75,.25,1),z-index 0s .42s}
@@ -131,4 +131,4 @@
 .pp-card-envelope[data-art=ready] .pp-env-seal{box-shadow:none!important;background-color:transparent!important;filter:none!important}
 
 /* Full-bleed native artwork, with matching front/back dimensions and no blank paper bars. */
-.pp-card-face[data-side]{padding:0!important}.pp-card-face>.pp-card-art{background:transparent}.pp-card-art>img{display:block;object-fit:contain!important;object-position:center}.pp-card-scene[data-vintage] .pp-env-name{font-family:Georgia,serif;font-weight:700;font-size:clamp(17px,4.8vw,27px);line-height:1.15;max-height:25%;text-shadow:var(--name-shadow,0 0 1px #fff9)}
+.pp-card-face[data-side]{padding:0!important}.pp-card-face>.pp-card-art{background:transparent}.pp-card-art>img{display:block;object-fit:contain!important;object-position:center}
