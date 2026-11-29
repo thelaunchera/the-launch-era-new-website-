@@ -4,13 +4,34 @@ const mats=[{id:'original',en:'Original paper',es:'Papel original',css:'#f2e6dd'
 
 function design(v){return ['birthday','coffee','thanks','love','proud','holiday','cherries','ribbon','disco','letter','hug','mistletoe'].includes(v.id)||(/^vintage-[a-z0-9-]{1,90}$/.test(v.id)&&typeof v.art_jpeg==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(v.art_jpeg))}
 function material(v){return mats.find(m=>m.id===String(v.bg||'original').split('~')[0])||mats[0]}
-const envelopeCache=new Map();
+const envelopeCache=new Map(),cleanAtelierCache=new Map();
+const atelierIds=['ivory-lace','royal-romance','botanical-garden','sweet-coquette','french-toile','daisy-sunshine','christmas-wishes'];
+const originalWaxIds=atelierIds.filter(id=>id!=='sweet-coquette');
+// Preserve the exact alpha silhouette of both paper pieces, but replace the old closure imprint with matching paper texture.
+function restorePaperPixels(layer,paper,w,h,center,size){
+ const cx=center[0]*w,cy=center[1]*h,rx=size[0]*w*.60,ry=size[1]*h*.60;
+ for(let y=Math.max(0,Math.floor(cy-ry));y<Math.min(h,Math.ceil(cy+ry));y++)for(let x=Math.max(0,Math.floor(cx-rx));x<Math.min(w,Math.ceil(cx+rx));x++){
+  const d=Math.hypot((x-cx)/rx,(y-cy)/ry);if(d>=1)continue;const t=Math.min(1,(1-d)/.20),i=(y*w+x)*4;if(!layer[i+3])continue;
+  for(let c=0;c<3;c++)layer[i+c]=Math.round(layer[i+c]*(1-t)+paper[i+c]*t);
+ }
+ return layer;
+}
+function decodeAtelierImage(src){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('Envelope image unavailable'));img.src=src})}
+async function cleanAtelier(a){
+ if(!cleanAtelierCache.has(a.id))cleanAtelierCache.set(a.id,(async()=>{
+  const [back,pocket,flap]=await Promise.all([a.back,a.pocket,a.flap].map(decodeAtelierImage));
+  const w=back.naturalWidth,h=back.naturalHeight;if(!w||!h||w>2000||h>2000)throw Error('Invalid envelope dimensions');
+  const paper=document.createElement('canvas');paper.width=w;paper.height=h;const pc=paper.getContext('2d',{willReadFrequently:true});pc.drawImage(back,0,0,w,h);const texture=pc.getImageData(0,0,w,h).data;
+  const repair=img=>{const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);const pixels=ctx.getImageData(0,0,w,h);restorePaperPixels(pixels.data,texture,w,h,a.sealCenter,a.sealSize);ctx.putImageData(pixels,0,0);return c.toDataURL('image/png')};
+  return {...a,pocket:repair(pocket),flap:repair(flap)};
+ })().catch(e=>{cleanAtelierCache.delete(a.id);throw e}));return cleanAtelierCache.get(a.id);
+}
 async function envelopeArt(v,extra={}){
  const parts=String(v.bg||'original').split('~'), defaults={original:'rose',rose:'rose',butter:'ivory',sage:'sage',lavender:'lavender',blue:'blue',berry:'berry',ivory:'ivory'};
  const color=['rose','ivory','sage','lavender','blue','berry','black'].includes(parts[1])?parts[1]:defaults[parts[0]]||'rose';
  const seal=['rose','gold','silver','berry','black'].includes(parts[2])?parts[2]:'rose';
  const load=name=>{if(!envelopeCache.has(name))envelopeCache.set(name,fetch('/pop-and-peel/cards/envelopes/'+name+'.json?v=1',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('Envelope unavailable');return r.json()}).catch(e=>{envelopeCache.delete(name);throw e}));return envelopeCache.get(name)};
- if(['ivory-lace','royal-romance','botanical-garden','sweet-coquette','french-toile','daisy-sunshine','christmas-wishes'].includes(extra.atelierDesign)){const key='atelier/'+extra.atelierDesign;const a=await load(key);if(a.id!==extra.atelierDesign||!['back','pocket','flap','seal','closed'].every(k=>typeof a[k]==='string'&&/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(a[k]))||![a.sealCenter,a.sealSize].every(x=>Array.isArray(x)&&x.length===2&&x.every(n=>Number.isFinite(n)&&n>0&&n<=1)))throw Error('Invalid atelier envelope');return {...a,atelier:true,atelierPaper:extra.atelierPaper,atelierSeal:extra.atelierSeal,sealColor:''}}const [layers,seals]=await Promise.all([load(color),load('seals')]);const result={...layers,seal:seals[seal==='gold'||seal==='silver'?'gold':'rose'],color,sealColor:seal};
+ if(atelierIds.includes(extra.atelierDesign)){const key='atelier/'+extra.atelierDesign;const a=await load(key);if(a.id!==extra.atelierDesign||!['back','pocket','flap','seal','closed'].every(k=>typeof a[k]==='string'&&/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(a[k]))||![a.sealCenter,a.sealSize].every(x=>Array.isArray(x)&&x.length===2&&x.every(n=>Number.isFinite(n)&&n>0&&n<=1)))throw Error('Invalid atelier envelope');const clean=await cleanAtelier(a);const selected=originalWaxIds.includes(extra.waxDesign)?await load('atelier/'+extra.waxDesign):null;return {...clean,seal:selected?selected.seal:clean.seal,sealSize:selected?selected.sealSize:clean.sealSize,atelier:true,atelierPaper:extra.atelierPaper,atelierSeal:selected||a.id!=='sweet-coquette'?extra.atelierSeal:'',sealColor:''}}const [layers,seals]=await Promise.all([load(color),load('seals')]);const selected=originalWaxIds.includes(extra.waxDesign)?await load('atelier/'+extra.waxDesign):null;const result={...layers,seal:selected?selected.seal:seals[seal==='gold'||seal==='silver'?'gold':'rose'],color,sealColor:selected?'':seal};
  if(!['back','pocket','flap','seal'].every(k=>typeof result[k]==='string'&&/^data:image\/(?:png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(result[k])))throw Error('Invalid envelope artwork');return result;
 }
 function valid(v){return !!(v&&design(v)&&['en','es'].includes(v.lang)&&['digital','print','animated'].includes(v.format)&&['to','from','message'].every(k=>typeof v[k]==='string'))}
