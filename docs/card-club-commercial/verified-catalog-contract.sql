@@ -11,10 +11,6 @@ from (values
   ('vintage-new-birthday-gold-cake','en'),
   ('vintage-new-graduation-navy','es'),
   ('vintage-new-graduation-next-chapter','en'),
-  ('vintage-new-housewarming-navy','en'),
-  ('vintage-new-mothers-day-01','en'),
-  ('vintage-new-mothers-day-02','en'),
-  ('vintage-new-mothers-day-03','en'),
   ('vintage-new-thank-you-teacup','en'),
   ('vintage-new-wedding-anniversary-gold','es'),
   ('vintage-new-royal-te-amo','es'),
@@ -50,9 +46,9 @@ from (values
 join public.shop_vintage_card_artwork a on a.design_id=approved.id and a.language=approved.lang
 join storage.objects o on o.bucket_id='pop-peel-card-delivery' and o.name=a.object_path
 where a.verified_at is not null and a.verified_sha256 ~ '^[a-f0-9]{64}$'
-and a.object_path='vintage/'||a.language||'/'||substring(a.design_id from 9)||'.jpg'
+and ((a.object_path='vintage/'||a.language||'/'||substring(a.design_id from 9)||'.jpg' and o.metadata->>'mimetype'='image/jpeg') or (a.object_path='vintage/'||a.language||'/'||substring(a.design_id from 9)||'.png' and o.metadata->>'mimetype'='image/png'))
 and a.expected_bytes between 10000 and 20971520
-and o.metadata->>'mimetype'='image/jpeg' and o.metadata->>'size'=a.expected_bytes::text
+and o.metadata->>'size'=a.expected_bytes::text
 and exists(select 1 from storage.buckets where id='pop-peel-card-delivery' and public=false);
 $function$;
 revoke all on function public.shop_card_club_new_ready() from public, anon, authenticated;
