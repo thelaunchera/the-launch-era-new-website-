@@ -126,3 +126,6 @@
 .pp-card-face>.pp-card-note{min-height:0;overflow:auto;overscroll-behavior:contain}
 .pp-card-art>img{height:100%!important;width:100%!important;object-fit:contain;aspect-ratio:auto!important}
 .pp-card-turn:disabled{cursor:wait;opacity:.85}
+
+/* Keep wax art independent from its paper; no CSS cast shadow or background. */
+.pp-card-envelope[data-art=ready] .pp-env-seal{box-shadow:none!important;background-color:transparent!important;filter:none!important}
