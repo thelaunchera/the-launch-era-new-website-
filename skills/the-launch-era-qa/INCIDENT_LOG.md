@@ -1733,3 +1733,9 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 ## 2026-11-29 — Purchase-proof live QA blocked unrelated Card Club release (candidate)
 - Run 46251487017 failed only at the live purchase-proof request: DNS ENOTFOUND for the TLE Cleaning App production host. Supabase management confirmed that project INACTIVE; Pop & Peel Studio was ACTIVE_HEALTHY. No database, payment, endpoint, or customer-data change.
 - Scope live verification to purchase-proof implementation paths in the PR merge diff; retain all static checks on documentation changes and run the full live contract for workflow_dispatch. Unexpected git-diff errors fail closed. Synthetic git regression checks passed for documentation-only and purchase-proof source changes. GitHub CI, actual production API recovery and Safari publication remain unverified.
+
+
+## 2026-11-29 — Card Club editor flicker (candidate)
+- Owner reports iPhone glitch and difficult editing. Source confirmed that each envelope change clears the visible stage before loading, typing forces front and rerenders per keystroke, closing recipient preview rebuilds editor, and wax/atelier menus rebuild even for selection changes.
+- Candidate: prepare complete replacement frames off-layout, decode cover and wait for envelope readiness, discard superseded work per stage, keep last ready frame on error, debounce typing/extras 160ms, retain front/back intent, update recipient name in place, preserve gallery/atelier/wax nodes and use reduced-motion-aware editor scroll. Mobile form text 16px to avoid Safari focus zoom. No payment, pricing, artwork, delivery or route changes.
+- Inline editor and wax-picker syntax parsed. Full route integrity, Playwright and physical Safari QA/deployment remain required before publication; no real order or email sent.
