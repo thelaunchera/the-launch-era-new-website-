@@ -553,5 +553,229 @@ window.PopPeelApprovedPreviewCatalog = [
     },
     "previewKey": "invitation-spring-wildflowers",
     "previewBundle": "previews-invitations-2.json"
+  },
+{
+    "id": "vintage-new-love-20261129-01",
+    "cat": "love",
+    "en": "Love Collection · 01",
+    "es": "Colección Amor · 01",
+    "artLang": "en",
+    "previewOnly": true,
+    "bg": "#f2e6dd",
+    "ink": "#754358",
+    "msg": {
+      "en": "A little love, just for you.",
+      "es": "Un poquito de amor, solo para ti."
+    },
+    "previewKey": "love-20261129-01",
+    "previewBundle": "previews-love-20261129-1.json"
+  },
+  {
+    "id": "vintage-new-love-20261129-02",
+    "cat": "love",
+    "en": "Love Collection · 02",
+    "es": "Colección Amor · 02",
+    "artLang": "en",
+    "previewOnly": true,
+    "bg": "#f2e6dd",
+    "ink": "#754358",
+    "msg": {
+      "en": "A little love, just for you.",
+      "es": "Un poquito de amor, solo para ti."
+    },
+    "previewKey": "love-20261129-02",
+    "previewBundle": "previews-love-20261129-1.json"
+  },
+  {
+    "id": "vintage-new-love-20261129-03",
+    "cat": "love",
+    "en": "Love Collection · 03",
+    "es": "Colección Amor · 03",
+    "artLang": "en",
+    "previewOnly": true,
+    "bg": "#f2e6dd",
+    "ink": "#754358",
+    "msg": {
+      "en": "A little love, just for you.",
+      "es": "Un poquito de amor, solo para ti."
+    },
+    "previewKey": "love-20261129-03",
+    "previewBundle": "previews-love-20261129-1.json"
+  },
+  {
+    "id": "vintage-new-love-20261129-04",
+    "cat": "love",
+    "en": "Love Collection · 04",
+    "es": "Colección Amor · 04",
+    "artLang": "en",
+    "previewOnly": true,
+    "bg": "#f2e6dd",
+    "ink": "#754358",
+    "msg": {
+      "en": "A little love, just for you.",
+      "es": "Un poquito de amor, solo para ti."
+    },
+    "previewKey": "love-20261129-04",
+    "previewBundle": "previews-love-20261129-1.json"
+  },
+  {
+    "id": "vintage-new-love-20261129-05",
+    "cat": "love",
+    "en": "Love Collection · 05",
+    "es": "Colección Amor · 05",
+    "artLang": "en",
+    "previewOnly": true,
+    "bg": "#f2e6dd",
+    "ink": "#754358",
+    "msg": {
+      "en": "A little love, just for you.",
+      "es": "Un poquito de amor, solo para ti."
+    },
+    "previewKey": "love-20261129-05",
+    "previewBundle": "previews-love-20261129-2.json"
+  },
+  {
+    "id": "vintage-new-love-20261129-06",
+    "cat": "love",
+    "en": "Love Collection · 06",
+    "es": "Colección Amor · 06",
+    "artLang": "en",
+    "previewOnly": true,
+    "bg": "#f2e6dd",
+    "ink": "#754358",
+    "msg": {
+      "en": "A little love, just for you.",
+      "es": "Un poquito de amor, solo para ti."
+    },
+    "previewKey": "love-20261129-06",
+    "previewBundle": "previews-love-20261129-2.json"
+  },
+  {
+    "id": "vintage-new-love-20261129-07",
+    "cat": "love",
+    "en": "Love Collection · 07",
+    "es": "Colección Amor · 07",
+    "artLang": "en",
+    "previewOnly": true,
+    "bg": "#f2e6dd",
+    "ink": "#754358",
+    "msg": {
+      "en": "A little love, just for you.",
+      "es": "Un poquito de amor, solo para ti."
+    },
+    "previewKey": "love-20261129-07",
+    "previewBundle": "previews-love-20261129-2.json"
+  },
+  {
+    "id": "vintage-new-love-20261129-08",
+    "cat": "love",
+    "en": "Love Collection · 08",
+    "es": "Colección Amor · 08",
+    "artLang": "en",
+    "previewOnly": true,
+    "bg": "#f2e6dd",
+    "ink": "#754358",
+    "msg": {
+      "en": "A little love, just for you.",
+      "es": "Un poquito de amor, solo para ti."
+    },
+    "previewKey": "love-20261129-08",
+    "previewBundle": "previews-love-20261129-2.json"
+  },
+  {
+    "id": "vintage-new-love-20261129-09",
+    "cat": "love",
+    "en": "Love Collection · 09",
+    "es": "Colección Amor · 09",
+    "artLang": "en",
+    "previewOnly": true,
+    "bg": "#f2e6dd",
+    "ink": "#754358",
+    "msg": {
+      "en": "A little love, just for you.",
+      "es": "Un poquito de amor, solo para ti."
+    },
+    "previewKey": "love-20261129-09",
+    "previewBundle": "previews-love-20261129-3.json"
+  },
+  {
+    "id": "vintage-new-love-20261129-10",
+    "cat": "love",
+    "en": "Love Collection · 10",
+    "es": "Colección Amor · 10",
+    "artLang": "en",
+    "previewOnly": true,
+    "bg": "#f2e6dd",
+    "ink": "#754358",
+    "msg": {
+      "en": "A little love, just for you.",
+      "es": "Un poquito de amor, solo para ti."
+    },
+    "previewKey": "love-20261129-10",
+    "previewBundle": "previews-love-20261129-3.json"
+  },
+  {
+    "id": "vintage-new-love-20261129-11",
+    "cat": "love",
+    "en": "Love Collection · 11",
+    "es": "Colección Amor · 11",
+    "artLang": "en",
+    "previewOnly": true,
+    "bg": "#f2e6dd",
+    "ink": "#754358",
+    "msg": {
+      "en": "A little love, just for you.",
+      "es": "Un poquito de amor, solo para ti."
+    },
+    "previewKey": "love-20261129-11",
+    "previewBundle": "previews-love-20261129-3.json"
+  },
+  {
+    "id": "vintage-new-love-20261129-12",
+    "cat": "love",
+    "en": "Love Collection · 12",
+    "es": "Colección Amor · 12",
+    "artLang": "en",
+    "previewOnly": true,
+    "bg": "#f2e6dd",
+    "ink": "#754358",
+    "msg": {
+      "en": "A little love, just for you.",
+      "es": "Un poquito de amor, solo para ti."
+    },
+    "previewKey": "love-20261129-12",
+    "previewBundle": "previews-love-20261129-3.json"
+  },
+  {
+    "id": "vintage-new-love-20261129-13",
+    "cat": "love",
+    "en": "Love Collection · 13",
+    "es": "Colección Amor · 13",
+    "artLang": "en",
+    "previewOnly": true,
+    "bg": "#f2e6dd",
+    "ink": "#754358",
+    "msg": {
+      "en": "A little love, just for you.",
+      "es": "Un poquito de amor, solo para ti."
+    },
+    "previewKey": "love-20261129-13",
+    "previewBundle": "previews-love-20261129-4.json"
+  },
+  {
+    "id": "vintage-new-love-20261129-14",
+    "cat": "love",
+    "en": "Love Collection · 14",
+    "es": "Colección Amor · 14",
+    "artLang": "en",
+    "previewOnly": true,
+    "bg": "#f2e6dd",
+    "ink": "#754358",
+    "msg": {
+      "en": "A little love, just for you.",
+      "es": "Un poquito de amor, solo para ti."
+    },
+    "previewKey": "love-20261129-14",
+    "previewBundle": "previews-love-20261129-4.json"
   }
 ];
