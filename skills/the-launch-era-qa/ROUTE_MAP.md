@@ -1781,3 +1781,7 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 ## 2026-11-29 — Pop & Peel sticker headline treatment
 - `/pop-and-peel/` and `/pop-and-peel/cards/` load `/pop-and-peel/assets/sticker-headlines.css?v=20261129-1` for selected main marketing and editor headings. Black letter fill, official pink/yellow/green outlines, adaptive stroke widths, normal text fallback. Existing hero treatment, navigation, checkout, previews and delivery unchanged. No recipient artwork modified.
+
+
+## 2026-11-29 — Bonus Vault eligibility
+- Existing verified order delivery RPC `pp_verified_order_delivery_email` and Make scenario 7218707 retain the approved receipt template. `pp_assign_purchase_bonus` now requires a real confirmed paid order with positive total and a purchased sticker asset or planner entitlement. Card-only orders omit the Bonus Vault block; mixed eligible orders receive one bonus. Existing card decoration selections and previously delivered gifts remain untouched.
