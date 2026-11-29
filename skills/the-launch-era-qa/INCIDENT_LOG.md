@@ -1712,7 +1712,14 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Verification: real JPEG stage/load returned byte-identical data URL, Baskerville and lavender values; 58/58 shared-commerce guards, printable QA, static route integrity (1961/1961) and JavaScript syntax passed. No real order/payment/email created. Production browser/device QA is required after GitHub Pages publishes the source commit.
 
 
+## 2026-11-29 — Card Club pocket extraction visual regression
+- Owner iPhone recording showed the card emerging in front of the envelope body. Source confirmed the opening card had z-index 5 above envelope wrapper z-index 4 and independent translation/scale.
+- Scoped fix in shared renderer: actual card is temporarily nested between photographic back and front pocket, clipped at the bottom, lifted after flap opens, then transferred to the final position with geometry-based transform. Reduced-motion bypass preserved. Cache keys updated in editor and private library. No artwork, pricing, checkout, data or delivery changes.
+- Branch review only; static route integrity, browser/physical Safari and deployed recipient verification pending. No real purchases or messages sent.
+
 ## 2026-11-29 — Card Club recovered catalog reconciliation (release candidate)
 - Rebased the approved preview catalog assets onto the current `main` snapshot without replacing gift contact, paper backgrounds, private photo/back renderer or checkout. New designs are preview-only until their paid originals and end-to-end delivery are verified. Language filtering follows artwork language; save, cart and paid renderer remain gated for new IDs. No production payment, email or database changes. Local full-repository QA unavailable in chat; run mandatory static and browser checks before merging and verify live deployment separately.
 
 - Follow-up: replaced horizontal gallery with responsive 2/3/4-column grid, in-bounds selection/focus, full-aspect artwork, wrapped categories and 12-at-a-time progressive browsing. Read-only database check found ten new Royal artwork rows verified and stored; five other Royal rows unverified, remaining new IDs not registered. A read-only quote for verified Royal Anniversary failed with `Invalid card customization` because `shop_quote_cards` still hardcodes the old IDs. Do not enable client purchases until server quote, shared cart, paid renderer and delivery allowlist are reconciled. Production browser QA pending.
+
+- Integrated catalog, 25 independent wax previews and merged pocket extraction; retained commercial safeguards pending paid delivery support.
