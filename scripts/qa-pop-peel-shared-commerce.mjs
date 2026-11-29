@@ -21,12 +21,24 @@ function check(s){
  for(const page of ["shop","cards","planners"]){const k=page==="planners"?"key":"BAG_KEY";test(page+" shares the session cart storage key",s[page].includes(key)&&s[page].includes("sessionStorage.getItem("+k+")")&&s[page].includes("sessionStorage.setItem("+k+",")&&!s[page].includes("popPeelSelectionV1"));}
  test("shop lists both freebie sections",s.shop.includes('id="starter-pack"')&&s.shop.includes('id="mini-planner-freebie"'));
  test("studio lists both freebies",s.studio.includes("Freebie · Fitness Sticker Pack")&&s.studio.includes("Freebie · Mini Planner"));
- test("card selector has ten vintage ids and no static legacy designs",[...s.cards.matchAll(/"id":"vintage-([^"]+)"/g)].length===10&&!s.cards.includes('data-pick="birthday"'));
+ // Preserve the ten approved designs, but allow unique additional preview-only entries.
+ let catalog=[];try{catalog=JSON.parse(s.cards.match(/\bconst D=(\[[^\n]*?\]);/)?.[1]||'[]')}catch{}
+ const approved=['birthday','love','coffee','thanks','bloom','celebration','merci','mindful','swans','sweet'].map(id=>'vintage-'+id);
+ const ids=catalog.map(d=>d.id);
+ test("card selector retains approved vintage designs, unique ids and safe preview additions",approved.every(id=>catalog.some(d=>d.id===id&&d.previewOnly!==true))&&new Set(ids).size===ids.length&&catalog.every(d=>typeof d.id==='string'&&d.id.startsWith('vintage-')&&(approved.includes(d.id)||d.previewOnly===true))&&!s.cards.includes('data-pick="birthday"'));
  test("vintage preview loads protected artwork in live renderer",s.cards.includes("previewArtwork:art")&&s.renderer.includes("options.previewArtwork"));
  test("vintage sales start disabled until server readiness is known",/\blet\s+vintageSaleReady\s*=\s*false\b/.test(s.cards));
  // Both the visible CTA and the action must fail closed, including during extras staging/restoration.
- const purchaseGate="!vintageSaleReady||!cardPricesReady||!cardCheckoutReady||savingExtras||restoringExtras";
- test("vintage purchase UI and add handler require originals, validated prices, checkout and idle extras",s.cards.includes("$('add').disabled="+purchaseGate+";")&&s.cards.includes("$('add').onclick=async()=>{if("+purchaseGate+")return;"));
+ const requiredGate=['!vintageSaleReady','!cardPricesReady','!cardCheckoutReady','savingExtras','restoringExtras'];
+ const disabled=s.cards.match(/\$\('add'\)\.disabled=([^;]+);/)?.[1]||'';
+ const handler=s.cards.match(/\$\('add'\)\.onclick=async\(\)=>\{([\s\S]*?)(?=const ex=window\.PopPeelExtras)/)?.[1]||'';
+ const earlyGuards=[...handler.matchAll(/if\(([^;\n]+)\)return;/g)].map(m=>m[1]);
+ const terms=expr=>expr.replace(/\s/g,'').split('||');
+ const hasRequiredGate=expr=>requiredGate.every(term=>terms(expr).includes(term))&&terms(expr).every(term=>requiredGate.includes(term)||['card().previewOnly','!!card().previewOnly','card().previewOnly===true'].includes(term));
+ const actionGate=earlyGuards.find(hasRequiredGate)||'';
+ test("vintage purchase UI and add handler require originals, validated prices, checkout and idle extras",hasRequiredGate(disabled)&&!!actionGate);
+ const previewGuard=expr=>terms(expr).some(term=>['card().previewOnly','!!card().previewOnly','card().previewOnly===true'].includes(term));
+ test("preview-only cards cannot be purchased through UI or direct handler",!catalog.some(d=>d.previewOnly===true)||(previewGuard(disabled)&&previewGuard(actionGate)));
  test("checkout forwards all four product families and server quote",["singles:","packs:","cards:","planners:","expected_total:"].every(x=>s.shop.includes(x)));
  test("storefront preserves other product selections on save",s.shop.includes("if(!cardsChanged)")&&s.shop.includes("if(!plannersChanged)"));
  test("card editor retains planner selections",/planners\s*:\s*Array\.isArray/.test(s.cards));
