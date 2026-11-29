@@ -1,3 +1,10 @@
+## 2026-11-29 — Replace Atelier envelope layers with owner-approved seal-free Drive assets (REVIEW FIX)
+- Seven existing styles retain stable IDs; load exact original transparent pocket and flap WebP layers and matching back from the four Drive preview bundles. Original closed seal-free thumbnail stays picker-only; wax is independently selected and removed on open. No canvas patching or borrowed classic artwork. Shared classic extraction animation retained; versioned URLs refresh cache. Syntax verified; browser and production deployment pending.
+
+## 2026-11-29 — Card Club Atelier paper and envelope geometry (REVIEW FIX)
+- Owner screenshots show patch rectangles and distorted baked-in accessories. Confirmed Atelier Sweet Coquette pocket/flap contain opaque repaired pixels; Classic assets use transparent pocket/flap shapes.
+- Reuse Classic alpha geometry and separate wax for Atelier paper; original closed photo only for unmodified defaults. Same extraction sequence for all designs, recipient name and selected card retained. Do not change commerce. Syntax passed; integrated CI and physical Safari verification pending.
+
 ## 2026-11-16 — Pumpkin’s Kitchen menu appears empty in HTML preview (REVIEW FIX)
 - Owner reported no food dishes in digital menu. Verified markup had `<div id="menuList"></div>` until JS created all 42; an HTML viewer disabling JavaScript rendered an empty menu even though previous JS-on Chromium tests passed. Generic PK placeholders and 73px thumbnails compounded the visual emptiness.
 - Fix: render all 42 real-reference dish names/prices/details as HTML, add static anchor tabs and six photo-forward concept dishes, increase menu photo readability; JS enhances search/category/cart, with cart buttons only shown when the simulated-order controller loads. No new photos sourced from other restaurants.
