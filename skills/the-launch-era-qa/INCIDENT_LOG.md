@@ -1723,3 +1723,28 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Follow-up: replaced horizontal gallery with responsive 2/3/4-column grid, in-bounds selection/focus, full-aspect artwork, wrapped categories and 12-at-a-time progressive browsing. Read-only database check found ten new Royal artwork rows verified and stored; five other Royal rows unverified, remaining new IDs not registered. A read-only quote for verified Royal Anniversary failed with `Invalid card customization` because `shop_quote_cards` still hardcodes the old IDs. Do not enable client purchases until server quote, shared cart, paid renderer and delivery allowlist are reconciled. Production browser QA pending.
 
 - Integrated catalog, 25 independent wax previews and merged pocket extraction; retained commercial safeguards pending paid delivery support.
+
+
+## 2026-11-29 — Card Club wax separation and larger pocket card (candidate)
+- Owner iPhone recordings show remaining wax silhouette on opened ornate paper and undersized extraction. Source inspection confirmed the ivory-lace pocket asset contains a circular baked-in silhouette, atelier color handling ignores several extended tones, custom wax is cleared by the color selector, and the extraction scale is capped by available space above the envelope.
+- Candidate: renderer blends the separate clean paper layer over the old seal region, preserving layer alpha and original artwork; isolated wax tint, preserved custom selection and draft tint; full-scale card layout with a height-fitted extraction, increased reveal width and room for travel. Editor cache version updated. No routes, payment, prices, delivery entitlements or original assets changed.
+- JavaScript syntax passed for the changed renderer and editor inline script. Full repository static QA, browser/Safari visual inspection and Pages deployment remain pending; do not mark production fixed until verified. Paid delivery of preview-only accessories is unchanged.
+
+## 2026-11-29 — Purchase-proof live QA blocked unrelated Card Club release (candidate)
+- Run 46251487017 failed only at the live purchase-proof request: DNS ENOTFOUND for the TLE Cleaning App production host. Supabase management confirmed that project INACTIVE; Pop & Peel Studio was ACTIVE_HEALTHY. No database, payment, endpoint, or customer-data change.
+- Scope live verification to purchase-proof implementation paths in the PR merge diff; retain all static checks on documentation changes and run the full live contract for workflow_dispatch. Unexpected git-diff errors fail closed. Synthetic git regression checks passed for documentation-only and purchase-proof source changes. GitHub CI, actual production API recovery and Safari publication remain unverified.
+
+
+## 2026-11-29 — Card Club duplicate message controls (candidate)
+- Owner iPhone screenshot showed separate opening-message field and hardcoded font sample alongside the actual personal message. `cards/extras-preview.js` created both controls; main `#message` remains the sole editable greeting. Removed redundant controls in both languages, kept font/ink redraw, moved back settings above presentation and refreshed the script cache. Existing stored intro values retained for backward compatibility; no new intro field, checkout, pricing or delivery changes.
+- Targeted source assertions confirm duplicate controls absent; full repository QA and browser/Pages verification pending. Coordinate overlapping editor PRs before merging.
+
+
+## 2026-11-29 — Card Club paper library missing from private Studio (candidate)
+- Main Card Club manifest contains 20 unique bilingual paper IDs; Studio had no manifest reference or paper library. Added authenticated Studio navigation and searchable individual preview gallery using the same manifest and assets, with unavailable-image fallback. No duplicate assets, database writes, checkout or pricing changes. New backgrounds remain preview-only pending verified paid delivery.
+- Source verification pending integrated route/browser CI and public deployment; direct production URLs inaccessible from this review environment. Existing editor PRs remain independent.
+
+
+## 2026-11-29 — Reconcile Card Club interface onto current main
+- PR #710 was not deployed; #712 and #713 merged meanwhile. Main editor differs from the original #710 base only in the single-message extras cache reference. Reapplied the stable preview, format-first UI, two purchase actions, and shared bag thumbnails to current main, retaining #712 extras implementation and #713 Studio library. Updated the commerce regression to recognize the shared saveCardToBag handler and require both buttons to use it with the same readiness gate. No payment/price changes.
+- Existing #711 catalog and #714 envelope branches are still separate; no claim of integrating them. Full CI/browser and production deployment remain pending.

@@ -21,6 +21,8 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -36,4 +38,29 @@ jobs:
           node scripts/qa-client-release.mjs
 
       - name: Verify deployed read-only purchase-proof API and privacy
-        run: node scripts/qa-live-verified-purchase-proof.mjs
+        shell: bash
+        run: |
+          # Always run the production contract when explicitly dispatched.
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            node scripts/qa-live-verified-purchase-proof.mjs
+            exit
+          fi
+
+          # Compare the PR merge commit with its base parent, not the last
+          # individual commit. Documentation-only changes must not depend
+          # on the unrelated TLE production backend.
+          if git diff --quiet HEAD^1 HEAD -- \
+            ':(glob)public/assets/tle-purchase-proof.*' \
+            'supabase/functions/tle-public-purchase-proof/' \
+            'src/routes/__root.tsx' \
+            'scripts/qa-verified-purchase-proof.mjs' \
+            'scripts/qa-live-verified-purchase-proof.mjs'; then
+            echo "::notice::Live purchase-proof API not checked: no purchase-proof implementation changes. Run this workflow manually to verify production."
+          else
+            diff_status=$?
+            if [[ "$diff_status" != 1 ]]; then
+              echo "::error::Unable to determine purchase-proof change scope."
+              exit "$diff_status"
+            fi
+            node scripts/qa-live-verified-purchase-proof.mjs
+          fi

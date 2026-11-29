@@ -33,12 +33,13 @@ function check(s){
  // Both the visible CTA and the action must fail closed, including during extras staging/restoration.
  const requiredGate=['!vintageSaleReady','!cardPricesReady','!cardCheckoutReady','savingExtras','restoringExtras'];
  const disabled=s.cards.match(/\$\('add'\)\.disabled=([^;]+);/)?.[1]||'';
- const handler=s.cards.match(/\$\('add'\)\.onclick=async\(\)=>\{([\s\S]*?)(?=const ex=window\.PopPeelExtras)/)?.[1]||'';
+ const handler=s.cards.match(/(?:async function saveCardToBag\(buyNow=false\)|\$\('add'\)\.onclick=async\(\)=>)\{([\s\S]*?)(?=const ex=window\.PopPeelExtras)/)?.[1]||'';
  const earlyGuards=[...handler.matchAll(/if\(([^;\n]+)\)return;/g)].map(m=>m[1]);
  const terms=expr=>expr.replace(/\s/g,'').split('||');
  const hasRequiredGate=expr=>requiredGate.every(term=>terms(expr).includes(term))&&terms(expr).every(term=>requiredGate.includes(term)||['card().previewOnly','!!card().previewOnly','card().previewOnly===true','!canBuyDesign(card(),lang)'].includes(term));
  const actionGate=earlyGuards.find(hasRequiredGate)||'';
  test("vintage purchase UI and add handler require originals, validated prices, checkout and idle extras",hasRequiredGate(disabled)&&!!actionGate);
+ if(s.cards.includes('id="buyNow"'))test("both purchase actions use the shared guarded save and readiness state",s.cards.includes("$('add').onclick=()=>saveCardToBag(false)")&&s.cards.includes("$('buyNow').onclick=()=>saveCardToBag(true)")&&s.cards.includes("$('buyNow').disabled=$('add').disabled"));
  const previewGuard=expr=>terms(expr).some(term=>['card().previewOnly','!!card().previewOnly','card().previewOnly===true','!canBuyDesign(card(),lang)'].includes(term));
  test("preview-only cards cannot be purchased through UI or direct handler",!catalog.some(d=>d.previewOnly===true)||(previewGuard(disabled)&&previewGuard(actionGate)));
  test("checkout forwards all four product families and server quote",["singles:","packs:","cards:","planners:","expected_total:"].every(x=>s.shop.includes(x)));

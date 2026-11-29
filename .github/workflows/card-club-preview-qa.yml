@@ -28,7 +28,8 @@ jobs:
           const browser = await chromium.launch({headless:true});
           try {
             for (const width of [390,820,1440]) {
-              for (const [lang,total] of [['en',40],['es',20]]) {
+              // Four English previews were withdrawn by owner approval; Spanish count is unchanged.
+              for (const [lang,total] of [['en',36],['es',20]]) {
                 const page = await browser.newPage({viewport:{width,height:900}});
                 await page.route('**/*', route => new URL(route.request().url()).origin === 'http://127.0.0.1:8765' ? route.continue() : route.abort());
                 await page.goto('http://127.0.0.1:8765/pop-and-peel/cards/?lang='+lang);
@@ -42,6 +43,13 @@ jobs:
                 assert.equal(ids.length,total);
                 assert.equal(new Set(ids).size,total);
                 assert.equal(await page.evaluate(()=>window.PopPeelPaperCatalog.length),20);
+                assert.equal(await page.locator('#ppTopPapers [data-paper]').count(),21);
+                assert.equal(await page.locator('#ppFrameFinishes').getAttribute('open'),null);
+                await page.locator('#ppTopPapers [data-paper="paper-blush-floral"]').click();
+                await page.waitForFunction(()=>window.PopPeelExtras.get().back.paper==='paper-blush-floral');
+                assert.equal(await page.locator('#ppTopPapers [data-paper="paper-blush-floral"]').getAttribute('aria-pressed'),'true');
+                await page.locator('#ppTopPapers [data-paper=""]').click();
+                await page.waitForFunction(()=>window.PopPeelExtras.get().back.paper==='');
                 await page.locator('#gallery [data-pick^="vintage-new-"]').first().click();
                 await page.waitForFunction(()=>document.querySelector('#gallery [data-pick^="vintage-new-"][aria-pressed="true"]'));
                 assert.equal(await page.locator('#add').isDisabled(),true);
@@ -52,3 +60,68 @@ jobs:
             }
           } finally { await browser.close(); }
           JS
+
+  webkit-atelier:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --prefix "$RUNNER_TEMP/card-club-qa" --no-save --package-lock=false playwright@1.51.1
+      - run: '"$RUNNER_TEMP/card-club-qa/node_modules/.bin/playwright" install --with-deps webkit'
+      - name: Seven atelier envelopes on mobile WebKit
+        run: |
+          mkdir -p "$RUNNER_TEMP/atelier-visuals"
+          python3 -m http.server 8765 --directory public >/tmp/card-club-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/pop-and-peel/cards/ >/dev/null && break; sleep 1; done
+          node --input-type=module <<'JS'
+          const { webkit, devices } = await import('file://'+process.env.RUNNER_TEMP+'/card-club-qa/node_modules/playwright/index.mjs');
+          import assert from 'node:assert/strict';
+          const browser = await webkit.launch({headless:true});
+          const page = await browser.newPage({...devices['iPhone 13'], reducedMotion:'no-preference'});
+          const ids=['ivory-lace','royal-romance','botanical-garden','sweet-coquette','french-toile','daisy-sunshine','christmas-wishes'];
+          const ready=()=>page.locator('#stage .pp-card-envelope[data-art="ready"]:enabled').waitFor({state:'visible',timeout:30000});
+          try {
+            await page.route('**/*', route => new URL(route.request().url()).origin === 'http://127.0.0.1:8765' ? route.continue() : route.abort());
+            await page.goto('http://127.0.0.1:8765/pop-and-peel/cards/?lang=en');
+            await page.locator('#gallery [data-pick]').first().waitFor({timeout:30000});
+            await page.locator('#formats [data-format="animated"]').click();
+            if (!(await page.locator('#envelopeOptions').getAttribute('open')!==null)) await page.locator('#envelopeOptions summary').click();
+            for(const id of ids){
+              await page.locator('#atelierDesigns [data-atelier="'+id+'"]').click();
+              await ready();
+              await page.locator('#sealColors [data-choice="emerald"]').click();
+              await ready();
+              const env=page.locator('#stage .pp-card-envelope');
+              const seal=page.locator('#stage .pp-env-seal');
+              const eb=await env.boundingBox(),sb=await seal.boundingBox();
+              const layoutRatio=await seal.evaluate(el=>parseFloat(getComputedStyle(el).width)/el.parentElement.clientWidth);
+              const bow=id==='sweet-coquette';
+              assert(eb&&sb&&layoutRatio>=(bow?.39:.21)&&layoutRatio<=(bow?.45:.27),id+' accessory layout ratio '+layoutRatio);
+              assert(sb.width/eb.width>=(bow?.36:.19)&&sb.width/eb.width<=(bow?.50:.32),id+' visible accessory ratio '+sb.width/eb.width);
+              assert.equal(await page.locator('#sealColors [data-choice="emerald"]').getAttribute('aria-pressed'),'true');
+              await page.locator('#stage').screenshot({path:process.env.RUNNER_TEMP+'/atelier-visuals/'+id+'-closed.png'});
+              await env.click();
+              await page.locator('#stage .pp-pocket-letter').waitFor({state:'attached',timeout:10000});
+              const pocketFace=await page.locator('#stage .pp-pocket-letter .pp-card-face').boundingBox();
+              assert(pocketFace&&pocketFace.width>=eb.width*.48,id+' portrait extraction width '+pocketFace?.width);
+              await page.locator('#stage').screenshot({path:process.env.RUNNER_TEMP+'/atelier-visuals/'+id+'-extract.png',timeout:20000});
+              await page.locator('#stage .pp-card-controls').waitFor({state:'visible',timeout:20000});
+              const face=page.locator('#stage .pp-card-face');
+              assert(await face.isVisible(),id+' card visible');
+              const fb=await face.boundingBox();
+              assert(fb&&fb.width>=eb.width*.95,id+' reveal width');
+              assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),id+' no horizontal overflow');
+              await page.locator('#stage').screenshot({path:process.env.RUNNER_TEMP+'/atelier-visuals/'+id+'-open.png'});
+              console.log('PASS mobile WebKit',id,'wax size, tint selection, opening and card reveal');
+            }
+          } finally { await browser.close(); }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: card-club-mobile-webkit-visuals
+          path: ${{ runner.temp }}/atelier-visuals/
+          if-no-files-found: warn
