@@ -1,4 +1,5 @@
 import {PNG} from "npm:pngjs@7.0.0";
+import {Buffer} from "node:buffer";
 import jpeg from "npm:jpeg-js@0.4.4";
 // Only the 14 approved Love designs. Return a small, permanently marked JPEG, never the private original.
 const origin="https://thelaunchera.com",cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"content-type, authorization, apikey"};
@@ -26,7 +27,7 @@ Deno.serve(async(req)=>{
  const view=new DataView(b.buffer),sw=view.getUint32(16),sh=view.getUint32(20);
  if(!sw||!sh||sw*sh>12_000_000)return fail();
  const sha=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),v=>v.toString(16).padStart(2,"0")).join("");if(sha!==row.verified_sha256)return fail();
- const png=PNG.sync.read(b as any),factor=Math.min(420/sw,590/sh,1),w=Math.max(1,Math.round(sw*factor)),h=Math.max(1,Math.round(sh*factor)),data=new Uint8Array(w*h*4);
+ const png=PNG.sync.read(Buffer.from(b)),factor=Math.min(420/sw,590/sh,1),w=Math.max(1,Math.round(sw*factor)),h=Math.max(1,Math.round(sh*factor)),data=new Uint8Array(w*h*4);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=(Math.floor(y*sh/h)*sw+Math.floor(x*sw/w))*4,i=(y*w+x)*4,alpha=png.data[a+3]/255;for(let c=0;c<3;c++)data[i+c]=Math.round(png.data[a+c]*alpha+255*(1-alpha));data[i+3]=255}
  // A permanent repeated preview mark, not just a removable browser overlay.
  const scale=Math.max(2,Math.floor(w/140)),word="PREVIEW",tw=word.length*6*scale;
@@ -36,5 +37,5 @@ Deno.serve(async(req)=>{
  // Cache only the small marked derivative in the same private bucket.
  await fetch(project+"/storage/v1/object/pop-peel-card-delivery/"+cachePath,{method:"POST",headers:{...headers,"Content-Type":"image/jpeg","x-upsert":"true"},body:new Uint8Array(jpg),signal:AbortSignal.timeout(5000)}).catch(()=>{});
  return preview(new Uint8Array(jpg));
- }catch{return fail(503)}
+ }catch(e){console.error("Love thumbnail processing failed",e instanceof Error?e.message:"unknown");return fail(503)}
 });
