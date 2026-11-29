@@ -1820,3 +1820,9 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Verification: worker returned HTTP 200 with one sent, zero skipped and zero review; database recorded the welcome job as sent; Resend reported the welcome message delivered. The active 15-minute cron remains enabled for future due jobs. No checkout, prices, purchase delivery, customer opt-out or unrelated emails were changed.
 - Follow-up correction: the five welcome messages are evergreen and contain no prices, discounts or promotional offer. Edge worker v20 therefore honors a separate explicit marketing consent even when the same email later became a buyer; purchase promotions remain separate. The existing subscriber now has day 1, 3, 6 and 10 queued from the delivered welcome timestamp. A second full e2e run passed after deployment, and the deployed source is versioned at `supabase/functions/pop-peel-email/index.ts`. No route changed, so `ROUTE_MAP.md` was not modified.
 
+
+
+## 2026-11-29 — Card Club editor usability and local recovery (candidate)
+- Owner approved a simpler mobile editing workflow. Existing editor exposed many vertically stacked controls, only front/envelope direct preview, manual draft save, and no dedicated editable message suggestions.
+- Candidate adds sticky bilingual tool navigation, direct back view, full preview access, six editable message suggestions with replacement confirmation, text-only undo/redo, local recovery copy and confirmation before deleting saved drafts. Existing draft and renderer APIs reused; recovery excludes audio and delivery contacts, and never modifies paid orders or checkout. No prices, original artwork, backend or route changes.
+- Inline JavaScript syntax passed on branch; browser, Safari, static route QA and production verification outstanding. Coordinate with #754/#711 and all other open editor PRs before merging. No new card route.
