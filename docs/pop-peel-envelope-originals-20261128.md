@@ -1,0 +1,3 @@
+# Seven original envelope designs
+
+Private Drive folder contains 14 unchanged JPEG source images (body and flap), plus a ZIP with SHA-256 manifest. Public review assets are reduced 480x355 WebP layered derivatives; the backing is reconstructed from the matching paper texture, not a third original. Seven bilingual entries and 28 assets use the existing accessory catalog schema. This child branch adds assets only and does not modify checkout, prices or production data. New accessories remain preview-only under PR #685 until validated private paid delivery and browser release QA. Coordinate with active catalog owner; do not overwrite its work.
