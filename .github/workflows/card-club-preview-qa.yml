@@ -68,6 +68,26 @@ jobs:
                   await page.waitForFunction(()=>!document.querySelector('#add').disabled&&!document.querySelector('#buyNow').disabled);
                   assert.equal(await page.locator('#add').isEnabled(),true);
                   assert.equal(await page.locator('#buyNow').isEnabled(),true);
+                  // Exercise a real editor-to-cart stage request with an isolated mock, never a payment.
+                  const staged=new Map();
+                  const fixtureRef='12345678-1234-4234-8234-123456789abc';
+                  await page.route('**/functions/v1/pop-peel-card-extras',async route=>{
+                    const d=route.request().postDataJSON();
+                    if(d.action==='stage'){staged.set(d.card_key,d.settings);await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({ref:fixtureRef})});}
+                    else if(d.action==='load'&&staged.has(d.card_key)){await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({settings:staged.get(d.card_key),audioData:''})});}
+                    else await route.abort();
+                  });
+                  await page.locator('#formats [data-format="animated"]').click();
+                  await page.locator('#ppTopPapers [data-paper="paper-blush-floral"]').click();
+                  await page.waitForFunction(()=>window.PopPeelExtras.get().back.paper==='paper-blush-floral');
+                  await page.locator('#add').click();
+                  await page.waitForFunction(()=>!document.querySelector('#add').disabled);
+                  assert.equal(staged.size,1,'paper selection must reach private staging rather than be blocked');
+                  assert.equal([...staged.values()][0].back.paper,'paper-blush-floral');
+                  const stagedKey=[...staged.keys()][0];
+                  await page.evaluate(async ({key,ref})=>{window.PopPeelExtras.reset();await window.PopPeelExtras.restore(key,ref,[]);},{key:stagedKey,ref:fixtureRef});
+                  assert.equal(await page.evaluate(()=>window.PopPeelExtras.get().back.paper),'paper-blush-floral','restore exact staged paper');
+
                 }
                 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+2),true);
                 await page.close();
