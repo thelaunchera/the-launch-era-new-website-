@@ -1777,3 +1777,7 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 ## 2026-11-29 — Card Club full preview at purchase actions (candidate)
 - `/pop-and-peel/cards/` adds bilingual `#ppFullPreview` above the purchase actions. It opens the existing protected `#recipientDialog` with current editor data; animated format starts at the envelope, other formats at the card. Closing returns to the existing editor; no checkout or new route.
 - Temporarily exclude Sweet Coquette from new envelope selection while layered artwork is repaired; preserve existing draft selection, original art and paid delivery. No changes to shared commerce.
+
+
+## 2026-11-29 — Pop & Peel consistent freebie request design (candidate)
+- `/pop-and-peel/` uses the existing `creative-starter-kit.js` request dialogs with a shared Mini Planner-inspired visual treatment. Fitness retains the original `starterForm`; creative freebies retain the existing dynamic catalog, language selection and `pop-peel-creative-freebie` submission. Original `/pop-and-peel/planners/mini/` remains unchanged. Existing resource covers, optional marketing consent, privacy links, delivery feedback and endpoints are preserved. Future catalog products inherit the request layout. No new delivery routes or customer-data changes.
