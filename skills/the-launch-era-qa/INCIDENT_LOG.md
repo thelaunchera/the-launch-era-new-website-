@@ -1723,3 +1723,13 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Follow-up: replaced horizontal gallery with responsive 2/3/4-column grid, in-bounds selection/focus, full-aspect artwork, wrapped categories and 12-at-a-time progressive browsing. Read-only database check found ten new Royal artwork rows verified and stored; five other Royal rows unverified, remaining new IDs not registered. A read-only quote for verified Royal Anniversary failed with `Invalid card customization` because `shop_quote_cards` still hardcodes the old IDs. Do not enable client purchases until server quote, shared cart, paid renderer and delivery allowlist are reconciled. Production browser QA pending.
 
 - Integrated catalog, 25 independent wax previews and merged pocket extraction; retained commercial safeguards pending paid delivery support.
+
+
+## 2026-11-29 — Card Club wax separation and larger pocket card (candidate)
+- Owner iPhone recordings show remaining wax silhouette on opened ornate paper and undersized extraction. Source inspection confirmed the ivory-lace pocket asset contains a circular baked-in silhouette, atelier color handling ignores several extended tones, custom wax is cleared by the color selector, and the extraction scale is capped by available space above the envelope.
+- Candidate: renderer blends the separate clean paper layer over the old seal region, preserving layer alpha and original artwork; isolated wax tint, preserved custom selection and draft tint; full-scale card layout with a height-fitted extraction, increased reveal width and room for travel. Editor cache version updated. No routes, payment, prices, delivery entitlements or original assets changed.
+- JavaScript syntax passed for the changed renderer and editor inline script. Full repository static QA, browser/Safari visual inspection and Pages deployment remain pending; do not mark production fixed until verified. Paid delivery of preview-only accessories is unchanged.
+
+## 2026-11-29 — Purchase-proof live QA blocked unrelated Card Club release (candidate)
+- Run 46251487017 failed only at the live purchase-proof request: DNS ENOTFOUND for the TLE Cleaning App production host. Supabase management confirmed that project INACTIVE; Pop & Peel Studio was ACTIVE_HEALTHY. No database, payment, endpoint, or customer-data change.
+- Scope live verification to purchase-proof implementation paths in the PR merge diff; retain all static checks on documentation changes and run the full live contract for workflow_dispatch. Unexpected git-diff errors fail closed. Synthetic git regression checks passed for documentation-only and purchase-proof source changes. GitHub CI, actual production API recovery and Safari publication remain unverified.
