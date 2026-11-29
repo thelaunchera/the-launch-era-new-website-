@@ -1,6 +1,15 @@
 -- REVIEW ONLY: deploy via reviewed migration, not from the browser.
 -- Server-only PostgREST tables; no anon/authenticated grants or policies.
 begin;
+create table if not exists public.shop_recovery_config (
+ id boolean primary key default true check(id),
+ enabled boolean not null default false,
+ reminders_enabled boolean not null default false
+);
+alter table public.shop_recovery_config enable row level security;
+revoke all on public.shop_recovery_config from public,anon,authenticated;
+grant select,update on public.shop_recovery_config to service_role;
+insert into public.shop_recovery_config(id) values(true) on conflict(id) do nothing;
 create table if not exists public.shop_recovery_carts (
  id uuid primary key default gen_random_uuid(),
  revision bigint not null default 1 check(revision>0),
@@ -16,6 +25,7 @@ create table if not exists public.shop_recovery_carts (
  expires_at timestamptz not null default now()+interval '7 days',
  checkout_request_id uuid unique,
  closed_at timestamptz,
+ verification_provider_id text unique,
  verification_state text not null default 'pending' check(verification_state in ('pending','accepted','needs_review')),
  check(expires_at>created_at)
 );
@@ -61,11 +71,15 @@ create or replace function public.shop_recovery_confirm(p_id uuid)
 returns boolean language plpgsql security invoker set search_path='' as $$
 declare c public.shop_recovery_carts%rowtype;
 begin
+ perform pg_catalog.pg_advisory_xact_lock(72062119);
  update public.shop_recovery_carts set verified_at=now()
  where id=p_id and verified_at is null and verification_state='accepted'
  and closed_at is null and unsubscribed_at is null and expires_at>now()
  returning * into c;
  if not found then return false; end if;
+ -- Only one verified, active saved cart per buyer.
+ update public.shop_recovery_carts set closed_at=now()
+ where buyer_email=c.buyer_email and id<>c.id and verified_at is not null and closed_at is null;
  insert into public.shop_recovery_outbox(cart_id,revision,step,due_at)
  select c.id,c.revision,s,greatest(c.updated_at + make_interval(hours=>h),now()) from (values(1,1),(2,24),(3,72)) v(s,h);
  return true;
@@ -89,6 +103,21 @@ returns setof public.shop_recovery_outbox language sql security invoker set sear
 $$;
 revoke all on function public.shop_recovery_claim() from public,anon,authenticated;
 grant execute on function public.shop_recovery_claim() to service_role;
+-- No sensitive buyer identity, message, token or private asset returned to Studio.
+create or replace function public.shop_recovery_summary()
+returns jsonb language sql security invoker set search_path='' as $
+ select jsonb_build_object(
+ 'saved',(select count(*) from public.shop_recovery_carts where created_at>now()-interval '30 days'),
+ 'verified',(select count(*) from public.shop_recovery_carts where verified_at is not null and created_at>now()-interval '30 days'),
+ 'queued',(select count(*) from public.shop_recovery_outbox where state='queued'),
+ 'accepted',(select count(*) from public.shop_recovery_outbox where state in ('accepted','delivered') and accepted_at>now()-interval '30 days'),
+ 'needs_review',(select count(*) from public.shop_recovery_outbox where state in ('needs_review','claimed')),
+ 'recovered',(select count(distinct o.id) from public.shop_recovery_carts c join public.shop_checkout_attempts a on a.checkout_request_id=c.checkout_request_id join public.orders o on o.id=a.order_id where o.is_test=false and o.status in ('paid','fulfilled') and a.payment_confirmed_at>now()-interval '30 days' and exists(select 1 from public.shop_recovery_outbox j where j.cart_id=c.id and j.accepted_at<a.payment_confirmed_at)),
+ 'recovered_total_cents',(select coalesce(sum(o.total_cents),0) from public.orders o where o.is_test=false and o.status in ('paid','fulfilled') and exists(select 1 from public.shop_recovery_carts c join public.shop_checkout_attempts a on a.checkout_request_id=c.checkout_request_id where a.order_id=o.id and a.payment_confirmed_at>now()-interval '30 days' and exists(select 1 from public.shop_recovery_outbox j where j.cart_id=c.id and j.accepted_at<a.payment_confirmed_at)))
+ );
+$;
+revoke all on function public.shop_recovery_summary() from public,anon,authenticated;
+grant execute on function public.shop_recovery_summary() to service_role;
 commit;
 -- No cron here: activation requires verified sender/address, suppression handling,
 -- provider/payment fixtures and a tested checkout correlation contract.
