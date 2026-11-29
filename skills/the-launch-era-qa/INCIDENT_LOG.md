@@ -1738,3 +1738,8 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 ## 2026-11-29 — Card Club duplicate message controls (candidate)
 - Owner iPhone screenshot showed separate opening-message field and hardcoded font sample alongside the actual personal message. `cards/extras-preview.js` created both controls; main `#message` remains the sole editable greeting. Removed redundant controls in both languages, kept font/ink redraw, moved back settings above presentation and refreshed the script cache. Existing stored intro values retained for backward compatibility; no new intro field, checkout, pricing or delivery changes.
 - Targeted source assertions confirm duplicate controls absent; full repository QA and browser/Pages verification pending. Coordinate overlapping editor PRs before merging.
+
+
+## 2026-11-29 — Card Club paper library missing from private Studio (candidate)
+- Main Card Club manifest contains 20 unique bilingual paper IDs; Studio had no manifest reference or paper library. Added authenticated Studio navigation and searchable individual preview gallery using the same manifest and assets, with unavailable-image fallback. No duplicate assets, database writes, checkout or pricing changes. New backgrounds remain preview-only pending verified paid delivery.
+- Source verification pending integrated route/browser CI and public deployment; direct production URLs inaccessible from this review environment. Existing editor PRs remain independent.
