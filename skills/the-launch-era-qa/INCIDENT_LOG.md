@@ -1780,3 +1780,8 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 
 ## 2026-11-29 — Colored sticker outlines on shop and Card Club (candidate)
 - Owner requested existing hero-like outlined typography on section headlines using official brand colors. Shared CSS targets only the selected major headings, preserves black fill, uses responsive outline thickness, and has forced-color and unsupported-browser fallback. No new images or commerce changes. Source links verified; route/browser CI and live visual verification pending. Coordinate overlapping shop and editor PRs without reverting their work.
+
+
+## 2026-11-29 — Restrict Bonus Vault to sticker and planner purchases
+- Owner approved the delivered private receipt test and instructed that personalized card-only purchases receive no Bonus Vault. Previous assignment gate accepted any verified paid order. Applied `supabase/sql/pop_peel_bonus_vault_product_eligibility_20261129.sql` to production Pop & Peel project, retaining existing verified buyer/token checks and one-assignment-per-order behavior. No template, price, checkout or card decoration changes.
+- Database rollback tests passed for 11 cases (single sticker, pack, planner, card-only, sticker/card, planner/card, pending, test, revoked, empty, zero total), including receipt bonus-block presence/absence and assignment idempotency. No QA rows persisted, no charge or new email sent. No website deployment needed for this backend rule. Actual paid end-to-end delivery remains to be checked in final release QA.
