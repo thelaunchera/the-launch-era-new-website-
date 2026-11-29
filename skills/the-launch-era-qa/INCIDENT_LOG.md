@@ -1772,3 +1772,9 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Owner iPhone screenshot shows artificial wax shadow and rectangular green residue. Inspected `christmas-wishes.json`: closed photo is crisp, but extracted red seal retains surrounding paper and the pocket has a blurred seal footprint. External `recipient.css` independently applied an extra drop shadow and old name size.
 - Default, unmodified atelier envelopes now display the decoded intact original closed photograph above the component layers; hide it on opening, restore on reset, and keep personalized wax/paper choices using separate layers. Removed extra shadow from live external stylesheet as well as offline CSS, and aligned name rules. Cache references updated across editor/receive/download. Existing original assets unchanged.
 - JavaScript syntax passed. Personalized seal crops and opened paper still require asset-level cleanup and visual QA. Full route checks, Safari and production publication pending; coordinate #714/#735. No commerce or customer actions.
+
+
+## 2026-11-29 — Card Club recipient name legibility (candidate)
+- Owner iPhone screenshots confirm the original closed photos now appear, but the name is too small and nearly touches the ornamental lower border. Previous shared CSS set 16–26px and bottom 3%.
+- Increase script lettering to 20–29px (mobile 5.8vw), move it to 9% above the lower edge, enlarge long-name typography, and retain lateral clearance for unusually low seals with 17–25px lettering and 11% bottom spacing. Apply identical rules to shared external CSS and standalone recipient HTML, adjust video name baseline and font, refresh all three shared asset references. Seal dimensions, photos and commerce unchanged.
+- JS syntax parsed. WebKit QA now checks font size >=18px for default recipient name, bottom clearance and no seal intersection. Full browser CI and production verification pending. No route changes.
