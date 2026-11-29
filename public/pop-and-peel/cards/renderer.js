@@ -5,12 +5,19 @@ const mats=[{id:'original',en:'Original paper',es:'Papel original',css:'#f2e6dd'
 function design(v){return ['birthday','coffee','thanks','love','proud','holiday','cherries','ribbon','disco','letter','hug','mistletoe'].includes(v.id)||(/^vintage-(birthday|love|coffee|thanks|bloom|celebration|merci|mindful|swans|sweet)$/.test(v.id)&&typeof v.art_jpeg==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(v.art_jpeg))}
 function material(v){return mats.find(m=>m.id===String(v.bg||'original').split('~')[0])||mats[0]}
 const envelopeCache=new Map();
+function rootAccessoryCatalog(){return typeof window!=='undefined'?window.PopPeelAccessoryCatalog:null}
 async function envelopeArt(v){
  const parts=String(v.bg||'original').split('~'), defaults={original:'rose',rose:'rose',butter:'ivory',sage:'sage',lavender:'lavender',blue:'blue',berry:'berry',ivory:'ivory'};
  const color=['rose','ivory','sage','lavender','blue','berry','black'].includes(parts[1])?parts[1]:defaults[parts[0]]||'rose';
  const seal=['rose','gold','silver','berry','black'].includes(parts[2])?parts[2]:'rose';
  const load=name=>{if(!envelopeCache.has(name))envelopeCache.set(name,fetch('/pop-and-peel/cards/envelopes/'+name+'.json?v=1',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('Envelope unavailable');return r.json()}).catch(e=>{envelopeCache.delete(name);throw e}));return envelopeCache.get(name)};
  const [layers,seals]=await Promise.all([load(color),load('seals')]);const result={...layers,seal:seals[seal==='gold'||seal==='silver'?'gold':'rose'],color,sealColor:seal};
+ // Custom artwork is enabled in editor review only until paid delivery validates the same revision.
+ if(v.previewAccessories&&rootAccessoryCatalog()){
+  const catalog=rootAccessoryCatalog(),items=await catalog.load();
+  if(v.previewAccessories.envelope){const x=catalog.selection(items,'envelope',v.previewAccessories.envelope.id,v.previewAccessories.envelope.revision);for(const k of ['back','pocket','flap'])result[k]=await catalog.imageData(x,k);}
+  if(v.previewAccessories.seal){const x=catalog.selection(items,'seal',v.previewAccessories.seal.id,v.previewAccessories.seal.revision);result.seal=await catalog.imageData(x,'image');result.sealColor='rose';}
+ }
  if(!['back','pocket','flap','seal'].every(k=>typeof result[k]==='string'&&/^data:image\/(?:png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(result[k])))throw Error('Invalid envelope artwork');return result;
 }
 function valid(v){return !!(v&&design(v)&&['en','es'].includes(v.lang)&&['digital','print','animated'].includes(v.format)&&['to','from','message'].every(k=>typeof v[k]==='string'))}
