@@ -32,7 +32,17 @@ jobs:
                 const page = await browser.newPage({viewport:{width,height:900}});
                 await page.route('**/*', route => new URL(route.request().url()).origin === 'http://127.0.0.1:8765' ? route.continue() : route.abort());
                 await page.goto('http://127.0.0.1:8765/pop-and-peel/cards/?lang='+lang);
+                await page.locator('#compactGallery [data-pick]').first().waitFor({timeout:30000});
+                assert.equal(await page.locator('#catalogDialog').isVisible(),false);
+                assert(await page.locator('#compactGallery').evaluate(el=>el.scrollWidth>el.clientWidth));
+                assert(await page.locator('#compactGallery').evaluate(el=>el.clientHeight<230));
+                await page.locator('#catalogOpen').click();
                 await page.locator('#gallery [data-pick]').first().waitFor({timeout:30000});
+                const firstName=await page.locator('#gallery [data-pick] .design-meta b').first().textContent();
+                await page.locator('#catalogSearch').fill(firstName);
+                await page.waitForFunction(name=>Array.from(document.querySelectorAll('#gallery .design-meta b')).length>0&&Array.from(document.querySelectorAll('#gallery .design-meta b')).every(el=>el.textContent.includes(name)),firstName);
+                await page.locator('#catalogSearch').fill('');
+                await page.waitForFunction(()=>document.querySelectorAll('#gallery [data-pick]').length>=12);
                 for (let i=0;i<4 && await page.locator('#catalogMore').isVisible();i++) {
                   const previous=await page.locator('#gallery [data-pick]').count();
                   await page.locator('#catalogMore').click();
@@ -41,6 +51,9 @@ jobs:
                 const ids=await page.locator('#gallery [data-pick]').evaluateAll(nodes=>nodes.map(n=>n.dataset.pick));
                 assert.equal(ids.length,total);
                 assert.equal(new Set(ids).size,total);
+                await page.locator('#gallery [data-pick^="vintage-new-"]').first().click();
+                await page.waitForFunction(()=>!document.getElementById('catalogDialog').open&&document.querySelector('#compactGallery [data-pick^="vintage-new-"][aria-pressed="true"]'));
+                assert.equal(await page.locator('#add').isDisabled(),true);
                 assert.equal(await page.evaluate(()=>window.PopPeelPaperCatalog.length),20);
                 assert.equal(await page.locator('#ppTopPapers [data-paper]').count(),21);
                 assert.equal(await page.locator('#ppFrameFinishes').getAttribute('open'),null);
@@ -49,9 +62,6 @@ jobs:
                 assert.equal(await page.locator('#ppTopPapers [data-paper="paper-blush-floral"]').getAttribute('aria-pressed'),'true');
                 await page.locator('#ppTopPapers [data-paper=""]').click();
                 await page.waitForFunction(()=>window.PopPeelExtras.get().back.paper==='');
-                await page.locator('#gallery [data-pick^="vintage-new-"]').first().click();
-                await page.waitForFunction(()=>document.querySelector('#gallery [data-pick^="vintage-new-"][aria-pressed="true"]'));
-                assert.equal(await page.locator('#add').isDisabled(),true);
                 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+2),true);
                 await page.close();
                 console.log('PASS',lang,width,total,'unique previews; 20 papers; safe preview checkout');
@@ -85,7 +95,10 @@ jobs:
           try {
             await page.route('**/*', route => new URL(route.request().url()).origin === 'http://127.0.0.1:8765' ? route.continue() : route.abort());
             await page.goto('http://127.0.0.1:8765/pop-and-peel/cards/?lang=en');
+            await page.locator('#compactGallery [data-pick]').first().waitFor({timeout:30000});
+            await page.locator('#catalogOpen').click();
             await page.locator('#gallery [data-pick]').first().waitFor({timeout:30000});
+            await page.locator('#catalogClose').click();
             await page.locator('#formats [data-format="animated"]').click();
             if (!(await page.locator('#envelopeOptions').getAttribute('open')!==null)) await page.locator('#envelopeOptions summary').click();
             for(const id of ids){
