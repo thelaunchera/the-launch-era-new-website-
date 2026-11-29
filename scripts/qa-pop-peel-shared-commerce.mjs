@@ -81,6 +81,17 @@ const results=check(s);
   }catch(e){results.push({name:'mock: '+name+': '+e.message,ok:false});}
  }
 
+// Verify the actual layer-repair algorithm does not alter the paper silhouette or untouched artwork.
+try{
+ const repair=s.renderer.match(/function restorePaperPixels\([\s\S]*?(?=\nfunction decodeAtelierImage)/)?.[0];
+ if(!repair)throw Error('Atelier layer repair missing');
+ const result=new Script(repair+";(()=>{const w=20,h=20,layer=new Uint8ClampedArray(w*h*4),paper=new Uint8ClampedArray(w*h*4);for(let i=0;i<layer.length;i+=4){layer.set([170,20,25,200],i);paper.set([30,90,55,255],i)}const idx=(10*w+10)*4,edge=(10*w+9)*4;layer[edge+3]=0;restorePaperPixels(layer,paper,w,h,[.5,.5],[.4,.4]);return {center:Array.from(layer.slice(idx,idx+4)),outside:Array.from(layer.slice(0,4)),transparent:Array.from(layer.slice(edge,edge+4))}})()").runInNewContext();
+ results.push({name:'Atelier imprint repair preserves alpha and outside pixels',ok:JSON.stringify(result.center)==='[30,90,55,200]'&&JSON.stringify(result.outside)==='[170,20,25,200]'&&result.transparent[3]===0});
+ const ids=['ivory-lace','royal-romance','botanical-garden','sweet-coquette','french-toile','daisy-sunshine','christmas-wishes'];
+ for(const id of ids){const a=JSON.parse(readFileSync(fileURLToPath(new URL('public/pop-and-peel/cards/envelopes/atelier/'+id+'.json',root)),'utf8'));results.push({name:'Atelier '+id+' has independent closure and paper layers',ok:a.id===id&&['back','pocket','flap','seal','closed'].every(k=>/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(a[k]))&&[a.sealCenter,a.sealSize].every(v=>Array.isArray(v)&&v.length===2&&v.every(n=>Number.isFinite(n)&&n>0&&n<=1))})}
+ results.push({name:'Independent wax design is preview-only and not a paper tint',ok:s.cards.includes('data-wax-design')&&s.cards.includes('previewEnv||previewSeal||atelierDesign||waxDesign')&&s.renderer.includes('originalWaxIds')&&s.renderer.includes('seal:selected?selected.seal:clean.seal')});
+}catch(e){results.push({name:'Atelier layer regression: '+e.message,ok:false})}
+
 for(const [key,source] of Object.entries(s)){
  const snippets=paths[key].endsWith('.js')?[source]:[...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m=>! /\bsrc\s*=/.test(m[1])&&! /\btype\s*=\s*['"](?:application\/ld\+json|application\/json|module)['"]/i.test(m[1])).map(m=>m[2]);
  for(const [i,code] of snippets.entries()){try{new Script(code,{filename:paths[key]+':script-'+i});results.push({name:key+' script '+i+' parses',ok:true})}catch(e){results.push({name:key+' script '+i+' parses: '+e.message,ok:false})}}
