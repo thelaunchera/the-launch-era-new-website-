@@ -1811,3 +1811,12 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 
 ## 2026-11-29 — Full-bleed card face and readable envelope names (candidate)
 - Owner screenshots show cream letterbox bands around Love Collection artwork and a small thin name at the edge of Ivory Lace. Use native decoded image aspect ratio for both card sides, preserving original image without cropping. Remove extra face padding. Compute a safe name region below each atelier seal, or beside low seals, with a stronger italic Georgia and contrast selected from paper RGB. Original print dimensions and prices unchanged. JS parsing and geometry source checks passed; browser and deployment checks pending. Combined into #757 to avoid conflicting renderer changes.
+
+## 2026-11-29 — Pop & Peel welcome email campaign remained paused
+
+- Symptom: the private Studio showed the bilingual welcome campaign as prepared but paused, with one eligible subscriber outside the initial flow.
+- Verified root cause: `studio_settings.pop_peel_email_campaign` still had `status=paused` and `send_enabled=false`; all ten EN/ES templates remained drafts; the existing consented subscriber had no `shop_email_jobs` row. Resend, the verified sender, legal mailing address, HMAC secret, five protected starter assets, cron and worker were healthy.
+- Safe resolution: ran the paused end-to-end worker test successfully (signup, initial queue, provider acceptance, confirmation, five PNG checks, days 1/3/6/10, idempotency and unsubscribe cleanup); approved the ten templates; set the campaign and strategy to active; backfilled only the missing welcome job for the existing consented subscriber; ran the worker once.
+- Verification: worker returned HTTP 200 with one sent, zero skipped and zero review; database recorded the welcome job as sent; Resend reported the welcome message delivered. The active 15-minute cron remains enabled for future due jobs. No checkout, prices, purchase delivery, customer opt-out or unrelated emails were changed.
+- Segmentation note: the existing buyer exclusion remains unchanged; purchasers are not enrolled in later initial-marketing steps. No route changed, so `ROUTE_MAP.md` was not modified.
+
