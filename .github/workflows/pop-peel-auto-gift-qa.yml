@@ -1,0 +1,22 @@
+name: Pop & Peel automatic gift QA
+on:
+  pull_request:
+    paths:
+      - 'scripts/pop-peel/auto-gift*'
+      - 'scripts/pop-peel/auto-gift-*/**'
+      - 'public/pop-and-peel/cards/gift-contact.js'
+      - 'public/pop-and-peel/cards/index.html'
+      - 'public/pop-and-peel/index.html'
+      - '.github/workflows/pop-peel-auto-gift-qa.yml'
+permissions:
+  contents: read
+jobs:
+  no-send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/pop-peel/auto-gift.test.mjs
+      - run: node scripts/qa-route-integrity.mjs --static
