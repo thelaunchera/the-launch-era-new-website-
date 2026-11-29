@@ -1748,3 +1748,7 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 ## 2026-11-29 — Reconcile Card Club interface onto current main
 - PR #710 was not deployed; #712 and #713 merged meanwhile. Main editor differs from the original #710 base only in the single-message extras cache reference. Reapplied the stable preview, format-first UI, two purchase actions, and shared bag thumbnails to current main, retaining #712 extras implementation and #713 Studio library. Updated the commerce regression to recognize the shared saveCardToBag handler and require both buttons to use it with the same readiness gate. No payment/price changes.
 - Existing #711 catalog and #714 envelope branches are still separate; no claim of integrating them. Full CI/browser and production deployment remain pending.
+
+
+## 2026-11-29 — Pop & Peel creative freebies service unavailable
+- Public module and Studio integration from #725 returned HTTP 200; freebie endpoint v1 returned 503. Deployed v2 uses existing server-side mail worker signing secret as fallback for request fingerprints, domain-separated, and no longer requires the fingerprint secret for catalog reads. Endpoint verified HTTP 200 with empty resources; all four rows remain unpublished, with cover/access/rights checks unset. External Canva links returned 403; Notion returned a shell, not verified anonymous duplicate access. Do not mark checks passed or accept requests until actual access and rights are verified. No emails or customer data modified. Original marketing covers not recovered.
