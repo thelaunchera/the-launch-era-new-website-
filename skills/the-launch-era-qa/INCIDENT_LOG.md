@@ -1733,3 +1733,8 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 ## 2026-11-29 — Purchase-proof live QA blocked unrelated Card Club release (candidate)
 - Run 46251487017 failed only at the live purchase-proof request: DNS ENOTFOUND for the TLE Cleaning App production host. Supabase management confirmed that project INACTIVE; Pop & Peel Studio was ACTIVE_HEALTHY. No database, payment, endpoint, or customer-data change.
 - Scope live verification to purchase-proof implementation paths in the PR merge diff; retain all static checks on documentation changes and run the full live contract for workflow_dispatch. Unexpected git-diff errors fail closed. Synthetic git regression checks passed for documentation-only and purchase-proof source changes. GitHub CI, actual production API recovery and Safari publication remain unverified.
+
+
+## 2026-11-29 — Card Club paper library missing from private Studio (candidate)
+- Main Card Club manifest contains 20 unique bilingual paper IDs; Studio had no manifest reference or paper library. Added authenticated Studio navigation and searchable individual preview gallery using the same manifest and assets, with unavailable-image fallback. No duplicate assets, database writes, checkout or pricing changes. New backgrounds remain preview-only pending verified paid delivery.
+- Source verification pending integrated route/browser CI and public deployment; direct production URLs inaccessible from this review environment. Existing editor PRs remain independent.
