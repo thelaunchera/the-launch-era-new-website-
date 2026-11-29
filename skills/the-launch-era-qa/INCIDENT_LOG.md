@@ -1743,3 +1743,8 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 ## 2026-11-29 — Card Club paper library missing from private Studio (candidate)
 - Main Card Club manifest contains 20 unique bilingual paper IDs; Studio had no manifest reference or paper library. Added authenticated Studio navigation and searchable individual preview gallery using the same manifest and assets, with unavailable-image fallback. No duplicate assets, database writes, checkout or pricing changes. New backgrounds remain preview-only pending verified paid delivery.
 - Source verification pending integrated route/browser CI and public deployment; direct production URLs inaccessible from this review environment. Existing editor PRs remain independent.
+
+
+## 2026-11-29 — Reconcile Card Club interface onto current main
+- PR #710 was not deployed; #712 and #713 merged meanwhile. Main editor differs from the original #710 base only in the single-message extras cache reference. Reapplied the stable preview, format-first UI, two purchase actions, and shared bag thumbnails to current main, retaining #712 extras implementation and #713 Studio library. Updated the commerce regression to recognize the shared saveCardToBag handler and require both buttons to use it with the same readiness gate. No payment/price changes.
+- Existing #711 catalog and #714 envelope branches are still separate; no claim of integrating them. Full CI/browser and production deployment remain pending.
