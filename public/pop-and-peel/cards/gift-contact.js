@@ -2,7 +2,7 @@
 const prefix='pp-gift-contact-v1:',ttl=86400000,validKey=k=>typeof k==='string'&&/^[a-f0-9-]{36}$/i.test(k);
 const emailOK=s=>typeof s==='string'&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const phoneOK=s=>typeof s==='string'&&/^\+[1-9]\d{7,14}$/.test(s);
-function normalize(v){const email=String(v?.email||'').trim(),phone=String(v?.phone||'').trim().replace(/[\s().-]/g,'');return {email:emailOK(email)?email:'',phone:phoneOK(phone)?phone:''}}
+function normalize(v){const email=String(v?.email||'').trim(),phone=String(v?.phone||'').trim().replace(/[\s().-]/g,'');return {email:emailOK(email)?email:'',phone:phoneOK(phone)?phone:'',autoEmail:emailOK(email)&&v?.autoEmail===true}}
 function forget(k){if(validKey(k))try{sessionStorage.removeItem(prefix+k)}catch{}}
 function read(k){if(!validKey(k))return {email:'',phone:''};try{const v=JSON.parse(sessionStorage.getItem(prefix+k)||'null');if(v&&Number.isFinite(v.at)&&Date.now()-v.at>=0&&Date.now()-v.at<ttl)return normalize(v);forget(k)}catch{}return {email:'',phone:''}}
 function save(k,v){if(!validKey(k))return false;const n=normalize(v);try{if(!n.email&&!n.phone){forget(k);return true}sessionStorage.setItem(prefix+k,JSON.stringify({...n,at:Date.now()}));return true}catch{return false}}
