@@ -1,3 +1,6 @@
+## 2026-11-29 — Card Club compact print guide (REVIEW)
+- `/pop-and-peel/cards/` remains the canonical route; `public/pop-and-peel/cards/index.html` and `print-layouts.js` implement print-only collapsed guide, selected watermarked cover and message layout, localized paper summary and mobile paper rail. Same paid print download, checkout and recipient actions; no new routes. Coordinate index merge with #711, #720, #724 and #730. Browser/CI/live verification pending.
+
 ## 2026-11-16 — Pumpkin’s Kitchen menu now visible without JavaScript (REVIEW)
 - Root cause of owner's empty menu preview: `#menuList` shipped empty and all 42 dishes were injected only by `render()`; an offline/no-script/iOS file preview showed no dishes. Photos were tiny and 28 unillustrated items showed generic “PK” placeholders.
 - In `public/demos/pumpkins-kitchen-menu/index.html`, pre-render 42 source-grounded menu dishes as semantic HTML and 7 anchor categories; JavaScript re-renders only to enhance search, filtering and simulated cart; static content remains readable without JS.

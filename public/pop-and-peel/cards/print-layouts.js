@@ -53,7 +53,45 @@ async function stickerSheet({token,key,lang,paper='letter'}){
 }
 function el(tag,txt){const e=document.createElement(tag);if(txt)e.textContent=txt;return e;}
 function details(root,lang,mode){root.replaceChildren();const h=el('summary',t(lang,'Print options & instructions','Opciones e instrucciones de impresion'));root.append(h);const intro=el('p',t(lang,'Includes a 5 x 7 in card, flat and folded Letter/A4 layouts, plus two printable gift stickers.','Incluye tarjeta de 5 x 7 pulgadas, plantillas planas y plegables Letter/A4, y dos stickers de regalo para imprimir.'));root.append(intro);const p=el('p',t(lang,'Print at actual size (100%), not Fit to page. Print pages 1 and 2 double-sided: long edge for flat portrait, short edge for folded landscape. Trim at crop marks; fold at dashed marks. Print stickers separately.','Imprime a tamano real (100%), sin ajustar a pagina. Imprime paginas 1 y 2 a doble cara: borde largo para plana vertical, borde corto para plegable horizontal. Corta por las marcas y dobla por las discontinuas. Imprime los stickers por separado.'));root.append(p);if(mode==='preview'){const label=el('label',t(lang,'Preview layout ','Vista previa de formato ')),select=el('select');for(const [v,en,es] of [['flat','Flat card','Tarjeta plana'],['fold','Folded card','Tarjeta plegable']]){const o=el('option',t(lang,en,es));o.value=v;select.append(o);}label.append(select);const board=el('div');board.style.cssText='display:flex;gap:10px;flex-wrap:wrap;margin-top:10px';const update=()=>{board.replaceChildren();for(const i of [0,1]){const frame=el('div');frame.style.cssText='display:flex;align-items:stretch;background:#fff;border:1px solid #ccb4b9;padding:5px;min-width:0;flex:1;min-height:80px';if(select.value==='fold'){const blank=el('div');blank.style.cssText='flex:1;background:#fff;border-right:1px dashed #9d828b';frame.append(blank);}const face=el('div',i?t(lang,'Message','Mensaje'):t(lang,'Cover','Portada'));face.style.cssText='flex:1;display:grid;place-items:center;min-height:70px;background:#f8e7e9;color:#653a49;font-size:11px;text-align:center';frame.append(face);board.append(frame);}};select.onchange=update;update();root.append(label,board,el('small',t(lang,'Layout guide. Your selected design is shown in the card preview above.','Guia de formato. Tu diseno seleccionado aparece en la vista previa superior.')));}}
-function preview(root,lang,format){if(!root)return;root.hidden=format!=='print';if(root.hidden)return;if(root.dataset.lang!==lang||!root.firstChild){root.dataset.lang=lang;details(root,lang,'preview');}}
+function preview(root,lang,format,options={}){
+ if(!root)return;
+ root.hidden=format!=='print';
+ if(root.hidden){root.open=false;return;}
+ root.ppPrintOptions=options;
+ if(root.dataset.lang!==lang||!root.firstChild||!root.querySelector('.pp-print-board')){
+  const wasOpen=root.open,previous=root.querySelector('select')?.value||'flat';
+  root.dataset.lang=lang;root.replaceChildren();
+  const summary=el('summary',t(lang,'Print guide · 5 × 7 in','Guía de impresión · 5 × 7 pulg.'));root.append(summary);
+  const intro=el('p',t(lang,'Letter & A4 · Flat or folded · 2 printable gift stickers','Letter y A4 · Plana o plegable · 2 stickers de regalo'));root.append(intro);
+  const label=el('label',t(lang,'Layout','Formato')),select=el('select');
+  for(const [v,en,es] of [['flat','Flat card','Tarjeta plana'],['fold','Folded card','Tarjeta plegable']]){const o=el('option',t(lang,en,es));o.value=v;select.append(o);}
+  select.value=previous;label.append(select);root.append(label);
+  const board=el('div');board.className='pp-print-board';root.append(board);
+  const help=el('details');help.className='pp-print-help';help.append(el('summary',t(lang,'How to print','Cómo imprimir')),el('p',t(lang,'Print at actual size (100%). Print pages 1 and 2 double-sided: long edge for flat portrait, short edge for folded landscape. Trim at crop marks; fold at dashed marks. Print stickers separately.','Imprime al tamaño real (100%). Imprime las páginas 1 y 2 a doble cara: borde largo para plana vertical, borde corto para plegable horizontal. Recorta por las marcas y dobla por las discontinuas. Imprime los stickers por separado.')));root.append(help);
+  const note=el('small',t(lang,'Layout preview · Final PDF provided after purchase.','Vista del formato · PDF final después de comprar.'));root.append(note);
+  root.ppPrintRefresh=()=>{
+   if(root.hidden||!root.open)return;
+   const opts=root.ppPrintOptions||{},card=opts.getCard?.()||{},fold=select.value==='fold';
+   const token=Symbol();root.ppPrintToken=token;board.replaceChildren();board.dataset.fold=String(fold);
+   let cover;
+   for(const i of [0,1]){
+    const group=el('div');group.className='pp-print-sheet-group';const frame=el('div');frame.className='pp-print-sheet';
+    if(fold){const blank=el('div');blank.className='pp-print-blank';blank.setAttribute('aria-hidden','true');frame.append(blank);}
+    const face=el('div');face.className='pp-print-face';
+    if(i){const msg=el('span',card.message||t(lang,'Your message','Tu mensaje'));msg.className='pp-print-message';face.append(msg);}else{cover=el('img');cover.alt=t(lang,'Selected card cover','Portada seleccionada');cover.hidden=true;face.append(cover);face.append(el('span',t(lang,'Loading cover…','Cargando portada…')));}
+    frame.append(face);group.append(frame,el('small',i?t(lang,'Message','Mensaje'):t(lang,'Cover','Portada')));board.append(group);
+   }
+   Promise.resolve().then(()=>opts.artwork?.(card)).then(src=>{
+    if(root.ppPrintToken!==token||root.hidden||!root.open||!cover?.isConnected)return;
+    if(typeof src==='string'&&src.startsWith('data:image/jpeg;base64,')){cover.src=src;cover.hidden=false;cover.nextSibling?.remove();}else if(cover.nextSibling)cover.nextSibling.textContent=t(lang,'See card preview above','Ver tarjeta arriba');
+   }).catch(()=>{if(root.ppPrintToken===token&&cover?.nextSibling)cover.nextSibling.textContent=t(lang,'See card preview above','Ver tarjeta arriba');});
+  };
+  select.onchange=()=>root.ppPrintRefresh?.();
+  root.ontoggle=()=>{if(root.open)root.ppPrintRefresh?.();};
+  root.open=wasOpen;
+ }
+ if(root.open)root.ppPrintRefresh?.();
+}
 function mount(root,{lang,token,key,getCard,save}){
  const panel=el('details');panel.className='pp-print-options';details(panel,lang,'paid');const label=el('label',t(lang,'Paper size ','Tamano del papel ')),select=el('select');for(const [v,n] of [['letter','US Letter (8.5 x 11 in)'],['a4','A4 (210 x 297 mm)']]){const o=el('option',n);o.value=v;select.append(o);}label.append(select);panel.append(label);
  const status=el('p');status.setAttribute('role','status');const button=(title,fn)=>{const b=el('button',title);b.type='button';b.onclick=async()=>{b.disabled=true;status.textContent=t(lang,'Preparing PDF...','Preparando PDF...');try{await fn();status.textContent=t(lang,'PDF ready.','PDF listo.');}catch(e){status.textContent=e.message==='CHOOSE_GIFTS'?t(lang,'Choose your two free stickers below first.','Escoge primero tus dos stickers gratis abajo.'):t(lang,'Could not prepare PDF. Please try again.','No se pudo preparar el PDF. Intenta otra vez.');}finally{b.disabled=false;}};panel.append(b);};
