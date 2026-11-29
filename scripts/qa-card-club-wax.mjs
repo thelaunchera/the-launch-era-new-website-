@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {inflateSync} from 'node:zlib';
+import {runInNewContext} from 'node:vm';
 const root='public/pop-and-peel/cards/';
 const ids=new Set();
 for(const [g,n] of [['royal',8],['princess',8],['classic',9]]){
@@ -23,4 +24,17 @@ assert.ok(editor.includes('waxDraft:window.PopPeelWax?.selected()'));
 assert.ok(editor.includes('customWax:window.PopPeelWax?.get()'));
 assert.ok(editor.includes('atelierDesign||window.PopPeelWax?.selected()'));
 assert.ok(renderer.includes('seal:customWax||a.seal'));
-console.log('PASS: 25 unique transparent previews, original asset separation, editor and draft connections, purchase guard');
+const code=readFileSync(root+'wax-picker.js','utf8'),pending=new Map();
+const sandbox={window:{},document:{getElementById:()=>null,createElement:()=>({})},fetch:url=>new Promise(resolve=>pending.set(url,items=>resolve({ok:true,json:async()=>({schema:1,items})})))};
+runInNewContext(code,sandbox);
+const fake=(id,category)=>({id,category,name:id.slice(category.length+1),preview:'data:image/png;base64,AAAA',width:160,height:160});
+sandbox.window.PopPeelWax.restore('royal-rose-royal-crown');
+sandbox.window.PopPeelWax.restore('princess-pink-crown');
+pending.get('/pop-and-peel/cards/accessories/wax-princess.json?v=1')([fake('princess-pink-crown','princess')]);
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(sandbox.window.PopPeelWax.selected(),'princess-pink-crown');
+pending.get('/pop-and-peel/cards/accessories/wax-royal.json?v=1')([fake('royal-rose-royal-crown','royal')]);
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(sandbox.window.PopPeelWax.selected(),'princess-pink-crown');
+assert.equal(sandbox.window.PopPeelWax.get(),'data:image/png;base64,AAAA');
+console.log('PASS: 25 unique transparent previews, original asset separation, editor and draft connections, purchase guard, stale restore protection');
