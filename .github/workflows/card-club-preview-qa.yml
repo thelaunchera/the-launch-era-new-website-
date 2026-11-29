@@ -15,13 +15,14 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/qa-route-integrity.mjs --static
-      - run: npm install --no-save --package-lock=false playwright@1.51.1
-      - run: npx playwright install --with-deps chromium
+      - run: npm install --prefix "$RUNNER_TEMP/card-club-qa" --no-save --package-lock=false playwright@1.51.1
+      - run: "$RUNNER_TEMP/card-club-qa/node_modules/.bin/playwright" install --with-deps chromium
       - name: Bilingual gallery, papers and safe preview checkout
         run: |
           python3 -m http.server 8765 --directory public >/tmp/card-club-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/pop-and-peel/cards/ >/dev/null && break; sleep 1; done
           node --input-type=module <<'JS'
-          import { chromium } from 'playwright';
+          const { chromium } = await import('file://'+process.env.RUNNER_TEMP+'/card-club-qa/node_modules/playwright/index.mjs');
           import assert from 'node:assert/strict';
           const browser = await chromium.launch({headless:true});
           try {
