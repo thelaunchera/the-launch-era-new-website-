@@ -1,3 +1,7 @@
+## 2026-11-29 — Pop & Peel creative freebie request dialog (UI FIX)
+- `/pop-and-peel/` → `public/pop-and-peel/creative-starter-kit.js`. Existing dynamic catalog and `pop-peel-creative-freebie` GET/POST endpoint unchanged; selected resource/language, explicit optional consent, honeypot, privacy link and duplicate/error handling retained. Compact branded dialog sizes to content, hides both language controls for single-language resources, and shows a distinct confirmation only when the provider accepts the request. No changes to checkout or commercial bonuses.
+- Production release and mobile interaction QA are pending until this branch passes the existing release gates.
+
 ## 2026-11-16 — Pumpkin’s Kitchen menu now visible without JavaScript (REVIEW)
 - Root cause of owner's empty menu preview: `#menuList` shipped empty and all 42 dishes were injected only by `render()`; an offline/no-script/iOS file preview showed no dishes. Photos were tiny and 28 unillustrated items showed generic “PK” placeholders.
 - In `public/demos/pumpkins-kitchen-menu/index.html`, pre-render 42 source-grounded menu dishes as semantic HTML and 7 anchor categories; JavaScript re-renders only to enhance search, filtering and simulated cart; static content remains readable without JS.

@@ -1,3 +1,7 @@
+## 2026-11-29 — Pop & Peel freebie form stretches on iPhone (FIX IN REVIEW)
+- Owner reported the 90’s Cartoon Stickers request form filled almost the entire iPhone screen, showed an orphan Template language label, blue close/privacy controls, and an unstyled delivery message. Source inspection confirmed the global dialog `height:100%` and label display override.
+- Scoped fix in `public/pop-and-peel/creative-starter-kit.js`: natural dialog height with viewport cap, explicit hidden rule, existing starter-copy styling and brand pink CTA, neutral close/privacy controls, and compact accepted-request confirmation. All dynamic catalog resources share the form. Actual email delivery contract is unchanged. No real sends/charges during UI work. Existing release CI and deployment/browser verification pending.
+
 ## 2026-11-16 — Pumpkin’s Kitchen menu appears empty in HTML preview (REVIEW FIX)
 - Owner reported no food dishes in digital menu. Verified markup had `<div id="menuList"></div>` until JS created all 42; an HTML viewer disabling JavaScript rendered an empty menu even though previous JS-on Chromium tests passed. Generic PK placeholders and 73px thumbnails compounded the visual emptiness.
 - Fix: render all 42 real-reference dish names/prices/details as HTML, add static anchor tabs and six photo-forward concept dishes, increase menu photo readability; JS enhances search/category/cart, with cart buttons only shown when the simulated-order controller loads. No new photos sourced from other restaurants.
