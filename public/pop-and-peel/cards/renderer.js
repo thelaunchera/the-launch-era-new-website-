@@ -67,7 +67,58 @@ const stickers=(extra.stickers||[]).slice(0,2);if(stickers.length){note.style.po
  const reveal=()=>{if(!scene.isConnected)return;scene.dataset.state='open';face.removeAttribute('inert');face.removeAttribute('aria-hidden');controls.hidden=false;burst(50,34)};
  celebrate.onclick=()=>burst(50,36);face.addEventListener('pointerdown',e=>{if(scene.dataset.state!=='open'||e.button>0)return;const rect=container.getBoundingClientRect();burst(Math.max(8,Math.min(92,(e.clientX-rect.left)/rect.width*100)),Math.max(10,Math.min(85,(e.clientY-rect.top)/rect.height*100)))});
  const reset=()=>{container.querySelectorAll('.pp-card-petals').forEach(p=>p.remove());scene.dataset.state='closed';face.setAttribute('inert','');face.setAttribute('aria-hidden','true');controls.hidden=true;env.disabled=env.dataset.art!=='ready';lastBurst=0;if(audio){audio.pause();try{audio.currentTime=0}catch{}}setSide(false);};reset();
- env.onclick=()=>{if(scene.dataset.state!=='closed'||env.dataset.art!=='ready')return;env.disabled=true;scene.dataset.state='opening';if(audio&&extra.audioKind==='music')audio.play().catch(()=>{});setTimeout(reveal,reduce?0:2160)};again.textContent=es?'Cerrar el sobre':'Close envelope';again.onclick=reset;
+ // Pocket extraction: the actual cover travels between the back and front paper.
+ async function extractFromPocket(){
+  if(reduce||typeof face.animate!=='function'){reveal();return}
+  const originalFace=face.getAttribute('style'),originalHolder=holder.getAttribute('style'),originalScene=scene.getAttribute('style');
+  const restore=(node,value)=>value===null?node.removeAttribute('style'):node.setAttribute('style',value);
+  const important=(node,props)=>{for(const [k,v] of Object.entries(props))node.style.setProperty(k,v,'important')};
+  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  const run=async(node,frames,opts)=>{const a=node.animate(frames,opts);await a.finished.catch(()=>{});return a};
+  let sleeve=null,expanded=null,finalAnimation=null;
+  try{
+   important(holder,{animation:'none',transform:'none',opacity:'1'});
+   important(face,{animation:'none',visibility:'hidden',transform:'none',opacity:'1'});
+   const full=face.getBoundingClientRect();
+   if(!full.width||!full.height)throw Error('Missing card dimensions');
+   important(scene,{'min-height':Math.ceil(full.height+12)+'px','transition':'none'});
+   const box=env.getBoundingClientRect(),area=scene.getBoundingClientRect();
+   if(!box.width||!box.height)throw Error('Missing envelope dimensions');
+   // Keep the entire initial card inside the pocket; do not expose its lower edge.
+   const scale=Math.min(.72,box.width*.76/full.width,box.height*.84/full.height,Math.max(30,box.top-area.top-8)/full.height);
+   const w=full.width*scale,h=full.height*scale,start=box.height-h-3;
+   sleeve=document.createElement('span');sleeve.className='pp-pocket-letter';sleeve.setAttribute('aria-hidden','true');
+   sleeve.style.cssText='position:absolute;inset:0;z-index:2;pointer-events:none;clip-path:inset(-300% -10% 0);overflow:visible;display:block';
+   env.insertBefore(sleeve,env.querySelector('.pp-env-front'));sleeve.append(face);
+   important(face,{position:'absolute',inset:'auto',left:((box.width-w)/2)+'px',top:start+'px',width:w+'px',height:h+'px','max-width':'none',margin:'0',visibility:'visible',opacity:'1',transform:'none','transform-origin':'top left','z-index':'2',animation:'none'});
+   // Flap finishes opening before the top edge of the letter crosses the mouth.
+   await pause(850);if(!scene.isConnected)return;
+   const lift=await run(face,[{top:start+'px'},{top:(-h-3)+'px'}],{duration:700,easing:'cubic-bezier(.25,.65,.25,1)',fill:'forwards'});
+   if(!scene.isConnected)return;
+   const extracted=face.getBoundingClientRect();
+   // Fade the paper only; the card remains fully opaque and above the mouth.
+   const layers=[...env.children].filter(n=>n!==sleeve);
+   await Promise.all(layers.map(n=>run(n,[{opacity:getComputedStyle(n).opacity},{opacity:0}],{duration:200,fill:'forwards'})));
+   if(!scene.isConnected)return;
+   lift.cancel();scene.insertBefore(face,holder);sleeve.remove();sleeve=null;
+   scene.dataset.state='open';restore(face,originalFace);restore(holder,originalHolder);restore(scene,originalScene);
+   important(face,{animation:'none',transform:'none'});
+   const target=face.getBoundingClientRect();
+   if(target.width&&target.height){
+    const dx=extracted.left-target.left,dy=extracted.top-target.top,ratio=extracted.width/target.width;
+    finalAnimation=await run(face,[{transformOrigin:'top left',transform:'translate('+dx+'px,'+dy+'px) scale('+ratio+')'},{transformOrigin:'top left',transform:'none'}],{duration:480,easing:'cubic-bezier(.22,.75,.25,1)',fill:'forwards'});
+   }
+  }catch(error){/* Keep the recipient able to read their card if animation is unavailable. */}
+  finally{
+   if(scene.isConnected){
+    if(face.parentNode!==scene)scene.insertBefore(face,holder);
+    sleeve?.remove();finalAnimation?.cancel();
+    for(const n of env.children)for(const a of n.getAnimations?.()||[])if(!('animationName' in a))a.cancel();
+    restore(face,originalFace);restore(holder,originalHolder);restore(scene,originalScene);reveal();
+   }
+  }
+ }
+ env.onclick=()=>{if(scene.dataset.state!=='closed'||env.dataset.art!=='ready')return;env.disabled=true;scene.dataset.state='opening';if(audio&&extra.audioKind==='music')audio.play().catch(()=>{});void extractFromPocket()};again.textContent=es?'Cerrar el sobre':'Close envelope';again.onclick=reset;
  // Never paint the old CSS envelope while the photographic layers are loading.
  const loadLayer=src=>new Promise((resolve,reject)=>{if(typeof src!=='string'||!/^data:image\/(?:png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(src)){reject(Error('Invalid envelope layer'));return}const img=new Image();let done=false;const finish=err=>{if(done)return;done=true;clearTimeout(timeout);img.onload=null;img.onerror=null;err?reject(err):resolve(img)};const timeout=setTimeout(()=>finish(Error('Envelope layer timeout')),15000);img.onload=()=>{if(typeof img.decode==='function')img.decode().then(()=>finish(),()=>finish(img.naturalWidth?null:Error('Envelope layer decode failed')));else finish()};img.onerror=()=>finish(Error('Envelope layer unavailable'));img.src=src;});
  let preparing=false,decodedLayers=[];
