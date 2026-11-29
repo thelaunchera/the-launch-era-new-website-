@@ -1788,3 +1788,6 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 ## 2026-11-29 — Card Club recipient replay (candidate)
 - Existing `/pop-and-peel/cards/receive/` stage adds a bilingual close/replay control. Animated cards reset the envelope; PNG/print cards return to the existing surprise intro without inventing an envelope. Recipient token, paid delivery, download routes and language unchanged. Shared renderer/CSS cache version `20261129replayflip1` on editor, recipient and paid library. Digital display corners rounded; original downloads unchanged. Browser and deployment QA pending.
+
+## 2026-11-29 — Card Club Love Collection (candidate)
+- `/pop-and-peel/cards/?collection=love` opens the dedicated bilingual Love Collection tab, shows all existing love-category artwork without pagination, prioritizes 14 new designs, and labels language-specific artwork. Selecting artwork of the other language switches the editor to its actual supported language, preserving server quote and delivery contracts. No new artwork, route file, checkout or price changes. Live deployment pending.
