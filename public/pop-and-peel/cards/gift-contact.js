@@ -1,0 +1,13 @@
+(function(g){'use strict';
+const prefix='pp-gift-contact-v1:',ttl=86400000,validKey=k=>typeof k==='string'&&/^[a-f0-9-]{36}$/i.test(k);
+const emailOK=s=>typeof s==='string'&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+const phoneOK=s=>typeof s==='string'&&/^\+[1-9]\d{7,14}$/.test(s);
+function normalize(v){const email=String(v?.email||'').trim(),phone=String(v?.phone||'').trim().replace(/[\s().-]/g,'');return {email:emailOK(email)?email:'',phone:phoneOK(phone)?phone:''}}
+function forget(k){if(validKey(k))try{sessionStorage.removeItem(prefix+k)}catch{}}
+function read(k){if(!validKey(k))return {email:'',phone:''};try{const v=JSON.parse(sessionStorage.getItem(prefix+k)||'null');if(v&&Number.isFinite(v.at)&&Date.now()-v.at>=0&&Date.now()-v.at<ttl)return normalize(v);forget(k)}catch{}return {email:'',phone:''}}
+function save(k,v){if(!validKey(k))return false;const n=normalize(v);try{if(!n.email&&!n.phone){forget(k);return true}sessionStorage.setItem(prefix+k,JSON.stringify({...n,at:Date.now()}));return true}catch{return false}}
+const copy={birthday:['A birthday surprise, just for you!','¡Una sorpresa de cumpleaños, solo para ti!'],love:['A little piece of my heart, just for you.','Un pedacito de mi corazón, solo para ti.'],friendship:['A little reminder of how much you mean to me.','Un pequeño recordatorio de lo mucho que significas para mí.'],thanks:['A little gift to say thank you.','Un pequeño regalo para darte las gracias.'],encourage:['A little reminder that you are not alone.','Un pequeño recordatorio de que no estás solo/a.'],anniversary:['A beautiful moment worth celebrating.','Un momento hermoso que merece celebrarse.'],mother:['Made especially for you, Mom.','Hecho especialmente para ti, mamá.'],christmas:['A little Christmas magic, just for you.','Un poquito de magia navideña, solo para ti.'],other:['A little surprise, just for you.','Una pequeña sorpresa, solo para ti.']};
+function occasion(id){const s=String(id||'').toLowerCase();if(/birthday|celebration|cumple/.test(s))return 'birthday';if(/anniversary|aniversario/.test(s))return 'anniversary';if(/mother|madres/.test(s))return 'mother';if(/christmas|navidad/.test(s))return 'christmas';if(/love|swans|amor|valentine/.test(s))return 'love';if(/coffee|sweet|friend|amistad/.test(s))return 'friendship';if(/thanks|merci|gracias/.test(s))return 'thanks';if(/bloom|mindful|encourage/.test(s))return 'encourage';return 'other'}
+function message(id,lang,url){return copy[occasion(id)][lang==='es'?1:0]+'\n'+url}
+g.PopPeelGiftContact={normalize,emailOK,phoneOK,save,read,forget,message,occasion};
+})(window);
