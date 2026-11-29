@@ -6,6 +6,10 @@ on:
       - 'public/pop-and-peel/**'
       - 'public/pop-peel-studio/**'
       - 'scripts/qa-pop-peel-shared-commerce.mjs'
+      - 'scripts/qa-pop-peel-card-accessories.mjs'
+      - 'supabase/functions/pop-peel-card-extras/**'
+      - 'supabase/functions/pop-peel-commerce/**'
+      - 'supabase/functions/pop-peel-card-gift/**'
       - 'scripts/qa-pop-peel-print-layouts.mjs'
       - '.github/workflows/pop-peel-commerce-qa.yml'
   pull_request:
@@ -14,6 +18,10 @@ on:
       - 'public/pop-and-peel/**'
       - 'public/pop-peel-studio/**'
       - 'scripts/qa-pop-peel-shared-commerce.mjs'
+      - 'scripts/qa-pop-peel-card-accessories.mjs'
+      - 'supabase/functions/pop-peel-card-extras/**'
+      - 'supabase/functions/pop-peel-commerce/**'
+      - 'supabase/functions/pop-peel-card-gift/**'
       - 'scripts/qa-pop-peel-print-layouts.mjs'
       - '.github/workflows/pop-peel-commerce-qa.yml'
   workflow_dispatch:
@@ -36,3 +44,6 @@ jobs:
 
       - name: Verify printable card paper sizes and PDF structure
         run: node scripts/qa-pop-peel-print-layouts.mjs
+
+      - name: Verify approved commercial accessory persistence
+        run: node scripts/qa-pop-peel-card-accessories.mjs

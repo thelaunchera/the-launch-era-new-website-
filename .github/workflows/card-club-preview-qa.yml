@@ -61,7 +61,7 @@ jobs:
                 assert.equal(await page.locator('#add').isDisabled(),true);
                 if(lang==='en'){
                   const ready=Array.from({length:14},(_,i)=>({id:'vintage-new-love-20261129-'+String(i+1).padStart(2,'0'),lang:'en'}));
-                  await page.route('**/pop-peel-commerce/card-prices',route=>route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({currency:'usd',prices:{digital:149,print:249,animated:499},checkout_enabled:true,vintage_ready:true,new_cards_ready:ready})}));
+                  await page.route('**/pop-peel-commerce/card-prices',route=>route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({currency:'usd',prices:{digital:149,print:249,animated:499},checkout_enabled:true,vintage_ready:true,accessories_ready:true,new_cards_ready:ready})}));
                   await page.evaluate(()=>refreshCardPrices());
                   await page.locator('#tabs [data-filter="love"]').click();
                   await page.locator('#gallery [data-pick="vintage-new-love-20261129-01"]').click();
@@ -73,7 +73,7 @@ jobs:
                   const fixtureRef='12345678-1234-4234-8234-123456789abc';
                   await page.route('**/functions/v1/pop-peel-card-extras',async route=>{
                     const d=route.request().postDataJSON();
-                    if(d.action==='stage'){staged.set(d.card_key,d.settings);await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({ref:fixtureRef})});}
+                    if(d.action==='stage'){staged.set(d.card_key,d.settings);await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({ref:fixtureRef,...(d.settings.accessories?{accessories:d.settings.accessories}:{})})});}
                     else if(d.action==='load'&&staged.has(d.card_key)){await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({settings:staged.get(d.card_key),audioData:''})});}
                     else await route.abort();
                   });
@@ -87,6 +87,30 @@ jobs:
                   const stagedKey=[...staged.keys()][0];
                   await page.evaluate(async ({key,ref})=>{window.PopPeelExtras.reset();await window.PopPeelExtras.restore(key,ref,[]);},{key:stagedKey,ref:fixtureRef});
                   assert.equal(await page.evaluate(()=>window.PopPeelExtras.get().back.paper),'paper-blush-floral','restore exact staged paper');
+                  if(width===390){
+                    const {readFileSync}=await import('node:fs');
+                    if(await page.locator('#envelopeOptions').getAttribute('open')===null)await page.locator('#envelopeOptions summary').click();
+                    assert.equal(await page.locator('.pp-preview-swatch').count(),0,'no obsolete P badges when commercial accessory delivery is ready');
+                    await page.locator('#atelierDesigns [data-atelier="ivory-lace"]').click();
+                    await page.locator('#envelopeColors [data-choice="navy"]').click();
+                    await page.locator('#ppWaxArt [data-wax-art="royal-rose-royal-crown"]').waitFor();
+                    await page.locator('#ppWaxArt [data-wax-art="royal-rose-royal-crown"]').click();
+                    await page.locator('#sealColors [data-choice="emerald"]').click();
+                    await page.locator('#add').click();
+                    await page.waitForFunction(()=>!document.querySelector('#add').disabled);
+                    assert.equal(staged.size,2,'accessory choices reach private staging');
+                    const a=[...staged.values()][1].accessories;
+                    assert.equal(a.paperTone,'navy');assert.equal(a.sealTone,'emerald');assert.equal(a.atelierDesign,'ivory-lace');assert.equal(a.atelierPaper,'navy');assert.equal(a.atelierSeal,'emerald');assert.equal(a.waxId,'royal-rose-royal-crown');assert.equal(a.waxTint,'emerald');
+                    const saved=[...staged.entries()][1];
+                    const restored=await page.evaluate(async ({key,ref})=>window.PopPeelExtras.restore(key,ref,[]),{key:saved[0],ref:fixtureRef});
+                    assert.deepEqual(restored,a,'saved accessory IDs round trip');
+                    const original=JSON.parse(readFileSync('public/pop-and-peel/cards/accessories/wax-royal.json','utf8')).items.find(x=>x.id===a.waxId).preview;
+                    await page.evaluate(async ({accessories,back})=>{const root=document.createElement('div');root.id='qaPaidRecipient';document.body.append(root);const art=(await (await fetch('/pop-and-peel/cards/previews-love-20261129-1.json')).json())['love-20261129-01'];await window.PopPeelCards.show(root,{id:'vintage-new-love-20261129-01',format:'animated',lang:'en',bg:'original~blue~rose',to:'For you',from:'Friend',message:'A little love',art_jpeg:art,extras:{accessories,back}},true)},{accessories:a,back:saved[1].back});
+                    await page.waitForFunction(()=>document.querySelector('#qaPaidRecipient .pp-card-envelope[data-art="ready"]:enabled'));
+                    assert((await page.locator('#qaPaidRecipient .pp-env-seal').evaluate(el=>el.style.backgroundImage)).includes(original),'paid recipient renders the selected independent wax');
+                    assert.notEqual(await page.locator('#qaPaidRecipient .pp-env-back').evaluate(el=>el.style.filter),'','paid recipient renders selected paper tint');
+                  }
+
 
                 }
                 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+2),true);
