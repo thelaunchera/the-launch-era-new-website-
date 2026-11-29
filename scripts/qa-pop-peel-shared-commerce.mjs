@@ -52,7 +52,9 @@ function check(s){
  test("paid planner path removes fragment",s.access.includes("history.replaceState")&&s.access.includes("location.hash"));
  test("card renderer provides PNG, PDF, HTML",/window\.PopPeelCards\s*=\s*\{[^}]*\bpng\b[^}]*\bpdf\b[^}]*\bhtml\b/.test(s.renderer));
  test("animated cards stage the private photo and restore the saved back",s.extras.includes("back:window.PopPeelBack.normalize(s.back)")&&s.extras.includes("back=window.PopPeelBack.normalize(s.back)")&&!s.extras.includes("if(recording||hasPhotoChanges()"));
- test("paid recipient and library load the private back renderer",s.receive.includes("back-customizer.js?v=20261129delivery24")&&s.delivery.includes("back-customizer.js?v=20261129delivery24")&&s.renderer.includes("if(window.PopPeelBack&&extra.back)"));
+ test("paid recipient and library load the private back renderer",s.receive.includes("back-customizer.js?v=20261128papers1")&&s.delivery.includes("back-customizer.js?v=20261128papers1")&&s.renderer.includes("if(window.PopPeelBack&&extra.back)"));
+ test("editor and recipient library load the recovered paper catalog",s.cards.includes("paper-catalog.js?v=20261128papers1")&&s.receive.includes("paper-catalog.js?v=20261128papers1")&&s.delivery.includes("paper-catalog.js?v=20261128papers1"));
+ test("new paper backgrounds cannot be silently lost after payment",s.extras.includes("window.PopPeelBack.normalize(back).paper")&&s.cards.includes("ex.get()?.back?.paper"));
  test("curtain selector includes seven textured colors and ornate lavender",s.curtains.includes("['lavender','Lavender Fairytale'")&&s.curtains.includes("['burgundy','Wine Velvet'")&&s.curtains.includes("['emerald','Emerald Velvet'")&&s.curtains.includes("function texture(id)"));
  test("velvet reveal adds falling flowers and sparkles outside the message",s.receive.includes("data-flower")&&s.receive.includes("@keyframes ppOrnateFall")&&s.receive.includes(".pp-valance:before"));
  test("mini planner has consent-aware freebie gate",s.mini.includes("mini-planner")&&s.mini.includes("signupConsent")&&s.mini.includes("planner_ready"));
