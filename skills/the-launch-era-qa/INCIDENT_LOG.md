@@ -1,3 +1,6 @@
+## 2026-11-29 — Love collection incremental release (REVIEW)
+- Recovered the fourteen verified Love designs and four exact approved preview bundles from #743 on the current production base after #748. No duplicate product IDs. Live card-prices reports all 14 ready and checkout enabled at unchanged prices; original private files remain protected. Browser QA retains original-proportion envelope checks and asserts catalog and purchase controls. Publication and browser verification pending.
+
 ## 2026-11-29 — Consolidate Card Club envelope regression and public copy (REVIEW)
 - PR #737 previously passed all eight checks, but overlaps with newer public copy and gift CTA work. Integrated its exact renderer, recipient stylesheet and original-proportion mobile WebKit regression into #748 after matching their original base blob hashes. Preserve exact photographed seal proportions, quarantine blurry Sweet Coquette from new selections, assert original closed photo, no artificial shadow, readable name, no name/seal overlap, and opening. Cache references refreshed on editor, recipient and private library. Latest combined CI and Pages verification pending; no customer or payment changes.
 
