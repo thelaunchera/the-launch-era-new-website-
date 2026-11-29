@@ -125,3 +125,65 @@ jobs:
           name: card-club-mobile-webkit-visuals
           path: ${{ runner.temp }}/atelier-visuals/
           if-no-files-found: warn
+
+
+  recipient-welcome:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --prefix "$RUNNER_TEMP/card-club-welcome" --no-save --package-lock=false playwright@1.51.1
+      - run: '"$RUNNER_TEMP/card-club-welcome/node_modules/.bin/playwright" install --with-deps webkit'
+      - name: Recipient welcome and editor color parity on iPhone
+        run: |
+          python3 -m http.server 8765 --directory public >/tmp/card-welcome-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/pop-and-peel/cards/ >/dev/null && break; sleep 1; done
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs/promises';
+          const {webkit,devices}=await import('file://'+process.env.RUNNER_TEMP+'/card-club-welcome/node_modules/playwright/index.mjs');
+          const browser=await webkit.launch({headless:true});
+          try{
+            for(const lang of ['en','es']){
+              const art=JSON.parse(await fs.readFile('public/pop-and-peel/cards/previews-vintage-'+lang+'.json','utf8')).birthday;
+              assert(art.startsWith('data:image/jpeg;base64,'));
+              const page=await browser.newPage({...devices['iPhone 13'],reducedMotion:'reduce'});
+              await page.route('**/*',route=>{
+                const url=new URL(route.request().url());
+                if(url.pathname.endsWith('/pop-peel-card-gift'))return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({card:{id:'vintage-birthday',format:'animated',lang,bg:'original~rose~gold',to:'QA recipient',from:'QA sender',message:'A little joy',art_jpeg:art,extras:{curtain:'emerald',reveal:'velvet'}}})});
+                return url.origin==='http://127.0.0.1:8765'?route.continue():route.abort();
+              });
+              await page.goto('http://127.0.0.1:8765/pop-and-peel/cards/receive/?lang='+lang+'#00000000-0000-4000-8000-000000000001');
+              await page.locator('#giftIntro').waitFor({state:'visible',timeout:30000});
+              assert.equal(await page.locator('#giftIntro .pp-intro-note').evaluate(el=>getComputedStyle(el).borderRadius),'24px');
+              assert.equal(await page.locator('#giftIntro .pp-intro-note').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(224, 240, 231)');
+              assert.equal(await page.locator('#giftIntro .pp-drape:visible').count(),2);
+              const geometry=await page.evaluate(()=>{
+                const r=id=>document.querySelector(id).getBoundingClientRect(),stage=r('#giftIntro'),left=r('#giftIntro .pp-drape.left'),right=r('#giftIntro .pp-drape.right'),note=r('#giftIntro .pp-intro-note');
+                return {covered:left.left<=stage.left+2&&left.right>=stage.left+stage.width/2-1&&right.left<=stage.left+stage.width/2+1&&right.right>=stage.right-2,contained:note.left>=stage.left&&note.right<=stage.right&&note.top>=stage.top&&note.bottom<=stage.bottom,ratio:note.width/stage.width,overflow:document.documentElement.scrollWidth>innerWidth+2};
+              });
+              assert.equal(geometry.covered,true,'Both curtains must cover the full stage before reveal');
+              assert.equal(geometry.contained,true,'Welcome must fit entirely inside stage');
+              assert(geometry.ratio>=.8,'Welcome card must use most of the stage width');
+              assert.equal(geometry.overflow,false);
+              assert.equal(await page.locator('#stage').evaluate(el=>el.inert),true);
+              await page.locator('#introOpen').click();
+              await page.locator('#giftIntro').waitFor({state:'hidden'});
+              assert.equal(await page.locator('#stage').evaluate(el=>el.inert),false);
+              assert.equal(await page.locator('#stage .pp-card-envelope').isVisible(),true);
+              await page.goto('http://127.0.0.1:8765/pop-and-peel/cards/?lang='+lang);
+              await page.locator('#gallery [data-pick]').first().waitFor({timeout:30000});
+              await page.locator('#formats [data-format="animated"]').click();
+              await page.locator('#ppWelcomeColors select').selectOption('emerald');
+              assert.equal(await page.evaluate(()=>window.PopPeelExtras.get().curtain),'emerald');
+              await page.locator('#ppFullPreview').click();
+              await page.locator('#recipientStage .pp-shared-welcome').waitFor({state:'visible',timeout:30000});
+              await page.locator('#recipientStage .pp-shared-welcome button').click();
+              await page.locator('#recipientStage .pp-shared-welcome').waitFor({state:'detached'});
+              await page.close();
+            }
+          }finally{await browser.close()}
+          JS

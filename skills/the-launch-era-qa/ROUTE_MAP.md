@@ -1785,3 +1785,7 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 ## 2026-11-29 — Pop & Peel sticker headline treatment
 - `/pop-and-peel/` and `/pop-and-peel/cards/` load `/pop-and-peel/assets/sticker-headlines.css?v=20261129-1` for selected main marketing and editor headings. Black letter fill, official pink/yellow/green outlines, adaptive stroke widths, normal text fallback. Existing hero treatment, navigation, checkout, previews and delivery unchanged. No recipient artwork modified.
+
+
+## 2026-11-29 — Recipient-first welcome and video parity (candidate)
+- Buyer library `/pop-and-peel/download/` opens exact `/pop-and-peel/cards/receive/` private share route through existing `pop-peel-card-gift` link action. Buyer and recipient controls remain separated. Editor full preview shows animated welcome before envelope; top-level color selector uses existing persisted `extras.curtain` palette for matching rounded welcome card and curtain. No new backend fields, payments or public original assets.
