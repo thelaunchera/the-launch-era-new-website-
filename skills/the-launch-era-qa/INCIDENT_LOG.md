@@ -1748,3 +1748,9 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 ## 2026-11-29 — Reconcile Card Club interface onto current main
 - PR #710 was not deployed; #712 and #713 merged meanwhile. Main editor differs from the original #710 base only in the single-message extras cache reference. Reapplied the stable preview, format-first UI, two purchase actions, and shared bag thumbnails to current main, retaining #712 extras implementation and #713 Studio library. Updated the commerce regression to recognize the shared saveCardToBag handler and require both buttons to use it with the same readiness gate. No payment/price changes.
 - Existing #711 catalog and #714 envelope branches are still separate; no claim of integrating them. Full CI/browser and production deployment remain pending.
+
+
+## 2026-11-29 — Card Club Live Preview brand chrome (candidate)
+- Source confirms higher-specificity editorial plum rules override the existing brand block; initial editor stage also had an inline beige loading background. Scoped the final head styles to editor/recipient chrome and renderer control buttons; replaced only the initial loading background. Renderer-selected paper, envelope, wax, artwork, curtains and checkout logic remain unchanged.
+- Recipient page uses the same official pink/yellow/green, neutral and dark colors for page chrome and actions, preserving the chosen gift presentation. Source change checks verified only intended CSS and loading markup changed. No route changes (route map unchanged), payment, customer data or email actions.
+- Pending mandatory static route/browser CI and actual GitHub Pages device verification. Do not mark live until verified.
