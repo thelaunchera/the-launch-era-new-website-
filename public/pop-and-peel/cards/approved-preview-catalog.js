@@ -76,66 +76,6 @@ window.PopPeelApprovedPreviewCatalog = [
     }
   },
   {
-    "id": "vintage-new-housewarming-navy",
-    "cat": "housewarming",
-    "en": "Happy Housewarming",
-    "es": "Feliz nuevo hogar",
-    "artLang": "en",
-    "previewFile": "housewarming-navy-en.jpg.json",
-    "previewOnly": true,
-    "bg": "#f2e6dd",
-    "ink": "#754358",
-    "msg": {
-      "en": "A little note, just for you.",
-      "es": "Un pequeño mensaje, solo para ti."
-    }
-  },
-  {
-    "id": "vintage-new-mothers-day-01",
-    "cat": "mother",
-    "en": "Mother's Day · Rose Garden",
-    "es": "Día de las Madres · Jardín de rosas",
-    "artLang": "en",
-    "previewFile": "mothers-day-01-en.jpg.json",
-    "previewOnly": true,
-    "bg": "#f2e6dd",
-    "ink": "#754358",
-    "msg": {
-      "en": "A little note, just for you.",
-      "es": "Un pequeño mensaje, solo para ti."
-    }
-  },
-  {
-    "id": "vintage-new-mothers-day-02",
-    "cat": "mother",
-    "en": "Mother's Day · Satin Ribbon",
-    "es": "Día de las Madres · Lazo de satén",
-    "artLang": "en",
-    "previewFile": "mothers-day-02-en.jpg.json",
-    "previewOnly": true,
-    "bg": "#f2e6dd",
-    "ink": "#754358",
-    "msg": {
-      "en": "A little note, just for you.",
-      "es": "Un pequeño mensaje, solo para ti."
-    }
-  },
-  {
-    "id": "vintage-new-mothers-day-03",
-    "cat": "mother",
-    "en": "Mother's Day · Golden Blooms",
-    "es": "Día de las Madres · Flores doradas",
-    "artLang": "en",
-    "previewFile": "mothers-day-03-en.jpg.json",
-    "previewOnly": true,
-    "bg": "#f2e6dd",
-    "ink": "#754358",
-    "msg": {
-      "en": "A little note, just for you.",
-      "es": "Un pequeño mensaje, solo para ti."
-    }
-  },
-  {
     "id": "vintage-new-thank-you-teacup",
     "cat": "thanks",
     "en": "Thank You · Floral Teacup",
