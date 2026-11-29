@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "items": [
+    {
+      "id": "holiday-green",
+      "kind": "envelope",
+      "category": "holiday",
+      "categoryLabel": {
+        "en": "Holiday",
+        "es": "Festivos"
+      },
+      "label": {
+        "en": "Holiday green",
+        "es": "Verde navideño"
+      },
+      "revision": "a4cb8009439bc26a347c2780",
+      "assets": {
+        "preview": "envelopes/holiday-green/a4cb8009439bc26a347c2780-preview.webp",
+        "back": "envelopes/holiday-green/a4cb8009439bc26a347c2780-back.webp",
+        "pocket": "envelopes/holiday-green/a4cb8009439bc26a347c2780-pocket.webp",
+        "flap": "envelopes/holiday-green/a4cb8009439bc26a347c2780-flap.webp"
+      },
+      "active": true
+    },
+    {
+      "id": "butter-daisy",
+      "kind": "envelope",
+      "category": "floral",
+      "categoryLabel": {
+        "en": "Botanical & floral",
+        "es": "Botánicos y florales"
+      },
+      "label": {
+        "en": "Butter daisies",
+        "es": "Margaritas amarillas"
+      },
+      "revision": "a0e69914d3a1fe11a4db3a9f",
+      "assets": {
+        "preview": "envelopes/butter-daisy/a0e69914d3a1fe11a4db3a9f-preview.webp",
+        "back": "envelopes/butter-daisy/a0e69914d3a1fe11a4db3a9f-back.webp",
+        "pocket": "envelopes/butter-daisy/a0e69914d3a1fe11a4db3a9f-pocket.webp",
+        "flap": "envelopes/butter-daisy/a0e69914d3a1fe11a4db3a9f-flap.webp"
+      },
+      "active": true
+    },
+    {
+      "id": "blue-toile",
+      "kind": "envelope",
+      "category": "vintage",
+      "categoryLabel": {
+        "en": "Vintage",
+        "es": "Vintage"
+      },
+      "label": {
+        "en": "Blue toile",
+        "es": "Porcelana azul"
+      },
+      "revision": "bdc2a4fefb2e289d4307b9ae",
+      "assets": {
+        "preview": "envelopes/blue-toile/bdc2a4fefb2e289d4307b9ae-preview.webp",
+        "back": "envelopes/blue-toile/bdc2a4fefb2e289d4307b9ae-back.webp",
+        "pocket": "envelopes/blue-toile/bdc2a4fefb2e289d4307b9ae-pocket.webp",
+        "flap": "envelopes/blue-toile/bdc2a4fefb2e289d4307b9ae-flap.webp"
+      },
+      "active": true
+    },
+    {
+      "id": "pink-gingham",
+      "kind": "envelope",
+      "category": "vintage",
+      "categoryLabel": {
+        "en": "Vintage",
+        "es": "Vintage"
+      },
+      "label": {
+        "en": "Pink gingham",
+        "es": "Cuadros rosa"
+      },
+      "revision": "884ac5c0a042af7b89565fb7",
+      "assets": {
+        "preview": "envelopes/pink-gingham/884ac5c0a042af7b89565fb7-preview.webp",
+        "back": "envelopes/pink-gingham/884ac5c0a042af7b89565fb7-back.webp",
+        "pocket": "envelopes/pink-gingham/884ac5c0a042af7b89565fb7-pocket.webp",
+        "flap": "envelopes/pink-gingham/884ac5c0a042af7b89565fb7-flap.webp"
+      },
+      "active": true
+    },
+    {
+      "id": "sage-botanical",
+      "kind": "envelope",
+      "category": "floral",
+      "categoryLabel": {
+        "en": "Botanical & floral",
+        "es": "Botánicos y florales"
+      },
+      "label": {
+        "en": "Sage botanical",
+        "es": "Salvia botánica"
+      },
+      "revision": "a8159e6defe47995e3b85a2b",
+      "assets": {
+        "preview": "envelopes/sage-botanical/a8159e6defe47995e3b85a2b-preview.webp",
+        "back": "envelopes/sage-botanical/a8159e6defe47995e3b85a2b-back.webp",
+        "pocket": "envelopes/sage-botanical/a8159e6defe47995e3b85a2b-pocket.webp",
+        "flap": "envelopes/sage-botanical/a8159e6defe47995e3b85a2b-flap.webp"
+      },
+      "active": true
+    },
+    {
+      "id": "burgundy-gold",
+      "kind": "envelope",
+      "category": "royal",
+      "categoryLabel": {
+        "en": "Royal",
+        "es": "Royal"
+      },
+      "label": {
+        "en": "Burgundy gold",
+        "es": "Borgoña y oro"
+      },
+      "revision": "724e0559b6ef687719e8302e",
+      "assets": {
+        "preview": "envelopes/burgundy-gold/724e0559b6ef687719e8302e-preview.webp",
+        "back": "envelopes/burgundy-gold/724e0559b6ef687719e8302e-back.webp",
+        "pocket": "envelopes/burgundy-gold/724e0559b6ef687719e8302e-pocket.webp",
+        "flap": "envelopes/burgundy-gold/724e0559b6ef687719e8302e-flap.webp"
+      },
+      "active": true
+    },
+    {
+      "id": "ivory-lace",
+      "kind": "envelope",
+      "category": "royal",
+      "categoryLabel": {
+        "en": "Royal",
+        "es": "Royal"
+      },
+      "label": {
+        "en": "Ivory lace",
+        "es": "Encaje marfil"
+      },
+      "revision": "8a4a1a4445742e3bcf9ce4a1",
+      "assets": {
+        "preview": "envelopes/ivory-lace/8a4a1a4445742e3bcf9ce4a1-preview.webp",
+        "back": "envelopes/ivory-lace/8a4a1a4445742e3bcf9ce4a1-back.webp",
+        "pocket": "envelopes/ivory-lace/8a4a1a4445742e3bcf9ce4a1-pocket.webp",
+        "flap": "envelopes/ivory-lace/8a4a1a4445742e3bcf9ce4a1-flap.webp"
+      },
+      "active": true
+    }
+  ]
+}
