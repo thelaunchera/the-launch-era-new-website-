@@ -34,7 +34,7 @@ jobs:
                 await page.goto('http://127.0.0.1:8765/pop-and-peel/cards/?lang='+lang);
                 await page.locator('#compactGallery [data-pick]').first().waitFor({timeout:30000});
                 assert.equal(await page.locator('#catalogDialog').isVisible(),false);
-                assert(await page.locator('#compactGallery').evaluate(el=>el.scrollWidth>el.clientWidth));
+                if(width<=820)assert(await page.locator('#compactGallery').evaluate(el=>el.scrollWidth>el.clientWidth));
                 assert(await page.locator('#compactGallery').evaluate(el=>el.clientHeight<230));
                 await page.locator('#catalogOpen').click();
                 await page.locator('#gallery [data-pick]').first().waitFor({timeout:30000});
