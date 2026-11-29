@@ -1781,3 +1781,7 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 ## 2026-11-29 — Pop & Peel consistent freebie request design (candidate)
 - `/pop-and-peel/` uses the existing `creative-starter-kit.js` request dialogs with a shared Mini Planner-inspired visual treatment. Fitness retains the original `starterForm`; creative freebies retain the existing dynamic catalog, language selection and `pop-peel-creative-freebie` submission. Original `/pop-and-peel/planners/mini/` remains unchanged. Existing resource covers, optional marketing consent, privacy links, delivery feedback and endpoints are preserved. Future catalog products inherit the request layout. No new delivery routes or customer-data changes.
+
+
+## 2026-11-29 — Creative freebie recovery
+- Existing `/pop-and-peel/` dynamic freebie catalog uses `pop-peel-creative-freebie` v5 and new service-only `pp_claim_creative_freebie_v2`/`pp_mark_creative_freebie_attempt`. Keeps one original resource/language/email record, with private per-attempt history and distinct Resend idempotency keys. Repeat requests after cooldown allowed; dynamic catalog quotas, no hardcoded product allowlist. Existing templates, optional consent, source URLs and access verification unchanged. Mini Planner retains its own 10-minute recovery flow; Fitness retains direct private downloads.
