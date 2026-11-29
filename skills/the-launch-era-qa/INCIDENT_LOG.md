@@ -1,3 +1,6 @@
+## 2026-11-29 — Enable verified Card Club paid paper backgrounds (REVIEW)
+- Owner authorized all existing catalog items for sale. Live extras v6, commerce v32 and gift v13 already accept and return the 20 paper IDs with zoom and pan; SQL confirms a ready staged draft for each of the 20. Editor and staging JS still quarantined those selections. Removed only the obsolete paper guard; keep server-validated checkout, private staging and exact restore. Video now draws the selected paper with saved zoom and position; all three renderer references refreshed. Added mocked browser stage/restore regression and static persistence/export checks. No live orders, charges, mail or backend writes. Extended envelope shades and separate wax IDs still need paid persistence and render integration; not activated by this PR.
+
 ## 2026-11-29 — Love collection incremental release (REVIEW)
 - Recovered the fourteen verified Love designs and four exact approved preview bundles from #743 on the current production base after #748. No duplicate product IDs. Live card-prices reports all 14 ready and checkout enabled at unchanged prices; original private files remain protected. Browser QA retains original-proportion envelope checks and asserts catalog and purchase controls. Publication and browser verification pending.
 
