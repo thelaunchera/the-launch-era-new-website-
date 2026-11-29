@@ -1777,3 +1777,7 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 ## 2026-11-29 — Card Club full preview at purchase actions (candidate)
 - `/pop-and-peel/cards/` adds bilingual `#ppFullPreview` above the purchase actions. It opens the existing protected `#recipientDialog` with current editor data; animated format starts at the envelope, other formats at the card. Closing returns to the existing editor; no checkout or new route.
 - Temporarily exclude Sweet Coquette from new envelope selection while layered artwork is repaired; preserve existing draft selection, original art and paid delivery. No changes to shared commerce.
+
+
+## 2026-11-29 — Love Collection commercial catalog
+- `/pop-and-peel/cards/` supplemental catalog adds 14 unique English `vintage-new-love-20261129-01`…`14` IDs in Love, with four static protected JPEG preview bundles and existing `card-prices` server readiness gate. Spanish catalog unchanged because no Spanish originals for these new designs were found. Private originals remain in `pop-peel-card-delivery/vintage/en/`; paid commerce and gift functions use verified PNGs and existing order access controls. Existing prices preserved. `pop-peel-love-preview` v3 created only bounded watermarked derivatives (all 14 HTTP 200). No charge or real customer email sent.
