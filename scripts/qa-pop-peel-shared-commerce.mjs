@@ -33,13 +33,14 @@ function check(s){
  // Both the visible CTA and the action must fail closed, including during extras staging/restoration.
  const requiredGate=['!vintageSaleReady','!cardPricesReady','!cardCheckoutReady','savingExtras','restoringExtras'];
  const disabled=s.cards.match(/\$\('add'\)\.disabled=([^;]+);/)?.[1]||'';
- const handler=s.cards.match(/\$\('add'\)\.onclick=async\(\)=>\{([\s\S]*?)(?=const ex=window\.PopPeelExtras)/)?.[1]||'';
+ const handler=s.cards.match(/(?:async function saveCardToBag\(buyNow=false\)|\$\('add'\)\.onclick=async\(\)=>)\{([\s\S]*?)(?=const ex=window\.PopPeelExtras)/)?.[1]||'';
  const earlyGuards=[...handler.matchAll(/if\(([^;\n]+)\)return;/g)].map(m=>m[1]);
  const terms=expr=>expr.replace(/\s/g,'').split('||');
- const hasRequiredGate=expr=>requiredGate.every(term=>terms(expr).includes(term))&&terms(expr).every(term=>requiredGate.includes(term)||['card().previewOnly','!!card().previewOnly','card().previewOnly===true'].includes(term));
+ const hasRequiredGate=expr=>requiredGate.every(term=>terms(expr).includes(term))&&terms(expr).every(term=>requiredGate.includes(term)||['card().previewOnly','!!card().previewOnly','card().previewOnly===true','!canBuyDesign(card(),lang)'].includes(term));
  const actionGate=earlyGuards.find(hasRequiredGate)||'';
  test("vintage purchase UI and add handler require originals, validated prices, checkout and idle extras",hasRequiredGate(disabled)&&!!actionGate);
- const previewGuard=expr=>terms(expr).some(term=>['card().previewOnly','!!card().previewOnly','card().previewOnly===true'].includes(term));
+ if(s.cards.includes('id="buyNow"'))test("both purchase actions use the shared guarded save and readiness state",s.cards.includes("$('add').onclick=()=>saveCardToBag(false)")&&s.cards.includes("$('buyNow').onclick=()=>saveCardToBag(true)")&&s.cards.includes("$('buyNow').disabled=$('add').disabled"));
+ const previewGuard=expr=>terms(expr).some(term=>['card().previewOnly','!!card().previewOnly','card().previewOnly===true','!canBuyDesign(card(),lang)'].includes(term));
  test("preview-only cards cannot be purchased through UI or direct handler",!catalog.some(d=>d.previewOnly===true)||(previewGuard(disabled)&&previewGuard(actionGate)));
  test("checkout forwards all four product families and server quote",["singles:","packs:","cards:","planners:","expected_total:"].every(x=>s.shop.includes(x)));
  test("storefront preserves other product selections on save",s.shop.includes("if(!cardsChanged)")&&s.shop.includes("if(!plannersChanged)"));
@@ -82,12 +83,19 @@ const results=check(s);
  for(const [name,payload,httpOk,expected] of fixtures){
   try{
    if(!refresh)throw Error('Card readiness refresh not found');
-   const code="(async()=>{const prices={digital:null,print:null,animated:null};let vintageSaleReady=false,cardPricesReady=false,cardCheckoutReady=false;const drawFormats=()=>{},drawBag=()=>{},updateVintageNotice=()=>{};"+refresh+";await refreshCardPrices();const initial=vintageSaleReady&&cardPricesReady&&cardCheckoutReady;await refreshCardPrices();return {initial,after:vintageSaleReady&&cardPricesReady&&cardCheckoutReady};})()";
+   const code="(async()=>{const prices={digital:null,print:null,animated:null};let vintageSaleReady=false,cardPricesReady=false,cardCheckoutReady=false;const readyNewCards=new Set();const drawFormats=()=>{},drawBag=()=>{},updateVintageNotice=()=>{},drawGallery=()=>{};"+refresh+";await refreshCardPrices();const initial=vintageSaleReady&&cardPricesReady&&cardCheckoutReady;await refreshCardPrices();return {initial,after:vintageSaleReady&&cardPricesReady&&cardCheckoutReady};})()";
    let calls=0;
    const actual=await new Script(code).runInNewContext({fetch:async()=>{calls++;if(calls===2||payload===null)throw Error('mock network failure');return {ok:httpOk,json:async()=>payload};}});
    results.push({name:'mock: '+name+'; subsequent failure revokes access',ok:actual.initial===expected&&actual.after===false&&calls===2});
   }catch(e){results.push({name:'mock: '+name+': '+e.message,ok:false});}
  }
+
+// A catalog entry never becomes purchasable from a client-side flag alone.
+const readiness = s.cards.match(/const canBuyDesign=([^;]+);/)?.[1];
+try {
+ const code = "(()=>{const readyNewCards=new Set();const canBuyDesign="+readiness+";const d={id:'vintage-new-royal-queen',previewOnly:true};const initial=canBuyDesign(d,'en');readyNewCards.add(d.id+'|en');const en=canBuyDesign(d,'en'),es=canBuyDesign(d,'es');readyNewCards.clear();return !initial&&en&&!es&&!canBuyDesign(d,'en')})()";
+ results.push({name:'new card purchase gate requires server-approved exact language',ok:!!readiness&&new Script(code).runInNewContext()===true});
+}catch(e){results.push({name:'new card readiness gate: '+e.message,ok:false})}
 
 for(const [key,source] of Object.entries(s)){
  const snippets=paths[key].endsWith('.js')?[source]:[...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m=>! /\bsrc\s*=/.test(m[1])&&! /\btype\s*=\s*['"](?:application\/ld\+json|application\/json|module)['"]/i.test(m[1])).map(m=>m[2]);

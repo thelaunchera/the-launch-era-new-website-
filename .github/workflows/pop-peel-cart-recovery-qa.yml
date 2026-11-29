@@ -1,0 +1,22 @@
+name: Pop & Peel cart recovery QA
+on:
+  pull_request:
+    paths:
+      - 'scripts/pop-peel/cart-recovery*'
+      - 'public/pop-and-peel/cart-recovery.mjs'
+      - '.github/workflows/pop-peel-cart-recovery-qa.yml'
+  push:
+    branches:
+      - feature/pop-peel-cart-recovery-20261129
+permissions:
+  contents: read
+jobs:
+  no-send-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check public/pop-and-peel/cart-recovery.mjs
+      - run: node --test scripts/pop-peel/cart-recovery-policy.test.mjs

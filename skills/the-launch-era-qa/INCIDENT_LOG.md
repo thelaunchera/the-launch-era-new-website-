@@ -1,7 +1,6 @@
-## 2026-11-29 — Card Club original envelope and opening jump (REVIEW)
-- iPhone recording: visible patch under wax, abrupt scene growth, card visible before flap finishes opening. Source confirmed broad rectangular restoration mask and immediate scene min-height increase.
-- Scoped renderer change: exact approved closed photograph when paper/wax are unmodified, narrower feathered seal footprint for round seals, original default wax dimensions, animated scene height and card hidden until flap opening finishes. Personalized wax remains separate; preview and private download renderer cache versions refreshed. No prices, checkout, delivery credentials, routes or original assets changed.
-- Branch fix/card-club-envelope-original-motion-20261129; source changes saved, integrated static and Playwright QA, deployment and physical iPhone verification pending. Do not represent as a live fix before these pass.
+## 2026-11-29 — Card Club Atelier paper and envelope geometry (REVIEW FIX)
+- Owner screenshots show patch rectangles and distorted baked-in accessories. Confirmed Atelier Sweet Coquette pocket/flap contain opaque repaired pixels; Classic assets use transparent pocket/flap shapes.
+- Reuse Classic alpha geometry and separate wax for Atelier paper; original closed photo only for unmodified defaults. Same extraction sequence for all designs, recipient name and selected card retained. Do not change commerce. Syntax passed; integrated CI and physical Safari verification pending.
 
 ## 2026-11-16 — Pumpkin’s Kitchen menu appears empty in HTML preview (REVIEW FIX)
 - Owner reported no food dishes in digital menu. Verified markup had `<div id="menuList"></div>` until JS created all 42; an HTML viewer disabling JavaScript rendered an empty menu even though previous JS-on Chromium tests passed. Generic PK placeholders and 73px thumbnails compounded the visual emptiness.
@@ -1738,3 +1737,18 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 ## 2026-11-29 — Purchase-proof live QA blocked unrelated Card Club release (candidate)
 - Run 46251487017 failed only at the live purchase-proof request: DNS ENOTFOUND for the TLE Cleaning App production host. Supabase management confirmed that project INACTIVE; Pop & Peel Studio was ACTIVE_HEALTHY. No database, payment, endpoint, or customer-data change.
 - Scope live verification to purchase-proof implementation paths in the PR merge diff; retain all static checks on documentation changes and run the full live contract for workflow_dispatch. Unexpected git-diff errors fail closed. Synthetic git regression checks passed for documentation-only and purchase-proof source changes. GitHub CI, actual production API recovery and Safari publication remain unverified.
+
+
+## 2026-11-29 — Card Club duplicate message controls (candidate)
+- Owner iPhone screenshot showed separate opening-message field and hardcoded font sample alongside the actual personal message. `cards/extras-preview.js` created both controls; main `#message` remains the sole editable greeting. Removed redundant controls in both languages, kept font/ink redraw, moved back settings above presentation and refreshed the script cache. Existing stored intro values retained for backward compatibility; no new intro field, checkout, pricing or delivery changes.
+- Targeted source assertions confirm duplicate controls absent; full repository QA and browser/Pages verification pending. Coordinate overlapping editor PRs before merging.
+
+
+## 2026-11-29 — Card Club paper library missing from private Studio (candidate)
+- Main Card Club manifest contains 20 unique bilingual paper IDs; Studio had no manifest reference or paper library. Added authenticated Studio navigation and searchable individual preview gallery using the same manifest and assets, with unavailable-image fallback. No duplicate assets, database writes, checkout or pricing changes. New backgrounds remain preview-only pending verified paid delivery.
+- Source verification pending integrated route/browser CI and public deployment; direct production URLs inaccessible from this review environment. Existing editor PRs remain independent.
+
+
+## 2026-11-29 — Reconcile Card Club interface onto current main
+- PR #710 was not deployed; #712 and #713 merged meanwhile. Main editor differs from the original #710 base only in the single-message extras cache reference. Reapplied the stable preview, format-first UI, two purchase actions, and shared bag thumbnails to current main, retaining #712 extras implementation and #713 Studio library. Updated the commerce regression to recognize the shared saveCardToBag handler and require both buttons to use it with the same readiness gate. No payment/price changes.
+- Existing #711 catalog and #714 envelope branches are still separate; no claim of integrating them. Full CI/browser and production deployment remain pending.
