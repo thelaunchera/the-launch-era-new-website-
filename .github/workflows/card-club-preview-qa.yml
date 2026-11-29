@@ -63,6 +63,9 @@ jobs:
                   const ready=Array.from({length:14},(_,i)=>({id:'vintage-new-love-20261129-'+String(i+1).padStart(2,'0'),lang:'en'}));
                   await page.route('**/pop-peel-commerce/card-prices',route=>route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({currency:'usd',prices:{digital:149,print:249,animated:499},checkout_enabled:true,vintage_ready:true,new_cards_ready:ready})}));
                   await page.evaluate(()=>refreshCardPrices());
+                  assert.equal(await page.locator('#designs').isHidden(),true,'catalog collapses after selection');
+                  await page.locator('#browse').click();
+                  assert.equal(await page.locator('#designs').isVisible(),true,'change design reopens catalog');
                   await page.locator('#tabs [data-filter="love"]').click();
                   await page.locator('#gallery [data-pick="vintage-new-love-20261129-01"]').click();
                   await page.waitForFunction(()=>!document.querySelector('#add').disabled&&!document.querySelector('#buyNow').disabled);
@@ -77,6 +80,11 @@ jobs:
                     else if(d.action==='load'&&staged.has(d.card_key)){await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({settings:staged.get(d.card_key),audioData:''})});}
                     else await route.abort();
                   });
+                  await page.locator('#formats [data-format="animated"]').click();
+                  assert.equal(await page.locator('#formats').isHidden(),true,'experience options collapse after selection');
+                  assert.equal(await page.locator('#ppFormatSummary').isVisible(),true);
+                  await page.locator('#ppFormatSummary').click();
+                  assert.equal(await page.locator('#formats').isVisible(),true,'change experience reopens choices');
                   await page.locator('#formats [data-format="animated"]').click();
                   await page.locator('#ppTopPapers [data-paper="paper-blush-floral"]').click();
                   await page.waitForFunction(()=>window.PopPeelExtras.get().back.paper==='paper-blush-floral');
