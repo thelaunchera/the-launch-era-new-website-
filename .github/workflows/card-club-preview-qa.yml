@@ -71,7 +71,7 @@ jobs:
           node-version: 22
       - run: npm install --prefix "$RUNNER_TEMP/card-club-qa" --no-save --package-lock=false playwright@1.51.1
       - run: '"$RUNNER_TEMP/card-club-qa/node_modules/.bin/playwright" install --with-deps webkit'
-      - name: Seven atelier envelopes on mobile WebKit
+      - name: Original-proportion atelier envelopes on mobile WebKit
         run: |
           mkdir -p "$RUNNER_TEMP/atelier-visuals"
           python3 -m http.server 8765 --directory public >/tmp/card-club-http.log 2>&1 &
@@ -81,7 +81,8 @@ jobs:
           import assert from 'node:assert/strict';
           const browser = await webkit.launch({headless:true});
           const page = await browser.newPage({...devices['iPhone 13'], reducedMotion:'no-preference'});
-          const ids=['ivory-lace','royal-romance','botanical-garden','sweet-coquette','french-toile','daisy-sunshine','christmas-wishes'];
+          import { readFileSync } from 'node:fs';
+          const ids=['ivory-lace','royal-romance','botanical-garden','french-toile','daisy-sunshine','christmas-wishes'];
           const ready=()=>page.locator('#stage .pp-card-envelope[data-art="ready"]:enabled').waitFor({state:'visible',timeout:30000});
           try {
             await page.route('**/*', route => new URL(route.request().url()).origin === 'http://127.0.0.1:8765' ? route.continue() : route.abort());
@@ -89,18 +90,26 @@ jobs:
             await page.locator('#gallery [data-pick]').first().waitFor({timeout:30000});
             await page.locator('#formats [data-format="animated"]').click();
             if (!(await page.locator('#envelopeOptions').getAttribute('open')!==null)) await page.locator('#envelopeOptions summary').click();
+            assert.equal(await page.locator('#atelierDesigns [data-atelier="sweet-coquette"]').count(),0,'quarantined blurry envelope is not selectable');
             for(const id of ids){
+              const original=JSON.parse(readFileSync('public/pop-and-peel/cards/envelopes/atelier/'+id+'.json','utf8'));
               await page.locator('#atelierDesigns [data-atelier="'+id+'"]').click();
               await ready();
+              await page.waitForFunction(src=>{const el=document.querySelector('#stage .pp-env-original-closed');return el?.dataset.ready==='true'&&getComputedStyle(el).display!=='none'&&el.style.backgroundImage.includes(src)},original.closed);
+              await page.locator('#stage').screenshot({path:process.env.RUNNER_TEMP+'/atelier-visuals/'+id+'-original.png'});
               await page.locator('#sealColors [data-choice="emerald"]').click();
               await ready();
               const env=page.locator('#stage .pp-card-envelope');
               const seal=page.locator('#stage .pp-env-seal');
               const eb=await env.boundingBox(),sb=await seal.boundingBox();
               const layoutRatio=await seal.evaluate(el=>parseFloat(getComputedStyle(el).width)/el.parentElement.clientWidth);
-              const bow=id==='sweet-coquette';
-              assert(eb&&sb&&layoutRatio>=(bow?.39:.21)&&layoutRatio<=(bow?.45:.27),id+' accessory layout ratio '+layoutRatio);
-              assert(sb.width/eb.width>=(bow?.36:.19)&&sb.width/eb.width<=(bow?.50:.32),id+' visible accessory ratio '+sb.width/eb.width);
+              await page.waitForFunction(()=>{const el=document.querySelector('#stage .pp-env-original-closed');return el?.dataset.ready==='false'&&getComputedStyle(el).display==='none'});
+              const expected=original.sealSize[0];
+              assert(eb&&sb&&Math.abs(layoutRatio-expected)<.015,id+' original accessory ratio '+layoutRatio+' expected '+expected);
+              assert(Math.abs(sb.width/eb.width-expected)<.055,id+' visible accessory ratio '+sb.width/eb.width);
+              assert.equal(await seal.evaluate(el=>getComputedStyle(el).filter.includes('drop-shadow')),false,id+' no artificial drop shadow');
+              const nb=await page.locator('#stage .pp-env-name').boundingBox();
+              assert(nb&&(nb.x>=sb.x+sb.width-1||sb.x>=nb.x+nb.width-1||nb.y>=sb.y+sb.height-1||sb.y>=nb.y+nb.height-1),id+' recipient name does not cover wax');
               assert.equal(await page.locator('#sealColors [data-choice="emerald"]').getAttribute('aria-pressed'),'true');
               await page.locator('#stage').screenshot({path:process.env.RUNNER_TEMP+'/atelier-visuals/'+id+'-closed.png'});
               await env.click();
