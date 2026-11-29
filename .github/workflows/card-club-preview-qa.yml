@@ -158,9 +158,17 @@ jobs:
               });
               await page.goto('http://127.0.0.1:8765/pop-and-peel/cards/receive/?lang='+lang+'#00000000-0000-4000-8000-000000000001');
               await page.locator('#giftIntro').waitFor({state:'visible',timeout:30000});
-              assert.equal(await page.locator('#giftIntro .pp-intro-note').evaluate(el=>getComputedStyle(el).borderRadius),'22px');
+              assert.equal(await page.locator('#giftIntro .pp-intro-note').evaluate(el=>getComputedStyle(el).borderRadius),'24px');
               assert.equal(await page.locator('#giftIntro .pp-intro-note').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(224, 240, 231)');
               assert.equal(await page.locator('#giftIntro .pp-drape:visible').count(),2);
+              const geometry=await page.evaluate(()=>{
+                const r=id=>document.querySelector(id).getBoundingClientRect(),stage=r('#giftIntro'),left=r('#giftIntro .pp-drape.left'),right=r('#giftIntro .pp-drape.right'),note=r('#giftIntro .pp-intro-note');
+                return {covered:left.left<=stage.left+2&&left.right>=stage.left+stage.width/2-1&&right.left<=stage.left+stage.width/2+1&&right.right>=stage.right-2,contained:note.left>=stage.left&&note.right<=stage.right&&note.top>=stage.top&&note.bottom<=stage.bottom,ratio:note.width/stage.width,overflow:document.documentElement.scrollWidth>innerWidth+2};
+              });
+              assert.equal(geometry.covered,true,'Both curtains must cover the full stage before reveal');
+              assert.equal(geometry.contained,true,'Welcome must fit entirely inside stage');
+              assert(geometry.ratio>=.8,'Welcome card must use most of the stage width');
+              assert.equal(geometry.overflow,false);
               assert.equal(await page.locator('#stage').evaluate(el=>el.inert),true);
               await page.locator('#introOpen').click();
               await page.locator('#giftIntro').waitFor({state:'hidden'});
