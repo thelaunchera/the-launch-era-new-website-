@@ -1791,3 +1791,6 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 ## 2026-11-29 — Card Club Love Collection (candidate)
 - `/pop-and-peel/cards/?collection=love` opens the dedicated bilingual Love Collection tab, shows all existing love-category artwork without pagination, prioritizes 14 new designs, and labels language-specific artwork. Selecting artwork of the other language switches the editor to its actual supported language, preserving server quote and delivery contracts. No new artwork, route file, checkout or price changes. Live deployment pending.
+
+## 2026-11-29 — Card Club editable cover (candidate)
+- Existing `/pop-and-peel/cards/` adds bilingual cover controls and live touch/keyboard positioning, separate from the back message. Existing recipient and download routes share the updated renderer; saved text is composited into PNG/PDF/video and embedded in offline HTML. Front-only extras for digital/print require the reviewed backend and SQL candidates in `docs/pop-peel/front-text-release/`; animated extras remain gated. Original images and prices unchanged. No production deployment yet.
