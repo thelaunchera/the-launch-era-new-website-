@@ -1794,3 +1794,6 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 ## 2026-11-29 — Card Club editable cover (candidate)
 - Existing `/pop-and-peel/cards/` adds bilingual cover controls and live touch/keyboard positioning, separate from the back message. Existing recipient and download routes share the updated renderer; saved text is composited into PNG/PDF/video and embedded in offline HTML. Front-only extras for digital/print require the reviewed backend and SQL candidates in `docs/pop-peel/front-text-release/`; animated extras remain gated. Original images and prices unchanged. No production deployment yet.
+
+## 2026-11-29 — Private personal covers (candidate frontend)
+- Existing editor saves a compressed private JPEG and associates it with staged card extras; cart stores only the reference. Dedicated custom SKU cannot substitute catalog artwork. Download and recipient delivery reuse authenticated paid readers (backend deployed); SQL quote candidate and server readiness flag remain gated pending end-to-end QA. Existing public routes, prices and ordinary card checkout unchanged.
