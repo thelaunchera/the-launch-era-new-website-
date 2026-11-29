@@ -1777,3 +1777,7 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 ## 2026-11-29 — Card Club full preview at purchase actions (candidate)
 - `/pop-and-peel/cards/` adds bilingual `#ppFullPreview` above the purchase actions. It opens the existing protected `#recipientDialog` with current editor data; animated format starts at the envelope, other formats at the card. Closing returns to the existing editor; no checkout or new route.
 - Temporarily exclude Sweet Coquette from new envelope selection while layered artwork is repaired; preserve existing draft selection, original art and paid delivery. No changes to shared commerce.
+
+
+## 2026-11-29 — Pop & Peel purchase notices (candidate)
+- `/pop-and-peel/` loads `purchase-notices.js` (60-second interval, 3-second display, EN/ES). Public read-only `pop-peel-purchase-notices` returns only product category and coarse recency from confirmed non-test paid orders; no customer identifiers. Product discovery notices are explicitly promotional, never fabricated sales. No cart, checkout, payment or recipient changes.

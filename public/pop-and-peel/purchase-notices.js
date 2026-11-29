@@ -1,0 +1,20 @@
+(()=>{'use strict';
+if(document.getElementById('pp-shop-notice'))return;
+const endpoint='https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-purchase-notices';
+const labels={en:{pack:'a sticker pack',sticker:'digital stickers',card:'a greeting card',planner:'a digital planner'},es:{pack:'un pack de stickers',sticker:'stickers digitales',card:'una tarjeta digital',planner:'un planner digital'}};
+const kinds=['pack','card','planner','sticker'];let index=0,busy=false,dismissTimer=0;const seen=new Set();
+const style=document.createElement('style');style.textContent='#pp-shop-notice{position:fixed;z-index:80;left:max(12px,env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:min(325px,calc(100vw - 24px));display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #e7a0bd;border-left:5px solid #ff0060;border-radius:16px;background:#fffaf4;color:#191919;box-shadow:0 5px 24px #19191920;font:700 13px/1.4 Nunito,system-ui,sans-serif;box-sizing:border-box;pointer-events:none;animation:ppNoticeIn .18s ease-out}#pp-shop-notice[hidden]{display:none!important}#pp-shop-notice strong{display:block;font-size:13px;color:#191919}#pp-shop-notice small{display:block;font-size:11px;color:#68575d;font-weight:600}#pp-shop-notice .pp-notice-dot{width:11px;height:11px;background:#ffd83d;border-radius:50%;flex:none}@keyframes ppNoticeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){#pp-shop-notice{animation:none}}';
+document.head.append(style);
+const notice=document.createElement('aside');notice.id='pp-shop-notice';notice.hidden=true;notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');const dot=document.createElement('span');dot.className='pp-notice-dot';dot.setAttribute('aria-hidden','true');const copy=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('small');copy.append(title,detail);notice.append(dot,copy);document.body.append(notice);
+const lang=()=>document.documentElement.lang.toLowerCase().startsWith('es')?'es':'en';
+const hide=()=>{notice.hidden=true;clearTimeout(dismissTimer)};
+function show(a,b){title.textContent=a;detail.textContent=b;notice.hidden=false;clearTimeout(dismissTimer);dismissTimer=setTimeout(hide,3000)}
+async function tick(){if(busy||document.hidden||document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select'))return;busy=true;try{
+ const response=await fetch(endpoint,{signal:AbortSignal.timeout(5000)});if(!response.ok)return;
+ const data=await response.json(),l=lang();if(document.hidden||document.querySelector('dialog[open]'))return;
+ const event=Array.isArray(data.events)?data.events.find(e=>e&&kinds.includes(e.kind)&&['just_now','last_24h','last_7d'].includes(e.when)&&!seen.has(e.kind)):null;
+ if(event){seen.add(event.kind);const name=labels[l][event.kind];const age={en:{just_now:'Moments ago',last_24h:'Within the last 24 hours',last_7d:'Within the last 7 days'},es:{just_now:'Hace un momento',last_24h:'En las últimas 24 horas',last_7d:'En los últimos 7 días'}};show(l==='es'?'Alguien compró '+name:'Someone purchased '+name,age[l][event.when]);}
+ else{const kind=kinds[index++%kinds.length];const promo={en:{pack:'Explore our sticker packs',card:'Discover Card Club',planner:'Explore digital planners',sticker:'Mix and match digital stickers'},es:{pack:'Explora nuestros packs de stickers',card:'Descubre Card Club',planner:'Explora los planners digitales',sticker:'Combina tus stickers digitales'}};show(promo[l][kind],l==='es'?'Descubre Pop & Peel Studio':'Discover Pop & Peel Studio');}
+ }catch{/* No unverified purchase claim on network failure. */}finally{busy=false}}
+setInterval(tick,60000);document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()});
+})();
