@@ -28,8 +28,8 @@ jobs:
           const browser = await chromium.launch({headless:true});
           try {
             for (const width of [390,820,1440]) {
-              // Four English previews were withdrawn by owner approval; Spanish count is unchanged.
-              for (const [lang,total] of [['en',36],['es',20]]) {
+              // Four withdrawn English designs remain excluded; 14 verified English Love designs added.
+              for (const [lang,total] of [['en',50],['es',20]]) {
                 const page = await browser.newPage({viewport:{width,height:900}});
                 await page.route('**/*', route => new URL(route.request().url()).origin === 'http://127.0.0.1:8765' ? route.continue() : route.abort());
                 await page.goto('http://127.0.0.1:8765/pop-and-peel/cards/?lang='+lang);
@@ -42,6 +42,12 @@ jobs:
                 const ids=await page.locator('#gallery [data-pick]').evaluateAll(nodes=>nodes.map(n=>n.dataset.pick));
                 assert.equal(ids.length,total);
                 assert.equal(new Set(ids).size,total);
+                assert.equal(ids.filter(id=>/^vintage-new-love-20261129-/.test(id)).length,lang==='en'?14:0);
+                if(lang==='en'){
+                  const love=page.locator('#gallery [data-pick^="vintage-new-love-20261129-"] img');
+                  assert.equal(await love.count(),14);
+                  for(const img of await love.all())assert((await img.getAttribute('src')).startsWith('data:image/jpeg;base64,'));
+                }
                 assert.equal(await page.evaluate(()=>window.PopPeelPaperCatalog.length),20);
                 assert.equal(await page.locator('#ppTopPapers [data-paper]').count(),21);
                 assert.equal(await page.locator('#ppFrameFinishes').getAttribute('open'),null);
