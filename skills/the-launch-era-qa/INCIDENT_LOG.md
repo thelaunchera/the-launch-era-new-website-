@@ -1820,3 +1820,9 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Verification: worker returned HTTP 200 with one sent, zero skipped and zero review; database recorded the welcome job as sent; Resend reported the welcome message delivered. The active 15-minute cron remains enabled for future due jobs. No checkout, prices, purchase delivery, customer opt-out or unrelated emails were changed.
 - Follow-up correction: the five welcome messages are evergreen and contain no prices, discounts or promotional offer. Edge worker v20 therefore honors a separate explicit marketing consent even when the same email later became a buyer; purchase promotions remain separate. The existing subscriber now has day 1, 3, 6 and 10 queued from the delivered welcome timestamp. A second full e2e run passed after deployment, and the deployed source is versioned at `supabase/functions/pop-peel-email/index.ts`. No route changed, so `ROUTE_MAP.md` was not modified.
 
+
+
+## 2026-11-29 — Card Club personalized wax rectangular paper artifact (candidate)
+- Owner iPhone screenshot and Royal Romance layer inspection show a large rectangular paper overlay erasing gold trim after selecting a different wax. Main renderer used a feathered rectangular patch across both photographed paper layers; CSS shadow was already disabled. The original layer also contains a baked photographic imprint.
+- Replace the rectangular mask with a local feathered ellipse for round wax and rounded superellipse for Sweet Coquette bow; restore original wax footprint for custom round seals. Refresh shared editor/recipient/library renderer cache. Preserve existing original photographs, colors, payment and delivery contracts.
+- Renderer syntax parsed successfully. Visual Safari, static route and browser release checks, video parity and production verification remain pending; coordinate with overlapping renderer PRs #714 and #735. No customer actions or original asset changes.
