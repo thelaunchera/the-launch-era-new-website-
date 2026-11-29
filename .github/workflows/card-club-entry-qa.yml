@@ -1,0 +1,65 @@
+name: Card Club stable entry QA
+on:
+  pull_request:
+    paths:
+      - 'public/pop-and-peel/cards/**'
+      - '.github/workflows/card-club-entry-qa.yml'
+permissions:
+  contents: read
+jobs:
+  stable-entry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/qa-route-integrity.mjs --static
+      - run: npm install --prefix "$RUNNER_TEMP/card-club-entry" --no-save --package-lock=false playwright@1.51.1
+      - run: '"$RUNNER_TEMP/card-club-entry/node_modules/.bin/playwright" install --with-deps webkit'
+      - name: Delayed price response does not rebuild gallery or move viewport
+        run: |
+          python3 -m http.server 8765 --directory public >/tmp/card-entry-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/pop-and-peel/cards/ >/dev/null && break; sleep 1; done
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const {webkit,devices}=await import('file://'+process.env.RUNNER_TEMP+'/card-club-entry/node_modules/playwright/index.mjs');
+          const browser=await webkit.launch({headless:true});
+          try {
+            for(const lang of ['en','es']){
+              const page=await browser.newPage({...devices['iPhone 13']});
+              let requestCount=0,release;
+              const gate=new Promise(resolve=>{release=resolve});
+              await page.route('**/*',async route=>{
+                const url=new URL(route.request().url());
+                if(url.pathname.endsWith('/card-prices')){
+                  requestCount++;
+                  await gate;
+                  return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({currency:'usd',prices:{digital:149,print:249,animated:499},checkout_enabled:true,vintage_ready:true,new_cards_ready:[]})});
+                }
+                if(url.origin==='http://127.0.0.1:8765')return route.continue();
+                return route.abort();
+              });
+              await page.goto('http://127.0.0.1:8765/pop-and-peel/cards/?lang='+lang,{waitUntil:'domcontentloaded'});
+              await page.locator('#gallery [data-pick]').first().waitFor({timeout:30000});
+              await page.waitForFunction(()=>!!document.querySelector('#stage .pp-card-scene'));
+              await page.evaluate(()=>{
+                document.documentElement.style.scrollBehavior='auto';
+                window.scrollTo(0,document.querySelector('#gallery').getBoundingClientRect().top+scrollY+180);
+                window.__entryNodes=[...document.querySelectorAll('#gallery [data-pick],#formats [data-format]')];
+                window.__entryScroll=scrollY;
+                window.dispatchEvent(new Event('focus'));window.dispatchEvent(new Event('focus'));
+              });
+              release();
+              await page.waitForFunction(()=>!document.querySelector('#add').disabled);
+              assert.equal(requestCount,1,'Only one price request during entry');
+              const state=await page.evaluate(()=>({same:window.__entryNodes.every((node,i)=>node===[...document.querySelectorAll('#gallery [data-pick],#formats [data-format]')][i]),delta:Math.abs(scrollY-window.__entryScroll),price:document.querySelector('#formats [data-format="digital"] .price').textContent,overflow:document.documentElement.scrollWidth>innerWidth+2}));
+              assert(state.same,'Price update preserves existing gallery and format nodes');
+              assert(state.delta<=4,'Price refresh scroll delta: '+state.delta);
+              assert.equal(state.price,'$1.49');
+              assert.equal(state.overflow,false);
+              await page.close();
+            }
+          }finally{await browser.close()}
+          JS
