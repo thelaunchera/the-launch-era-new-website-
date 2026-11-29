@@ -5,7 +5,7 @@ const validUrl=(value,hosts)=>{try{const u=new URL(value);return u.protocol==="h
 const coverOk=v=>validUrl(v,["thelaunchera.com","www.thelaunchera.com"]);
 const resourceOk=(v,p)=>validUrl(v,p==="canva"?["www.canva.com","canva.com","canva.link"]:["www.notion.so","notion.so","app.notion.com","thelaunchera.notion.site"]);
 async function db(path,options={}){const r=await fetch(base+"/rest/v1/"+path,{...options,headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json",...(options.headers||{})}});if(!r.ok)throw Error("database");const text=await r.text();return text?JSON.parse(text):null;}
-async function fingerprint(ip){const enc=new TextEncoder();const k=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const sig=await crypto.subtle.sign("HMAC",k,enc.encode("pp-freebie:"+ip));return Array.from(new Uint8Array(sig),x=>x.toString(16).padStart(2,"0")).join("")}
+async function fingerprint(ip){const row=(await db("shop_email_worker_config?select=signing_secret&id=eq.true&limit=1"))?.[0];const signing=secret||row?.signing_secret;if(typeof signing!=="string"||signing.length<32)throw Error("Fingerprint unavailable");const enc=new TextEncoder();const k=await crypto.subtle.importKey("raw",enc.encode("pp-creative-freebie-v1:"+signing),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const sig=await crypto.subtle.sign("HMAC",k,enc.encode("pp-freebie:"+ip));return Array.from(new Uint8Array(sig),x=>x.toString(16).padStart(2,"0")).join("")}
 async function mark(id,status,providerId){await db("pp_creative_freebie_requests?id=eq."+encodeURIComponent(id),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({delivery_status:status,updated_at:new Date().toISOString(),...(providerId?{provider_message_id:providerId}:{})})})}
 Deno.serve(async req=>{
  const origin=req.headers.get("origin")||"";
@@ -13,7 +13,7 @@ Deno.serve(async req=>{
  const out=(status,body)=>new Response(JSON.stringify(body),{status,headers});
  if(req.method==="OPTIONS")return new Response(null,{status:origins.has(origin)?204:403,headers});
  if(origin&&!origins.has(origin))return out(403,{status:"forbidden"});
- if(!base||!key||!resend||!secret)return out(503,{status:"unavailable"});
+ if(!base||!key||!resend)return out(503,{status:"unavailable"});
  try{
   if(req.method==="GET"){const rows=await db("pp_creative_freebie_resources?select=product,language,title,source_url,cover_url&published=eq.true&access_verified=eq.true&rights_verified=eq.true");return out(200,{resources:rows.filter(r=>coverOk(r.cover_url)&&resourceOk(r.source_url,r.product)).map(({product,language,title,cover_url})=>({product,language,title,cover_url}))});}
   if(req.method!=="POST")return out(405,{status:"invalid"});
