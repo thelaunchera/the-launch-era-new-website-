@@ -122,10 +122,13 @@
 .pp-card-scene[data-state=open] .pp-card-face[data-side]{animation:none!important;transform-origin:center center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .pp-card-face[data-corners=soft]{border-radius:14px;overflow:hidden}
 .pp-card-face[data-corners=soft]>.pp-card-art,.pp-card-face[data-corners=soft]>.pp-card-note{border-radius:inherit}
-.pp-card-face>.pp-card-art,.pp-card-face>.pp-card-note{width:100%;aspect-ratio:5/7;box-sizing:border-box}
+.pp-card-face>.pp-card-art,.pp-card-face>.pp-card-note{width:100%;aspect-ratio:var(--pp-card-ratio,5/7);box-sizing:border-box}
 .pp-card-face>.pp-card-note{min-height:0;overflow:auto;overscroll-behavior:contain}
 .pp-card-art>img{height:100%!important;width:100%!important;object-fit:contain;aspect-ratio:auto!important}
 .pp-card-turn:disabled{cursor:wait;opacity:.85}
 
 /* Keep wax art independent from its paper; no CSS cast shadow or background. */
 .pp-card-envelope[data-art=ready] .pp-env-seal{box-shadow:none!important;background-color:transparent!important;filter:none!important}
+
+/* Full-bleed native artwork, with matching front/back dimensions and no blank paper bars. */
+.pp-card-face[data-side]{padding:0!important}.pp-card-face>.pp-card-art{background:transparent}.pp-card-art>img{display:block;object-fit:contain!important;object-position:center}.pp-card-scene[data-vintage] .pp-env-name{font-family:Georgia,serif;font-weight:700;font-size:clamp(17px,4.8vw,27px);line-height:1.15;max-height:25%;text-shadow:var(--name-shadow,0 0 1px #fff9)}
