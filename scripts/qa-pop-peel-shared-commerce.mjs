@@ -12,6 +12,8 @@ const paths={
   "receive": "public/pop-and-peel/cards/receive/index.html",
   "access": "public/pop-and-peel/planners/planner-access.js",
   "renderer": "public/pop-and-peel/cards/renderer.js",
+  "extras": "public/pop-and-peel/cards/extras-preview.js",
+  "curtains": "public/pop-and-peel/cards/curtain-styles.js",
   "studio": "public/pop-peel-studio/index.html",
   "mini": "public/pop-and-peel/planners/mini/index.html"
 };
@@ -49,6 +51,10 @@ function check(s){
  test("paid planner path passes token to entitlement endpoint",s.access.includes("purchase_token:")&&s.access.includes("pop-peel-planner-app"));
  test("paid planner path removes fragment",s.access.includes("history.replaceState")&&s.access.includes("location.hash"));
  test("card renderer provides PNG, PDF, HTML",/window\.PopPeelCards\s*=\s*\{[^}]*\bpng\b[^}]*\bpdf\b[^}]*\bhtml\b/.test(s.renderer));
+ test("animated cards stage the private photo and restore the saved back",s.extras.includes("back:window.PopPeelBack.normalize(s.back)")&&s.extras.includes("back=window.PopPeelBack.normalize(s.back)")&&!s.extras.includes("if(recording||hasPhotoChanges()"));
+ test("paid recipient and library load the private back renderer",s.receive.includes("back-customizer.js?v=20261129delivery24")&&s.delivery.includes("back-customizer.js?v=20261129delivery24")&&s.renderer.includes("if(window.PopPeelBack&&extra.back)"));
+ test("curtain selector includes seven textured colors and ornate lavender",s.curtains.includes("['lavender','Lavender Fairytale'")&&s.curtains.includes("['burgundy','Wine Velvet'")&&s.curtains.includes("['emerald','Emerald Velvet'")&&s.curtains.includes("function texture(id)"));
+ test("velvet reveal adds falling flowers and sparkles outside the message",s.receive.includes("data-flower")&&s.receive.includes("@keyframes ppOrnateFall")&&s.receive.includes(".pp-valance:before"));
  test("mini planner has consent-aware freebie gate",s.mini.includes("mini-planner")&&s.mini.includes("signupConsent")&&s.mini.includes("planner_ready"));
  test("mini planner has local access and no required marketing consent",s.mini.includes("pop-peel-mini-access-v2")&&s.mini.includes("verification_pending")&&s.mini.includes("action:'confirm'")&&s.mini.includes("action:'validate'")&&!/id="signupConsent"[^>]*required/.test(s.mini));
  for(const [page,source] of Object.entries(s))test(page+" has no unresolved merge markers",!/^<{7} |^={7}$|^>{7} /m.test(source));

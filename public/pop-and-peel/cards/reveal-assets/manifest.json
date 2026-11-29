@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "aspect_ratio": "9:16",
+  "scenes": [
+    {
+      "id": "enchanted-princess",
+      "occasion": "princess",
+      "closed": "enchanted-princess/closed.webp",
+      "open": "enchanted-princess/open.webp",
+      "width": 720,
+      "height": 1280,
+      "center_safe": true,
+      "prompt": "enchanted-princess/prompts.md"
+    },
+    {
+      "id": "royal-romance",
+      "occasion": "romance",
+      "closed": "royal-romance/closed.webp",
+      "open": "royal-romance/open.webp",
+      "width": 720,
+      "height": 1280,
+      "center_safe": true,
+      "prompt": "royal-romance/prompts.md"
+    }
+  ]
+}
