@@ -1,4 +1,4 @@
-// Isolated module for the shared bag. No auto-mount: wire only after commerce QA.
+// Shared bag recovery. Hidden unless the dedicated backend reports enabled.
 const ORIGIN='https://thelaunchera.com';
 const BAG_KEY='popPeelSessionCartV2';
 const TOKEN=/^[0-9a-f-]{36}\.[A-Za-z0-9_-]{43}$/i;
@@ -81,4 +81,68 @@ export async function unsubscribeCart({token,fetcher=fetch}){
 // the server-owned checkout request before creating a payment session.
 export function checkoutRecoveryControl(storage=sessionStorage){
   try{const t=storage.getItem(CONTROL_KEY);return TOKEN.test(t||'')?t:null}catch{return null}
+}
+
+export async function connectRecoveryUI({root,onRestored,locale=()=>document.documentElement.lang,fetcher=fetch,storage=sessionStorage}){
+  if(!root)return null;
+  if(!await recoveryStatus(fetcher))return null;
+  const label=root.querySelector('summary'),host=root.querySelector('[data-recovery-form]');
+  const t=(en,es)=>locale()==='es'?es:en;
+  let mountedLocale='',busy=false;
+  function refresh(){
+    try{
+      root.hidden=!count(readRecoveryBag(storage));
+      if(label)label.textContent=t('Save your cart for later','Guarda tu carrito para después');
+      if(!root.hidden&&host&&mountedLocale!==locale()){
+        host.replaceChildren();mountedLocale=locale();
+        mountSaveCart(host,{locale:mountedLocale,onSave:args=>saveCart({...args,fetcher,storage})});
+      }
+    }catch{root.hidden=true}
+  }
+  async function linkCheckout(requestId){
+    const token=checkoutRecoveryControl(storage);
+    if(!token)return true;
+    const bounded=(url,options)=>fetcher(url,{...options,signal:AbortSignal.timeout(2500)});
+    try{
+      const result=await request('link',{token,request_id:requestId,selection:readRecoveryBag(storage)},bounded);
+      if(result.status==='linked')return true;
+    }catch{}
+    // Do not block ordinary checkout. Cancel stale recovery when correlation fails.
+    try{await request('cancel',{token},bounded);storage.removeItem(CONTROL_KEY)}catch{}
+    return false;
+  }
+  refresh();
+  const action=recoveryAction();
+  if(action){
+    // GET/preview bots must never confirm or unsubscribe. Wait for explicit click.
+    const panel=document.createElement('section');panel.setAttribute('aria-label',t('Cart recovery','Recuperación del carrito'));
+    panel.style.cssText='margin:12px auto;max-width:640px;padding:16px;border:1px solid #e7ccd8;background:#fff9fb;border-radius:16px;text-align:center';
+    const heading=document.createElement('strong'),button=document.createElement('button'),status=document.createElement('p');
+    status.setAttribute('role','status');status.style.cssText='margin:8px 0 0';
+    button.type='button';button.style.cssText='display:block;min-height:44px;margin:12px auto 0;padding:10px 18px;background:#191919;color:white;border:0;border-radius:999px;font:inherit';
+    panel.append(heading,button,status);(document.querySelector('main')||document.body).prepend(panel);
+    let mode=action.action,token=action.token,replace=false;
+    function draw(){
+      heading.textContent=mode==='verify'?t('Confirm your saved cart','Confirma tu carrito guardado'):mode==='unsubscribe'?t('Stop cart reminders','Cancelar recordatorios del carrito'):t('Your saved cart is ready','Tu carrito guardado está listo');
+      button.textContent=mode==='verify'?t('Confirm my email','Confirmar mi correo'):mode==='unsubscribe'?t('Unsubscribe','Cancelar suscripción'):replace?t('Replace current cart','Reemplazar carrito actual'):t('Restore my cart','Recuperar mi carrito');
+    }
+    draw();
+    button.onclick=async()=>{
+      if(busy)return;busy=true;button.disabled=true;status.textContent='';
+      try{
+        if(mode==='verify'){
+          const r=await confirmCart({token,fetcher,storage});mode='recover';token=r.recovery_token;draw();status.textContent=t('Email confirmed.','Correo confirmado.');
+          history.replaceState(history.state,'',location.pathname+location.search+'#recover='+token);
+        }else if(mode==='unsubscribe'){
+          await unsubscribeCart({token,fetcher});status.textContent=t('You will no longer receive these reminders.','Ya no recibirás estos recordatorios.');button.hidden=true;history.replaceState(history.state,'',location.pathname+location.search);
+        }else{
+          const r=await restoreCart({token,fetcher,storage,replace});
+          if(r.status==='confirm_replace'){replace=true;draw();status.textContent=t('You have another cart on this device. Replace it only if you want to restore the saved one.','Tienes otro carrito en este dispositivo. Reemplázalo solo si deseas recuperar el guardado.');}
+          else{history.replaceState(history.state,'',location.pathname+location.search);status.textContent=t('Cart restored. Review availability and current prices.','Carrito recuperado. Revisa disponibilidad y precios actuales.');button.hidden=true;await onRestored?.(r.selection);refresh();}
+        }
+      }catch{status.textContent=t('This link is unavailable. Your existing cart has not been changed by this request.','El enlace no está disponible. Esta solicitud no ha cambiado tu carrito actual.')}
+      finally{busy=false;button.disabled=false}
+    };
+  }
+  return {refresh,linkCheckout};
 }
