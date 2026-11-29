@@ -59,6 +59,16 @@ jobs:
                 await page.locator('#gallery [data-pick^="vintage-new-"]').first().click();
                 await page.waitForFunction(()=>document.querySelector('#gallery [data-pick^="vintage-new-"][aria-pressed="true"]'));
                 assert.equal(await page.locator('#add').isDisabled(),true);
+                if(lang==='en'){
+                  const ready=Array.from({length:14},(_,i)=>({id:'vintage-new-love-20261129-'+String(i+1).padStart(2,'0'),lang:'en'}));
+                  await page.route('**/pop-peel-commerce/card-prices',route=>route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({currency:'usd',prices:{digital:149,print:249,animated:499},checkout_enabled:true,vintage_ready:true,new_cards_ready:ready})}));
+                  await page.evaluate(()=>refreshCardPrices());
+                  await page.locator('#tabs [data-filter="love"]').click();
+                  await page.locator('#gallery [data-pick="vintage-new-love-20261129-01"]').click();
+                  await page.waitForFunction(()=>!document.querySelector('#add').disabled&&!document.querySelector('#buyNow').disabled);
+                  assert.equal(await page.locator('#add').isEnabled(),true);
+                  assert.equal(await page.locator('#buyNow').isEnabled(),true);
+                }
                 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+2),true);
                 await page.close();
                 console.log('PASS',lang,width,total,'unique previews; 20 papers; safe preview checkout');
