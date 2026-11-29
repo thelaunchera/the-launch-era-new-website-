@@ -10,7 +10,7 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const slug=/^[a-z0-9][a-z0-9_-]{0,160}$/;
 const iso=()=>new Date().toISOString();
 const q=encodeURIComponent;
-const base64=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const base64=(bytes:Uint8Array)=>btoa(Array.from({length:Math.ceil(bytes.length/8192)},(_,i)=>String.fromCharCode(...bytes.subarray(i*8192,(i+1)*8192))).join("")).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const unbase64=(s:string)=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(s.length/4)*4,"=")),c=>c.charCodeAt(0));
 async function hmac(value:string){const k=await crypto.subtle.importKey("raw",enc.encode(env("POP_PEEL_CART_SECRET")),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return base64(new Uint8Array(await crypto.subtle.sign("HMAC",k,enc.encode(value))))}
 async function token(id:string,purpose:string){return id+"."+await hmac("pp-cart:v1:"+purpose+":"+id)}
@@ -43,12 +43,13 @@ if(route==="cancel"){await patch(id,{closed_at:iso()});return reply({status:"can
 if(!active(c))return reply({error:"Cart expired or closed"},410);
 if(route==="link"){if(!uuid.test(d.request_id||""))return reply({error:"Invalid checkout reference"},400);const updated=await patch(id,{checkout_request_id:d.request_id},"&checkout_request_id=is.null");if(!updated?.length&&c.checkout_request_id!==d.request_id)return reply({error:"Already linked"},409);return reply({status:"linked"})}
 if(route==="confirm"){if(c.unsubscribed_at)return reply({error:"Unsubscribed"},410);if(c.verified_at||await rpc("shop_recovery_confirm",{p_id:id})===true)return reply({status:"confirmed",recovery_token:await token(id,"recover"),control_token:await token(id,"control")});return reply({error:"Confirmation unavailable"},409)}
-if(route==="restore"){if(!c.verified_at)return reply({error:"Confirm email first"},403);return reply({status:"ready",selection:await unseal(c.selection_ciphertext,id),control_token:await token(id,"control"),locale:c.locale})}
+if(route==="restore"){if(c.checkout_request_id&&!await eligible(c))return reply({error:"Payment or checkout status unavailable"},409);if(!c.verified_at)return reply({error:"Confirm email first"},403);return reply({status:"ready",selection:await unseal(c.selection_ciphertext,id),control_token:await token(id,"control"),locale:c.locale})}
 return reply({error:"Not found"},404)}
 async function stripeState(session:string){if(!/^cs_live_[A-Za-z0-9]+$/.test(session))return "unknown";const r=await fetch("https://api.stripe.com/v1/checkout/sessions/"+q(session),{headers:{Authorization:"Bearer "+env("STRIPE_SECRET_KEY")},signal:AbortSignal.timeout(10000)});if(!r.ok)return "unknown";const s=await r.json();if(!s.livemode)return "unknown";if(s.payment_status==="paid"||s.payment_status==="no_payment_required"||s.status==="complete")return "closed";return s.payment_status==="unpaid"&&["open","expired"].includes(s.status)?"unpaid":"unknown"}
 async function eligible(c:any){if(!active(c)||!c.verified_at||c.unsubscribed_at)return false;const unsub=await api("shop_subscribers?email=eq."+q(c.buyer_email)+"&unsubscribed_at=not.is.null&select=id&limit=1");if(unsub?.length)return false;const suppressed=await api("shop_recovery_carts?buyer_email=eq."+q(c.buyer_email)+"&unsubscribed_at=not.is.null&select=id&limit=1");if(suppressed?.length)return false;
 const prior=await api("shop_checkout_attempts?checkout_email=eq."+q(c.buyer_email)+"&payment_confirmed_at=gte."+q(c.created_at)+"&select=order_id&limit=1");if(prior?.length)return false;
-if(!c.checkout_request_id)return true;
+// Unknown payment state must not be treated as an unpaid checkout.
+if(!c.checkout_request_id)return false;
 const a=(await api("shop_checkout_attempts?checkout_request_id=eq."+q(c.checkout_request_id)+"&select=order_id,stripe_session_id,payment_confirmed_at,access_revoked_at&limit=1"))?.[0];if(!a||a.payment_confirmed_at||a.access_revoked_at||!a.stripe_session_id)return false;
 const o=(await api("orders?id=eq."+q(a.order_id)+"&select=status,is_test&limit=1"))?.[0];if(!o||o.is_test!==false||o.status!=="pending")return false;return await stripeState(a.stripe_session_id)==="unpaid"}
 async function worker(){let processed=0;for(let i=0;i<10;i++){const j=(await rpc("shop_recovery_claim"))?.[0];if(!j)break;const filter="shop_recovery_outbox?cart_id=eq."+q(j.cart_id)+"&revision=eq."+j.revision+"&step=eq."+j.step+"&state=eq.claimed";
