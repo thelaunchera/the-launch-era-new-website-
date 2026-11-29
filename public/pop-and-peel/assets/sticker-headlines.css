@@ -1,0 +1,26 @@
+/* Pop & Peel signature sticker-letter headlines. Public storefront/editor chrome only. */
+:root{--pp-outline-pink:#FF0060;--pp-outline-yellow:#FFD83D;--pp-outline-green:#3DDC84;--pp-outline-paper:#FFFAF4;--pp-outline-ink:#111111}
+[data-i18n="allTitle"],[data-i18n="shelfTitle"],#ppShopFamiliesTitle,[data-i18n="accessTitle"],#discoverTitle,#pp-freebies-title,#shop-product-families .pp-shop-family h3,
+.intro h1[data-x="title"],#designs h2[data-x="designs"],#editor h3[data-x="custom"],#ppFormatTitle,#backgrounds h2[data-x="backgrounds"]{
+  --pp-headline-outline:var(--pp-outline-pink);--pp-headline-width:clamp(3px,.38vw,6px);
+}
+[data-i18n="shelfTitle"],#discoverTitle,#pp-freebies-title,#shop-product-families .pp-shop-family--planners h3,#designs h2[data-x="designs"],#ppFormatTitle{--pp-headline-outline:var(--pp-outline-yellow)}
+[data-i18n="accessTitle"],#backgrounds h2[data-x="backgrounds"]{--pp-headline-outline:var(--pp-outline-green)}
+#ppShopFamiliesTitle,#editor h3[data-x="custom"]{--pp-headline-outline:var(--pp-outline-pink)}
+#shop-product-families .pp-shop-family--cards h3{--pp-headline-outline:var(--pp-outline-pink)}
+#shop-product-families .pp-shop-family h3,#discoverTitle,#editor h3[data-x="custom"],#ppFormatTitle,#backgrounds h2[data-x="backgrounds"]{--pp-headline-width:clamp(2.5px,.29vw,4px)}
+@supports (paint-order:stroke fill) and (-webkit-text-stroke: 2px #fff){
+  [data-i18n="allTitle"],[data-i18n="shelfTitle"],#ppShopFamiliesTitle,[data-i18n="accessTitle"],#discoverTitle,#pp-freebies-title,#shop-product-families .pp-shop-family h3,
+  .intro h1[data-x="title"],#designs h2[data-x="designs"],#editor h3[data-x="custom"],#ppFormatTitle,#backgrounds h2[data-x="backgrounds"]{
+    color:var(--pp-outline-ink);-webkit-text-fill-color:var(--pp-outline-ink);
+    -webkit-text-stroke:var(--pp-headline-width) var(--pp-headline-outline);
+    paint-order:stroke fill;line-height:1.16;
+    text-shadow:0 2px 0 #11111112;overflow-wrap:break-word;
+  }
+}
+@media(max-width:480px){
+  [data-i18n="allTitle"],[data-i18n="shelfTitle"],#ppShopFamiliesTitle,[data-i18n="accessTitle"],#pp-freebies-title,.intro h1[data-x="title"],#designs h2[data-x="designs"]{--pp-headline-width:3.5px}
+}
+@media(forced-colors:active){
+  [data-i18n="allTitle"],[data-i18n="shelfTitle"],#ppShopFamiliesTitle,[data-i18n="accessTitle"],#discoverTitle,#pp-freebies-title,#shop-product-families .pp-shop-family h3,.intro h1[data-x="title"],#designs h2[data-x="designs"],#editor h3[data-x="custom"],#ppFormatTitle,#backgrounds h2[data-x="backgrounds"]{-webkit-text-stroke:0;-webkit-text-fill-color:CanvasText;text-shadow:none;color:CanvasText}
+}
