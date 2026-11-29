@@ -17,9 +17,10 @@ Deno.serve(async(req)=>{
  const a=await fetch(project+"/rest/v1/shop_vintage_card_artwork?design_id=eq."+id+"&language=eq.en&select=expected_bytes,verified_sha256,verified_at,object_path",{headers,signal:AbortSignal.timeout(8000)});
  const row=a.ok?(await a.json())[0]:null;
  if(!row?.verified_at||row.object_path!==path||!/^([a-f0-9]{64})$/.test(row.verified_sha256))return fail();
- const outHeaders={...cors,"Content-Type":"image/jpeg","Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"};
+ const outHeaders={...cors,"Content-Type":"application/json","Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"};
+ const preview=(bytes:Uint8Array)=>{let binary="";for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));return new Response(JSON.stringify({preview:"data:image/jpeg;base64,"+btoa(binary)}),{headers:outHeaders})};
  const cached=await fetch(base+cachePath,{headers,signal:AbortSignal.timeout(8000)});
- if(cached.ok)return new Response(await cached.arrayBuffer(),{headers:outHeaders});
+ if(cached.ok)return preview(new Uint8Array(await cached.arrayBuffer()));
  const f=await fetch(base+path,{headers,signal:AbortSignal.timeout(10000)});if(!f.ok)return fail();
  const b=new Uint8Array(await f.arrayBuffer());if(b.length!==Number(row.expected_bytes)||b.length>8_000_000||![137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v))return fail();
  const view=new DataView(b.buffer),sw=view.getUint32(16),sh=view.getUint32(20);
@@ -34,6 +35,6 @@ Deno.serve(async(req)=>{
  const jpg=jpeg.encode({data,width:w,height:h},72).data;
  // Cache only the small marked derivative in the same private bucket.
  await fetch(project+"/storage/v1/object/pop-peel-card-delivery/"+cachePath,{method:"POST",headers:{...headers,"Content-Type":"image/jpeg","x-upsert":"true"},body:new Uint8Array(jpg),signal:AbortSignal.timeout(5000)}).catch(()=>{});
- return new Response(new Uint8Array(jpg),{headers:outHeaders});
+ return preview(new Uint8Array(jpg));
  }catch{return fail(503)}
 });
