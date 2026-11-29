@@ -1,3 +1,6 @@
+## 2026-11-29 — Draggable envelope addressee (candidate)
+- Owner requests direct touch positioning and persistence. Renderer adds pointer capture, percentage coordinates and drag bounds, editor stores local placement and saved draft data; purchase staging verifies persisted coordinates. Candidate private backend changes in docs/pop-peel-envelope-position-release, based on live versions; not deployed. Updated buyer and receiver asset revisions. Required mobile and paid fixture QA pending. No payment or live customer records changed.
+
 ## 2026-11-29 — Card Club envelope recipient label (pending release QA)
 - Owner reported oversized/cursive For you on the Royal Romance envelope. Original closed artwork verified text-free; shared renderer overlays the recipient label. Align embedded and external CSS to Georgia italic, centered at 9% from bottom, no shadow, narrower responsive name area and smaller long-name font. Preserve EN/ES fallback and trim recipient input. Original envelope, wax and checkout untouched.
 - Branch only; production/browser regression checks pending. Verify mobile and desktop, short/long names, original and tinted envelopes, recipient link and video separately.
