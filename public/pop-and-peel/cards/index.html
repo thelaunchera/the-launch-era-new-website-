@@ -292,7 +292,7 @@ function initEasyEditor(){
  ['ppEasyFinish','Finish','Finalizar',()=>go('giftDelivery')],
  ['ppEasyPreview','Full preview','Vista completa',()=>$('ppFullPreview').click()]
  ];
- for(const a of actions)button(row,a[0],a[3]);$('ppEasyPreview')?.setAttribute('data-tool','preview');row.lastElementChild.dataset.tool='preview';
+ for(const a of actions)button(row,a[0],a[3]);row.lastElementChild.dataset.tool='preview';
  const stageBtn=button(historyRow,'ppEasyStage',()=>root.querySelector('.previewpanel').scrollIntoView({block:'start',behavior:'auto'}));
  const backBtn=button($('frontBtn').parentElement,'ppBackBtn',()=>{mode='back';updateStage()});$('frontBtn').after(backBtn);
  const fields=$('message').closest('.fields');fields.id='ppEasyMessageAnchor';
@@ -324,7 +324,7 @@ function initEasyEditor(){
  function announce(){statusLine.textContent=storageError?tr('Local recovery unavailable','Recuperación local no disponible'):pending?tr('An unfinished card is available on this device.','Hay una tarjeta sin terminar en este dispositivo.'):dirty?tr('Saving changes on this device…','Guardando cambios en este dispositivo…'):savedLocally?tr('Local recovery copy saved','Copia de recuperación guardada'):tr('Edit your card; recovery is local.','Edita tu tarjeta; la recuperación es local.')}
  function flush(){clearTimeout(timer);if(!dirty||pending||cartEditing)return;try{const value=serialized();if(value!==baseline){localStorage.setItem(storageKey,JSON.stringify({version:1,draft:JSON.parse(value)}));baseline=value;savedLocally=true}dirty=false;storageError=false}catch{storageError=true;dirty=false}announce()}
  function mark(){if(pending||cartEditing)return;dirty=true;clearTimeout(timer);timer=setTimeout(flush,650);announce()}
- function restoreCopy(){if(!pending)return;const v=pending;pending=null;recovery.hidden=true;editing=null;cartEditing=null;load({...v,key:key()});resetHistory();try{baseline=serialized();savedLocally=true}catch{}announce()}
+ function restoreCopy(){if(!pending)return;try{if(serialized()!==baseline&&!confirm(tr('Recover the previous card and replace your current unsaved changes?','¿Recuperar la tarjeta anterior y reemplazar los cambios actuales sin guardar?')))return}catch{return}const v=pending;pending=null;recovery.hidden=true;editing=null;cartEditing=null;load({...v,key:key()});resetHistory();try{baseline=serialized();savedLocally=true}catch{}announce()}
  function discardCopy(){if(!confirm(tr('Discard the unfinished local recovery copy?','¿Descartar la copia local de la tarjeta sin terminar?')))return;pending=null;recovery.hidden=true;try{localStorage.removeItem(storageKey);baseline=serialized();storageError=false;savedLocally=false}catch{storageError=true}announce()}
  try{const saved=JSON.parse(localStorage.getItem(storageKey)||'null');if(saved?.version===1&&valid(saved.draft)&&!new URLSearchParams(location.search).has('edit'))pending=saved.draft;baseline=serialized()}catch{storageError=true}recovery.hidden=!pending;
  root.addEventListener('input',e=>{if(!e.target.closest('#giftDelivery'))mark()});root.addEventListener('change',e=>{if(!e.target.closest('#giftDelivery'))mark()});root.addEventListener('pointerup',e=>{if(e.target.closest('#stage'))mark()});
