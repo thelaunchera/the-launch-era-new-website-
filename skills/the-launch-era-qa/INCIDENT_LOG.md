@@ -1754,3 +1754,21 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Source confirms higher-specificity editorial plum rules override the existing brand block; initial editor stage also had an inline beige loading background. Scoped the final head styles to editor/recipient chrome and renderer control buttons; replaced only the initial loading background. Renderer-selected paper, envelope, wax, artwork, curtains and checkout logic remain unchanged.
 - Recipient page uses the same official pink/yellow/green, neutral and dark colors for page chrome and actions, preserving the chosen gift presentation. Source change checks verified only intended CSS and loading markup changed. No route changes (route map unchanged), payment, customer data or email actions.
 - Pending mandatory static route/browser CI and actual GitHub Pages device verification. Do not mark live until verified.
+
+
+## 2026-11-29 — Full preview and Sweet Coquette visual quarantine (candidate)
+- Owner screenshots show excessive scrolling and a rectangular washed-out patch over pink gingham envelope. The main `envelopes/atelier/sweet-coquette.json` closed photo was visually inspected and is sharp; main renderer `cleanAtelierPaper` composites a rectangular feathered patch over the pocket and flap, consistent with the artifact. PR #714 remains open and non-mergeable; original URL is not demonstrated defective.
+- Added bottom bilingual full-preview action using the existing protected recipient dialog; temporarily exclude Sweet Coquette from new selection, preserving existing draft selections and original artwork. Do not claim layered rendering repaired. Existing checkout, prices and paid delivery untouched.
+- Source anchors checked; full route integrity, browser/device and live deployment not yet verified. Coordinate with the active envelope and preview PRs before merging.
+
+
+## 2026-11-29 — Card Club Botanical Garden seal/name overlap (candidate)
+- Owner iPhone screenshot confirms the name overlaps the botanical wax seal. Source applies up to 20% enlargement to the original atelier seal and an extra CSS drop shadow; original botanical image has seal center [0.5025,0.7215], size [0.193,0.2736]. The cropped seal itself retains some photographic shadow and paper pixels.
+- Restore original atelier seal proportions, cap custom wax, remove added CSS drop shadow, use smaller name lettering and move names beside low seals into a nonintersecting horizontal region; reduce classic video seal and lower its name. Refresh shared renderer cache on editor, recipient and download pages. Preserve art, checkout and delivery logic. No route changes beyond already documented PR #736.
+- Renderer JavaScript parsed successfully. Botanical name region begins 3.5% of envelope width beyond the seal edge. Visual Safari, full route QA, video parity and production publication remain unverified; coordinate overlapping renderer work in #714/#735 before merge. No original assets deleted or customer actions performed.
+
+
+## 2026-11-29 — Christmas Wishes original closed envelope (candidate)
+- Owner iPhone screenshot shows artificial wax shadow and rectangular green residue. Inspected `christmas-wishes.json`: closed photo is crisp, but extracted red seal retains surrounding paper and the pocket has a blurred seal footprint. External `recipient.css` independently applied an extra drop shadow and old name size.
+- Default, unmodified atelier envelopes now display the decoded intact original closed photograph above the component layers; hide it on opening, restore on reset, and keep personalized wax/paper choices using separate layers. Removed extra shadow from live external stylesheet as well as offline CSS, and aligned name rules. Cache references updated across editor/receive/download. Existing original assets unchanged.
+- JavaScript syntax passed. Personalized seal crops and opened paper still require asset-level cleanup and visual QA. Full route checks, Safari and production publication pending; coordinate #714/#735. No commerce or customer actions.
