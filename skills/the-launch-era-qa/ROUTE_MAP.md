@@ -1777,3 +1777,7 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 ## 2026-11-29 — Card Club full preview at purchase actions (candidate)
 - `/pop-and-peel/cards/` adds bilingual `#ppFullPreview` above the purchase actions. It opens the existing protected `#recipientDialog` with current editor data; animated format starts at the envelope, other formats at the card. Closing returns to the existing editor; no checkout or new route.
 - Temporarily exclude Sweet Coquette from new envelope selection while layered artwork is repaired; preserve existing draft selection, original art and paid delivery. No changes to shared commerce.
+
+
+## 2026-11-29 — Pop & Peel sticker headline treatment
+- `/pop-and-peel/` and `/pop-and-peel/cards/` load `/pop-and-peel/assets/sticker-headlines.css?v=20261129-1` for selected main marketing and editor headings. Black letter fill, official pink/yellow/green outlines, adaptive stroke widths, normal text fallback. Existing hero treatment, navigation, checkout, previews and delivery unchanged. No recipient artwork modified.
