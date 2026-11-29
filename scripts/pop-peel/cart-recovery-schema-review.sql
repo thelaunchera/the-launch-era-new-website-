@@ -105,7 +105,7 @@ revoke all on function public.shop_recovery_claim() from public,anon,authenticat
 grant execute on function public.shop_recovery_claim() to service_role;
 -- No sensitive buyer identity, message, token or private asset returned to Studio.
 create or replace function public.shop_recovery_summary()
-returns jsonb language sql security invoker set search_path='' as $
+returns jsonb language sql security invoker set search_path='' as $$
  select jsonb_build_object(
  'saved',(select count(*) from public.shop_recovery_carts where created_at>now()-interval '30 days'),
  'verified',(select count(*) from public.shop_recovery_carts where verified_at is not null and created_at>now()-interval '30 days'),
@@ -115,7 +115,7 @@ returns jsonb language sql security invoker set search_path='' as $
  'recovered',(select count(distinct o.id) from public.shop_recovery_carts c join public.shop_checkout_attempts a on a.checkout_request_id=c.checkout_request_id join public.orders o on o.id=a.order_id where o.is_test=false and o.status in ('paid','fulfilled') and a.payment_confirmed_at>now()-interval '30 days' and exists(select 1 from public.shop_recovery_outbox j where j.cart_id=c.id and j.accepted_at<a.payment_confirmed_at)),
  'recovered_total_cents',(select coalesce(sum(o.total_cents),0) from public.orders o where o.is_test=false and o.status in ('paid','fulfilled') and exists(select 1 from public.shop_recovery_carts c join public.shop_checkout_attempts a on a.checkout_request_id=c.checkout_request_id where a.order_id=o.id and a.payment_confirmed_at>now()-interval '30 days' and exists(select 1 from public.shop_recovery_outbox j where j.cart_id=c.id and j.accepted_at<a.payment_confirmed_at)))
  );
-$;
+$$;
 revoke all on function public.shop_recovery_summary() from public,anon,authenticated;
 grant execute on function public.shop_recovery_summary() to service_role;
 commit;
