@@ -1710,3 +1710,9 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Root cause: the editor intentionally blocked any photo/message-box change because the draft `settings` JSON is capped at 4 KB; storing a compressed phone photo inside JSON failed. Paid delivery functions also only selected audio metadata, and recipient/library pages did not load the back renderer.
 - Resolution: added bounded private photo metadata and `shop_stage_card_extras_v2`; `pop-peel-card-extras` v5 strips the photo from JSON, validates a JPEG up to 360 KB, stores it in the private delivery bucket and reconstructs it only for the matching UUID pair. Commerce v26 and gift v9 read the private object and pass it to the paid renderer. All 20 editor fonts and lavender curtain are server-allowlisted.
 - Verification: real JPEG stage/load returned byte-identical data URL, Baskerville and lavender values; 58/58 shared-commerce guards, printable QA, static route integrity (1961/1961) and JavaScript syntax passed. No real order/payment/email created. Production browser/device QA is required after GitHub Pages publishes the source commit.
+
+
+## 2026-11-29 — Card Club pocket extraction visual regression
+- Owner iPhone recording showed the card emerging in front of the envelope body. Source confirmed the opening card had z-index 5 above envelope wrapper z-index 4 and independent translation/scale.
+- Scoped fix in shared renderer: actual card is temporarily nested between photographic back and front pocket, clipped at the bottom, lifted after flap opens, then transferred to the final position with geometry-based transform. Reduced-motion bypass preserved. Cache keys updated in editor and private library. No artwork, pricing, checkout, data or delivery changes.
+- Branch review only; static route integrity, browser/physical Safari and deployed recipient verification pending. No real purchases or messages sent.
