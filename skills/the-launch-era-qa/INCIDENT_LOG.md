@@ -1,3 +1,7 @@
+## 2026-11-29 — Card Club gift email on test orders and softer recipient controls (REVIEW)
+- Owner could open/share a paid-format test card through SMS but did not receive a gift email. Verified her card orders are marked `is_test=true`; `pop-peel-card-gift` v12 returns HTTP 409 before the Resend claim for such orders, and no delivery record exists for her email. Keep test-order send protection and real paid-order checks intact. Do not convert fixtures into real purchases or falsely report a send.
+- Download library now displays the specific test-order response and truthful delivery status directly beside Send my card; gift actions use muted rose/cream, recipient controls use muted rose/cream/sage. No card artwork, personalization, SMS/link behavior, backend or payment modifications. Release and real paid card delivery remain unverified.
+
 ## 2026-11-29 — Pop & Peel public copy: warmer bilingual wording (REVIEW)
 - Owner requested removal of clinical wording from planner marketing and a warmer, professional voice across the public store and Card Club. Updated planners, Mini Planner, shop, Card Club editor, recipient page, private downloads and dynamic freebie confirmation. Browser-local data and backup disclosure, payment/availability and delivery failure accuracy are preserved. No changes to product pricing, routes, email templates, legal policies, payment, storage or backend logic. Release QA and live verification pending.
 
