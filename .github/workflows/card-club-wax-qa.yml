@@ -1,0 +1,21 @@
+name: Card Club wax asset QA
+on:
+  pull_request:
+    paths:
+      - 'public/pop-and-peel/cards/**'
+      - 'scripts/qa-card-club-wax.mjs'
+      - '.github/workflows/card-club-wax-qa.yml'
+permissions:
+  contents: read
+jobs:
+  wax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check public/pop-and-peel/cards/wax-picker.js
+      - run: node --check public/pop-and-peel/cards/renderer.js
+      - run: node scripts/qa-card-club-wax.mjs
+      - run: node scripts/qa-route-integrity.mjs --static
