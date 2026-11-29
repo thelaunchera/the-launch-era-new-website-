@@ -38,9 +38,46 @@ jobs:
       - run: node --check scripts/qa-route-integrity.mjs
       - run: node scripts/qa-route-integrity.mjs --static
       - run: node scripts/qa-website-demo-visibility.mjs
-      - run: node scripts/qa-website-demo-visibility.mjs --live
       - run: node scripts/qa-five-signs-landing.mjs
       - run: node scripts/qa-chat-motion.mjs
+  demo-visibility-live:
+    name: Live demo visibility service (separate dependency)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check whether demo visibility is affected
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$EVENT" in
+            schedule|workflow_dispatch) echo "required=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            pull_request) base="$PR_BASE" ;;
+            push) base="$PUSH_BEFORE" ;;
+            *) echo "required=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+          esac
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            echo "required=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/tle-demo-scope.txt"
+          if grep -Eq '^(public/(demos/|website-for-your-business/|es/website-for-your-business/|assets/tle-website-demo-visibility)|scripts/qa-website-demo-visibility\.mjs$)' "$RUNNER_TEMP/tle-demo-scope.txt"; then
+            echo "required=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "required=false" >> "$GITHUB_OUTPUT"
+            echo "No demo visibility changes; live dependency remains checked on its scheduled workflow."
+          fi
+      - if: steps.scope.outputs.required == 'true'
+        run: node scripts/qa-website-demo-visibility.mjs --live
   live-smoke:
     name: Published pages and interest CORS (read only)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'verify:')
