@@ -1723,3 +1723,7 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Follow-up: replaced horizontal gallery with responsive 2/3/4-column grid, in-bounds selection/focus, full-aspect artwork, wrapped categories and 12-at-a-time progressive browsing. Read-only database check found ten new Royal artwork rows verified and stored; five other Royal rows unverified, remaining new IDs not registered. A read-only quote for verified Royal Anniversary failed with `Invalid card customization` because `shop_quote_cards` still hardcodes the old IDs. Do not enable client purchases until server quote, shared cart, paid renderer and delivery allowlist are reconciled. Production browser QA pending.
 
 - Integrated catalog, 25 independent wax previews and merged pocket extraction; retained commercial safeguards pending paid delivery support.
+
+
+## 2026-11-29 — Card Club background discoverability
+- The 20 recovered paper assets were already registered in main; the back editor was collapsed and its paper controls appeared after the animated reveal settings. Default-open the back editor and move paper/photo controls before reveal settings, retaining draft and payment safety. Source syntax, 20 unique IDs, section order and guard verified. Public route unavailable during chat verification; full CI and live browser verification pending. No prices, backend or checkout changed.
