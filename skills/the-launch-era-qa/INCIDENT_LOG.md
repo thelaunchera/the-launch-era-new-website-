@@ -1733,3 +1733,21 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 ## 2026-11-29 — Purchase-proof live QA blocked unrelated Card Club release (candidate)
 - Run 46251487017 failed only at the live purchase-proof request: DNS ENOTFOUND for the TLE Cleaning App production host. Supabase management confirmed that project INACTIVE; Pop & Peel Studio was ACTIVE_HEALTHY. No database, payment, endpoint, or customer-data change.
 - Scope live verification to purchase-proof implementation paths in the PR merge diff; retain all static checks on documentation changes and run the full live contract for workflow_dispatch. Unexpected git-diff errors fail closed. Synthetic git regression checks passed for documentation-only and purchase-proof source changes. GitHub CI, actual production API recovery and Safari publication remain unverified.
+
+
+## 2026-11-29 — Card Club editor flicker (candidate)
+- Owner reports iPhone glitch and difficult editing. Source confirmed that each envelope change clears the visible stage before loading, typing forces front and rerenders per keystroke, closing recipient preview rebuilds editor, and wax/atelier menus rebuild even for selection changes.
+- Candidate: prepare complete replacement frames off-layout, decode cover and wait for envelope readiness, discard superseded work per stage, keep last ready frame on error, debounce typing/extras 160ms, retain front/back intent, update recipient name in place, preserve gallery/atelier/wax nodes and use reduced-motion-aware editor scroll. Mobile form text 16px to avoid Safari focus zoom. No payment, pricing, artwork, delivery or route changes.
+- Inline editor and wax-picker syntax parsed. Full route integrity, Playwright and physical Safari QA/deployment remain required before publication; no real order or email sent.
+
+
+## 2026-11-29 — Card Club format-first product presentation (candidate)
+- Owner approved three visibly distinct offers: Simple & Sweet (PNG), The Keepsake (PNG + print PDF), and A Little Magic (interactive). Reuse the selected watermarked card art in three miniature visual treatments, localize descriptive copy, preserve server prices and existing checkout guards.
+- Move the single format selector and print guide before personalization. Hide animated-only extras, papers, envelope and recipient controls for static formats; retain previously entered extras, with explicit confirmed removal or return to animated option. Preserve basic names/message, format IDs, gifts, draft and cart contracts. No price, payment, entitlement, customer or asset changes.
+- Inline editor and extras syntax parsed; 84 mock visibility/help assertions across formats, locales and retained extras states passed; format order and unique IDs checked. Existing full repository QA, Playwright, Safari and live publication remain pending.
+
+
+## 2026-11-29 — Card Club cart artwork and purchase actions (candidate)
+- Owner requested card thumbnail and distinct buy/add actions. Shared storefront cardLine had no artwork; add action always navigated away. Now shared cart uses the existing protected vintage previews by artwork locale and presents format, recipient name, server price, edit and remove. Format-specific miniature treatment; failed fetch leaves a reserved neutral paper silhouette. Existing legacy non-vintage cart IDs retain neutral paper silhouette.
+- Buy now and Add to bag use the same validated save, extras staging and gift reservation, preserving the one shared cart and existing server quote/payment safeguards. Add stays in editor; Buy now opens the shared cart checkout review, where customer confirms contents and checkout language before payment. No automatic charge; no price, entitlement or payment settings changed.
+- Inline JS syntax and 13 source/mock assertions passed (six format/locale thumbnail rows). Full repo CI, responsive browser and production verification pending.
