@@ -1,0 +1,37 @@
+/* Pop & Peel Studio — owner-approved pastel brand, public and private UI only.
+   Never tint customer artwork, card backs, envelopes, stickers or wax assets. */
+:root{
+ --pp-soft-pink:#F2B5CE;--pp-soft-yellow:#F5DFA1;--pp-soft-green:#B9E4C9;--pp-soft-blue:#C9DFF2;
+ --pp-soft-ivory:#FFFAF4;--pp-soft-ink:#191919;--pp-soft-line:#E4D9D2;--pp-soft-accent:#75435B;
+ --pp-cta-pink:var(--pp-soft-pink);--pp-cta-ink:var(--pp-soft-ink);--pp-cta-cream:var(--pp-soft-ivory);--pp-cta-soft:#FAE5EE;
+}
+html[data-pp-theme=shop],html[data-pp-theme=cards]{
+ --cream:var(--pp-soft-ivory);--ink:var(--pp-soft-ink);--pink:var(--pp-soft-pink);--pink2:#FAE5EE;
+ --yellow:var(--pp-soft-yellow);--green:var(--pp-soft-green);--blue:var(--pp-soft-blue);
+}
+html[data-pp-theme=shop] .shopping-tile .sticker-add[aria-pressed=true]:not(:disabled),
+html[data-pp-theme=shop] .pp-menu-link.pp-menu-main,
+html[data-pp-theme=shop] #stripeCheckout{background:var(--pp-soft-pink)!important;color:var(--pp-soft-ink)!important;-webkit-text-fill-color:currentColor!important}
+html[data-pp-theme=shop] #pp-freebies-toggle{background:var(--pp-soft-yellow);color:var(--pp-soft-ink);box-shadow:none}
+html[data-pp-theme=shop] :is(.button,.book-browse,.book-preview,.sticker-add,.pack-add,.reader-add,.shelf-view,.starter-download,#stripeCheckout,#continueShopping,.pp-menu-link.pp-menu-main){box-shadow:none;border-width:1px}
+html[data-pp-theme=cards] #designs .tabs button[aria-pressed=true],
+html[data-pp-theme=cards] #editor .previewpanel .switch button[aria-pressed=true]{background:var(--pp-soft-yellow);color:var(--pp-soft-ink);border-color:#B39B63}
+html[data-pp-theme=cards] #editor .pp-purchase-actions #buyNow,
+html[data-pp-theme=cards] #editor .previewpanel .switch #recipientBtn{background:var(--pp-soft-pink);color:var(--pp-soft-ink);border-color:#A56D85;box-shadow:none}
+html[data-pp-theme=cards] #editor .pp-purchase-actions #add{background:var(--pp-soft-ivory);color:var(--pp-soft-ink);border-color:#A9959C;box-shadow:none}
+html[data-pp-theme=cards] #designs .design[aria-pressed=true]{box-shadow:0 0 0 1px var(--pp-soft-accent)}
+html[data-pp-theme=cards] #ppAppNav button[aria-current=page]{background:#FAE5EE;color:var(--pp-soft-accent)}
+html[data-pp-theme=cards] #formats .pp-format-digital{--tier:#624B0C;--tier-art:var(--pp-soft-yellow);background:#FFF5DA;border-color:#D8C18A}
+html[data-pp-theme=cards] #formats .pp-format-print{--tier:#28573B;--tier-art:var(--pp-soft-green);background:#EAF6ED;border-color:#A5CBB1}
+html[data-pp-theme=cards] #formats .pp-format-animated{--tier:#75435B;--tier-art:var(--pp-soft-pink);background:#FAE5EE;border-color:#D7A4BC}
+html[data-pp-theme=cards] header .pp-store-tools .pp-cart{background:#FAE5EE;color:var(--pp-soft-ink);border-color:#D7A4BC}
+html[data-pp-theme=studio]{--ink:var(--pp-soft-ink);--paper:var(--pp-soft-ivory);--pink:var(--pp-soft-pink);--green:var(--pp-soft-green);--yellow:var(--pp-soft-yellow);--line:var(--pp-soft-line)}
+html[data-pp-theme=studio] button.primary{background:var(--pp-soft-pink);color:var(--pp-soft-ink);border-color:#A56D85}
+html[data-pp-theme=studio] .studio-toolbar button[aria-pressed=true]{background:var(--pp-soft-yellow);color:var(--pp-soft-ink);border-color:#B39B63}
+html[data-pp-theme=library] :is(.planner-open,.planner-actions .main-download,.paid-card-actions button:first-child,.paid-card-gift-form button[type=submit]),
+html[data-pp-theme=planners] .primary{background:var(--pp-soft-pink);color:var(--pp-soft-ink);border-color:#A56D85;box-shadow:none}
+html[data-pp-theme=library] :is(#all,#stickers button){box-shadow:none}
+html[data-pp-theme=planners] .hero{background:#FAE5EE;border-color:var(--pp-soft-line)}
+html[data-pp-theme=recipient]{--pp-preview-neutral:var(--pp-soft-ivory);--pp-preview-ink:var(--pp-soft-ink);--pp-gift-rose:var(--pp-soft-pink);--pp-gift-rose-ink:var(--pp-soft-ink);--pp-gift-rose-border:#A56D85;--pp-gift-yellow:var(--pp-soft-yellow);--pp-gift-yellow-border:#B39B63;--pp-gift-sage:var(--pp-soft-green);--pp-gift-sage-border:#75A286;--pp-gift-sage-ink:var(--pp-soft-ink)}
+html[data-pp-theme] :is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--pp-soft-accent);outline-offset:3px}
+@media(forced-colors:active){html[data-pp-theme] :is(button,a,input,select,textarea):focus-visible{outline-color:Highlight}}
