@@ -1754,3 +1754,8 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Source confirms higher-specificity editorial plum rules override the existing brand block; initial editor stage also had an inline beige loading background. Scoped the final head styles to editor/recipient chrome and renderer control buttons; replaced only the initial loading background. Renderer-selected paper, envelope, wax, artwork, curtains and checkout logic remain unchanged.
 - Recipient page uses the same official pink/yellow/green, neutral and dark colors for page chrome and actions, preserving the chosen gift presentation. Source change checks verified only intended CSS and loading markup changed. No route changes (route map unchanged), payment, customer data or email actions.
 - Pending mandatory static route/browser CI and actual GitHub Pages device verification. Do not mark live until verified.
+
+
+## 2026-11-29 — Card Club natural wax colors (candidate)
+- Owner iPhone screenshots show overly bright yellow wax and old burgundy preview controls. Brand CSS correction #730 merged separately; preserve it. Classic champagne gold image previously bypassed tint entirely; extended shades and custom wax used high-saturation filters. Retain original artwork, soften 24 tint definitions, apply subdued gold to standard renderer and canvas export, use selected shade ID for consistent extended preview and refresh renderer cache in editor and download. No price, checkout, entitlement, asset, motion or paid availability changes.
+- Renderer JavaScript syntax passed. Full static/browser QA, actual wax swatch comparison and production Pages/iPhone verification pending. Coordinate overlap with envelope motion #714 before merge; never overwrite newer renderer changes.
