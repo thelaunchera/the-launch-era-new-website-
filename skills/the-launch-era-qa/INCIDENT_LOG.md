@@ -1,3 +1,8 @@
+## 2026-11-29 — Card Club original envelope and opening jump (REVIEW)
+- iPhone recording: visible patch under wax, abrupt scene growth, card visible before flap finishes opening. Source confirmed broad rectangular restoration mask and immediate scene min-height increase.
+- Scoped renderer change: exact approved closed photograph when paper/wax are unmodified, narrower feathered seal footprint for round seals, original default wax dimensions, animated scene height and card hidden until flap opening finishes. Personalized wax remains separate; preview and private download renderer cache versions refreshed. No prices, checkout, delivery credentials, routes or original assets changed.
+- Branch fix/card-club-envelope-original-motion-20261129; source changes saved, integrated static and Playwright QA, deployment and physical iPhone verification pending. Do not represent as a live fix before these pass.
+
 ## 2026-11-16 — Pumpkin’s Kitchen menu appears empty in HTML preview (REVIEW FIX)
 - Owner reported no food dishes in digital menu. Verified markup had `<div id="menuList"></div>` until JS created all 42; an HTML viewer disabling JavaScript rendered an empty menu even though previous JS-on Chromium tests passed. Generic PK placeholders and 73px thumbnails compounded the visual emptiness.
 - Fix: render all 42 real-reference dish names/prices/details as HTML, add static anchor tabs and six photo-forward concept dishes, increase menu photo readability; JS enhances search/category/cart, with cart buttons only shown when the simulated-order controller loads. No new photos sourced from other restaurants.
