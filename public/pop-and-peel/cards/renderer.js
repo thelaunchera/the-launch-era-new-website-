@@ -91,6 +91,8 @@ const stickers=(extra.stickers||[]).slice(0,2);if(stickers.length){note.style.po
    sleeve.style.cssText='position:absolute;inset:0;z-index:2;pointer-events:none;clip-path:inset(-300% -10% 0);overflow:visible;display:block';
    env.insertBefore(sleeve,env.querySelector('.pp-env-front'));sleeve.append(face);
    important(face,{position:'absolute',inset:'auto',left:((box.width-w)/2)+'px',top:start+'px',width:w+'px',height:h+'px','max-width':'none',margin:'0',visibility:'visible',opacity:'1',transform:'none','transform-origin':'top left','z-index':'2',animation:'none'});
+   // WAAPI needs normal-priority animated properties; important rules would freeze the card.
+   face.style.setProperty('top',start+'px');
    // Flap finishes opening before the top edge of the letter crosses the mouth.
    await pause(850);if(!scene.isConnected)return;
    const lift=await run(face,[{top:start+'px'},{top:(-h-3)+'px'}],{duration:700,easing:'cubic-bezier(.25,.65,.25,1)',fill:'forwards'});
@@ -102,7 +104,7 @@ const stickers=(extra.stickers||[]).slice(0,2);if(stickers.length){note.style.po
    if(!scene.isConnected)return;
    lift.cancel();scene.insertBefore(face,holder);sleeve.remove();sleeve=null;
    scene.dataset.state='open';restore(face,originalFace);restore(holder,originalHolder);restore(scene,originalScene);
-   important(face,{animation:'none',transform:'none'});
+   important(face,{animation:'none'});face.style.setProperty('transform','none');
    const target=face.getBoundingClientRect();
    if(target.width&&target.height){
     const dx=extracted.left-target.left,dy=extracted.top-target.top,ratio=extracted.width/target.width;
