@@ -1754,3 +1754,9 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Source confirms higher-specificity editorial plum rules override the existing brand block; initial editor stage also had an inline beige loading background. Scoped the final head styles to editor/recipient chrome and renderer control buttons; replaced only the initial loading background. Renderer-selected paper, envelope, wax, artwork, curtains and checkout logic remain unchanged.
 - Recipient page uses the same official pink/yellow/green, neutral and dark colors for page chrome and actions, preserving the chosen gift presentation. Source change checks verified only intended CSS and loading markup changed. No route changes (route map unchanged), payment, customer data or email actions.
 - Pending mandatory static route/browser CI and actual GitHub Pages device verification. Do not mark live until verified.
+
+
+## 2026-11-29 — Full preview and Sweet Coquette visual quarantine (candidate)
+- Owner screenshots show excessive scrolling and a rectangular washed-out patch over pink gingham envelope. The main `envelopes/atelier/sweet-coquette.json` closed photo was visually inspected and is sharp; main renderer `cleanAtelierPaper` composites a rectangular feathered patch over the pocket and flap, consistent with the artifact. PR #714 remains open and non-mergeable; original URL is not demonstrated defective.
+- Added bottom bilingual full-preview action using the existing protected recipient dialog; temporarily exclude Sweet Coquette from new selection, preserving existing draft selections and original artwork. Do not claim layered rendering repaired. Existing checkout, prices and paid delivery untouched.
+- Source anchors checked; full route integrity, browser/device and live deployment not yet verified. Coordinate with the active envelope and preview PRs before merging.
