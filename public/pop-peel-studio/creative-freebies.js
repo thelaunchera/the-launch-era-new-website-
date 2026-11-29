@@ -1,0 +1,21 @@
+window.ppCreativeFreebiesAdmin=async function({sb,view,isCurrent}){
+const n=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
+const panel=n("section");panel.className="item";panel.style.cssText="padding:16px;margin:12px 0;display:grid;gap:12px";
+panel.append(n("h2","The Creative Starter Kit"),n("p","Cuatro variantes · enlaces, portadas y solicitudes. No modifica el checkout."));
+const [rs,qs]=await Promise.all([sb.from("pp_creative_freebie_resources").select("*").order("product").order("language"),sb.from("pp_creative_freebie_requests").select("id,product,language,email,requested_at,delivery_status,provider_message_id,marketing_consent",{count:"exact"}).order("requested_at",{ascending:false}).limit(50)]);
+if(!isCurrent())return;
+if(rs.error||qs.error){panel.append(n("p","No se pudo comprobar el registro de freebies. No se mostrará un estado falso."));view.append(panel);return;}
+const rows=rs.data||[],requests=qs.data||[];
+panel.append(n("p",rows.filter(x=>x.published).length+" de "+rows.length+" variantes publicadas · "+(qs.count??requests.length)+" solicitudes registradas"));
+const grid=n("div");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px";
+const hostOk=(value,product,cover=false)=>{try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&(cover?["thelaunchera.com","www.thelaunchera.com"]:product==="canva"?["www.canva.com","canva.com","canva.link"]:["www.notion.so","notion.so","app.notion.com","thelaunchera.notion.site"]).includes(u.hostname)&&!/[\s"'<>]/.test(value)}catch{return false}};
+for(const r of rows){const c=n("article");c.style.cssText="padding:12px;border:1px solid #ded6d6;border-radius:12px;display:grid;gap:8px;min-width:0";
+c.append(n("h3",r.product.toUpperCase()+" · "+r.language.toUpperCase()),n("p",r.title),n("p",r.published?"Publicado": "Pendiente de verificación"));
+if(r.cover_url&&hostOk(r.cover_url,r.product,true)){const img=n("img");img.src=r.cover_url;img.alt=r.title;img.loading="lazy";img.style.cssText="width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:8px";c.append(img)}
+const source=n("input"),cover=n("input"),sl=n("label","Enlace de plantilla"),cl=n("label","URL de portada publicada");source.type=cover.type="url";source.value=r.source_url;cover.value=r.cover_url||"";source.style.width=cover.style.width="100%";sl.append(source);cl.append(cover);c.append(sl,cl);
+const status=n("p");status.setAttribute("role","status");status.textContent="Acceso externo: "+(r.access_verified?"verificado":"pendiente")+" · Licencia: "+(r.rights_verified?"verificada":"pendiente");
+const save=n("button","Guardar cambios");save.type="button";save.onclick=async()=>{const s=source.value.trim(),a=cover.value.trim();if(!hostOk(s,r.product)||(a&&!hostOk(a,r.product,true))){status.textContent="Comprueba los dominios de los enlaces.";return}if(s===r.source_url&&a===(r.cover_url||"")){status.textContent="No hay cambios.";return}save.disabled=true;try{const {error}=await sb.from("pp_creative_freebie_resources").update({source_url:s,cover_url:a||null,access_verified:false,published:false,updated_at:new Date().toISOString(),...(s!==r.source_url?{rights_verified:false}:{})}).eq("product",r.product).eq("language",r.language);if(error)throw error;status.textContent="Guardado. Se retiró de publicación hasta verificar los enlaces nuevos.";save.textContent="Guardado";}catch{status.textContent="No se pudo guardar."}finally{save.disabled=false}};
+const counts=requests.filter(x=>x.product===r.product&&x.language===r.language);c.append(status,save,n("small",counts.length+" solicitudes en los últimos 50 registros"));grid.append(c)}
+panel.append(grid,n("h3","Solicitudes recientes"),n("p","Aceptado por Resend no equivale a entregado. Los estados no confirmados permanecen pendientes."));
+const list=n("div");for(const q of requests){const d=n("details");d.append(n("summary",q.product.toUpperCase()+" "+q.language.toUpperCase()+" · "+q.delivery_status),n("p",q.email+" · "+new Date(q.requested_at).toLocaleString()),n("p","Marketing: "+(q.marketing_consent?"opt-in":"no solicitado")));list.append(d)}if(!requests.length)list.append(n("p","Todavía no hay solicitudes."));panel.append(list);view.append(panel);
+};
