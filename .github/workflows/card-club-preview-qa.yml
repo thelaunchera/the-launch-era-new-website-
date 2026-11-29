@@ -28,7 +28,8 @@ jobs:
           const browser = await chromium.launch({headless:true});
           try {
             for (const width of [390,820,1440]) {
-              for (const [lang,total] of [['en',40],['es',20]]) {
+              // Four English previews were withdrawn by owner approval; Spanish count is unchanged.
+              for (const [lang,total] of [['en',36],['es',20]]) {
                 const page = await browser.newPage({viewport:{width,height:900}});
                 await page.route('**/*', route => new URL(route.request().url()).origin === 'http://127.0.0.1:8765' ? route.continue() : route.abort());
                 await page.goto('http://127.0.0.1:8765/pop-and-peel/cards/?lang='+lang);
