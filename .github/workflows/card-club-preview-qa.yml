@@ -108,7 +108,10 @@ jobs:
               assert(eb&&sb&&Math.abs(layoutRatio-expected)<.015,id+' original accessory ratio '+layoutRatio+' expected '+expected);
               assert(Math.abs(sb.width/eb.width-expected)<.055,id+' visible accessory ratio '+sb.width/eb.width);
               assert.equal(await seal.evaluate(el=>getComputedStyle(el).filter.includes('drop-shadow')),false,id+' no artificial drop shadow');
-              const nb=await page.locator('#stage .pp-env-name').boundingBox();
+              const name=page.locator('#stage .pp-env-name');
+              const nb=await name.boundingBox();
+              assert(await name.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))>=18,id+' readable name size');
+              assert(nb&&eb.y+eb.height-nb.y-nb.height>=eb.height*.075,id+' name clear of bottom border');
               assert(nb&&(nb.x>=sb.x+sb.width-1||sb.x>=nb.x+nb.width-1||nb.y>=sb.y+sb.height-1||sb.y>=nb.y+nb.height-1),id+' recipient name does not cover wax');
               assert.equal(await page.locator('#sealColors [data-choice="emerald"]').getAttribute('aria-pressed'),'true');
               await page.locator('#stage').screenshot({path:process.env.RUNNER_TEMP+'/atelier-visuals/'+id+'-closed.png'});
