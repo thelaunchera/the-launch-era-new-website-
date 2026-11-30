@@ -1,3 +1,6 @@
+## 2026-11-30 — Missing Pop & Peel purchase notifications (candidate)
+- Existing TLE proof script explicitly supports only TLE marketing routes and booking products, not Pop & Peel. Database confirmed one fulfilled non-test positive Stripe order with sticker assets in preceding seven days; test and pending orders excluded. Separate storefront-only bilingual popup and read-only category-only endpoint added; no customer identifiers or false purchases, no modification of real orders. Browser and Pages release verification pending.
+
 ## 2026-11-29 — Enable verified Card Club paid paper backgrounds (REVIEW)
 - Owner authorized all existing catalog items for sale. Live extras v6, commerce v32 and gift v13 already accept and return the 20 paper IDs with zoom and pan; SQL confirms a ready staged draft for each of the 20. Editor and staging JS still quarantined those selections. Removed only the obsolete paper guard; keep server-validated checkout, private staging and exact restore. Video now draws the selected paper with saved zoom and position; all three renderer references refreshed. Added mocked browser stage/restore regression and static persistence/export checks. No live orders, charges, mail or backend writes. Extended envelope shades and separate wax IDs still need paid persistence and render integration; not activated by this PR.
 
