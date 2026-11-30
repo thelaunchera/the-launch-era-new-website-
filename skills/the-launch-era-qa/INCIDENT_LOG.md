@@ -1879,3 +1879,8 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 
 ## 2026-11-30 — Pop & Peel storefront polish and purchase notice aliases (candidate)
 - Root and `/es/` are published copies of the Pop & Peel storefront, so the previous path allowlist suppressed verified notices on those entry points. Permit those exact paths only when actual storefront nodes exist; clear stale categories on request failure; support Safari via AbortController. Regression covers all 3 aliases, both languages, empty/error/test-like category responses, cart and private routes, and 3-second duration. Dedicated stylesheet softens existing borders, distinguishes primary and secondary actions, improves 44px touch targets, readable product labels and mobile filter scrolling, without changing artwork, catalog, cart, payments, prices or fulfillment. CI and production verification pending.
+
+
+## 2026-11-30 — Pop & Peel purchase notice visual refinement (candidate)
+- The existing verified-order toast was visually generic on iPhone. Refined only its presentation: compact ivory surface, subtle pink/yellow top accent, branded bag icon tile, POP & PEEL STUDIO eyebrow, clearer purchase message, verified indicator and larger accessible close target. Preserved the real-order-only endpoint, anonymized category payload, bilingual copy, three-second dismissal, deduplication, cooldown and cart/dialog/hidden suppression. No order, customer, payment, price, catalog or fulfillment data changed.
+- Regression updated for the new DOM structure and cache versions; run targeted purchase notice QA, full static route QA and production Pages verification before marking released. Browser/iPhone Safari acceptance remains separate.
