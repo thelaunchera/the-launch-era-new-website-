@@ -1,3 +1,6 @@
+## 2026-11-30 — Worker CORS synchronization (candidate)
+- downloads.thelaunchera.com/download: signed GET/HEAD, exact storefront origin allowlist and OPTIONS; private R2 binding ASSETS. Wrangler preserves custom domain and disables invocation logs. Owner dashboard health CORS passed; browser ZIP and CI pending.
+
 ## 2026-11-30 — Private sticker downloads (candidate)
 - Existing `/pop-and-peel/download/` uses authenticated `pop-peel-assets/download` signed-link mode for individual PNG and ZIP, allowing only the branded download origin/path; falls back to authenticated R2 byte delivery when signed fetch fails. Existing card and planner routes unchanged. Browser CORS and release QA pending.
 

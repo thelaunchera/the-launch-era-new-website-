@@ -1,3 +1,6 @@
+## 2026-11-30 — Worker CORS configuration drift (candidate)
+- Owner manually deployed CORS and observed HTTP 200 with allow-origin headers. Repository lacked CORS; synchronize worker, tests and Wrangler, with 10% logs and invocation logs disabled to avoid recording signed URLs. No payment or storage changes. Automated deployment remains disabled; CI and browser download QA pending.
+
 ## 2026-11-30 — Pop & Peel signed download integration (candidate)
 - Owner confirmed successful private PNG download after secret rotation. Library previously used commerce Storage URLs. Candidate changes sticker byte retrieval only; authenticated R2 fallback preserves access if Worker CORS fails. No storage deletion or payment changes. Static/browser QA and production verification pending.
 

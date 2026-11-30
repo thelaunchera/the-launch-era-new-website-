@@ -5,7 +5,7 @@ import worker from "./worker.mjs";
 if(!globalThis.crypto) globalThis.crypto=webcrypto;
 const secret="fixture-only-secret-not-for-production-123";
 let reads=0;
-const env={DOWNLOAD_SIGNING_SECRET:secret,ASSETS:{list:async()=>({}),get:async key=>{reads++;return key==="fixture.png"?{body:"fixture",size:7}:null;}}};
+const env={DOWNLOAD_SIGNING_SECRET:secret,ASSETS:{list:async()=>({}),head:async key=>key==="fixture.png"?{size:7}:null,get:async key=>{reads++;return key==="fixture.png"?{body:"fixture",size:7}:null;}}};
 const call=(path,e=env,method="GET")=>worker.fetch(new Request("https://downloads.thelaunchera.com"+path,{method}),e);
 async function token(claims){
  const payload=Buffer.from(JSON.stringify(claims)).toString("base64url");
@@ -18,3 +18,5 @@ test("health and default deny",async()=>{assert.equal((await call("/health")).st
 test("valid signed download",async()=>{const res=await call("/download?token="+await token(claims()));assert.equal(res.status,200);assert.equal(await res.text(),"fixture");assert.match(res.headers.get("content-disposition"),/attachment/);});
 test("expired, wrong audience, tampered and missing secret",async()=>{const before=reads;for(const c of [{...claims(),exp:1},{...claims(),aud:"other"}])assert.equal((await call("/download?token="+await token(c))).status,403);const t=await token(claims());assert.equal((await call("/download?token="+t.replace(/^[A-Za-z]/,x=>x==="A"?"B":"A"))).status,403);assert.equal((await call("/download?token="+t,{ASSETS:env.ASSETS})).status,503);assert.equal(reads,before);});
 test("missing object and unsupported method",async()=>{assert.equal((await call("/download?token="+await token({...claims(),key:"missing.png"}))).status,404);assert.equal((await call("/download",env,"POST")).status,405);});
+
+test("CORS allowlist and private signed GET and HEAD",async()=>{const t=await token(claims());for(const origin of ["https://thelaunchera.com","https://www.thelaunchera.com","https://untrusted.example"]){const req=(method,path,extra={})=>worker.fetch(new Request("https://downloads.thelaunchera.com"+path,{method,headers:{Origin:origin,...extra}}),env);const allowed=!origin.includes("untrusted");const pre=await req("OPTIONS","/download",{"Access-Control-Request-Method":"GET"});assert.equal(pre.status,allowed?204:403);const r=await req("GET","/download?token="+t);assert.equal(r.status,200);assert.equal(r.headers.get("Access-Control-Allow-Origin"),allowed?origin:null);assert.equal(r.headers.get("Vary"),"Origin");assert.equal(await r.text(),"fixture");const h=await req("HEAD","/download?token="+t);assert.equal(h.status,200);assert.equal(await h.text(),"");assert.equal((await req("GET","/download")).status,403);}});

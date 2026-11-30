@@ -1,9 +1,21 @@
 const enc = new TextEncoder();
-const headers = {"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
-const json = (data,status=200)=>Response.json(data,{status,headers});
-const decode = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")), c=>c.charCodeAt(0));
+const allowedOrigins = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
+function responseHeaders(request){
+ const h=new Headers({"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Vary":"Origin"});
+ const origin=request.headers.get("Origin");
+ if(allowedOrigins.has(origin)){h.set("Access-Control-Allow-Origin",origin);h.set("Access-Control-Allow-Methods","GET, HEAD, OPTIONS");h.set("Access-Control-Expose-Headers","Content-Disposition, Content-Length, Content-Type");}
+ return h;
+}
+const decode=s=>{const b=s.replace(/-/g,"+").replace(/_/g,"/");return Uint8Array.from(atob(b.padEnd(Math.ceil(b.length/4)*4,"=")),c=>c.charCodeAt(0));};
 export default {async fetch(request,env){
  const url=new URL(request.url);
+ const headers=responseHeaders(request);
+ const json=(data,status=200)=>Response.json(data,{status,headers});
+ if(request.method==="OPTIONS"){
+  if(!allowedOrigins.has(request.headers.get("Origin"))||!["GET","HEAD"].includes(request.headers.get("Access-Control-Request-Method"))||request.headers.get("Access-Control-Request-Headers"))return json({error:"cors_not_allowed"},403);
+  headers.set("Access-Control-Max-Age","600");
+  return new Response(null,{status:204,headers});
+ }
  if(!["GET","HEAD"].includes(request.method)) return json({error:"method_not_allowed"},405);
  if(url.pathname==="/health"){
   try{await env.ASSETS.list({limit:1});return json({service:"Pop & Peel Studio",status:"online",storage:"connected"});}
@@ -23,9 +35,12 @@ export default {async fetch(request,env){
   if(claims.aud!=="pop-peel-downloads" || !Number.isSafeInteger(claims.exp) || claims.exp<=now || claims.exp>now+3600 || typeof claims.key!=="string" || claims.key.length>1024 || !claims.key || /[\x00-\x1f\x7f]/.test(claims.key)) throw Error();
  }catch{return json({error:"invalid_or_expired_authorization"},403);}
  try{
-  const object=await env.ASSETS.get(claims.key);
+  const object=request.method==="HEAD"?await env.ASSETS.head(claims.key):await env.ASSETS.get(claims.key);
   if(!object) return json({error:"not_found"},404);
   const name=(claims.key.split("/").pop()||"download").replace(/[^a-zA-Z0-9._-]/g,"_");
-  return new Response(request.method==="HEAD"?null:object.body,{headers:{...headers,"Content-Type":"application/octet-stream","Content-Disposition":'attachment; filename="'+name+'"',"Content-Length":String(object.size)}});
+  headers.set("Content-Type","application/octet-stream");
+  headers.set("Content-Disposition",'attachment; filename="'+name+'"');
+  headers.set("Content-Length",String(object.size));
+  return new Response(request.method==="HEAD"?null:object.body,{status:200,headers});
  }catch{return json({error:"storage_unavailable"},503);}
 }};
