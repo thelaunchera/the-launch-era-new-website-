@@ -16,6 +16,7 @@ on:
       - 'public/pop-peel-studio/**'
       - 'scripts/qa-pop-peel-shared-commerce.mjs'
       - 'scripts/qa-pop-peel-print-layouts.mjs'
+      - 'scripts/qa-private-christmas-games.mjs'
       - '.github/workflows/pop-peel-commerce-qa.yml'
   workflow_dispatch:
 permissions:
