@@ -51,7 +51,8 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
   const previewBtn=btn('▶ Jugar y probar',async()=>{
    previewBtn.disabled=true;previewBtn.textContent='Preparando juego…';
    let popup=null;try{
-    popup=window.open('about:blank','_blank','noopener');
+    popup=window.open('about:blank','_blank');
+    if(popup)popup.opener=null;
     const sessionResult=await sb.auth.getSession();const session=sessionResult?.data?.session;
     if(sessionResult?.error||!session?.access_token)throw Error('Tu sesión del Studio expiró. Vuelve a iniciar sesión.');
     const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-preview',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({slug:product.sku})});
