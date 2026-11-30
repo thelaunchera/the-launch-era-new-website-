@@ -4,18 +4,18 @@ const ownHosts=new Set(["thelaunchera.com","www.thelaunchera.com"]);
 const bot=/bot|crawler|spider|headless|lighthouse|pagespeed|playwright|puppeteer|selenium|webdriver|monitor|uptime|facebookexternalhit|whatsapp|slackbot|discordbot|twitterbot/i;
 const path=location.pathname;
 if(!ownHosts.has(location.hostname.toLowerCase())||!path.startsWith("/pop-and-peel/")||path.startsWith("/pop-and-peel/private/"))return;
-try{if(localStorage.getItem("ppAnalyticsOptOut")==="1")return}catch{}
+try{if(localStorage.getItem("ppAnalyticsOptOut")==="1")return}catch{return}
 if(navigator.globalPrivacyControl===true||navigator.doNotTrack==="1"||window.doNotTrack==="1"||navigator.webdriver||bot.test(navigator.userAgent||""))return;
 if(new URLSearchParams(location.search).get("pp_test")==="1")return;
 let sessionId;
 try{sessionId=sessionStorage.getItem("ppAnalyticsSessionV1");if(!sessionId){sessionId=crypto.randomUUID();sessionStorage.setItem("ppAnalyticsSessionV1",sessionId)}}catch{return}
 const clean=(v,max=120)=>typeof v==="string"?v.trim().replace(/[\r\n\u0000-\u001f<>]/g,"").slice(0,max)||null:null;
-const params=new URLSearchParams(location.search);
+const cleanCampaign=v=>{const value=clean(v);if(!value||value.includes("@"))return null;const digits=value.replace(/\\D/g,"");if(/^[+\\d\\s().-]+$/.test(value)&&digits.length>=10)return null;return value};\nconst params=new URLSearchParams(location.search);
 const attrKey="ppAnalyticsAttributionV1";
 let attribution={};
 try{attribution=JSON.parse(sessionStorage.getItem(attrKey)||"{}")}catch{}
 const incoming={source:params.get("utm_source"),medium:params.get("utm_medium"),campaign:params.get("utm_campaign"),content:params.get("utm_content"),term:params.get("utm_term")};
-if(Object.values(incoming).some(Boolean)){attribution=Object.fromEntries(Object.entries(incoming).map(([k,v])=>[k,clean(v)]));try{sessionStorage.setItem(attrKey,JSON.stringify(attribution))}catch{}}
+if(Object.values(incoming).some(Boolean)){attribution=Object.fromEntries(Object.entries(incoming).map(([k,v])=>[k,cleanCampaign(v)]));try{sessionStorage.setItem(attrKey,JSON.stringify(attribution))}catch{}}
 let referrerHost=null;
 try{const host=document.referrer?new URL(document.referrer).hostname.toLowerCase():null;if(host&&!ownHosts.has(host))referrerHost=clean(host,160)}catch{}
 const device=(()=>{const ua=navigator.userAgent||"";if(/ipad|tablet|playbook|silk/i.test(ua))return"tablet";if(/mobi|iphone|ipod|android/i.test(ua))return"mobile";return"desktop"})();
