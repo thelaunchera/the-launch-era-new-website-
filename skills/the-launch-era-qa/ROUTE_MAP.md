@@ -1807,3 +1807,7 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 ## 2026-11-30 — Original envelope dynamic catalog (candidate)
 - Pages generates `/pop-and-peel/cards/envelopes/atelier/catalog.json` and derived closed-envelope preview files under `thumbs/` from complete original layered bundles. Card Club and authenticated Studio share this catalog. Future upload: use a stable unique lowercase slug, bilingual labels, color, original closed/back/pocket/flap/seal WebP layers and original seal geometry. Never overwrite or remove a sold bundle; append a new ID for revisions. No customer artwork, raw commercial source files, or personal data in the catalog. Existing gift and purchase routes unchanged.
+
+## 2026-11-30 — Pop & Peel branded private download Worker (candidate)
+- Isolated Git branch `pop-peel-downloads-worker`, root `workers/pop-peel-downloads`, Worker `pop-peel-downloads`, proposed host `downloads.thelaunchera.com`. R2 binding `ASSETS` -> existing private `pop-peel-assets`. No public bucket access. Existing GitHub Pages and commerce delivery remain unchanged.
+- GET/HEAD `/d/<signed-capability>` checks exact object, audience, expiration and HMAC using separately installed runtime secret. Supports PDF byte ranges. `/health` reports configuration presence only. Server entitlement issuer, secret provisioning, custom domain/DNS and live buyer/iPhone QA pending. No production cutover.
