@@ -196,7 +196,7 @@ jobs:
               assert(fb&&fb.width>=eb.width*.95,id+' reveal width');
               assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),id+' no horizontal overflow');
               await page.locator('#stage').screenshot({path:process.env.RUNNER_TEMP+'/atelier-visuals/'+id+'-open.png'});
-              if(original.canvasSize){await page.locator('#stage .pp-card-again').first().click();await page.waitForFunction(src=>{const el=document.querySelector('#stage .pp-env-original-closed');return el?.dataset.ready==='true'&&getComputedStyle(el).display!=='none'&&el.style.backgroundImage.includes(src)},original.closed,{timeout:15000});}
+              if(original.canvasSize){await page.locator('#stage .pp-card-controls .pp-card-again').click();await page.waitForFunction(src=>{const el=document.querySelector('#stage .pp-env-original-closed');return el?.dataset.ready==='true'&&getComputedStyle(el).display!=='none'&&el.style.backgroundImage.includes(src)},original.closed,{timeout:15000});}
               console.log('PASS mobile WebKit',id,'original photograph, no separate tint or wax controls, opening and card reveal');
             }
           } finally { await browser.close(); }
