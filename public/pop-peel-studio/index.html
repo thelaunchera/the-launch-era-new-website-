@@ -238,8 +238,16 @@ async function renderStudioAnalytics(run){
  const freebies=events.filter(e=>e.event_name==='freebie_requested').length;
  const conversion=sessions?(100*paid30.length/sessions).toFixed(1)+'%':'—';
  const traffic=section('Tráfico y conversiones · últimos 30 días');
- studioMetrics([[pageViews.length,'Visitas a páginas'],[sessions,'Sesiones anónimas'],[productViews,'Vistas de productos'],[adds,'Añadidos al carrito'],[checkouts,'Checkouts iniciados'],[freebies,'Solicitudes de freebies'],[paid30.length,'Compras confirmadas'],[conversion,'Conversión sesión → compra']],traffic);
- traffic.append(el('p','muted','Las sesiones usan un identificador aleatorio temporal de pestaña, no una identidad personal. Las compras se cuentan solo cuando Stripe confirmó el pago y el pedido no es de prueba.'));
+ const todayPageViews=pageViews.filter(e=>easternDay(e.created_at)===todayKey).length;\n studioMetrics([[todayPageViews,'Visitas hoy · ET'],[pageViews.length,'Visitas · últimos 30 días'],[sessions,'Sesiones anónimas'],[productViews,'Vistas de productos'],[adds,'Añadidos al carrito'],[checkouts,'Checkouts iniciados'],[freebies,'Solicitudes de freebies'],[paid30.length,'Compras confirmadas'],[conversion,'Conversión sesión → compra']],traffic);
+ traffic.append(el('p','muted','Las visitas de hoy se reinician automáticamente a medianoche, hora del Este. El historial diario se conserva por fecha; no se borran los registros anteriores.'));
+ const ownerNotice=el('p','muted',localStorage.getItem('ppAnalyticsOptOut')==='1'?'Este dispositivo está excluido de las estadísticas públicas.':'Este dispositivo todavía puede registrar tus propias visitas a la tienda.');
+ const ownerToggle=button(localStorage.getItem('ppAnalyticsOptOut')==='1'?'Volver a incluir este dispositivo':'Excluir mis visitas de este dispositivo',()=>{const excluded=localStorage.getItem('ppAnalyticsOptOut')==='1';if(excluded)localStorage.removeItem('ppAnalyticsOptOut');else localStorage.setItem('ppAnalyticsOptOut','1');ownerNotice.textContent=excluded?'Este dispositivo volvió a incluirse en las estadísticas.':'Este dispositivo quedó excluido de las estadísticas públicas.';ownerToggle.textContent=excluded?'Excluir mis visitas de este dispositivo':'Volver a incluir este dispositivo';});
+ traffic.append(ownerNotice,ownerToggle);
+ const dailyMap=new Map();for(const e of pageViews){const day=easternDay(e.created_at);dailyMap.set(day,(dailyMap.get(day)||0)+1)}
+ const archive=section('Historial diario · últimos 30 días');
+ const dailyRows=[...dailyMap.entries()].sort((a,b)=>b[0].localeCompare(a[0]));
+ if(dailyRows.length){for(const [day,count] of dailyRows){const row=el('div','studio-statline');row.append(el('span','',day===todayKey?day+' · Hoy':day),el('strong','',count));archive.append(row)}}else archive.append(empty('Todavía no hay visitas registradas.'));
+
  if(eventResult.error)traffic.append(el('p','studio-note','La tabla de eventos todavía no está disponible para esta cuenta. Revisa el acceso de administrador y vuelve a actualizar.'));
  const group=(rows,keyFn)=>{const map=new Map();for(const row of rows){const key=keyFn(row)||'Direct';map.set(key,(map.get(key)||0)+1)}return [...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8)};
  const sources=group(pageViews,e=>e.utm_source?(e.utm_source+(e.utm_medium?' / '+e.utm_medium:'')):(e.referrer_host||'Direct'));
@@ -248,7 +256,7 @@ async function renderStudioAnalytics(run){
  if(sources.length){for(const [name,count] of sources){const row=el('div','studio-statline');row.append(el('span','',name),el('strong','',count));sourcesPanel.append(row)}}else sourcesPanel.append(empty('Aún no hay fuentes de tráfico registradas.'));
  const pagesPanel=section('Páginas más visitadas');
  if(pages.length){for(const [name,count] of pages){const row=el('div','studio-statline');row.append(el('span','',name),el('strong','',count));pagesPanel.append(row)}}else pagesPanel.append(empty('Aún no hay visitas registradas.'));
- const funnel=section('Actividad de compra');
+ view.append(archive);\n const funnel=section('Actividad de compra');
  const funnelRows=[['Vistas de productos',productViews],['Añadidos al carrito',adds],['Checkouts iniciados',checkouts],['Compras confirmadas por Stripe',paid30.length]];
  for(const [label,count] of funnelRows){const row=el('div','studio-statline');row.append(el('span','',label),el('strong','',count));funnel.append(row)}
  const top=section('Diseños más vendidos');
