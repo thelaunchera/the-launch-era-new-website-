@@ -1,3 +1,6 @@
+## 2026-11-30 — Private sticker downloads (candidate)
+- Existing `/pop-and-peel/download/` uses authenticated `pop-peel-assets/download` signed-link mode for individual PNG and ZIP, allowing only the branded download origin/path; falls back to authenticated R2 byte delivery when signed fetch fails. Existing card and planner routes unchanged. Browser CORS and release QA pending.
+
 ## 2026-11-30 — Pop & Peel real storefront purchase notices (candidate)
 - `/pop-and-peel/` loads `purchase-proof.js` and `purchase-proof.css`; read-only public GET `pop-peel-purchase-proof` in Pop & Peel project, limited to anonymized product category from fulfilled, positive-amount, non-test Stripe orders in preceding seven days. No customer identifiers, timestamps, totals, fabricated events or changes to payment. Notices show for three seconds; unique category per session, minimum minute between notices; suppressed while hidden/cart/dialog open. Verify deployed endpoint and storefront browser before marking live.
 
