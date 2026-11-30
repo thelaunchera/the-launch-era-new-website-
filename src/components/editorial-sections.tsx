@@ -36,10 +36,10 @@ export function HomeHero() {
  return <><section className="hero-scroll" aria-label="An example of The Launch Era booking experience"><div className="hero-scroll-stage hero-scroll-stage--starfield"><StarfieldAccent/><HeroConnectionBackdrop lang="en"/><div ref={heroRef} data-wipe-visible={revealed && heroLoaded} className={`hero-photo hero-scroll-frame hero-split ${heroLoaded?'hero-media-ready':'hero-media-loading'}`}>
  <div className="tle-hero-soft-mesh" aria-hidden="true"><span/><span/><span/><span/></div>
  <div className="hero-intro">
-   <div className="eyebrow">BOOKING PAGE + COMMAND CENTER · FOR CLEANING BUSINESSES</div>
-   <h1 className="tle-hero-heading-shine">You’re cleaning. Someone wants to book.</h1>
-   <p>Your Booking Page collects customer details. Your private Command Center keeps requests and follow-ups together while you work.</p>
-   <div className="tle-hero-flow" aria-label="Three simple steps"><span>Requests</span><span>Booking details</span><span>Follow-ups</span></div>
+   <div className="eyebrow">DIGITAL SYSTEMS · WEBSITES · AI SUPPORT</div>
+   <h1 className="tle-hero-heading-shine">Your business deserves systems that work as hard as you do.</h1>
+   <p>From custom websites and booking experiences to AI assistants and practical admin support, we help service businesses create a clearer way to work.</p>
+   <div className="tle-hero-flow" aria-label="Three simple steps"><span>Websites</span><span>Smart workflows</span><span>AI + support</span></div>
    <MatchaFreebieEntry lang="en"/>
    <div className="hero-cta-row"><Button variant="editorial" className="cta-button" asChild><a href="/experience-cleaning/?lang=en&source=homepage">Try the Booking Demo</a></Button></div>
    <p className="demo-delivery-note"><a href="/booking-demo/?lang=en&source=homepage-clara">Request a More Personalized Demo</a> · Private link sent by email.</p>
@@ -58,7 +58,7 @@ const services = [
  {title:'Virtual Assistant',landing:'/virtual-assistant/',description:'Administrative support when you need help keeping work moving.',image:assistant,alt:'Workspace with computer for administrative assistance',tag:'HELP WITH DAILY ADMIN',points:['Support with day-to-day tasks','Clear approvals and handoffs','See the available service before buying'],checkout:'/virtual-assistant/'},
 ];
 export function SolutionsSection() {
- return <section id="solutions" className="solutions-section"><Wave/><div className="container"><div className="section-heading"><div className="eyebrow">HELP THAT FITS YOUR BUSINESS</div><h2 className="editorial">Start with booking.<br/>Add help only where you need it.</h2><p>Compare personalized booking, AI help and website services. Choose only what fits your business.</p></div><p className="service-rail-hint">Explore our solutions</p><div className="service-grid" aria-label="Cleaning business services">{services.map((s,i)=><ServiceFlipCard key={s.title} title={s.title} href={s.landing} description={s.description} points={s.points}><ServiceCard service={s} index={i}/></ServiceFlipCard>)}</div></div></section>;
+ return <section id="solutions" className="solutions-section"><Wave/><div className="container"><div className="section-heading"><div className="eyebrow">HELP THAT FITS YOUR BUSINESS</div><h2 className="editorial">Practical solutions for the work behind your business.</h2><p>Explore websites, booking systems, AI assistants and hands-on support. Start with the solution that fits your next step.</p></div><p className="service-rail-hint">Explore digital solutions</p><div className="service-grid" aria-label="Digital business solutions">{services.map((s,i)=><ServiceFlipCard key={s.title} title={s.title} href={s.landing} description={s.description} points={s.points}><ServiceCard service={s} index={i}/></ServiceFlipCard>)}</div></div></section>;
 }
 function ServiceCard({service:s,index:i}:{service:typeof services[number],index:number}) {
  const {sale}=useBookingPrice();
