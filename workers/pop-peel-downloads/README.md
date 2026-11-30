@@ -1,0 +1,8 @@
+# Pop & Peel private downloads
+
+Cloudflare Workers Git integration, separate from GitHub Pages. Select this repository and production branch `pop-peel-downloads-worker`; root directory `workers/pop-peel-downloads`, build command `node --test test.mjs`, deploy command `npx wrangler deploy`. Worker name must equal `pop-peel-downloads`. R2 binding ASSETS points to private pop-peel-assets; do not enable public bucket access. Once deployed, attach downloads.thelaunchera.com in Settings > Domains & Routes (requires active Cloudflare DNS zone); disable workers.dev after domain verification.
+
+## Security / rollout
+Set runtime secret DOWNLOAD_SIGNING_SECRET (random 32+ characters) in the Worker and matching server-side Supabase secret, never in GitHub. Server issuer still needs integration with existing paid-entitlement checks. Sign only exact verified R2 object keys after entitlement checks; payload base64url JSON {aud:"pop-peel-downloads",key,exp} with Unix seconds expiry <=24h; signature base64url HMAC-SHA256 of "pp-download-v1:"+payload. URL /d/payload.signature. No unsigned reads, listing or writes. Existing checkout must not switch until paid delivery, revocation/short expiry, missing entitlement, iPhone PDF range, and negative tests pass. Use short-lived links for production. Treat links as bearer credentials; no analytics logging of full paths. Disable request logging that captures paths, if enabled. /health checks only presence of runtime binding and secret, not provider access. Existing R2 credentials unchanged. No files deleted.
+
+Tests: node --test test.mjs. Whole-repository static route and browser QA required before shared main integration. Cloudflare deployment and payment/recipient verification pending.
