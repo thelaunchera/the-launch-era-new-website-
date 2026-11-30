@@ -4,6 +4,11 @@ on:
   pull_request:
     paths:
       - 'public/assets/tle-purchase-proof.*'
+      - 'public/pop-and-peel/purchase-proof.*'
+      - 'public/pop-and-peel/storefront-polish.css'
+      - 'public/pop-and-peel/index.html'
+      - 'supabase/functions/pop-peel-purchase-proof/**'
+      - 'scripts/qa-pop-peel-purchase-notice.mjs'
       - 'supabase/functions/tle-public-purchase-proof/**'
       - 'src/routes/__root.tsx'
       - 'scripts/qa-verified-purchase-proof.mjs'
@@ -31,6 +36,8 @@ jobs:
           node --check public/assets/tle-purchase-proof.js
           node --check scripts/qa-verified-purchase-proof.mjs
           node scripts/qa-verified-purchase-proof.mjs
+          node --check public/pop-and-peel/purchase-proof.js
+          node scripts/qa-pop-peel-purchase-notice.mjs
       - name: Ensure main website routes and recovery links remain intact
         run: |
           node scripts/qa-route-integrity.mjs --static
