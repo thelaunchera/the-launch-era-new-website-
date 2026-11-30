@@ -169,10 +169,59 @@ const status=el('select');for(const st of ['Planificado','En producción','Listo
 draw()
 }
 async function renderRoadmap(run){const rows=await studioSetting('pop_peel_product_roadmap');if(run!==epoch||tab!=='roadmap')return;view.replaceChildren();header('Product Roadmap','Planifica nuevas colecciones sin activar productos ni cobros.');if(!Array.isArray(rows)){view.append(empty('No hay planificación todavía.'));return}for(const kind of ['Digital','Físico']){const p=section(kind==='Digital'?'Catálogo digital y expansión':'Expansión física · futura');const g=el('div','studio-roadmap');for(const item of rows.filter(x=>x.kind===kind)){const c=card(item.name,kind,item.status),sel=el('select'),notes=el('textarea');sel.setAttribute('aria-label','Estado de '+item.name);for(const st of ['Idea','En diseño','En revisión','En catálogo','Futuro']){const o=el('option','',st);o.value=st;sel.append(o)}sel.value=item.status;notes.placeholder='Notas de producto, formatos, prioridades';notes.value=item.notes||'';notes.setAttribute('aria-label','Notas de '+item.name);const save=button('Guardar avance',async()=>{save.disabled=true;try{const current=await studioSetting('pop_peel_product_roadmap');await saveStudioSetting('pop_peel_product_roadmap',current.map(x=>x.id===item.id?{...x,status:sel.value,notes:notes.value}:x));message('#notice','Roadmap actualizado.','ok');await load()}catch(e){message('#notice',e.message)}finally{save.disabled=false}});c.append(sel,notes,save);g.append(c)}p.append(g)}}
-async function renderStudioAnalytics(run){const [orders,attempts,assets,catalog]=await Promise.all([read('orders'),orderRead('shop_checkout_attempts','order_id,payment_confirmed_at,stripe_session_id','order_id'),orderRead('shop_order_assets','order_id,public_id,title,quantity','public_id'),catalogRows('shop_catalog','public_id')]);if(run!==epoch||tab!=='analytics')return;view.replaceChildren();header('Estadísticas y ventas','Datos reales del negocio · sin pedidos de prueba.');const paid=orders.filter(o=>['paid','fulfilled'].includes(o.status)),ids=new Set(paid.map(o=>o.id));const payMap=new Map(attempts.map(x=>[x.order_id,x]));const day=easternDay(Date.now()),today=paid.filter(o=>payMap.get(o.id)?.payment_confirmed_at&&easternDay(payMap.get(o.id).payment_confirmed_at)===day);const total=paid.reduce((n,o)=>n+Number(o.total_cents||0),0);studioMetrics([[money(today.reduce((n,o)=>n+Number(o.total_cents||0),0)),'Cobros confirmados hoy · ET'],[money(total),'Ingresos brutos registrados'],[paid.length,'Pedidos pagados'],[paid.length?money(total/paid.length):'—','Ticket medio']]);
-const top=section('Diseños más vendidos');const tally=new Map();for(const item of assets)if(ids.has(item.order_id)){const key=item.public_id;const r=tally.get(key)||{name:item.title,n:0};r.n+=Number(item.quantity||1);tally.set(key,r)}const sorted=[...tally.values()].sort((a,b)=>b.n-a.n).slice(0,10);for(const x of sorted){const row=el('div','studio-statline');row.append(el('span','',x.name),el('strong','',x.n));const bar=el('div','studio-bar'),fill=el('span');fill.style.width=(100*x.n/sorted[0].n)+'%';bar.append(fill);top.append(row,bar)}if(!sorted.length)top.append(empty('Aún no hay ventas de diseños registradas.'));
-const q=section('Salud del catálogo');studioMetrics([[catalog.filter(studioSellable).length,'Disponibles para venta'],[catalog.filter(x=>x.review_state==='pending').length,'Pendientes de revisión'],[catalog.filter(x=>x.review_state!=='archived'&&x.preview_qa==='pending').length,'QA pendiente activo'],[catalog.filter(x=>x.review_state==='archived').length,'Archivados']],q);
-const advice=section('Siguientes acciones');const by=new Map();for(const x of catalog){if(!studioSellable(x))continue;by.set(x.category,(by.get(x.category)||0)+1)}const small=[...by].sort((a,b)=>a[1]-b[1]).slice(0,4);if(small.length)advice.append(el('p','','Categorías activas con menos diseños: '+small.map(([k,n])=>k+' ('+n+')').join(' · ')));advice.append(el('p','muted','La cantidad de diseños no demuestra demanda. No hay datos de búsquedas, visitas sin carrito, comisiones, costes ni atribución de tráfico; no se calcula beneficio neto.'),button('Revisar actividad de compra',()=>goStudio('activity')),button('Revisar catálogo',()=>goStudio('quality')))}
+async function renderStudioAnalytics(run){
+ const since=new Date(Date.now()-30*86400000).toISOString();
+ const [orders,attempts,assets,catalog,eventResult]=await Promise.all([
+  read('orders'),orderRead('shop_checkout_attempts','order_id,payment_confirmed_at,stripe_session_id','order_id'),
+  orderRead('shop_order_assets','order_id,public_id,title,quantity','public_id'),catalogRows('shop_catalog','public_id'),
+  sb.from('pp_analytics_events').select('event_name,session_id,page_path,referrer_host,utm_source,utm_medium,utm_campaign,device_category,entity_type,entity_id,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(10000)
+ ]);
+ if(run!==epoch||tab!=='analytics')return;
+ view.replaceChildren();header('Estadísticas y ventas','Visitas, comportamiento y ventas verificadas · Pop & Peel Studio');
+ const attemptMap=new Map(attempts.map(x=>[x.order_id,x]));
+ const paid=orders.filter(o=>!o.is_test&&['paid','fulfilled'].includes(o.status)&&attemptMap.get(o.id)?.payment_confirmed_at&&attemptMap.get(o.id)?.stripe_session_id);
+ const paidIds=new Set(paid.map(o=>o.id));
+ const paid30=paid.filter(o=>Date.parse(attemptMap.get(o.id).payment_confirmed_at)>=Date.now()-30*86400000);
+ const todayKey=easternDay(Date.now());
+ const today=paid.filter(o=>easternDay(attemptMap.get(o.id).payment_confirmed_at)===todayKey);
+ const total=paid.reduce((n,o)=>n+Number(o.total_cents||0),0);
+ const todayTotal=today.reduce((n,o)=>n+Number(o.total_cents||0),0);
+ studioMetrics([[money(todayTotal),'Cobros confirmados hoy · ET'],[money(total),'Ingresos brutos confirmados'],[paid.length,'Pedidos pagados verificados'],[paid.length?money(total/paid.length):'—','Ticket medio']]);
+ const events=eventResult.error?[]:(eventResult.data||[]);
+ const pageViews=events.filter(e=>e.event_name==='page_view');
+ const sessions=new Set(pageViews.map(e=>e.session_id)).size;
+ const productViews=events.filter(e=>e.event_name==='view_item').length;
+ const adds=events.filter(e=>e.event_name==='add_to_cart').length;
+ const checkouts=events.filter(e=>e.event_name==='begin_checkout').length;
+ const freebies=events.filter(e=>e.event_name==='freebie_requested').length;
+ const conversion=sessions?(100*paid30.length/sessions).toFixed(1)+'%':'—';
+ const traffic=section('Tráfico y conversiones · últimos 30 días');
+ studioMetrics([[pageViews.length,'Visitas a páginas'],[sessions,'Sesiones anónimas'],[productViews,'Vistas de productos'],[adds,'Añadidos al carrito'],[checkouts,'Checkouts iniciados'],[freebies,'Solicitudes de freebies'],[paid30.length,'Compras confirmadas'],[conversion,'Conversión sesión → compra']],traffic);
+ traffic.append(el('p','muted','Las sesiones usan un identificador aleatorio temporal de pestaña, no una identidad personal. Las compras se cuentan solo cuando Stripe confirmó el pago y el pedido no es de prueba.'));
+ if(eventResult.error)traffic.append(el('p','studio-note','La tabla de eventos todavía no está disponible para esta cuenta. Revisa el acceso de administrador y vuelve a actualizar.'));
+ const group=(rows,keyFn)=>{const map=new Map();for(const row of rows){const key=keyFn(row)||'Direct';map.set(key,(map.get(key)||0)+1)}return [...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8)};
+ const sources=group(pageViews,e=>e.utm_source?(e.utm_source+(e.utm_medium?' / '+e.utm_medium:'')):(e.referrer_host||'Direct'));
+ const pages=group(pageViews,e=>e.page_path||'/');
+ const sourcesPanel=section('Fuentes de tráfico');
+ if(sources.length){for(const [name,count] of sources){const row=el('div','studio-statline');row.append(el('span','',name),el('strong','',count));sourcesPanel.append(row)}}else sourcesPanel.append(empty('Aún no hay fuentes de tráfico registradas.'));
+ const pagesPanel=section('Páginas más visitadas');
+ if(pages.length){for(const [name,count] of pages){const row=el('div','studio-statline');row.append(el('span','',name),el('strong','',count));pagesPanel.append(row)}}else pagesPanel.append(empty('Aún no hay visitas registradas.'));
+ const funnel=section('Actividad de compra');
+ const funnelRows=[['Vistas de productos',productViews],['Añadidos al carrito',adds],['Checkouts iniciados',checkouts],['Compras confirmadas por Stripe',paid30.length]];
+ for(const [label,count] of funnelRows){const row=el('div','studio-statline');row.append(el('span','',label),el('strong','',count));funnel.append(row)}
+ const top=section('Diseños más vendidos');
+ const tally=new Map();for(const item of assets)if(paidIds.has(item.order_id)){const key=item.public_id;const r=tally.get(key)||{name:item.title,n:0};r.n+=Number(item.quantity||1);tally.set(key,r)}
+ const sorted=[...tally.values()].sort((a,b)=>b.n-a.n).slice(0,10);
+ for(const x of sorted){const row=el('div','studio-statline');row.append(el('span','',x.name),el('strong','',x.n));const bar=el('div','studio-bar'),fill=el('span');fill.style.width=(100*x.n/sorted[0].n)+'%';bar.append(fill);top.append(row,bar)}
+ if(!sorted.length)top.append(empty('Aún no hay ventas de diseños registradas.'));
+ const q=section('Salud del catálogo');
+ studioMetrics([[catalog.filter(studioSellable).length,'Disponibles para venta'],[catalog.filter(x=>x.review_state==='pending').length,'Pendientes de revisión'],[catalog.filter(x=>x.review_state!=='archived'&&x.preview_qa==='pending').length,'QA pendiente activo'],[catalog.filter(x=>x.review_state==='archived').length,'Archivados']],q);
+ const advice=section('Siguientes acciones');
+ const by=new Map();for(const x of catalog){if(!studioSellable(x))continue;by.set(x.category,(by.get(x.category)||0)+1)}
+ const small=[...by].sort((a,b)=>a[1]-b[1]).slice(0,4);
+ if(small.length)advice.append(el('p','','Categorías activas con menos diseños: '+small.map(([k,n])=>k+' ('+n+')').join(' · ')));
+ advice.append(el('p','muted','La cantidad de diseños no demuestra demanda. Los ingresos son brutos y no descuentan comisiones, reembolsos ni costes. El tráfico se compara con pedidos pagados en el mismo periodo; las métricas no identifican personas.'),button('Revisar actividad de compra',()=>goStudio('activity')),button('Revisar catálogo',()=>goStudio('quality')));
+}
 async function dashboardExtras(run,orders,attempts,inquiries){const [carts,plan,progress]=await Promise.all([sb.from('shop_cart_activity').select('singles,packs,updated_at,request_id').gte('updated_at',new Date(Date.now()-1800000).toISOString()),studioSetting('pop_peel_instagram_calendar'),studioSetting('pop_peel_content_progress')]);if(run!==epoch||tab!=='dashboard')return;const today=easternDay(Date.now()),paidToday=new Set(attempts.filter(x=>x.payment_confirmed_at&&easternDay(x.payment_confirmed_at)===today).map(x=>x.order_id));const sales=orders.filter(o=>paidToday.has(o.id)&&['paid','fulfilled'].includes(o.status));const linked=new Set(attempts.map(a=>a.checkout_request_id).filter(Boolean));const active=carts.error?'No disponible':(carts.data||[]).filter(c=>!linked.has(c.request_id)&&((c.singles||[]).length||(c.packs||[]).length)).length;
 const block=el('section','panel');block.append(el('h2','','Tu negocio hoy · hora del Este'));studioMetrics([[money(sales.reduce((n,o)=>n+Number(o.total_cents||0),0)),'Cobros confirmados hoy'],[active,'Carritos activos · 30 min'],[orders.filter(o=>o.status==='pending').length,'Pedidos pendientes'],[inquiries,'Mensajes nuevos']],block);
 const task=el('section','panel');task.append(el('h2','','Próximos pasos'));const p=(plan?.posts||[]).find(x=>x.date>=today&&(progress?.[x.url]?.state||'Planificado')!=='Publicado');if(p)task.append(el('p','',studioDate(p.date)+' · '+p.title),link('Abrir contenido en Notion',p.url));else task.append(el('p','muted','No hay publicaciones próximas en el plan guardado.'));studioQuick(task,[['Peel Assistant','agent'],['Content Studio','instagram'],['Nuevo producto','products'],['Revisar catálogo','quality'],['Ver mensajes','inquiries'],['Precios y packs','catalog'],['Roadmap','roadmap']]);const anchor=view.querySelector('.hero');if(anchor)anchor.after(block,task);else view.prepend(block,task)}
