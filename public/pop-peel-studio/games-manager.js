@@ -26,7 +26,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  const grid=el('div','grid'),inputs=new Map();
  for(const product of cfg.products){
   const card=el('article','item');const top=el('div','');top.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:12px';
-  const img=el('img','');img.src=product.cover||'';img.alt='';img.style.cssText='width:84px;height:84px;object-fit:cover;border-radius:14px;background:#f5eee7';img.onerror=()=>{img.hidden=true};top.append(img);
+  const img=el('img','');img.src="https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug="+(product.id==="missing-christmas-star"?"game-missing-christmas-star":"game-great-christmas-game");img.alt='';img.style.cssText='width:84px;height:84px;object-fit:cover;border-radius:14px;background:#f5eee7';img.onerror=()=>{img.hidden=true};top.append(img);
   const title=el('div','');title.append(el('span','status','DIGITAL GAME'),el('h2','',product.name_en));top.append(title);card.append(top);
   const f={};
   for(const [k,label] of [['name_en','Nombre · English'],['name_es','Nombre · Español'],['description_en','Descripción · English'],['description_es','Descripción · Español']]){f[k]=field(label,product[k]);if(k.startsWith('description'))f[k].input.style.minHeight='64px';card.append(f[k].wrap)}
@@ -44,7 +44,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
     const sessionResult=await sb.auth.getSession();const session=sessionResult?.data?.session;
     if(sessionResult?.error||!session?.access_token)throw Error('Tu sesión del Studio expiró. Vuelve a iniciar sesión.');
     const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-preview',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({slug:product.sku})});
-    const result=await response.json().catch(()=>({}));if(!response.ok||!result.url)throw Error(result.error||'No se pudo generar el enlace privado de prueba.');
+    const result=await response.json().catch(()=>({}));if(!response.ok||!result.url)throw Error(result.error||('No se pudo abrir el juego (HTTP '+response.status+').'));
     previewLink.href=result.url;previewLink.hidden=false;previewLink.textContent='Abrir juego ↗ · enlace válido 30 min';
     if(popup)popup.location.replace(result.url);else window.alert('El enlace privado ya está listo. Toca Abrir juego para entrar.');
    }catch(error){if(popup)popup.close();previewNotice.textContent=error.message||'No se pudo abrir el juego.';previewNotice.className='error';}
