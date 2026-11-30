@@ -1,3 +1,6 @@
+## 2026-11-30 — Pop & Peel signed download integration (candidate)
+- Owner confirmed successful private PNG download after secret rotation. Library previously used commerce Storage URLs. Candidate changes sticker byte retrieval only; authenticated R2 fallback preserves access if Worker CORS fails. No storage deletion or payment changes. Static/browser QA and production verification pending.
+
 ## 2026-11-30 — Missing Pop & Peel purchase notifications (candidate)
 - Existing TLE proof script explicitly supports only TLE marketing routes and booking products, not Pop & Peel. Database confirmed one fulfilled non-test positive Stripe order with sticker assets in preceding seven days; test and pending orders excluded. Separate storefront-only bilingual popup and read-only category-only endpoint added; no customer identifiers or false purchases, no modification of real orders. Browser and Pages release verification pending.
 
