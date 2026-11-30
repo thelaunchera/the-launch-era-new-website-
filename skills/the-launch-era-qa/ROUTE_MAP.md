@@ -1,3 +1,6 @@
+## 2026-11-30 — Pop & Peel header and unified favicon (REVIEW)
+- Shop header preserves original logo, prevents flex shrink, uses existing menu drawer at widths up to 1150px, and retains language/cart controls. Shop, cards, recipient, planners, buyer library and private Studio share existing studio-favicon.svg with versioned URL. No checkout or auth changes. Static CI, Pages and browser verification pending.
+
 ## 2026-11-30 — Worker CORS synchronization (candidate)
 - downloads.thelaunchera.com/download: signed GET/HEAD, exact storefront origin allowlist and OPTIONS; private R2 binding ASSETS. Wrangler preserves custom domain and disables invocation logs. Owner dashboard health CORS passed; browser ZIP and CI pending.
 

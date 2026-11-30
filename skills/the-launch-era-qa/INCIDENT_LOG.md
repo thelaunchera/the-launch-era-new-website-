@@ -1,3 +1,6 @@
+## 2026-11-30 — Pop & Peel header and unified favicon (REVIEW)
+- Shop header preserves original logo, prevents flex shrink, uses existing menu drawer at widths up to 1150px, and retains language/cart controls. Shop, cards, recipient, planners, buyer library and private Studio share existing studio-favicon.svg with versioned URL. No checkout or auth changes. Static CI, Pages and browser verification pending.
+
 ## 2026-11-30 — Worker CORS configuration drift (candidate)
 - Owner manually deployed CORS and observed HTTP 200 with allow-origin headers. Repository lacked CORS; synchronize worker, tests and Wrangler, with 10% logs and invocation logs disabled to avoid recording signed URLs. No payment or storage changes. Automated deployment remains disabled; CI and browser download QA pending.
 
