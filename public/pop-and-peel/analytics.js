@@ -10,7 +10,8 @@ if(new URLSearchParams(location.search).get("pp_test")==="1")return;
 let sessionId;
 try{sessionId=sessionStorage.getItem("ppAnalyticsSessionV1");if(!sessionId){sessionId=crypto.randomUUID();sessionStorage.setItem("ppAnalyticsSessionV1",sessionId)}}catch{return}
 const clean=(v,max=120)=>typeof v==="string"?v.trim().replace(/[\r\n\u0000-\u001f<>]/g,"").slice(0,max)||null:null;
-const cleanCampaign=v=>{const value=clean(v);if(!value||value.includes("@"))return null;const digits=value.replace(/\\D/g,"");if(/^[+\\d\\s().-]+$/.test(value)&&digits.length>=10)return null;return value};\nconst params=new URLSearchParams(location.search);
+const cleanCampaign=v=>{const value=clean(v);if(!value||value.includes("@"))return null;const digits=value.replace(/\D/g,"");if(/^[+\d\s().-]+$/.test(value)&&digits.length>=10)return null;return value};
+const params=new URLSearchParams(location.search);
 const attrKey="ppAnalyticsAttributionV1";
 let attribution={};
 try{attribution=JSON.parse(sessionStorage.getItem(attrKey)||"{}")}catch{}
