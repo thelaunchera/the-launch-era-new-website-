@@ -18,6 +18,25 @@ const hkey=async(secret:string)=>crypto.subtle.importKey("raw",enc.encode(secret
 async function tokenFor(id:string){const b=await crypto.subtle.sign("HMAC",await hkey(ENV("POP_PEEL_ACCESS_SECRET")),enc.encode("pop-peel-v1:"+id));return btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 async function api(path:string,method="GET",data?:unknown){const r=await fetch(project+"/rest/v1/"+path,{method,headers:{...headers,"Prefer":"return=representation"},body:data===undefined?undefined:JSON.stringify(data)});if(!r.ok)throw Error("Database request failed: "+r.status);return r.status===204?null:await r.json()}
 const rpc=(name:string,data:unknown)=>api("rpc/"+name,"POST",data);
+async function notifyAdmin(eventKey:string,eventType:"purchase"|"freebie",email:string|null,detail:string,amountCents:number|null=null,currency="USD",metadata:Record<string,unknown>={}) {
+  try {
+    const inserted=await fetch(project+"/rest/v1/studio_notifications?on_conflict=event_key",{method:"POST",headers:{...headers,"Prefer":"resolution=ignore-duplicates,return=representation"},body:JSON.stringify({event_key:eventKey,event_type:eventType,title:eventType==="purchase"?"New purchase · Pop & Peel Studio":"New freebie request · Pop & Peel Studio",message:detail,customer_email:email,amount_cents:amountCents,currency:String(currency||"USD").toUpperCase(),metadata})});
+    if(!inserted.ok)throw Error("Notification insert failed");
+    const rows=await inserted.json();if(!Array.isArray(rows)||!rows[0])return;
+    const id=rows[0].id;
+    const settings=await api("studio_settings?key=eq.admin_notification_email&select=value");
+    const to=typeof settings?.[0]?.value==="string"?settings[0].value:"";
+    const mailKey=ENV("RESEND_API_KEY");
+    if(!to||!mailKey){await api("studio_notifications?id=eq."+param(id),"PATCH",{email_status:"not_configured"});return;}
+    const amount=Number.isSafeInteger(amountCents)&&amountCents!==null?new Intl.NumberFormat("en-US",{style:"currency",currency:String(currency||"USD").toUpperCase()}).format(amountCents/100):"—";
+    const textBody=[detail,"Buyer: "+(email||"Not provided"),"Amount: "+amount,"Reference: "+String(metadata.order_id||metadata.request_id||id)].join("\n");
+    const safe=(v:string)=>v.replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]||ch));
+    const sent=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+mailKey,"Content-Type":"application/json","Idempotency-Key":"pp-admin-notice-"+id},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[to],subject:eventType==="purchase"?"New purchase at Pop & Peel Studio":"New freebie request at Pop & Peel Studio",text:textBody,html:"<div style=\"font-family:Arial,sans-serif;color:#242124;line-height:1.6\"><h2>"+(eventType==="purchase"?"New purchase":"New freebie request")+"</h2><p>"+safe(detail)+"</p><p><b>Buyer:</b> "+safe(email||"Not provided")+"<br><b>Amount:</b> "+safe(amount)+"<br><b>Reference:</b> "+safe(String(metadata.order_id||metadata.request_id||id))+"</p><p>Pop &amp; Peel Studio</p></div>",reply_to:"hello@thelaunchera.com"}),signal:AbortSignal.timeout(12000)});
+    const payload=await sent.json().catch(()=>({}));
+    if(!sent.ok||typeof payload.id!=="string")throw Error("Resend notification failed");
+    await api("studio_notifications?id=eq."+param(id),"PATCH",{email_status:"sent",email_provider_id:payload.id,email_sent_at:new Date().toISOString()});
+  } catch(e) { console.error("Studio admin notification failed",e instanceof Error?e.message:"unknown"); }
+}
 const param=(s:string)=>encodeURIComponent(s);
 async function stripe(path:string,method="GET",data?:URLSearchParams,idempotency?:string){const r=await fetch("https://api.stripe.com/v1/"+path,{method,headers:{"Authorization":"Bearer "+ENV("STRIPE_SECRET_KEY"),...(data?{"Content-Type":"application/x-www-form-urlencoded"}:{}),...(idempotency?{"Idempotency-Key":idempotency}:{})},body:data});if(!r.ok)throw Error("Stripe request failed: "+r.status);return await r.json()}
 function secretsReady(){return !!(key&&project&&ENV("STRIPE_SECRET_KEY")&&ENV("STRIPE_WEBHOOK_SECRET")&&ENV("MAKE_API_TOKEN")&&ENV("POP_PEEL_ACCESS_SECRET").length>=32&&ENV("POP_PEEL_RETRY_SECRET").length>=32)}
@@ -92,6 +111,7 @@ Deno.serve(async(req:Request)=>{
       const live=/^[sr]k_live_/.test(ENV("STRIPE_SECRET_KEY"));if(session.livemode!==live||e.livemode!==live)return response({error:"Payment mode mismatch"},400);
       const token=await tokenFor(id);
       await rpc("shop_confirm_payment",{p_event:e.id,p_order:id,p_session:session.id,p_intent:session.payment_intent,p_amount:session.amount_total,p_currency:session.currency,p_email:session.customer_details?.email,p_token_hash:await sha(token)});
+      await notifyAdmin("purchase:"+id,"purchase",session.customer_details?.email||session.customer_email||null,"A customer completed a paid order.",Number.isSafeInteger(session.amount_total)?session.amount_total:null,session.currency||"USD",{order_id:id,payment_intent:session.payment_intent||null});
       // A failed Make call remains recorded and Stripe will retry this signed event.
       if(!ENV("MAKE_API_TOKEN"))return response({error:"Delivery not configured"},503);
       await dispatch(id);return response({received:true});
