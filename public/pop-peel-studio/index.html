@@ -216,7 +216,7 @@ async function renderStudioAnalytics(run){
  const [orders,attempts,assets,catalog,eventResult,dailyArchiveResult]=await Promise.all([
   read('orders'),orderRead('shop_checkout_attempts','order_id,payment_confirmed_at,stripe_session_id','order_id'),
   orderRead('shop_order_assets','order_id,public_id,title,quantity','public_id'),catalogRows('shop_catalog','public_id'),
-  sb.from('pp_analytics_events').select('event_name,session_id,page_path,referrer_host,utm_source,utm_medium,utm_campaign,device_category,entity_type,entity_id,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(10000),
+  sb.from('pp_analytics_events').select('event_name,session_id,page_path,referrer_host,utm_source,utm_medium,utm_campaign,device_category,entity_type,entity_id,created_at').eq('is_archived',false).gte('created_at',since).order('created_at',{ascending:false}).limit(10000),
   sb.from('pp_analytics_daily_archive').select('day,page_views,sessions,product_views,add_to_cart,checkouts,freebies').order('day',{ascending:false}).limit(3650)
  ]);
  if(run!==epoch||tab!=='analytics')return;
@@ -245,6 +245,7 @@ async function renderStudioAnalytics(run){
  const ownerNotice=el('p','muted',localStorage.getItem('ppAnalyticsOptOut')==='1'?'Este dispositivo está excluido de las estadísticas públicas.':'Este dispositivo todavía puede registrar tus propias visitas a la tienda.');
  const ownerToggle=button(localStorage.getItem('ppAnalyticsOptOut')==='1'?'Volver a incluir este dispositivo':'Excluir mis visitas de este dispositivo',()=>{const excluded=localStorage.getItem('ppAnalyticsOptOut')==='1';if(excluded)localStorage.removeItem('ppAnalyticsOptOut');else localStorage.setItem('ppAnalyticsOptOut','1');ownerNotice.textContent=excluded?'Este dispositivo volvió a incluirse en las estadísticas.':'Este dispositivo quedó excluido de las estadísticas públicas.';ownerToggle.textContent=excluded?'Excluir mis visitas de este dispositivo':'Volver a incluir este dispositivo';});
  traffic.append(ownerNotice,ownerToggle);
+ traffic.append(el('p','studio-note','El historial previo al reinicio se conserva por fecha; esas cifras pueden incluir pruebas y visitas de administración realizadas antes del filtro.'));
  const archive=section('Historial archivado por fecha · hora del Este');
  const dailyRows=dailyArchiveResult.error?[]:(dailyArchiveResult.data||[]);
  if(dailyRows.length){for(const day of dailyRows){const row=el('div','studio-statline');row.append(el('span','',day.day===todayKey?day.day+' · Hoy':day.day),el('strong','',Number(day.page_views||0)+' vistas · '+Number(day.sessions||0)+' sesiones'));archive.append(row)}}else archive.append(empty(dailyArchiveResult.error?'No se pudo cargar el historial diario.':'Todavía no hay visitas archivadas.'));
