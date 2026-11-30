@@ -29,6 +29,7 @@ const checks=[
   ['Studio previews use the real game cover endpoint',manager.includes('game-cover?slug=')],
   ['Storefront game cards render the real cover URLs',shop.includes('pp-game-cover-img')&&shop.includes('p.cover_url')],
   ['Owner opt-out prevents this device from adding traffic',analytics.includes('ppAnalyticsOptOut')&&analytics.includes('pp_owner')],
+  ['Studio admin login automatically excludes owner traffic',studio.includes("user=u;try{localStorage.setItem('ppAnalyticsOptOut','1')}catch{}")],
   ['Studio shows today-only traffic and a dated daily archive',studio.includes('pp_analytics_daily_archive')&&studio.includes('Visitas hoy · ET')&&studio.includes('Historial archivado por fecha')],
   ['Studio loads the updated Games Manager script',studio.includes('games-manager.js?v=20261130-real-covers-fix-preview3')],
 ];
