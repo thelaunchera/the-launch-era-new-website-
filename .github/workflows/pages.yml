@@ -324,6 +324,9 @@ jobs:
           rm -rf -- .output/public/digital-stickers/assets/data
           test ! -e .output/public/digital-stickers/assets/data
 
+      - name: Generate complete Card Club envelope catalog
+        run: node scripts/build-card-envelope-catalog.mjs .output/public
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
