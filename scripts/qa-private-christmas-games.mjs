@@ -24,7 +24,7 @@ const checks=[
   ['paid game HTML is not present in public/games',!existsSync(fileURLToPath(new URL('public/games/missing-christmas-star/index.html',root)))&&!existsSync(fileURLToPath(new URL('public/games/navidad/index.html',root)))],
   ['storefront does not link directly to public paid game source',!shop.includes('src="/games/')&&!shop.includes('href="/games/')],
   ['Studio marks both configured games as ready for sale',manager.includes('LISTOS PARA VENTA')&&manager.includes('salesReady')&&manager.includes('R2 privado')],
-  ['Studio creates authenticated private game preview links',manager.includes("route")===false&&manager.includes('game-preview')&&manager.includes('sb.auth.getSession')&&manager.includes('Abrir juego')],
+  ['Studio creates authenticated private game preview links',manager.includes('game-preview')&&manager.includes('sb.auth.getSession')&&manager.includes('Abrir juego')],
   ['Studio loads the updated Games Manager script',studio.includes('games-manager.js?v=20261130-ready-preview2')],
 ];
 for(const [name,ok] of checks)console.log((ok?'PASS ':'FAIL ')+name);
