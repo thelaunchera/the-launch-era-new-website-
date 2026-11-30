@@ -22,6 +22,7 @@ function check(s){
  const key="popPeelSessionCartV2";
  for(const page of ["shop","cards","planners"]){const k=page==="planners"?"key":"BAG_KEY";test(page+" shares the session cart storage key",s[page].includes(key)&&s[page].includes("sessionStorage.getItem("+k+")")&&s[page].includes("sessionStorage.setItem("+k+",")&&!s[page].includes("popPeelSelectionV1"));}
  test("shop lists both freebie sections",s.shop.includes('id="starter-pack"')&&s.shop.includes('id="mini-planner-freebie"'));
+ test("Christmas games are linked in the shop drawer and placed below Freebies",s.shop.includes('data-menu-target="games"')&&s.shop.indexOf('id="games"')>s.shop.indexOf('id="pp-freebies"'));
  test("studio lists both freebies",s.studio.includes("Freebie · Fitness Sticker Pack")&&s.studio.includes("Freebie · Mini Planner"));
  // Preserve the ten approved designs, but allow unique additional preview-only entries.
  let catalog=[];try{catalog=JSON.parse(s.cards.match(/\bconst D=(\[[^\n]*?\]);/)?.[1]||'[]')}catch{}
@@ -48,11 +49,13 @@ function check(s){
    test("private cover readiness blocks both CTAs and direct purchase",sync.includes(coverGuard)&&sync.includes("$('add').disabled=true;$('buyNow').disabled=true")&&handler.includes('(ownCoverActive()&&!ppCustomCoverReady)||ppCoverBusy||ppCoverAwaiting')&&handler.includes('syncOwnCoverPurchase();return')&&s.cards.includes('syncOwnCoverPurchase()};function drawDrafts'));
  }
  test("preview-only cards cannot be purchased through UI or direct handler",!catalog.some(d=>d.previewOnly===true)||(previewGuard(disabled)&&previewGuard(actionGate)));
- test("checkout forwards all four product families and server quote",["singles:","packs:","cards:","planners:","expected_total:"].every(x=>s.shop.includes(x)));
- test("storefront preserves other product selections on save",s.shop.includes("if(!cardsChanged)")&&s.shop.includes("if(!plannersChanged)"));
+ test("checkout forwards all five product families and server quote",["singles:","packs:","cards:","planners:","games:","expected_total:"].every(x=>s.shop.includes(x)));
+ test("game prices are loaded from the server and checkout fails closed",s.shop.includes("COMMERCE+'/game-prices'")&&s.shop.includes("d.checkout_enabled===true")&&s.shop.includes("gameSubtotal()")&&s.shop.includes("gameCheckoutReady"));
+ test("game selection has add/remove controls and a shared-cart line",s.shop.includes("data-add-game")&&s.shop.includes("data-remove-game")&&s.shop.includes("bag.games.map"));
+ test("storefront preserves other product selections on save",s.shop.includes("if(!cardsChanged)")&&s.shop.includes("if(!plannersChanged)")&&s.shop.includes("if(!gamesChanged)"));
  test("card editor retains planner selections",/planners\s*:\s*Array\.isArray/.test(s.cards));
  test("planner shop links to shared bag",s.planners.includes("bag=1"));
- test("order library supports all three delivery families",["d.stickers","d.cards","d.planners"].every(x=>s.delivery.includes(x)));
+ test("order library supports all four delivery families",["d.stickers","d.cards","d.planners","d.games"].every(x=>s.delivery.includes(x)));
  test("order token is removed from URL fragment",s.delivery.includes("history.replaceState")&&s.delivery.includes("location.hash"));
  test("recipient link calls isolated gift endpoint",s.receive.includes("pop-peel-card-gift")&&s.receive.includes("location.hash"));
  test("paid planner path passes token to entitlement endpoint",s.access.includes("purchase_token:")&&s.access.includes("pop-peel-planner-app"));

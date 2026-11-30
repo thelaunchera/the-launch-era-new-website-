@@ -1,0 +1,28 @@
+// Read-only checks for games moved out of the public repository into protected R2.
+// Run: node scripts/qa-private-christmas-games.mjs
+// No network, checkout, email, token, or customer data is used.
+import assert from 'node:assert/strict';
+import {existsSync, readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+const root=new URL('../',import.meta.url);
+const read=path=>readFileSync(fileURLToPath(new URL(path,root)),'utf8');
+const shop=read('public/pop-and-peel/index.html');
+const delivery=read('public/pop-and-peel/download/index.html');
+const checks=[
+  ['games section appears after Freebies',shop.indexOf('id="games"')>shop.indexOf('id="pp-freebies"')],
+  ['side drawer links to Christmas games',shop.includes('data-menu-target="games"')&&shop.includes("games:['Christmas games','Juegos de Navidad']")],
+  ['desktop navigation links to the same games section in both languages',shop.includes('href="#games" data-pp-en="Christmas games" data-pp-es="Juegos de Navidad"')],
+  ['storefront reads live game prices',shop.includes("COMMERCE+'/game-prices'")&&shop.includes('d.checkout_enabled===true')],
+  ['both game languages and descriptions are rendered',shop.includes('p.name_en')&&shop.includes('p.name_es')&&shop.includes('p.description_en')&&shop.includes('p.description_es')],
+  ['game SKUs persist in the shared cart',shop.includes('games:Array.isArray(v.games)')&&shop.includes('if(!gamesChanged)bag.games=current.games')],
+  ['game prices contribute to the displayed total',shop.includes('function gameSubtotal()')&&shop.includes('+gameSubtotal()')],
+  ['checkout sends games to server-side mixed checkout',shop.includes('games:[...bag.games]')&&shop.includes('expected_total:cartTotal()')],
+  ['game purchase controls and cart removal are present',shop.includes('data-add-game')&&shop.includes('data-remove-game')],
+  ['buyer library renders purchased games through private launch URLs',delivery.includes('renderGames()')&&delivery.includes('v.launch_url')&&delivery.includes('game-launch')&&delivery.includes('ticket=')],
+  ['paid game HTML is not present in public/games',!existsSync(fileURLToPath(new URL('public/games/missing-christmas-star/index.html',root)))&&!existsSync(fileURLToPath(new URL('public/games/navidad/index.html',root)))],
+  ['storefront does not link directly to public paid game source',!shop.includes('src="/games/')&&!shop.includes('href="/games/')],
+];
+for(const [name,ok] of checks)console.log((ok?'PASS ':'FAIL ')+name);
+const failures=checks.filter(([,ok])=>!ok).length;
+console.log((checks.length-failures)+'/'+checks.length+' private-game checks passed');
+if(failures)process.exitCode=1;

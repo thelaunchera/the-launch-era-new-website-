@@ -1,3 +1,8 @@
+## 2026-11-30 — Pop & Peel Christmas games storefront (REVIEW)
+- Verified production game catalog: both published products are sale-enabled at $2.99, access_ready=true, sales_locked=false, and checkout_enabled=true. Both private R2 game assets are present and verified. Make checkout bridge 7219427 and paid-order delivery scenario 7218707 are active; the mixed-checkout database function accepts p_games and validates each SKU, published/sale state, protected access mode and server-side price.
+- Added the bilingual Christmas games section immediately after Freebies, a matching side-drawer link, server-priced product cards, and integration with the existing shared cart/checkout. Public storefront does not expose private game HTML or cover files. Added regression checks for the fifth product family, price gating, cart persistence and buyer-library game delivery.
+- No live charges, test emails or customer-data changes. Source syntax/static QA and production deployment/browser checkout verification are still pending; do not mark live until those gates pass.
+
 ## 2026-11-30 — Pop & Peel header and unified favicon (REVIEW)
 - Shop header preserves original logo, prevents flex shrink, uses existing menu drawer at widths up to 1150px, and retains language/cart controls. Shop, cards, recipient, planners, buyer library and private Studio share existing studio-favicon.svg with versioned URL. No checkout or auth changes. Static CI, Pages and browser verification pending.
 
