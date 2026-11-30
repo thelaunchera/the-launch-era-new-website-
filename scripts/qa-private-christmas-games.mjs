@@ -10,6 +10,7 @@ const shop=read('public/pop-and-peel/index.html');
 const delivery=read('public/pop-and-peel/download/index.html');
 const studio=read('public/pop-peel-studio/index.html');
 const manager=read('public/pop-peel-studio/games-manager.js');
+const analytics=read('public/pop-and-peel/analytics.js');
 const checks=[
   ['games section appears after Freebies',shop.indexOf('id="games"')>shop.indexOf('id="pp-freebies"')],
   ['side drawer links to Christmas games',shop.includes('data-menu-target="games"')&&shop.includes("games:['Christmas games','Juegos de Navidad']")],
@@ -25,7 +26,11 @@ const checks=[
   ['storefront does not link directly to public paid game source',!shop.includes('src="/games/')&&!shop.includes('href="/games/')],
   ['Studio marks both configured games as ready for sale',manager.includes('LISTOS PARA VENTA')&&manager.includes('salesReady')&&manager.includes('R2 privado')],
   ['Studio creates authenticated private game preview links',manager.includes('game-preview')&&manager.includes('sb.auth.getSession')&&manager.includes('Abrir juego')],
-  ['Studio loads the updated Games Manager script',studio.includes('games-manager.js?v=20261130-ready-preview2')],
+  ['Studio previews use the real game cover endpoint',manager.includes('game-cover?slug=')],
+  ['Storefront game cards render the real cover URLs',shop.includes('pp-game-cover-img')&&shop.includes('p.cover_url')],
+  ['Owner opt-out prevents this device from adding traffic',analytics.includes('ppAnalyticsOptOut')&&analytics.includes('pp_owner')],
+  ['Studio shows today-only traffic and a dated daily archive',studio.includes('pp_analytics_daily_archive')&&studio.includes('Visitas hoy · ET')&&studio.includes('Historial archivado por fecha')],
+  ['Studio loads the updated Games Manager script',studio.includes('games-manager.js?v=20261130-real-covers-fix-preview3')],
 ];
 for(const [name,ok] of checks)console.log((ok?'PASS ':'FAIL ')+name);
 const failures=checks.filter(([,ok])=>!ok).length;
