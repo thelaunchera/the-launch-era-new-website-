@@ -178,7 +178,7 @@ const task=el('section','panel');task.append(el('h2','','Próximos pasos'));cons
 
 
 async function renderEmailMarketing(run){
- const [config,subs,templates,orders,customers,jobs,strategy]=await Promise.all([studioSetting('pop_peel_email_campaign'),read('shop_subscribers','*','consent_at'),Promise.all([0,1,3,6,10].flatMap(day=>['es','en'].map(lang=>studioSetting('pop_peel_email_draft_'+day+'_'+lang)))),read('orders'),read('customers'),read('shop_email_jobs'),studioSetting('pop_peel_email_strategy')]);
+ const [config,subs,templates,orders,customers,jobs,strategy,visualSettings]=await Promise.all([studioSetting('pop_peel_email_campaign'),read('shop_subscribers','*','consent_at'),Promise.all([0,1,3,6,10].flatMap(day=>['es','en'].map(lang=>studioSetting('pop_peel_email_draft_'+day+'_'+lang)))),read('orders'),read('customers'),read('shop_email_jobs'),studioSetting('pop_peel_email_strategy'),studioSetting('pop_peel_email_visuals')]);
  if(run!==epoch||tab!=='email-marketing')return;
  view.replaceChildren();header('Email Marketing','Plan, correos y seguimiento · Pop & Peel Studio');
  const paidIds=new Set(orders.filter(o=>['paid','fulfilled'].includes(o.status)).map(o=>o.customer_id));
@@ -203,6 +203,27 @@ async function renderEmailMarketing(run){
  const c=el('details');c.className='item';const summary=el('summary','','Día '+initial.day+' · '+labels[initial.day]+' · '+initial.subject);summary.style.cursor='pointer';c.append(summary);const pic=el('img');pic.src='https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-email-art/feature-hd-'+visuals[initial.day]+'.jpg';pic.alt='Vista previa protegida';pic.loading='lazy';pic.style.cssText='width:160px;max-width:100%;height:auto;border-radius:12px;margin:12px 0;';c.append(pic);const fields={};for(const [k,label] of [['subject','Asunto'],['preheader','Preencabezado'],['body','Mensaje'],['cta','Texto del botón']]){const l=el('label','',label),input=el(k==='body'?'textarea':'input');input.value=initial[k]||'';input.maxLength=k==='body'?6000:200;if(k==='body')input.rows=5;input.style.width='100%';l.append(input);c.append(l);fields[k]=input}
  c.append(el('p','muted','Destino del botón: '+initial.destination));const save=button('Guardar borrador',async()=>{const next={...initial,status:'draft'};for(const k of Object.keys(fields))next[k]=fields[k].value.trim();if(/(?:\$\s*\d|\b\d+(?:[.,]\d+)?\s*(?:USD|dollars|dólares|%))/i.test(Object.keys(fields).map(k=>next[k]).join(' '))){message('#notice','Los precios y descuentos van en campañas promocionales separadas.');return}if(Object.keys(fields).some(k=>!next[k])){message('#notice','Completa todos los campos.');return}save.disabled=true;try{await saveStudioSetting('pop_peel_email_draft_'+initial.day+'_'+initial.language,next);Object.assign(initial,next);message('#notice','Borrador guardado.','ok')}catch(e){message('#notice',e.message)}finally{save.disabled=false}},true);c.append(save,studioCopy('Copiar mensaje',initial.subject+'\n\n'+initial.body));list.append(c)}}
  filter.onchange=draw;draw();
+ const visualPanel=section('Biblioteca visual · Sticker of the Day');
+ visualPanel.append(el('p','muted','Elige un sticker individual distinto para cada correo de bienvenida. La selección se guarda en el servidor y el envío automático utilizará exactamente ese preview. Los packs se promocionan únicamente con sus covers; no se reutilizan stickers individuales como portada de pack.'));
+ const visualCatalog=(await catalogRows('shop_catalog','title')).filter(r=>studioSellable(r)&&r.public_id&&r.preview_qa!=='pending');
+ let visualChoice=visualSettings&&typeof visualSettings==='object'?{...visualSettings}:{};
+ const visualGrid=el('div','grid');visualGrid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;';
+ for(const day of [0,1,3,6,10]){
+  const card=el('article','item');card.style.cssText='padding:12px;min-width:0;';card.append(el('strong','','Día '+day+' · '+labels[day]));
+  const select=el('select');select.style.cssText='width:100%;min-height:44px;margin:8px 0;';
+  const none=el('option','','Usar imagen editorial predeterminada');none.value='';select.append(none);
+  const selected=String(visualChoice[String(day)]||'');
+  for(const item of visualCatalog){const o=el('option','',(item.title||item.public_id)+' · '+item.public_id);o.value=item.public_id;select.append(o)}
+  select.value=selected;
+  const img=el('img');img.alt='Preview seleccionado para día '+day;img.loading='lazy';img.style.cssText='display:block;width:100%;max-width:210px;aspect-ratio:1;object-fit:contain;border-radius:12px;background:#faf8f3;margin:8px 0;';
+  const defaultArt='https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-email-art/feature-hd-'+(visuals[day]||'welcome')+'.jpg';
+  const setPreview=()=>{const item=visualCatalog.find(x=>x.public_id===select.value);img.src=item?'https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-preview/'+encodeURIComponent(item.public_id):defaultArt;img.alt=item?(item.title||item.public_id):'Imagen editorial predeterminada';};
+  select.addEventListener('change',setPreview);setPreview();
+  const saveVisual=button('Guardar imagen',async()=>{const next={...visualChoice,[String(day)]:select.value||null};saveVisual.disabled=true;try{await saveStudioSetting('pop_peel_email_visuals',next);visualChoice=next;message('#notice','Imagen guardada para el envío automático del día '+day+'.','ok')}catch(e){message('#notice',e.message||'No se pudo guardar la imagen.')}finally{saveVisual.disabled=false}});
+  card.append(select,img,saveVisual);visualGrid.append(card);
+ }
+ visualPanel.append(visualGrid,el('p','muted','Catálogo disponible: '+visualCatalog.length+' previews publicados, con original verificado. Las imágenes de pack, planner y tarjetas se seleccionarán en sus propias bibliotecas cuando estén conectadas a este panel; no se sustituirán por stickers individuales.'));
+ editor.before(visualPanel);
  const history=section('Historial de envíos');studioMetrics([[jobs.filter(j=>j.status==='queued').length,'En cola'],[jobs.filter(j=>j.status==='sent').length,'Aceptados por Resend'],[jobs.filter(j=>['review','sending'].includes(j.status)).length,'Revisión necesaria'],[jobs.filter(j=>j.status==='skipped').length,'Omitidos']],history);const subById=new Map(subs.map(x=>[x.id,x]));for(const j of jobs.slice(0,100)){const c=card(j.step,subById.get(j.subscriber_id)?.email||'Suscriptor',j.status);c.append(el('p','muted',date(j.due_at)+(j.reason?' · '+j.reason:'')));history.append(c)}if(!jobs.length)history.append(empty('Aún no hay envíos en cola.'));history.append(el('p','muted','Aceptado por Resend no significa entregado. Clics, rebotes, aperturas y atribución de ingresos todavía no conectados.'));const verified=section('Consentimiento');studioMetrics([[consent.filter(s=>s.email_verified_at).length,'Verificados'],[consent.filter(s=>!s.email_verified_at).length,'Sin verificación de titularidad (no requerida)'],[subs.filter(s=>s.unsubscribed_at).length,'Bajas']],verified);collapsePanel(state,'Conexión y pruebas');collapsePanel(editor,'Secuencia de bienvenida · 5 correos por idioma');collapsePanel(history,'Historial de envíos');collapsePanel(verified,'Consentimiento y bajas');
 }
 
