@@ -1,0 +1,61 @@
+(()=>{"use strict";
+const endpoint="https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-analytics";
+const ownHosts=new Set(["thelaunchera.com","www.thelaunchera.com"]);
+const bot=/bot|crawler|spider|headless|lighthouse|pagespeed|playwright|puppeteer|selenium|webdriver|monitor|uptime|facebookexternalhit|whatsapp|slackbot|discordbot|twitterbot/i;
+const path=location.pathname;
+if(!ownHosts.has(location.hostname.toLowerCase())||!path.startsWith("/pop-and-peel/")||path.startsWith("/pop-and-peel/private/"))return;
+try{if(localStorage.getItem("ppAnalyticsOptOut")==="1")return}catch{}
+if(navigator.globalPrivacyControl===true||navigator.doNotTrack==="1"||window.doNotTrack==="1"||navigator.webdriver||bot.test(navigator.userAgent||""))return;
+if(new URLSearchParams(location.search).get("pp_test")==="1")return;
+let sessionId;
+try{sessionId=sessionStorage.getItem("ppAnalyticsSessionV1");if(!sessionId){sessionId=crypto.randomUUID();sessionStorage.setItem("ppAnalyticsSessionV1",sessionId)}}catch{return}
+const clean=(v,max=120)=>typeof v==="string"?v.trim().replace(/[\r\n\u0000-\u001f<>]/g,"").slice(0,max)||null:null;
+const params=new URLSearchParams(location.search);
+const attrKey="ppAnalyticsAttributionV1";
+let attribution={};
+try{attribution=JSON.parse(sessionStorage.getItem(attrKey)||"{}")}catch{}
+const incoming={source:params.get("utm_source"),medium:params.get("utm_medium"),campaign:params.get("utm_campaign"),content:params.get("utm_content"),term:params.get("utm_term")};
+if(Object.values(incoming).some(Boolean)){attribution=Object.fromEntries(Object.entries(incoming).map(([k,v])=>[k,clean(v)]));try{sessionStorage.setItem(attrKey,JSON.stringify(attribution))}catch{}}
+let referrerHost=null;
+try{const host=document.referrer?new URL(document.referrer).hostname.toLowerCase():null;if(host&&!ownHosts.has(host))referrerHost=clean(host,160)}catch{}
+const device=(()=>{const ua=navigator.userAgent||"";if(/ipad|tablet|playbook|silk/i.test(ua))return"tablet";if(/mobi|iphone|ipod|android/i.test(ua))return"mobile";return"desktop"})();
+const language=(document.documentElement.lang||"").toLowerCase().startsWith("es")?"es":"en";
+function track(eventName,entityType=null,entityId=null){
+ try{fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"omit",keepalive:true,body:JSON.stringify({
+ event_id:crypto.randomUUID(),session_id:sessionId,event_name:eventName,page_path:location.pathname,
+ referrer_host:referrerHost,utm_source:attribution.source||null,utm_medium:attribution.medium||null,
+ utm_campaign:attribution.campaign||null,utm_content:attribution.content||null,utm_term:attribution.term||null,
+ device_category:device,language,entity_type:entityType,entity_id:clean(entityId,160)
+ })}).catch(()=>{})}catch{}
+}
+track("page_view");
+document.addEventListener("click",event=>{
+ const target=event.target instanceof Element?event.target:null;if(!target)return;
+ const addSticker=target.closest("[data-add-sticker]");if(addSticker){track("add_to_cart","sticker",addSticker.dataset.addSticker);return}
+ const addPack=target.closest("[data-add-pack]");if(addPack){track(addPack.getAttribute("aria-pressed")==="true"?"remove_from_cart":"add_to_cart","pack",addPack.dataset.addPack);return}
+ const remove=target.closest("[data-remove-sticker]");if(remove){track("remove_from_cart","sticker",remove.dataset.removeSticker);return}
+ const open=target.closest("[data-open]");if(open){track("view_item","sticker",open.dataset.open);return}
+ const book=target.closest("[data-book]");if(book){track("view_item","pack",book.dataset.book);return}
+ const packBrowse=target.closest("[data-pack-browse]");if(packBrowse){track("view_item","pack",packBrowse.dataset.packBrowse);return}
+ const filter=target.closest("[data-filter],[data-browse]");if(filter){const id=filter.dataset.filter||filter.dataset.browse;if(id&&id!=="all")track("select_category","category",id)}
+},true);
+const originalFetch=window.fetch.bind(window);
+window.fetch=function(input,init){
+ const url=typeof input==="string"?input:(input&&typeof input==="object"&&"url"in input?input.url:"");
+ const method=String(init?.method||(input&&typeof input==="object"&&"method"in input?input.method:"GET")).toUpperCase();
+ const checkout=method==="POST"&&url.includes("/functions/v1/pop-peel-commerce/checkout");
+ const starter=method==="POST"&&url.includes("/functions/v1/pop-peel-freebie");
+ const creative=method==="POST"&&url.includes("/functions/v1/pop-peel-creative-freebie");
+ if(!checkout&&!starter&&!creative)return originalFetch(input,init);
+ let request={};try{if(typeof init?.body==="string")request=JSON.parse(init.body)}catch{}
+ return originalFetch(input,init).then(response=>{
+  if(response.ok){response.clone().json().then(data=>{
+   if(checkout&&typeof data.url==="string"&&data.url.startsWith("https://checkout.stripe.com/"))track("begin_checkout");
+   if(starter&&Array.isArray(data.stickers)&&data.stickers.length===5)track("freebie_requested","product","fitness-sticker-pack");
+   if(starter&&request.product==="mini-planner"&&data.verification_pending===true)track("freebie_requested","planner","mini-planner");
+   if(creative&&data.status==="accepted")track("freebie_requested","product",request.product);
+  }).catch(()=>{})}
+  return response;
+ });
+};
+})();
