@@ -17,10 +17,11 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  if(!isCurrent())return;
  view.replaceChildren();
  const header=el('div','');header.append(el('div','eyebrow','Pop & Peel · Digital experiences'),el('h1','','Games Manager'),el('p','muted','Administra tus juegos, descripciones y precios desde aquí. Los cambios de precio se guardan en Supabase y se consultan al iniciar el checkout; no necesitas editar enlaces de Stripe.'));view.append(header);
- const status=el('div','panel');status.style.cssText='background:#fff5d8;border-color:#eadba4';
- status.append(el('strong','','Checkout protegido · todavía no disponible'),el('p','muted','Make y Stripe LIVE ya están conectados al checkout de Pop & Peel. Las ventas de juegos permanecen bloqueadas hasta mover los archivos del juego a almacenamiento privado y verificar el acceso después del pago. No se publicarán enlaces directos a los archivos actuales.'));
+ const salesReady=cfg.access_ready===true&&cfg.sales_locked===false&&cfg.checkout_enabled===true&&cfg.products.length===2&&cfg.products.every(p=>p.published===true&&p.sale_enabled===true&&p.access_mode==='protected');
+ const status=el('div','panel');status.style.cssText=salesReady?'background:#e5f5e9;border-color:#b9dfc4':'background:#fff5d8;border-color:#eadba4';
+ status.append(el('strong','',salesReady?'✓ LISTOS PARA VENTA · CHECKOUT ACTIVO':'VENTAS BLOQUEADAS · REVISAR CONFIGURACIÓN'),el('p','muted',salesReady?'Los dos juegos están publicados, con entrega protegida en R2 verificada y checkout activo. Puedes abrir cada juego desde aquí para jugarlo, revisarlo y preparar mejoras sin exponer los archivos originales.':'El catálogo está configurado, pero falta completar la verificación de publicación y entrega privada antes de habilitar compras.'));
  const connections=el('div','bar');const stripe=document.createElement('a');stripe.href='https://dashboard.stripe.com/';stripe.target='_blank';stripe.rel='noopener noreferrer';stripe.textContent='Abrir Stripe ↗';const make=document.createElement('a');make.href='https://us2.make.com/';make.target='_blank';make.rel='noopener noreferrer';make.textContent='Abrir Make ↗';connections.append(stripe,make);status.append(connections);view.append(status);
- const metrics=el('div','metrics');for(const [n,label] of [['2','Juegos recuperados'],['$2.99','Precio inicial'],['Stripe LIVE','Checkout conectado'],['Make','Automatización conectada']]){const m=el('div','metric');m.append(el('strong','',n),el('small','',label));metrics.append(m)}view.append(metrics);
+ const metrics=el('div','metrics');for(const [n,label] of [['2','Juegos listos'],['$2.99','Precio de cada juego'],[salesReady?'ACTIVO':'PAUSADO','Estado de venta'],['R2 privado','Archivos protegidos']]){const m=el('div','metric');m.append(el('strong','',n),el('small','',label));metrics.append(m)}view.append(metrics);
  const grid=el('div','grid'),inputs=new Map();
  for(const product of cfg.products){
   const card=el('article','item');const top=el('div','');top.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:12px';
@@ -31,7 +32,39 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
   f.price=field('Precio · USD',((Number(product.price_cents)||299)/100).toFixed(2),'number');card.append(f.price.wrap);
   f.published=toggle('Mostrar en la sección Games del website',product.published!==false);card.append(f.published.wrap);
   f.sale=toggle('Permitir compras',product.sale_enabled===true,cfg.access_ready!==true);card.append(f.sale.wrap);
-  card.append(el('p','muted','Venta bloqueada hasta completar la entrega privada y la verificación de pago. El precio sí se puede editar ahora; el comprador nunca podrá pagar un precio distinto al importe validado por el servidor.'));
+  card.append(el('p',salesReady?'ok':'muted',salesReady?'LISTO PARA VENTA · 
+ }
+ view.append(grid);
+ const save=btn('Guardar catálogo y precios',async()=>{
+  save.disabled=true;try{
+   const products=cfg.products.map(p=>{const f=inputs.get(p.id),price=Number(f.price.input.value);if(!Number.isFinite(price)||price<0.5||price>999.99)throw Error('Cada precio debe estar entre $0.50 y $999.99.');return {...p,name_en:f.name_en.input.value.trim(),name_es:f.name_es.input.value.trim(),description_en:f.description_en.input.value.trim(),description_es:f.description_es.input.value.trim(),price_cents:Math.round(price*100),published:f.published.input.checked,sale_enabled:cfg.access_ready===true?f.sale.input.checked:false,access_mode:cfg.access_ready===true?'protected':'protected_pending'}});
+   if(products.some(p=>!p.name_en||!p.name_es||!p.description_en||!p.description_es))throw Error('Completa los nombres y descripciones en ambos idiomas.');
+   const live=cfg.access_ready===true&&products.some(p=>p.sale_enabled);const value={...cfg,version:1,currency:'USD',sales_locked:!live,access_ready:cfg.access_ready===true,checkout_enabled:live,products,updated_at:new Date().toISOString()};
+   const {error}=await sb.from('studio_settings').upsert({key:KEY,value},{onConflict:'key'});if(error)throw error;
+   notice.textContent='Catálogo y precios guardados. Los cambios se aplicaron al catálogo. El checkout solo se activa cuando la entrega privada está verificada.';notice.className='ok';
+  }catch(e){notice.textContent=e.message||'No se pudo guardar.';notice.className='error'}finally{save.disabled=false}
+ },true);
+ const actions=el('div','bar');actions.append(save);const notice=el('div','');notice.id='games-manager-notice';actions.append(notice);view.append(actions);
+};
+})();+(product.price_cents/100).toFixed(2)+' USD · Acceso privado protegido.':'La venta está pausada hasta completar las verificaciones de publicación y entrega.'));
+  const previewActions=el('div','bar');previewActions.style.cssText='margin:12px 0 0;gap:8px';
+  const previewBtn=btn('▶ Jugar y probar',async()=>{
+   previewBtn.disabled=true;previewBtn.textContent='Preparando juego…';
+   let popup=null;try{
+    popup=window.open('about:blank','_blank','noopener');
+    const sessionResult=await sb.auth.getSession();const session=sessionResult?.data?.session;
+    if(sessionResult?.error||!session?.access_token)throw Error('Tu sesión del Studio expiró. Vuelve a iniciar sesión.');
+    const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-preview',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({slug:product.sku})});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok||!result.url)throw Error(result.error||'No se pudo generar el enlace privado de prueba.');
+    previewLink.href=result.url;previewLink.hidden=false;previewLink.textContent='Abrir juego ↗ · enlace válido 30 min';
+    if(popup)popup.location.replace(result.url);else window.alert('El enlace privado ya está listo. Toca “Abrir juego” para entrar.');
+   }catch(error){if(popup)popup.close();previewNotice.textContent=error.message||'No se pudo abrir el juego.';previewNotice.className='error';}
+   finally{previewBtn.disabled=false;previewBtn.textContent='▶ Jugar y probar'}
+  },true);
+  const previewLink=document.createElement('a');previewLink.hidden=true;previewLink.target='_blank';previewLink.rel='noopener noreferrer';previewLink.style.cssText='display:inline-flex;align-items:center;padding:10px 12px;border-radius:12px;background:#f8e6ef;color:#492638;font-weight:700;text-decoration:none';
+  const previewNotice=el('span','studio-mini');
+  previewActions.append(previewBtn,previewLink,previewNotice);card.append(previewActions);
   inputs.set(product.id,f);grid.append(card);
  }
  view.append(grid);
