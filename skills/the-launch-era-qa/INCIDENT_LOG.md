@@ -1879,3 +1879,7 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 
 ## 2026-11-30 — Pop & Peel storefront polish and purchase notice aliases (candidate)
 - Root and `/es/` are published copies of the Pop & Peel storefront, so the previous path allowlist suppressed verified notices on those entry points. Permit those exact paths only when actual storefront nodes exist; clear stale categories on request failure; support Safari via AbortController. Regression covers all 3 aliases, both languages, empty/error/test-like category responses, cart and private routes, and 3-second duration. Dedicated stylesheet softens existing borders, distinguishes primary and secondary actions, improves 44px touch targets, readable product labels and mobile filter scrolling, without changing artwork, catalog, cart, payments, prices or fulfillment. CI and production verification pending.
+
+
+## 2026-11-30 — Card Club editor layout QA failure and repair
+- The first layout PR's browser test failed because its assertion still queried `#editor > .previewpanel` after the preview had correctly been wrapped in `.pp-preview-column`; the selector returned null before measuring order. This is a stale QA selector, not a Cloudflare Pages compilation failure. Reapplied the compact editor layout to latest main, updated the browser assertion to the wrapper selector, and retained no changes to envelope assets, outlines, seals, wax controls, checkout or payment logic. Await bilingual gallery, iPhone widths, WebKit and production deployment verification.
