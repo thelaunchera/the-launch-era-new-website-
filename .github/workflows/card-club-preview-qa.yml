@@ -119,6 +119,25 @@ jobs:
           node-version: 22
       - run: npm install --prefix "$RUNNER_TEMP/card-club-qa" --no-save --package-lock=false playwright@1.51.1
       - run: '"$RUNNER_TEMP/card-club-qa/node_modules/.bin/playwright" install --with-deps webkit'
+      - name: Verify automatic catalog with isolated new envelope fixture
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync,writeFileSync } from 'node:fs';
+          const dir='public/pop-and-peel/cards/envelopes/atelier/';
+          const fixture=JSON.parse(readFileSync(dir+'botanical-garden.json','utf8'));
+          writeFileSync(dir+'qa-future-envelope.json',JSON.stringify({...fixture,id:'qa-future-envelope',en:'Future envelope QA',es:'Sobre futuro QA'}));
+          writeFileSync(dir+'qa-incomplete-envelope.json',JSON.stringify({id:'qa-incomplete-envelope',en:'Incomplete',es:'Incompleto'}));
+          JS
+          node scripts/build-card-envelope-catalog.mjs public
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync,existsSync } from 'node:fs';
+          const dir='public/pop-and-peel/cards/envelopes/atelier/';
+          const rows=JSON.parse(readFileSync(dir+'catalog.json','utf8')).envelopes;
+          assert(rows.some(a=>a.id==='qa-future-envelope'));
+          assert(!rows.some(a=>a.id==='qa-incomplete-envelope'));
+          assert(existsSync(dir+'thumbs/qa-future-envelope.webp'));
+          JS
       - name: Original-proportion atelier envelopes on mobile WebKit
         run: |
           mkdir -p "$RUNNER_TEMP/atelier-visuals"
@@ -130,7 +149,7 @@ jobs:
           const browser = await webkit.launch({headless:true});
           const page = await browser.newPage({...devices['iPhone 13'], reducedMotion:'no-preference'});
           import { readFileSync } from 'node:fs';
-          const ids=['ivory-lace','royal-romance','botanical-garden','sweet-coquette','french-toile','daisy-sunshine','christmas-wishes'];
+          const ids=JSON.parse(readFileSync('public/pop-and-peel/cards/envelopes/atelier/catalog.json','utf8')).envelopes.map(a=>a.id);
           const ready=()=>page.locator('#stage .pp-card-envelope[data-art="ready"]:enabled').waitFor({state:'visible',timeout:30000});
           try {
             await page.route('**/*', route => new URL(route.request().url()).origin === 'http://127.0.0.1:8765' ? route.continue() : route.abort());
@@ -138,7 +157,9 @@ jobs:
             await page.locator('#gallery [data-pick]').first().waitFor({timeout:30000});
             await page.locator('#formats [data-format="animated"]').click();
             if (!(await page.locator('#envelopeOptions').getAttribute('open')!==null)) await page.locator('#envelopeOptions summary').click();
-            assert.equal(await page.locator('#atelierDesigns [data-atelier]').count(),8,'all owner-approved originals selectable');
+            await page.locator('#atelierDesigns [data-atelier="qa-future-envelope"]').waitFor({state:'visible',timeout:30000});
+            assert.equal(await page.locator('#atelierDesigns [data-atelier]').count(),ids.length+1,'all complete originals automatically selectable');
+            assert.equal(await page.locator('#atelierDesigns [data-atelier="qa-incomplete-envelope"]').count(),0,'incomplete bundles never purchasable');
             for(const id of ids){
               const original=JSON.parse(readFileSync('public/pop-and-peel/cards/envelopes/atelier/'+id+'.json','utf8'));
               await page.locator('#atelierDesigns [data-atelier="'+id+'"]').click();
