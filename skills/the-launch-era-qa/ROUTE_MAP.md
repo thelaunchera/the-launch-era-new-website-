@@ -1816,3 +1816,7 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 ## 2026-11-30 — Original envelope dynamic catalog (candidate)
 - Pages generates `/pop-and-peel/cards/envelopes/atelier/catalog.json` and derived closed-envelope preview files under `thumbs/` from complete original layered bundles. Card Club and authenticated Studio share this catalog. Future upload: use a stable unique lowercase slug, bilingual labels, color, original closed/back/pocket/flap/seal WebP layers and original seal geometry. Never overwrite or remove a sold bundle; append a new ID for revisions. No customer artwork, raw commercial source files, or personal data in the catalog. Existing gift and purchase routes unchanged.
+
+
+## 2026-11-30 — Pop & Peel Email Marketing visual selector
+- Private Studio route /pop-peel-studio/ → Email Marketing tab. Owner-only selector stores one verified catalog preview per welcome day (0, 1, 3, 6, 10) in studio_settings.pop_peel_email_visuals; it does not expose original files. The pop-peel-email worker reads the selected public ID, revalidates published/sale-enabled/original-verified/preview QA state, and uses the watermarked pop-peel-preview image in the corresponding automatic welcome email. If unset or invalid, the existing editorial image remains fallback. No new public route, checkout, consent or marketing campaign schedule.
