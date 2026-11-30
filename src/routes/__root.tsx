@@ -81,15 +81,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Cleaning Business Automation & Booking | The Launch Era" },
-      { name: "description", content: "Booking automation, cleaning business management tools, AI assistants and follow-up systems for cleaning business owners across the U.S." },
+      { title: "Digital Business Solutions, Websites & AI | The Launch Era" },
+      { name: "description", content: "Digital tools, custom websites, AI assistants and practical business support that help service businesses work smarter." },
       { name: "robots", content: "index, follow, max-image-preview:large" },
       { property: "og:site_name", content: "The Launch Era" },
       { property: "og:title", content: "THE LAUNCH ERA" },
-      { property: "og:description", content: "Booking automation, AI assistants and cleaning business management tools for owners in the U.S." },
+      { property: "og:description", content: "Websites, digital systems and AI-powered support for service businesses ready to work with more clarity." },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: "https://raw.githubusercontent.com/thelaunchera/the-launch-era-new-website-/main/src/assets/cleaner-home.jpg" },
-      { property: "og:image:alt", content: "The Launch Era systems for cleaning business owners" },
+      { property: "og:image", content: "https://raw.githubusercontent.com/thelaunchera/the-launch-era-new-website-/main/src/assets/website-workspace.jpg" },
+      { property: "og:image:alt", content: "The Launch Era digital business tools and website solutions" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: "https://raw.githubusercontent.com/thelaunchera/the-launch-era-new-website-/main/src/assets/cleaner-home.jpg" },
     ],
@@ -138,6 +138,14 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang={language}>
       <head>
         <HeadContent />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "The Launch Era",
+          url: "https://thelaunchera.com/",
+          description: "Digital business solutions, custom websites, booking systems, AI assistants and virtual support for service businesses.",
+          knowsAbout: ["Digital business tools", "Website design and automation", "AI assistants", "Booking and workflow automation", "Virtual assistant services"]
+        }) }} />
         {/* Handle legacy recovery callbacks before analytics or the public website loads. */}
         <script
           dangerouslySetInnerHTML={{ __html: `
