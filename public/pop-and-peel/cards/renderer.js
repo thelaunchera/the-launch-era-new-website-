@@ -5,7 +5,7 @@ const mats=[{id:'original',en:'Original paper',es:'Papel original',css:'#f2e6dd'
 function design(v){return ['birthday','coffee','thanks','love','proud','holiday','cherries','ribbon','disco','letter','hug','mistletoe'].includes(v.id)||(/^vintage-(?:birthday|love|coffee|thanks|bloom|celebration|merci|mindful|swans|sweet|new-[a-z0-9-]{1,70})$/.test(v.id)&&typeof v.art_jpeg==='string'&&/^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(v.art_jpeg))}
 function material(v){return mats.find(m=>m.id===String(v.bg||'original').split('~')[0])||mats[0]}
 const envelopeCache=new Map();
-async function envelopeArt(v,extra={}){
+async function envelopeArt(v,extra=v.extras||{}){
  const customWax=typeof extra.customWax==='string'&&extra.customWax.length<200000&&/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(extra.customWax)?extra.customWax:'';
  const parts=String(v.bg||'original').split('~'), defaults={original:'rose',rose:'rose',butter:'ivory',sage:'sage',lavender:'lavender',blue:'blue',berry:'berry',ivory:'ivory'};
  const color=['rose','ivory','sage','lavender','blue','berry','black'].includes(parts[1])?parts[1]:defaults[parts[0]]||'rose';
