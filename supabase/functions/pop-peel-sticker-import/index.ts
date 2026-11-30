@@ -78,7 +78,39 @@ Deno.serve(async (req) => {
       return reply({ error: "Could not create catalog entry", detail: detail.slice(0, 180) }, 409);
     }
     const catalogRows = await catalogRes.json();
-    return reply({ ok: true, sticker_id: sticker.id, public_id: catalogRows[0]?.public_id || id, storage_path: path, width, height, bytes: bytes.length });
+    const publicId = catalogRows[0]?.public_id || id;
+
+    // Build the protected, watermarked preview immediately while the catalog row
+    // is still private and pending review. The preview endpoint re-checks this
+    // user's Studio admin status before reading the private original.
+    let previewReady = false;
+    let previewQa = "pending";
+    let previewError = "";
+    try {
+      const previewRes = await fetch(
+        project + "/functions/v1/pop-peel-preview/" + encodeURIComponent(publicId) + "?review=1&check=1",
+        { method: "GET", headers: { apikey: service, Authorization: bearer }, signal: AbortSignal.timeout(45000) }
+      );
+      const previewData = await previewRes.json().catch(() => ({}));
+      previewReady = previewRes.ok && previewData.ready === true;
+      previewQa = previewReady ? "passed" : (previewRes.status === 422 ? "rejected" : "pending");
+      if (!previewReady) previewError = String(previewData.error || "Preview generation is still pending").slice(0, 160);
+    } catch (previewFailure) {
+      previewError = previewFailure instanceof Error ? previewFailure.message.slice(0, 160) : "Preview generation is still pending";
+    }
+
+    return reply({
+      ok: true,
+      sticker_id: sticker.id,
+      public_id: publicId,
+      storage_path: path,
+      width,
+      height,
+      bytes: bytes.length,
+      preview_ready: previewReady,
+      preview_qa: previewQa,
+      ...(previewError ? { preview_message: previewError } : {}),
+    });
   } catch (error) {
     console.error("Sticker ZIP import failed", error instanceof Error ? error.message : "unknown");
     return reply({ error: "Sticker import failed" }, 500);
