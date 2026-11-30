@@ -22,6 +22,8 @@ const editor=readFileSync(root+'index.html','utf8'),renderer=readFileSync(root+'
 // Independent wax artwork is retained for archive/legacy delivery, not offered in the editor.
 assert.ok(renderer.includes('seal:customWax||a.seal'),'Legacy renderer compatibility');
 assert.ok(renderer.includes('const useOriginal=a.atelier&&!a.customWax&&!a.atelierPaper&&!a.atelierSeal'),'Original closed envelope is preserved');
-assert.ok(editor.includes("format==='animated'&&atelierDesign"),'Unverified atelier delivery remains gated');
+assert.ok(editor.includes("ex.stage(v.key,v.bonusIds,v.format,cover,v.format==='animated'?atelierDesign:'')"),'Selected original envelope is staged for paid delivery');
+assert.ok(editor.includes('refreshAtelierCatalog()'),'Dynamic original catalog is enabled');
+assert.ok(!editor.includes('paid delivery is pending verification'),'Obsolete commercial restriction must not return');
 await import('./qa-pop-peel-original-envelope-only.mjs');
-console.log('PASS: 25 preserved transparent assets, original envelopes, retired wax customization, existing delivery guard');
+console.log('PASS: 25 preserved transparent assets, original envelopes, retired wax customization, paid original selection');
