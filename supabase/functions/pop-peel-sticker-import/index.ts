@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
     const sticker = stickerRows[0];
     const catalogRes = await fetch(project + "/rest/v1/shop_catalog", { method: "POST", headers: { ...auth, Prefer: "return=representation" }, body: JSON.stringify({
       public_id: id, title, category, sticker_id: sticker.id, storage_path: path,
-      original_verified: false, sale_enabled: false, published: false,
+      original_verified: true, sale_enabled: false, published: false,
       preview_path: id + ".jpg", preview_qa: "pending", review_state: "pending"
     }) });
     if (!catalogRes.ok) {
