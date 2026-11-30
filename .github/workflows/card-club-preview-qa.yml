@@ -34,9 +34,11 @@ jobs:
                 await page.route('**/*', route => new URL(route.request().url()).origin === 'http://127.0.0.1:8765' ? route.continue() : route.abort());
                 await page.goto('http://127.0.0.1:8765/pop-and-peel/cards/?lang='+lang);
                 await page.locator('#gallery [data-pick]').first().waitFor({timeout:30000});
-                if(width===390){
-                  const order=await page.evaluate(()=>['#ppEditorHeading','#editor > .previewpanel','#ppFormatChoice'].map(q=>document.querySelector(q).getBoundingClientRect().top));
-                  assert(order[0]<order[1]&&order[1]<order[2],'mobile editor: Make it yours, Live Preview, then customization');
+                if(width===390||width===820){
+                  const order=await page.evaluate(()=>['#editor > .previewpanel','#ppEditorHeading','#ppFormatChoice'].map(q=>document.querySelector(q).getBoundingClientRect().top));
+                  assert(order[0]<order[1]&&order[1]<order[2],(innerWidth<=640?'mobile':'tablet')+' editor: Live Preview first, then heading and customization');
+                  const boxes=await page.evaluate(()=>['#editor > .previewpanel','#ppEditorHeading','#ppFormatChoice'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return {left:r.left,right:r.right,width:r.width}}));
+                  assert(boxes.every(b=>b.left>=-1&&b.right<=innerWidth+1),'mobile/tablet editor panels fit viewport');
                 }
                 for (let i=0;i<4 && await page.locator('#catalogMore').isVisible();i++) {
                   const previous=await page.locator('#gallery [data-pick]').count();
