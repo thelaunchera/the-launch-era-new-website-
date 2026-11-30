@@ -1,3 +1,4 @@
+// Private, signed play-test access is issued only to authenticated Studio admins.
 (()=>{
 'use strict';
 const KEY='pop_peel_games_catalog';
