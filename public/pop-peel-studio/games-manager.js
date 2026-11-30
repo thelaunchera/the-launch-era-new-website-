@@ -1,0 +1,49 @@
+(()=>{
+'use strict';
+const KEY='pop_peel_games_catalog';
+const defaults={version:1,currency:'USD',sales_locked:true,access_ready:false,products:[
+{id:'missing-christmas-star',sku:'game-missing-christmas-star',name_en:'The Missing Christmas Star',name_es:'La Estrella de Navidad Perdida',description_en:'A cozy illustrated Christmas escape room with four puzzles, clues and a secret final code.',description_es:'Un escape room navideño ilustrado con cuatro acertijos, pistas y un código secreto final.',price_cents:299,published:true,sale_enabled:false,cover:'/games/missing-christmas-star/assets/cover.webp',access_mode:'protected_pending'},
+{id:'great-christmas-game',sku:'game-great-christmas-game',name_en:'The Great Christmas Game',name_es:'El Gran Juego de Navidad',description_en:'A festive digital family board game with dice, turns, surprises and Christmas questions.',description_es:'Un tablero digital familiar con dados, turnos, sorpresas y preguntas navideñas.',price_cents:299,published:true,sale_enabled:false,cover:'/games/navidad/index.html',access_mode:'protected_pending'}
+]};
+const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=String(txt);return n};
+const btn=(txt,fn,primary=false)=>{const b=el('button',primary?'primary':'',txt);b.type='button';b.addEventListener('click',fn);return b};
+const field=(label,value,type='text')=>{const wrap=el('label','');wrap.append(el('span','',label));const input=el('input');input.type=type;input.value=value??'';if(type==='number'){input.min='0.50';input.max='999.99';input.step='0.01';input.inputMode='decimal'}wrap.append(input);return {wrap,input}};
+const toggle=(label,checked,disabled=false)=>{const l=el('label','');l.style.cssText='display:flex;align-items:center;gap:9px;margin:12px 0;font-size:13px';const i=el('input');i.type='checkbox';i.checked=!!checked;i.disabled=disabled;i.style.cssText='width:18px;height:18px;flex:none';l.append(i,el('span','',label));return {wrap:l,input:i}};
+window.ppGamesAdmin=async({sb,view,isCurrent})=>{
+ const {data,error}=await sb.from('studio_settings').select('value').eq('key',KEY).maybeSingle();
+ if(error)throw error;
+ const saved=data?.value&&Array.isArray(data.value.products)?data.value:defaults;
+ const cfg={...defaults,...saved,products:defaults.products.map(base=>({...base,...(saved.products.find(p=>p.id===base.id)||{})}))};
+ if(!isCurrent())return;
+ view.replaceChildren();
+ const header=el('div','');header.append(el('div','eyebrow','Pop & Peel · Digital experiences'),el('h1','','Games Manager'),el('p','muted','Administra tus juegos, descripciones y precios desde aquí. Los cambios de precio se guardan en Supabase y se consultan al iniciar el checkout; no necesitas editar enlaces de Stripe.'));view.append(header);
+ const status=el('div','panel');status.style.cssText='background:#fff5d8;border-color:#eadba4';
+ status.append(el('strong','','Checkout protegido · todavía no disponible'),el('p','muted','Make y Stripe LIVE ya están conectados al checkout de Pop & Peel. Las ventas de juegos permanecen bloqueadas hasta mover los archivos del juego a almacenamiento privado y verificar el acceso después del pago. No se publicarán enlaces directos a los archivos actuales.'));
+ const connections=el('div','bar');const stripe=document.createElement('a');stripe.href='https://dashboard.stripe.com/';stripe.target='_blank';stripe.rel='noopener noreferrer';stripe.textContent='Abrir Stripe ↗';const make=document.createElement('a');make.href='https://us2.make.com/';make.target='_blank';make.rel='noopener noreferrer';make.textContent='Abrir Make ↗';connections.append(stripe,make);status.append(connections);view.append(status);
+ const metrics=el('div','metrics');for(const [n,label] of [['2','Juegos recuperados'],['$2.99','Precio inicial'],['Stripe LIVE','Checkout conectado'],['Make','Automatización conectada']]){const m=el('div','metric');m.append(el('strong','',n),el('small','',label));metrics.append(m)}view.append(metrics);
+ const grid=el('div','grid'),inputs=new Map();
+ for(const product of cfg.products){
+  const card=el('article','item');const top=el('div','');top.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:12px';
+  const img=el('img','');img.src=product.cover||'';img.alt='';img.style.cssText='width:84px;height:84px;object-fit:cover;border-radius:14px;background:#f5eee7';img.onerror=()=>{img.hidden=true};top.append(img);
+  const title=el('div','');title.append(el('span','status','DIGITAL GAME'),el('h2','',product.name_en));top.append(title);card.append(top);
+  const f={};
+  for(const [k,label] of [['name_en','Nombre · English'],['name_es','Nombre · Español'],['description_en','Descripción · English'],['description_es','Descripción · Español']]){f[k]=field(label,product[k]);if(k.startsWith('description'))f[k].input.style.minHeight='64px';card.append(f[k].wrap)}
+  f.price=field('Precio · USD',((Number(product.price_cents)||299)/100).toFixed(2),'number');card.append(f.price.wrap);
+  f.published=toggle('Mostrar en la sección Games del website',product.published!==false);card.append(f.published.wrap);
+  f.sale=toggle('Permitir compras',product.sale_enabled===true,cfg.access_ready!==true);card.append(f.sale.wrap);
+  card.append(el('p','muted','Venta bloqueada hasta completar la entrega privada y la verificación de pago. El precio sí se puede editar ahora; el comprador nunca podrá pagar un precio distinto al importe validado por el servidor.'));
+  inputs.set(product.id,f);grid.append(card);
+ }
+ view.append(grid);
+ const save=btn('Guardar catálogo y precios',async()=>{
+  save.disabled=true;try{
+   const products=cfg.products.map(p=>{const f=inputs.get(p.id),price=Number(f.price.input.value);if(!Number.isFinite(price)||price<0.5||price>999.99)throw Error('Cada precio debe estar entre $0.50 y $999.99.');return {...p,name_en:f.name_en.input.value.trim(),name_es:f.name_es.input.value.trim(),description_en:f.description_en.input.value.trim(),description_es:f.description_es.input.value.trim(),price_cents:Math.round(price*100),published:f.published.input.checked,sale_enabled:cfg.access_ready===true?f.sale.input.checked:false,access_mode:cfg.access_ready===true?'protected':'protected_pending'}});
+   if(products.some(p=>!p.name_en||!p.name_es||!p.description_en||!p.description_es))throw Error('Completa los nombres y descripciones en ambos idiomas.');
+   const live=cfg.access_ready===true&&products.some(p=>p.sale_enabled);const value={...cfg,version:1,currency:'USD',sales_locked:!live,access_ready:cfg.access_ready===true,checkout_enabled:live,products,updated_at:new Date().toISOString()};
+   const {error}=await sb.from('studio_settings').upsert({key:KEY,value},{onConflict:'key'});if(error)throw error;
+   notice.textContent='Catálogo y precios guardados. Los cambios se aplicaron al catálogo. El checkout solo se activa cuando la entrega privada está verificada.';notice.className='ok';
+  }catch(e){notice.textContent=e.message||'No se pudo guardar.';notice.className='error'}finally{save.disabled=false}
+ },true);
+ const actions=el('div','bar');actions.append(save);const notice=el('div','');notice.id='games-manager-notice';actions.append(notice);view.append(actions);
+};
+})();
