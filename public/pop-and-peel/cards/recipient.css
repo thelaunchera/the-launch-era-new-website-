@@ -132,3 +132,6 @@
 
 /* Full-bleed native artwork, with matching front/back dimensions and no blank paper bars. */
 .pp-card-face[data-side]{padding:0!important}.pp-card-face>.pp-card-art{background:transparent}.pp-card-art>img{display:block;object-fit:contain!important;object-position:center}.pp-card-scene[data-vintage] .pp-env-name{font-family:Georgia,serif;font-weight:700;font-size:clamp(17px,4.8vw,27px);line-height:1.15;max-height:25%;text-shadow:var(--name-shadow,0 0 1px #fff9)}
+
+/* Original photographic closure must not inherit the classic wax tilt. */
+.pp-card-scene[data-state=closed] .pp-card-envelope[data-native-envelope=true] .pp-env-seal{transform:translate(-50%,-50%);transition:none}
