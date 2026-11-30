@@ -1,0 +1,49 @@
+/* Pop & Peel storefront polish: existing art, products and checkout are unchanged. */
+:root{--pp-shop-ink:#29221e;--pp-shop-ivory:#fffaf4;--pp-shop-line:#e8dcd8;--pp-shop-rose:#f7e4ed;--pp-shop-muted:#675861}
+body>header{border-bottom:1px solid var(--pp-shop-line);box-shadow:0 3px 14px #38272c06}
+.hero .actions .button:first-child{background:var(--pp-shop-ink);color:#fff;border-color:var(--pp-shop-ink);box-shadow:none}
+.hero .actions .button.green{background:#fffaf4;color:var(--pp-shop-ink);border:1px solid #ad858f;box-shadow:none}
+.hero .actions .button:focus-visible,.pp-shop-family:focus-visible{outline:2px solid #914565;outline-offset:3px}
+.hero-copy .hero-start-price{font-weight:800;color:#703e57}
+.hero-copy .pp-shop-family-hero-link{color:#75405c;text-underline-offset:4px}
+.shop-benefits{font-weight:700;color:#61545a}
+.shop-benefits span:before{color:#85536a}
+#customBuilder{border-color:var(--pp-shop-line);box-shadow:none}
+#customBuilder .builder-sizes button:not(.chosen){border-color:#e7d7dc;background:#fffaf4}
+#customBuilder .builder-sizes button.chosen{background:var(--pp-shop-ink);color:#fff}
+.catalog-tools{border-color:var(--pp-shop-line)}
+.pp-search-wrap .search{border:1px solid #d9c9cf;box-shadow:none;background:#fffdf9;color:var(--pp-shop-ink)}
+.pp-search-wrap .search:focus{outline:2px solid #a55d7f;outline-offset:1px}
+#clearSearch{width:44px;height:44px;top:50%;transform:translateY(-50%)}
+#filters .filter,.browse-switch .filter{min-height:44px;border-color:#e0d1d6;box-shadow:none}
+#filters .filter.on,.browse-switch .filter.on{background:var(--pp-shop-ink);color:#fff;border-color:var(--pp-shop-ink)}
+.pp-category-card{border-color:var(--pp-shop-line);box-shadow:none}
+.pp-category-card[aria-pressed=true]{border-color:#a65f81;background:#f8e4ed}
+.shopping-tile,.book.product-pack{border:1px solid var(--pp-shop-line);border-radius:15px;box-shadow:none}
+.shopping-tile .tile-art img{object-fit:contain}
+.shopping-tile .tile-view .pp-sticker-meta b{font-size:12px;line-height:1.35;color:var(--pp-shop-ink)}
+.shopping-tile .pp-sticker-meta>span{color:#68465b;font-weight:800}
+.shopping-tile .sticker-add{box-shadow:none!important;min-height:44px}
+.shopping-tile .sticker-add[aria-pressed=true]:not(:disabled){background:#f3d6e3!important;border-color:#bd819d!important;box-shadow:none!important}
+.favorite-heart{width:44px;height:44px;box-shadow:0 2px 6px #29221e0a}
+#shop-product-families .pp-shop-family{border-color:#e2cfd4;box-shadow:none}
+#shop-product-families .pp-shop-family:hover{box-shadow:0 6px 16px #29221e0d}
+#shop-product-families .pp-shop-family--cards{background:#f6e0ea}
+#shop-product-families .pp-shop-family--planners{background:#f5ebcb}
+#pp-freebies-toggle{background:#f5e9ba;color:var(--pp-shop-ink);border:1px solid #d9c68a;box-shadow:none}
+.access{background:#eaf1e8;border-color:#d7e4d5;box-shadow:none}
+#cartDialog .bag-head{background:#faedf3;border-bottom:1px solid #e7d9df}
+#cartDialog .bag-head #continueShopping{min-height:44px}
+@media(max-width:760px){
+  .hero-copy .actions{gap:8px}
+  .hero-copy .actions .button{min-height:46px;padding-block:10px}
+  .hero-copy .pp-shop-family-hero-link{font-size:13px;min-height:44px}
+  .catalog-tools{position:relative;top:auto;z-index:1}
+  .pp-discovery-head .button,.pp-menu-trigger,.shop-header-tools .lang,.shop-header-tools .cart-trigger{min-height:44px;min-width:44px}
+  .pp-search-wrap .search{font-size:16px;min-height:46px}
+  #customBuilder .builder-sizes button{min-height:46px}
+  .shopping-tile .tile-view .pp-sticker-meta{align-items:flex-start;gap:4px}
+  .shopping-tile .tile-view .pp-sticker-meta b{font-size:12px;padding:7px 0}
+  .shopping-tile .tile-view .pp-sticker-meta>span{flex:none;white-space:nowrap}
+}
+@media(prefers-reduced-motion:reduce){#shop-product-families .pp-shop-family:hover{transform:none}}
