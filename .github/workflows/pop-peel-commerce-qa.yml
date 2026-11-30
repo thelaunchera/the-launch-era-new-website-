@@ -7,6 +7,7 @@ on:
       - 'public/pop-peel-studio/**'
       - 'scripts/qa-pop-peel-shared-commerce.mjs'
       - 'scripts/qa-pop-peel-print-layouts.mjs'
+      - 'scripts/qa-private-christmas-games.mjs'
       - '.github/workflows/pop-peel-commerce-qa.yml'
   pull_request:
     branches: [main]
@@ -35,6 +36,7 @@ jobs:
         run: |
           node --check public/pop-and-peel/analytics.js
           node scripts/qa-pop-peel-shared-commerce.mjs
+          node scripts/qa-private-christmas-games.mjs
 
       - name: Verify printable card paper sizes and PDF structure
         run: node scripts/qa-pop-peel-print-layouts.mjs
