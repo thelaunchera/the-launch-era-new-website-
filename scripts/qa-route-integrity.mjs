@@ -68,16 +68,17 @@ function staticChecks(){
  }
 
  const pages=walk(pub).filter(f=>extname(f)==='.html');
- // SEO intent: public sales pages can be discovered, private workspaces cannot.
+ // SEO intent: only the active bilingual sticker storefront is discoverable;
+ // retired service and offer URLs must not be reintroduced into the public sitemap.
  const sitemap=readFileSync(join(pub,'sitemap.xml'),'utf8');
- for(const [url,local] of [
-  ['https://thelaunchera.com/booking-bundle/','booking-bundle/index.html'],
-  ['https://thelaunchera.com/try-booking/','try-booking/index.html']
- ]){
-  const html=readFileSync(join(pub,local),'utf8');
-  if(!sitemap.includes('<loc>'+url+'</loc>'))errors.push('Indexable sales URL missing in sitemap: '+url);
-  if(!html.includes('rel="canonical" href="'+url+'"'))errors.push('Public sales page missing self-canonical: '+local);
-  if(/<meta[^>]+name=["']robots["'][^>]+noindex/i.test(html))errors.push('Sales page accidentally marked noindex: '+local);
+ const stickerHome=readFileSync(join(pub,'pop-and-peel/index.html'),'utf8');
+ if(!sitemap.includes('<loc>https://thelaunchera.com/</loc>'))errors.push('Sticker storefront homepage missing from sitemap');
+ if(!sitemap.includes('<loc>https://thelaunchera.com/es/</loc>'))errors.push('Spanish sticker storefront homepage missing from sitemap');
+ if(!stickerHome.includes('<title>Pop &amp; Peel Studio | Digital Sticker Studio | The Launch Era</title>'))errors.push('Sticker storefront homepage title is not aligned with active SEO');
+ if(!stickerHome.includes('rel="canonical" href="https://thelaunchera.com/"'))errors.push('Sticker storefront homepage missing root canonical');
+ if(!/<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*index/i.test(stickerHome))errors.push('Sticker storefront homepage must remain indexable');
+ for(const retired of ['/booking-bundle/','/try-booking/','/booking-lead-automation','/cleaning-web-app','/website-automation','/virtual-assistant','/free-cleaning-lead-guide','/solutions','/how-it-works','/help']) {
+  if(sitemap.includes('thelaunchera.com'+retired))errors.push('Retired service URL must not be in sitemap: '+retired);
  }
  for(const local of [
   'command-center/index.html',
