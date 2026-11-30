@@ -42,7 +42,7 @@ action(tr('Send or share card','Enviar o compartir tarjeta'),async c=>{const gif
 const gifts=document.createElement('div'),printOptions=document.createElement('div');row.append(title,preview,actions,note,printOptions,gifts);root.append(row);if(v.format==='print'&&window.PopPeelPrint)PopPeelPrint.mount(printOptions,{lang:es?'es':'en',token,key:v.key,getCard:()=>getCard(v),save:PopPeelCards.save});if(window.PopPeelBonus)PopPeelBonus.paid(gifts,{lang:es?'es':'en',token,key:v.key})}}
 function renderPurchaseBonus(){
  const root=$('purchaseBonus');root.replaceChildren();
- const ready=state==='ready'&&purchaseBonus&&typeof purchaseBonus.delivery_url==='string'&&/^https:\/\/(canva\\.link|www\\.canva\\.com|canva\\.com)\//.test(purchaseBonus.delivery_url);
+ const ready=state==='ready'&&purchaseBonus&&typeof purchaseBonus.delivery_url==='string'&&/^https:\/\/(canva[.]link|www[.]canva[.]com|canva[.]com)\//.test(purchaseBonus.delivery_url);
  root.hidden=!ready;
  if(!ready)return;
  const art={
