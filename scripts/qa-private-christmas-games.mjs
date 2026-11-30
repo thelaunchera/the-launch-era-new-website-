@@ -20,7 +20,7 @@ const checks=[
   ['game purchase controls and cart removal are present',shop.includes('data-add-game')&&shop.includes('data-remove-game')],
   ['buyer library renders purchased games through private launch URLs',delivery.includes('renderGames()')&&delivery.includes('v.launch_url')&&delivery.includes('game-launch?ticket=')],
   ['paid game HTML is not present in public/games',!existsSync(fileURLToPath(new URL('public/games/missing-christmas-star/index.html',root)))&&!existsSync(fileURLToPath(new URL('public/games/navidad/index.html',root)))],
-  ['storefront does not link directly to public paid game source',!/(?:src|href)=["']\\/games\\/(?:missing-christmas-star|navidad)\\//.test(shop)],
+  ['storefront does not link directly to public paid game source',!shop.includes('src="/games/')&&!shop.includes('href="/games/')],
 ];
 for(const [name,ok] of checks)console.log((ok?'PASS ':'FAIL ')+name);
 const failures=checks.filter(([,ok])=>!ok).length;
