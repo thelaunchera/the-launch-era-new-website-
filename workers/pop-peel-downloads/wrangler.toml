@@ -2,7 +2,17 @@ name = "pop-peel-downloads"
 main = "worker.mjs"
 compatibility_date = "2026-11-30"
 workers_dev = false
+routes = [{ pattern = "downloads.thelaunchera.com", custom_domain = true }]
 
 [[r2_buckets]]
 binding = "ASSETS"
 bucket_name = "pop-peel-assets"
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 0.1
+invocation_logs = false
+persist = true
+
+[observability.traces]
+enabled = false
