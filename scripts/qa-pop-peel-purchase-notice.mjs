@@ -3,9 +3,13 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const source=readFileSync('public/pop-and-peel/purchase-proof.js','utf8');
 const html=readFileSync('public/pop-and-peel/index.html','utf8');
-assert(html.includes('purchase-proof.css?v=2')&&html.includes('purchase-proof.js?v=3')&&html.includes('storefront-polish.css?v=20261130-1'));
-const css=readFileSync('public/pop-and-peel/purchase-proof.css','utf8');
+assert(html.includes('purchase-proof-20261130-1.css')&&html.includes('purchase-proof-20261130-1.js')&&html.includes('storefront-polish.css?v=20261130-1'));
+const css=readFileSync('public/pop-and-peel/purchase-proof-20261130-1.css','utf8');
+const publishedScript=readFileSync('public/pop-and-peel/purchase-proof-20261130-1.js','utf8');
+assert.equal(css,readFileSync('public/pop-and-peel/purchase-proof.css','utf8'),'versioned CSS must match the approved source');
+assert.equal(publishedScript,source,'versioned JS must match the approved source');
 assert.match(css,/border-radius:21px/);assert.match(css,/safe-area-inset-bottom/);assert.match(css,/prefers-reduced-motion/);
+assert.match(publishedScript,/POP & PEEL STUDIO/);
 function node(tag){return {tag,children:[],textContent:'',append(...els){this.children.push(...els)},setAttribute(){},addEventListener(){},remove(){this.removed=true}}}
 async function scenario({path='/',lang='en',kinds=['stickers'],busy=false,store=true,status=true}={}){
  let now=0,fetches=0;const body=node('body'),timers=[],intervals=[],data=new Map();
