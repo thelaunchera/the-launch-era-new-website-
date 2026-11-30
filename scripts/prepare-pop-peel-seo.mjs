@@ -6,7 +6,7 @@ const a=en.indexOf('const COPY='),b=en.indexOf('  const CATS=',a);
 if(a<0||b<0)throw Error('Missing bilingual storefront copy');
 const copy=Function(en.slice(a,b)+'return COPY;')();
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const title='Pop & Peel Studio | Estudio de Stickers Digitales';
+const title='Pop & Peel Studio | Estudio de Stickers | The Launch Era';
 const desc='Un estudio de stickers digitales con ilustraciones PNG, colecciones temáticas y packs creativos. Descubre Pop & Peel Studio by The Launch Era.';
 let es=en.replace('<html lang="en">','<html lang="es">').replace(/<title>[^<]*<\/title>/,'<title>'+escape(title)+'</title>');
 es=es.replace(/(<meta (?:name|property)="(?:description|og:description|twitter:description)" content=")[^"]*(")/g,'$1'+escape(desc)+'$2');
