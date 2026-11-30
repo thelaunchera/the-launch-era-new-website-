@@ -145,10 +145,13 @@ body{background:var(--cream)}header{border-bottom-color:#f0cbd9}header .navlinks
 #ppEditorWorkspace[open]{display:block}
 #ppEditorWorkspace::backdrop{background:#fffcf8}
 #ppEditorWorkspace .pp-workspace-head{position:sticky;top:0;z-index:1000;isolation:isolate;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fffcf8;border-bottom:1px solid #e5d7d6;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px}
-#ppEditorWorkspace #editor>.previewpanel{position:relative;z-index:1}
-#ppEditorWorkspace #editor>.panel:not(.previewpanel){position:relative;z-index:10}
-#ppEditorWorkspace #editor .pp-easy-tools{position:sticky;z-index:30;isolation:isolate}
-#ppEditorWorkspace #ppLayers{position:relative;z-index:40}
+#ppEditorWorkspace #editor{position:relative;isolation:isolate}
+#ppEditorWorkspace #editor>.previewpanel{position:relative;z-index:1;min-width:0}
+#ppEditorWorkspace #editor>.panel:not(.previewpanel){position:relative;z-index:20;min-width:0}
+#ppEditorWorkspace #editor .pp-easy-tools{position:relative;z-index:60;isolation:isolate}
+#ppEditorWorkspace #ppLayers{position:relative;z-index:70}
+#ppEditorWorkspace .pp-workspace-head{z-index:1000}
+#ppEditorWorkspace [popover],#ppEditorWorkspace .pp-menu,#ppEditorWorkspace .pp-dropdown{z-index:120!important}
 #ppEditorWorkspace .pp-workspace-head button,#ppWorkspaceOpen,#ppLayers button{min-height:44px;border:1px solid #deccd2;background:#fff;color:#63384b;border-radius:12px;padding:8px 12px;font:800 13px/1.3 Nunito,system-ui,sans-serif}
 #ppEditorWorkspace #editor{width:min(100%,1440px);max-width:none;margin:0 auto;padding:12px 12px calc(18px + env(safe-area-inset-bottom,0px));scroll-margin:0}
 #ppEditorWorkspace #editor>.previewpanel{position:sticky;top:calc(65px + env(safe-area-inset-top,0px))}
@@ -480,19 +483,25 @@ function initLayerWorkspace(){
   if(active||dialog.open)return;
   lastFocus=document.activeElement;previousOverflow=document.body.style.overflow;
   try{
-   dialog.append(root);
+   /* Enter the browser top layer before moving the live editor. This avoids a
+      one-frame reflow/flash on iOS Safari and keeps the page behind inert. */
    dialog.showModal();
    active=true;
    document.documentElement.classList.add('pp-workspace-active');
    document.body.style.overflow='hidden';
+   dialog.append(root);
    dialog.scrollTop=0;
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   requestAnimationFrame(()=>{
     if(!active||!dialog.open)return;
-    updateStage();
-    close.focus({preventScroll:true});
-   }));
+    requestAnimationFrame(()=>{
+     if(!active||!dialog.open)return;
+     updateStage();
+     close.focus({preventScroll:true});
+    });
+   });
   }catch{
-   placeholder.after(root);
+   if(dialog.open)dialog.close();
+   if(root.parentNode!==placeholder.parentNode)placeholder.after(root);
    document.documentElement.classList.remove('pp-workspace-active');
    document.body.style.overflow=previousOverflow;
    active=false;
