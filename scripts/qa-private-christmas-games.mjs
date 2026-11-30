@@ -11,6 +11,7 @@ const delivery=read('public/pop-and-peel/download/index.html');
 const checks=[
   ['games section appears after Freebies',shop.indexOf('id="games"')>shop.indexOf('id="pp-freebies"')],
   ['side drawer links to Christmas games',shop.includes('data-menu-target="games"')&&shop.includes("games:['Christmas games','Juegos de Navidad']")],
+  ['desktop navigation links to the same games section in both languages',shop.includes('href="#games" data-pp-en="Christmas games" data-pp-es="Juegos de Navidad"')],
   ['storefront reads live game prices',shop.includes("COMMERCE+'/game-prices'")&&shop.includes('d.checkout_enabled===true')],
   ['both game languages and descriptions are rendered',shop.includes('p.name_en')&&shop.includes('p.name_es')&&shop.includes('p.description_en')&&shop.includes('p.description_es')],
   ['game SKUs persist in the shared cart',shop.includes('games:Array.isArray(v.games)')&&shop.includes('if(!gamesChanged)bag.games=current.games')],
