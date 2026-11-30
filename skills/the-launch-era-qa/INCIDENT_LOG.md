@@ -1849,3 +1849,9 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 
 ## 2026-11-29 — Card Club original envelope only (owner request)
 - Removed editor color swatches, independent wax designs, summary swatches and all associated state/events. New edits use the existing fixed Classic rose/rose pair or selected original atelier design with no tint/replacement. Legacy local draft customizations no longer restore standalone wax or tints. Existing paid records, renderer, original assets and checkout rules untouched; current atelier commercial delivery gate and prior Sweet Coquette new-selection exclusion retained pending existing QA. Source and inline JS syntax checked. Browser/route CI and production release pending; supersedes incompatible color/wax editor proposals (#685, #704, #753) without merging them.
+
+
+## 2026-11-30 — Original envelopes commercial delivery (candidate)
+- Owner approved all original envelopes for sale. Verified root cause: editor blocked non-classic atelier selection, extras staging discarded atelierDesign, paid readers omitted it, and video/offline envelope loading did not default to paid extras.
+- Candidate restores all eight original options, removes obsolete note and editor envelope gate, stages a bounded original-envelope ID with readback verification, restores cart edits, carries the ID through both paid readers and uses it for shared rendering. No price, payment, storage policy or customer record changes. Sweet Coquette is reintroduced by owner request; prior visual defect still requires browser QA.
+- Deploy all three updated Edge Functions before publishing the editor; verify each envelope ID round trip, paid recipient and video, and required static/browser CI. No live payment, email or production deployment performed. Existing preview-font and payment/auth safeguards remain.
