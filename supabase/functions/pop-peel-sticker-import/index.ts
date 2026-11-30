@@ -1,0 +1,86 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const project = Deno.env.get("SUPABASE_URL") || "";
+const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+const cors = {
+  "Access-Control-Allow-Origin": "https://thelaunchera.com",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+  "X-Content-Type-Options": "nosniff",
+};
+const reply = (value: unknown, status = 200) =>
+  new Response(JSON.stringify(value), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+const safeSlug = (value: string) => value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 140);
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
+  try {
+    if (!project || !service) return reply({ error: "Import service unavailable" }, 503);
+    const origin = req.headers.get("Origin") || "";
+    if (origin && origin !== "https://thelaunchera.com" && origin !== "https://www.thelaunchera.com") return reply({ error: "Origin not allowed" }, 403);
+    const bearer = req.headers.get("Authorization") || "";
+    if (!bearer.startsWith("Bearer ")) return reply({ error: "Sign in required" }, 401);
+    const userRes = await fetch(project + "/auth/v1/user", { headers: { apikey: service, Authorization: bearer } });
+    if (!userRes.ok) return reply({ error: "Session expired. Sign in again." }, 401);
+    const user = await userRes.json();
+    const auth = { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" };
+    const adminsRes = await fetch(project + "/rest/v1/studio_admins?select=user_id&user_id=eq." + encodeURIComponent(user.id), { headers: auth });
+    if (!adminsRes.ok || !(await adminsRes.json()).length) return reply({ error: "Studio admin access required" }, 403);
+
+    const form = await req.formData();
+    const file = form.get("file");
+    const title = String(form.get("title") || "").trim().slice(0, 180);
+    const rawSlug = String(form.get("slug") || "");
+    const id = safeSlug(rawSlug);
+    const category = safeSlug(String(form.get("category") || ""));
+    const collectionId = String(form.get("collection_id") || "").trim() || null;
+    if (!(file instanceof File) || !title || !id || !category || !/^[a-z0-9][a-z0-9_-]{0,140}$/.test(id)) return reply({ error: "Invalid sticker details" }, 400);
+    if (file.size < 33 || file.size > 6_000_000 || !/\.png$/i.test(file.name)) return reply({ error: "PNG must be between 33 bytes and 6 MB" }, 422);
+    if (collectionId) {
+      const c = await fetch(project + "/rest/v1/collections?select=id&id=eq." + encodeURIComponent(collectionId), { headers: auth });
+      if (!c.ok || !(await c.json()).length) return reply({ error: "Collection not found" }, 400);
+    }
+    const duplicate = await fetch(project + "/rest/v1/stickers?select=id&slug=eq." + encodeURIComponent(id), { headers: auth });
+    if (!duplicate.ok) return reply({ error: "Could not check duplicate stickers" }, 503);
+    if ((await duplicate.json()).length) return reply({ error: "A sticker with this filename already exists" }, 409);
+
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.length !== file.size || bytes[0] !== 137 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71) return reply({ error: "File is not a valid PNG" }, 422);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const width = view.getUint32(16), height = view.getUint32(20);
+    if (width < 1024 || height < 1024 || width > 4096 || height > 4096 || width * height > 12_000_000) return reply({ error: "PNG dimensions must be 1024–4096 px and under 12 megapixels" }, 422);
+
+    const path = "catalog/" + id + ".png";
+    const storageUrl = project + "/storage/v1/object/pop-peel-originals/" + path.split("/").map(encodeURIComponent).join("/");
+    const uploaded = await fetch(storageUrl, { method: "POST", headers: { ...auth, "Content-Type": "image/png", "x-upsert": "false", "Cache-Control": "private, max-age=0" }, body: bytes });
+    if (!uploaded.ok) { await uploaded.body?.cancel(); return reply({ error: "Private storage upload failed", status: uploaded.status }, 502); }
+    await uploaded.body?.cancel();
+
+    const stickerRes = await fetch(project + "/rest/v1/stickers", { method: "POST", headers: { ...auth, Prefer: "return=representation" }, body: JSON.stringify({ slug: id, title, collection_id: collectionId, storage_path: path, status: "ready" }) });
+    if (!stickerRes.ok) {
+      await fetch(storageUrl, { method: "DELETE", headers: auth });
+      const detail = await stickerRes.text();
+      return reply({ error: "Could not register sticker", detail: detail.slice(0, 180) }, 409);
+    }
+    const stickerRows = await stickerRes.json();
+    const sticker = stickerRows[0];
+    const catalogRes = await fetch(project + "/rest/v1/shop_catalog", { method: "POST", headers: { ...auth, Prefer: "return=representation" }, body: JSON.stringify({
+      public_id: id, title, category, sticker_id: sticker.id, storage_path: path,
+      original_verified: false, sale_enabled: false, published: false,
+      preview_path: id + ".jpg", preview_qa: "pending", review_state: "pending"
+    }) });
+    if (!catalogRes.ok) {
+      await fetch(project + "/rest/v1/stickers?id=eq." + encodeURIComponent(sticker.id), { method: "DELETE", headers: auth });
+      await fetch(storageUrl, { method: "DELETE", headers: auth });
+      const detail = await catalogRes.text();
+      return reply({ error: "Could not create catalog entry", detail: detail.slice(0, 180) }, 409);
+    }
+    const catalogRows = await catalogRes.json();
+    return reply({ ok: true, sticker_id: sticker.id, public_id: catalogRows[0]?.public_id || id, storage_path: path, width, height, bytes: bytes.length });
+  } catch (error) {
+    console.error("Sticker ZIP import failed", error instanceof Error ? error.message : "unknown");
+    return reply({ error: "Sticker import failed" }, 500);
+  }
+});
