@@ -1816,3 +1816,7 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 ## 2026-11-30 — Original envelope dynamic catalog (candidate)
 - Pages generates `/pop-and-peel/cards/envelopes/atelier/catalog.json` and derived closed-envelope preview files under `thumbs/` from complete original layered bundles. Card Club and authenticated Studio share this catalog. Future upload: use a stable unique lowercase slug, bilingual labels, color, original closed/back/pocket/flap/seal WebP layers and original seal geometry. Never overwrite or remove a sold bundle; append a new ID for revisions. No customer artwork, raw commercial source files, or personal data in the catalog. Existing gift and purchase routes unchanged.
+
+
+## 2026-11-30 — Pop & Peel verified purchase notice visual refinement (candidate)
+- The storefront verified purchase toast now uses a compact ivory card, soft pink bag tile, small Pop & Peel Studio wordmark, stronger title hierarchy and a discreet verified indicator. English/Spanish copy remains localized; only categories from the existing read-only, anonymized fulfilled-order feed are displayed. Three-second duration, one notice per verified category per tab, one-minute cooldown, hidden/cart/dialog suppression and dismiss control retained. Cache references bumped for CSS and JS. No checkout, pricing, catalog, payment or fulfillment changes. Static and browser tests plus GitHub Pages production verification pending.
