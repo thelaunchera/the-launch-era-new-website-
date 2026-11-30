@@ -1801,3 +1801,6 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 ## 2026-11-29 — Original envelope-only selector (candidate)
 - Card Club editor `/pop-and-peel/cards/` retains the original complete-envelope selector. Removed independent paper/wax selectors, independent wax artwork and legacy tint restoration. Classic uses fixed existing rose/rose settings; atelier previews use the original closed artwork and existing animation. Recipient/download routes and prior paid records unchanged. Original atelier paid delivery still gated. Supersedes prior editor wax/color selector proposals; keep new owner decision when reconciling PRs.
+
+## 2026-11-30 — Original envelope dynamic catalog (candidate)
+- Pages generates `/pop-and-peel/cards/envelopes/atelier/catalog.json` and derived closed-envelope preview files under `thumbs/` from complete original layered bundles. Card Club and authenticated Studio share this catalog. Future upload: use a stable unique lowercase slug, bilingual labels, color, original closed/back/pocket/flap/seal WebP layers and original seal geometry. Never overwrite or remove a sold bundle; append a new ID for revisions. No customer artwork, raw commercial source files, or personal data in the catalog. Existing gift and purchase routes unchanged.
