@@ -1,3 +1,6 @@
+## 2026-11-30 — Pop & Peel Christmas games storefront (REVIEW)
+- /pop-and-peel/ side drawer adds “Christmas games” / “Juegos de Navidad” and scrolls to #games, placed immediately after the Freebies dialog. Cards load bilingual names/descriptions and current USD prices from pop-peel-commerce/game-prices; add/remove uses the existing shared session cart, and checkout sends game SKUs with the server quote into the existing mixed-checkout bridge. Private R2 source files remain unexposed; paid access continues through the buyer library’s private game-launch tickets. Live catalog reports access ready, sales unlocked and checkout enabled; both game assets are verified in the private R2 inventory. Make checkout bridge (7219427) and delivery scenario (7218707) are active. No test charges or emails. Browser, deployment and end-to-end purchase verification remain pending.
+
 ## 2026-11-30 — Pop & Peel header and unified favicon (REVIEW)
 - Shop header preserves original logo, prevents flex shrink, uses existing menu drawer at widths up to 1150px, and retains language/cart controls. Shop, cards, recipient, planners, buyer library and private Studio share existing studio-favicon.svg with versioned URL. No checkout or auth changes. Static CI, Pages and browser verification pending.
 
