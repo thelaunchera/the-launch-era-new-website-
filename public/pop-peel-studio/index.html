@@ -206,7 +206,7 @@ async function renderCardEnvelopes(run){
  const panel=section((rows.length+1)+' sobres originales');panel.append(link('Abrir Card Club','https://thelaunchera.com/pop-and-peel/cards/'));
  const search=el('input');search.type='search';search.placeholder='Buscar sobre…';search.setAttribute('aria-label','Buscar sobre');panel.append(search);const grid=el('div','grid');grid.style.gridTemplateColumns='repeat(auto-fit,minmax(min(100%,160px),1fr))';panel.append(grid);
  function repaint(){grid.replaceChildren();const q=search.value.trim().toLowerCase();for(const a of [{id:'',en:'Classic',es:'Clásico'},...rows].filter(a=>[a.id,a.en,a.es].join(' ').toLowerCase().includes(q))){
- const item=el('article','item');if(a.id){const img=el('img');img.loading='lazy';img.alt=a.es;img.style.cssText='display:block;width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:10px;background:#faf8f3';img.src='/pop-and-peel/cards/envelopes/atelier/thumbs/'+a.id+'.webp';img.onerror=()=>{img.hidden=true;item.prepend(el('p','muted','Imagen no disponible'))};item.append(img)}
+ const item=el('article','item');if(a.id){const img=el('img');img.loading='lazy';img.alt=a.es;img.style.cssText='display:block;width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:10px;background:#faf8f3';img.src=new URL(a.id+'.webp',location.origin+'/pop-and-peel/cards/envelopes/atelier/thumbs/').href;img.onerror=()=>{img.hidden=true;item.prepend(el('p','muted','Imagen no disponible'))};item.append(img)}
  item.append(el('h3','',a.es),el('p','muted',a.en));grid.append(item)}if(!grid.children.length)grid.append(empty('No se encontraron sobres.'))}
  search.addEventListener('input',repaint);repaint()
 }
