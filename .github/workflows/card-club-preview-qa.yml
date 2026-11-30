@@ -35,7 +35,7 @@ jobs:
                 await page.goto('http://127.0.0.1:8765/pop-and-peel/cards/?lang='+lang);
                 await page.locator('#gallery [data-pick]').first().waitFor({timeout:30000});
                 if(width===390){
-                  const order=await page.evaluate(()=>['#ppEditorHeading','#editor > .previewpanel','#ppFormatChoice'].map(q=>document.querySelector(q).getBoundingClientRect().top));
+                  const order=await page.evaluate(()=>['#ppEditorHeading','#editor > .pp-preview-column > .previewpanel','#ppFormatChoice'].map(q=>document.querySelector(q).getBoundingClientRect().top));
                   assert(order[0]<order[1]&&order[1]<order[2],'mobile editor: Make it yours, Live Preview, then customization');
                 }
                 for (let i=0;i<4 && await page.locator('#catalogMore').isVisible();i++) {
