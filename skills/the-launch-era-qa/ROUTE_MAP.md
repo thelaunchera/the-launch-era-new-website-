@@ -1797,3 +1797,7 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 ## 2026-11-29 — Private personal covers (candidate frontend)
 - Existing editor saves a compressed private JPEG and associates it with staged card extras; cart stores only the reference. Dedicated custom SKU cannot substitute catalog artwork. Download and recipient delivery reuse authenticated paid readers (backend deployed); SQL quote candidate and server readiness flag remain gated pending end-to-end QA. Existing public routes, prices and ordinary card checkout unchanged.
+
+
+## 2026-11-29 — Original envelope-only selector (candidate)
+- Card Club editor `/pop-and-peel/cards/` retains the original complete-envelope selector. Removed independent paper/wax selectors, independent wax artwork and legacy tint restoration. Classic uses fixed existing rose/rose settings; atelier previews use the original closed artwork and existing animation. Recipient/download routes and prior paid records unchanged. Original atelier paid delivery still gated. Supersedes prior editor wax/color selector proposals; keep new owner decision when reconciling PRs.

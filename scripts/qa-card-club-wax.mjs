@@ -19,8 +19,9 @@ for(const [g,n] of [['royal',8],['princess',8],['classic',9]]){
 }
 assert.equal(ids.size,25);
 const editor=readFileSync(root+'index.html','utf8'),renderer=readFileSync(root+'renderer.js','utf8');
-assert.ok(editor.includes('waxDraft:window.PopPeelWax?.selected()'));
-assert.ok(editor.includes('customWax:window.PopPeelWax?.get()'));
-assert.ok(editor.includes('atelierDesign||window.PopPeelWax?.selected()'));
-assert.ok(renderer.includes('seal:customWax||a.seal'));
-console.log('PASS: 25 unique transparent previews, original asset separation, editor and draft connections, purchase guard');
+// Independent wax artwork is retained for archive/legacy delivery, not offered in the editor.
+assert.ok(renderer.includes('seal:customWax||a.seal'),'Legacy renderer compatibility');
+assert.ok(renderer.includes('const useOriginal=a.atelier&&!a.customWax&&!a.atelierPaper&&!a.atelierSeal'),'Original closed envelope is preserved');
+assert.ok(editor.includes("format==='animated'&&atelierDesign"),'Unverified atelier delivery remains gated');
+await import('./qa-pop-peel-original-envelope-only.mjs');
+console.log('PASS: 25 preserved transparent assets, original envelopes, retired wax customization, existing delivery guard');

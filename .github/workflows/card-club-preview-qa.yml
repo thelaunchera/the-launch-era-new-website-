@@ -145,9 +145,8 @@ jobs:
               await ready();
               await page.waitForFunction(src=>{const el=document.querySelector('#stage .pp-env-original-closed');return el?.dataset.ready==='true'&&getComputedStyle(el).display!=='none'&&el.style.backgroundImage.includes(src)},original.closed);
               await page.locator('#stage').screenshot({path:process.env.RUNNER_TEMP+'/atelier-visuals/'+id+'-original.png'});
-              await page.locator('#sealColors [data-choice="emerald"]').click();
-              await ready();
-              await page.waitForFunction(()=>{const el=document.querySelector('#stage .pp-env-original-closed');return el?.dataset.ready==='false'&&getComputedStyle(el).display==='none'});
+              assert.equal(await page.locator('#envelopeColors, #sealColors, #ppWaxArt').count(),0,'no independent tint or wax controls');
+              await page.waitForFunction(src=>{const el=document.querySelector('#stage .pp-env-original-closed');return el?.dataset.ready==='true'&&getComputedStyle(el).display!=='none'&&el.style.backgroundImage.includes(src)},original.closed);
               const env=page.locator('#stage .pp-card-envelope');
               const seal=page.locator('#stage .pp-env-seal');
               const eb=await env.boundingBox(),sb=await seal.boundingBox();
@@ -161,7 +160,7 @@ jobs:
               assert(await name.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))>=18,id+' readable name size');
               assert(nb&&eb.y+eb.height-nb.y-nb.height>=eb.height*.075,id+' name clear of bottom border');
               assert(nb&&(nb.x>=sb.x+sb.width-1||sb.x>=nb.x+nb.width-1||nb.y>=sb.y+sb.height-1||sb.y>=nb.y+nb.height-1),id+' recipient name does not cover wax');
-              assert.equal(await page.locator('#sealColors [data-choice="emerald"]').getAttribute('aria-pressed'),'true');
+              assert.equal(await page.locator('#atelierDesigns [data-atelier="'+id+'"]').getAttribute('aria-pressed'),'true','original envelope remains selected');
               await page.locator('#stage').screenshot({path:process.env.RUNNER_TEMP+'/atelier-visuals/'+id+'-closed.png'});
               await env.click();
               await page.locator('#stage .pp-pocket-letter').waitFor({state:'attached',timeout:10000});
@@ -175,7 +174,7 @@ jobs:
               assert(fb&&fb.width>=eb.width*.95,id+' reveal width');
               assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),id+' no horizontal overflow');
               await page.locator('#stage').screenshot({path:process.env.RUNNER_TEMP+'/atelier-visuals/'+id+'-open.png'});
-              console.log('PASS mobile WebKit',id,'wax size, tint selection, opening and card reveal');
+              console.log('PASS mobile WebKit',id,'original photograph, no separate tint or wax controls, opening and card reveal');
             }
           } finally { await browser.close(); }
           JS
