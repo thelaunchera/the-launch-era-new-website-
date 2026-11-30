@@ -10,8 +10,6 @@ assert.equal(css,readFileSync('public/pop-and-peel/purchase-proof.css','utf8'),'
 assert.equal(publishedScript,source,'versioned JS must match the approved source');
 assert.match(css,/border-radius:21px/);assert.match(css,/safe-area-inset-bottom/);assert.match(css,/prefers-reduced-motion/);
 assert.match(publishedScript,/POP & PEEL STUDIO/);
-const css=readFileSync('public/pop-and-peel/purchase-proof.css','utf8');
-assert.match(css,/border-radius:21px/);assert.match(css,/safe-area-inset-bottom/);assert.match(css,/prefers-reduced-motion/);
 function node(tag){return {tag,children:[],textContent:'',append(...els){this.children.push(...els)},setAttribute(){},addEventListener(){},remove(){this.removed=true}}}
 async function scenario({path='/',lang='en',kinds=['stickers'],busy=false,store=true,status=true}={}){
  let now=0,fetches=0;const body=node('body'),timers=[],intervals=[],data=new Map();
