@@ -140,10 +140,15 @@ body{background:var(--cream)}header{border-bottom-color:#f0cbd9}header .navlinks
 @media(max-width:760px){#editor .pp-easy-tools{top:calc(64px + env(safe-area-inset-top,0px));padding:8px}#editor .pp-easy-target{scroll-margin-top:calc(185px + env(safe-area-inset-top,0px))}#editor .previewpanel .paneltop{display:grid;justify-content:stretch;padding:8px}#editor .previewpanel .switch button{flex:1;padding:6px 8px;font-size:12px}}
 @media(max-height:500px){#editor .pp-easy-tools{position:relative;top:auto}}
 </style><style id="pp-layer-workspace-style">
-#ppEditorWorkspace{position:fixed;inset:0;margin:0;max-width:none;max-height:none;width:100%;height:100%;height:100dvh;border:0;padding:0;background:#fffcf8;color:#352a2e;overflow:auto;overscroll-behavior:contain}
+#ppEditorWorkspace{position:fixed;inset:0;margin:0;max-width:none;max-height:none;width:100vw;height:100vh;height:100dvh;border:0;border-radius:0;padding:0;background:#fffcf8;color:#352a2e;overflow:auto;overscroll-behavior:contain;overscroll-behavior-y:contain;isolation:isolate}
 #ppEditorWorkspace:not([open]){display:none}
+#ppEditorWorkspace[open]{display:block}
 #ppEditorWorkspace::backdrop{background:#fffcf8}
-#ppEditorWorkspace .pp-workspace-head{position:sticky;top:0;z-index:15;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fffcf8;border-bottom:1px solid #e5d7d6;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px}
+#ppEditorWorkspace .pp-workspace-head{position:sticky;top:0;z-index:1000;isolation:isolate;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fffcf8;border-bottom:1px solid #e5d7d6;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px}
+#ppEditorWorkspace #editor>.previewpanel{position:relative;z-index:1}
+#ppEditorWorkspace #editor>.panel:not(.previewpanel){position:relative;z-index:10}
+#ppEditorWorkspace #editor .pp-easy-tools{position:sticky;z-index:30;isolation:isolate}
+#ppEditorWorkspace #ppLayers{position:relative;z-index:40}
 #ppEditorWorkspace .pp-workspace-head button,#ppWorkspaceOpen,#ppLayers button{min-height:44px;border:1px solid #deccd2;background:#fff;color:#63384b;border-radius:12px;padding:8px 12px;font:800 13px/1.3 Nunito,system-ui,sans-serif}
 #ppEditorWorkspace #editor{width:min(100%,1440px);max-width:none;margin:0 auto;padding:12px 12px calc(18px + env(safe-area-inset-bottom,0px));scroll-margin:0}
 #ppEditorWorkspace #editor>.previewpanel{position:sticky;top:calc(65px + env(safe-area-inset-top,0px))}
@@ -474,11 +479,34 @@ function initLayerWorkspace(){
  function open(){
   if(active||dialog.open)return;
   lastFocus=document.activeElement;previousOverflow=document.body.style.overflow;
-  try{dialog.append(root);dialog.showModal();active=true;document.body.style.overflow='hidden';close.focus();dialog.scrollTop=0;updateStage()}
-  catch{placeholder.after(root);document.body.style.overflow=previousOverflow;active=false}
+  try{
+   dialog.append(root);
+   dialog.showModal();
+   active=true;
+   document.documentElement.classList.add('pp-workspace-active');
+   document.body.style.overflow='hidden';
+   dialog.scrollTop=0;
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(!active||!dialog.open)return;
+    updateStage();
+    close.focus({preventScroll:true});
+   }));
+  }catch{
+   placeholder.after(root);
+   document.documentElement.classList.remove('pp-workspace-active');
+   document.body.style.overflow=previousOverflow;
+   active=false;
+  }
  }
  function restore(){
-  if(!active)return;active=false;placeholder.after(root);document.body.style.overflow=previousOverflow;lastFocus?.focus({preventScroll:true});root.scrollIntoView({block:'start',behavior:'auto'});updateStage()
+  if(!active)return;
+  active=false;
+  placeholder.after(root);
+  document.documentElement.classList.remove('pp-workspace-active');
+  document.body.style.overflow=previousOverflow;
+  lastFocus?.focus({preventScroll:true});
+  root.scrollIntoView({block:'start',behavior:'auto'});
+  requestAnimationFrame(()=>updateStage());
  }
  function exit(){if(dialog.open)dialog.close();restore()}
  dialog.addEventListener('close',restore);dialog.addEventListener('cancel',e=>{e.preventDefault();exit()});
