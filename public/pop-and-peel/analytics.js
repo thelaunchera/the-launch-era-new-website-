@@ -4,7 +4,7 @@ const ownHosts=new Set(["thelaunchera.com","www.thelaunchera.com"]);
 const bot=/bot|crawler|spider|headless|lighthouse|pagespeed|playwright|puppeteer|selenium|webdriver|monitor|uptime|facebookexternalhit|whatsapp|slackbot|discordbot|twitterbot/i;
 const path=location.pathname;
 if(!ownHosts.has(location.hostname.toLowerCase())||!path.startsWith("/pop-and-peel/")||path.startsWith("/pop-and-peel/private/"))return;
-try{if(localStorage.getItem("ppAnalyticsOptOut")==="1")return}catch{return}
+try{const ownerMode=new URLSearchParams(location.search).get("pp_owner");if(ownerMode==="1"){localStorage.setItem("ppAnalyticsOptOut","1");return}if(ownerMode==="0")localStorage.removeItem("ppAnalyticsOptOut");if(localStorage.getItem("ppAnalyticsOptOut")==="1")return}catch{return}
 if(navigator.globalPrivacyControl===true||navigator.doNotTrack==="1"||window.doNotTrack==="1"||navigator.webdriver||bot.test(navigator.userAgent||""))return;
 if(new URLSearchParams(location.search).get("pp_test")==="1")return;
 let sessionId;
