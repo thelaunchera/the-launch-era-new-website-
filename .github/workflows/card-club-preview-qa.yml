@@ -130,7 +130,7 @@ jobs:
           const browser = await webkit.launch({headless:true});
           const page = await browser.newPage({...devices['iPhone 13'], reducedMotion:'no-preference'});
           import { readFileSync } from 'node:fs';
-          const ids=['ivory-lace','royal-romance','botanical-garden','french-toile','daisy-sunshine','christmas-wishes'];
+          const ids=['ivory-lace','royal-romance','botanical-garden','sweet-coquette','french-toile','daisy-sunshine','christmas-wishes'];
           const ready=()=>page.locator('#stage .pp-card-envelope[data-art="ready"]:enabled').waitFor({state:'visible',timeout:30000});
           try {
             await page.route('**/*', route => new URL(route.request().url()).origin === 'http://127.0.0.1:8765' ? route.continue() : route.abort());
@@ -138,7 +138,7 @@ jobs:
             await page.locator('#gallery [data-pick]').first().waitFor({timeout:30000});
             await page.locator('#formats [data-format="animated"]').click();
             if (!(await page.locator('#envelopeOptions').getAttribute('open')!==null)) await page.locator('#envelopeOptions summary').click();
-            assert.equal(await page.locator('#atelierDesigns [data-atelier="sweet-coquette"]').count(),0,'quarantined blurry envelope is not selectable');
+            assert.equal(await page.locator('#atelierDesigns [data-atelier]').count(),8,'all owner-approved originals selectable');
             for(const id of ids){
               const original=JSON.parse(readFileSync('public/pop-and-peel/cards/envelopes/atelier/'+id+'.json','utf8'));
               await page.locator('#atelierDesigns [data-atelier="'+id+'"]').click();
