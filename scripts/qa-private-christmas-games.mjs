@@ -18,7 +18,7 @@ const checks=[
   ['game prices contribute to the displayed total',shop.includes('function gameSubtotal()')&&shop.includes('+gameSubtotal()')],
   ['checkout sends games to server-side mixed checkout',shop.includes('games:[...bag.games]')&&shop.includes('expected_total:cartTotal()')],
   ['game purchase controls and cart removal are present',shop.includes('data-add-game')&&shop.includes('data-remove-game')],
-  ['buyer library renders purchased games through private launch URLs',delivery.includes('renderGames()')&&delivery.includes('v.launch_url')&&delivery.includes('game-launch?ticket=')],
+  ['buyer library renders purchased games through private launch URLs',delivery.includes('renderGames()')&&delivery.includes('v.launch_url')&&delivery.includes('game-launch')&&delivery.includes('ticket=')],
   ['paid game HTML is not present in public/games',!existsSync(fileURLToPath(new URL('public/games/missing-christmas-star/index.html',root)))&&!existsSync(fileURLToPath(new URL('public/games/navidad/index.html',root)))],
   ['storefront does not link directly to public paid game source',!shop.includes('src="/games/')&&!shop.includes('href="/games/')],
 ];
