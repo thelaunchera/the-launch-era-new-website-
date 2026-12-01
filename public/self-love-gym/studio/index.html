@@ -364,6 +364,78 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
  }
 }
 
+
+/* Collapsible permanent side rail and analytics workspace */
+#sidebar-toggle{display:none;width:36px;height:36px;border:1px solid #eadde2;border-radius:10px;background:#fff;color:#7c3155;font-size:23px;line-height:1;align-items:center;justify-content:center}
+.studio-language{display:inline-flex;gap:3px;padding:3px;border:1px solid #e5d8de;border-radius:10px;background:#fff}
+.studio-language button{border:0;background:transparent;border-radius:7px;padding:6px 9px;font-size:10px;font-weight:800;color:#766a70;min-width:34px}
+.studio-language button[aria-pressed=true]{background:#f4cfdb;color:#55233a}
+.login-language{margin:0 0 18px auto;width:max-content}
+.analytics-controls{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 20px;margin-bottom:14px}
+.analytics-controls strong{font-size:16px}.analytics-controls p{margin:5px 0 0}
+.range-label{display:grid;gap:5px;font-size:10px;font-weight:800;color:#796b72}
+.range-label select{min-width:145px;border:1px solid #e3d6dc;border-radius:9px;padding:10px;background:#fff;color:var(--ink)}
+.analytics-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.analytics-metrics .metric{min-width:0}
+.analytics-metrics .metric strong{font-size:clamp(27px,3vw,42px)}
+.analytics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.analytics-list{display:grid;gap:0}
+.analytics-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #f0e9ec;font-size:12px;min-width:0}
+.analytics-row span{overflow-wrap:anywhere;color:#695f64}.analytics-row strong{flex:0 0 auto;font-variant-numeric:tabular-nums}
+.analytics-day{display:grid;grid-template-columns:minmax(112px,155px) minmax(40px,1fr) 45px;align-items:center;gap:12px;padding:7px 0}
+.analytics-day-label{display:grid;gap:2px}.analytics-day-label strong{font-size:11px}.analytics-day-label small{font-size:9px;color:#887c82}
+.analytics-track{height:9px;border-radius:10px;background:#f3e9ed;overflow:hidden}.analytics-track span{display:block;height:100%;background:linear-gradient(90deg,#d6487a,#e7a6bd);border-radius:10px}
+.analytics-day>b{text-align:right;font-size:11px;font-variant-numeric:tabular-nums}
+@media(max-width:750px){
+ .layout{grid-template-columns:var(--slg-sidebar-width,64px) minmax(0,1fr)!important;min-height:100dvh}
+ .layout.sidebar-collapsed{--slg-sidebar-width:62px}
+ .layout:not(.sidebar-collapsed){--slg-sidebar-width:174px}
+ .sidebar{position:sticky!important;top:0!important;align-self:start;height:100dvh!important;min-height:100dvh!important;overflow-y:auto!important;overflow-x:hidden!important;display:flex!important;flex-direction:column!important;gap:15px!important;padding:13px 7px!important;border-right:1px solid #e9dfe3!important;border-bottom:0!important;box-shadow:2px 0 14px #30202a08!important;z-index:10!important}
+ .sidebar-head{display:flex!important;flex-direction:column!important;align-items:center!important;gap:10px!important}
+ #sidebar-toggle{display:flex;flex:0 0 auto}
+ .sidebar .brand{font-size:14px!important;line-height:1.15;white-space:normal;text-align:center}
+ .sidebar .brand i{font-size:15px!important}
+ .sidebar-desc{font-size:8px!important;line-height:1.35;text-align:center;margin-top:6px!important;overflow-wrap:anywhere}
+ .sidebar-head>.eyebrow{font-size:8px}
+ .nav{display:grid!important;grid-template-columns:1fr!important;gap:5px!important;overflow:visible!important}
+ .nav button{display:flex!important;align-items:center;justify-content:center;gap:3px;width:100%!important;min-width:0!important;white-space:normal!important;text-align:center!important;padding:10px 5px!important;font-size:10px!important;line-height:1.3!important;border-radius:9px!important}
+ .nav button[data-icon]::before{content:attr(data-icon);display:none;font-size:19px;line-height:1}
+ .sidebar-collapsed .sidebar-head>div,.sidebar-collapsed .sidebar-head>.eyebrow,.sidebar-collapsed .sidebar-desc,.sidebar-collapsed .side-bottom .eyebrow,.sidebar-collapsed #admin-email,.sidebar-collapsed .side-bottom a,.sidebar-collapsed #signout{display:none!important}
+ .sidebar-collapsed .sidebar-head{gap:0!important}
+ .sidebar-collapsed .nav button{font-size:0!important;min-height:42px;padding:8px 3px!important}
+ .sidebar-collapsed .nav button[data-icon]::before{display:block}
+ .sidebar-collapsed .nav button span{font-size:9px!important;min-width:16px;height:16px;margin:0 0 0 -4px}
+ .side-bottom{display:grid!important;gap:7px!important;margin-top:auto!important;padding-top:10px!important}
+ .sidebar-collapsed .side-bottom{border:0;padding:0}
+ .side-bottom small{font-size:8px!important;overflow-wrap:anywhere}
+ .side-bottom a{font-size:9px!important;text-align:center;line-height:1.3}
+ .side-bottom button{min-height:36px!important;font-size:9px!important;padding:6px 3px}
+ .workspace{min-width:0!important;padding:16px 9px 38px!important}
+ .topbar{align-items:flex-start!important;flex-direction:column!important;gap:10px!important;margin-bottom:17px!important}
+ .topbar h1{font-size:clamp(28px,7vw,40px)!important;overflow-wrap:anywhere}
+ .top-actions{width:100%;display:flex;flex-wrap:wrap;gap:6px}
+ .top-actions .date{display:none}
+ .top-actions .btn{min-height:37px;padding:8px 10px}
+ .metrics,.analytics-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ .metric{min-width:0;padding:11px 8px!important}
+ .metric strong{font-size:clamp(24px,7vw,33px)!important}
+ .metric span{font-size:8px!important;line-height:1.35;overflow-wrap:anywhere}
+ .analytics-controls{align-items:flex-start;flex-direction:column;padding:14px}
+ .analytics-controls p{line-height:1.45}
+ .range-label,.range-label select{width:100%}
+ .analytics-grid{grid-template-columns:1fr}
+ .analytics-day{grid-template-columns:86px minmax(25px,1fr) 35px;gap:6px}
+ .analytics-day-label small{font-size:8px}
+}
+@media(max-width:380px){
+ .layout.sidebar-collapsed{--slg-sidebar-width:56px}
+ .layout:not(.sidebar-collapsed){--slg-sidebar-width:158px}
+ .workspace{padding-left:7px!important;padding-right:7px!important}
+ .topbar h1{font-size:27px!important}
+ .analytics-day{grid-template-columns:75px minmax(20px,1fr) 30px}
+ .analytics-day-label strong{font-size:10px}
+}
+
 </style>
 </head>
 <body>
@@ -371,7 +443,7 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 <div class="auth-art"><img src="/self-love-gym/photos/coach.png" alt="Fitness coach in a bright studio" decoding="async">
 <div class="brand">SELF LOVE <i>GYM</i><div class="eyebrow" style="margin-top:13px">PRIVATE STUDIO</div></div>
 <div><h1>YOUR SPACE.<br><em>Organized.</em></h1><small>Owner access only. Powered by The Launch Era.</small></div></div>
-<div class="auth-pane"><form class="auth-card" id="login-form">
+<div class="auth-pane"><form class="auth-card" id="login-form"><div class="studio-language login-language" role="group" aria-label="Language"><button type="button" data-studio-language="en" aria-pressed="true">EN</button><button type="button" data-studio-language="es" aria-pressed="false">ES</button></div>
 <div class="eyebrow" style="color:#a35777">SELF LOVE GYM / ADMIN</div><h2>Welcome back.</h2>
 <p>Use your existing Self Love Gym administrator email and password. There is no public signup for Studio.</p>
 <label class="field"><span>Email</span><input id="login-email" type="email" autocomplete="username" placeholder="you@example.com" maxlength="180" required></label>
@@ -384,20 +456,20 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 </section>
 <div id="app" hidden>
 <div class="layout">
-<aside class="sidebar"><div class="sidebar-head"><div><div class="brand">SELF LOVE <i>GYM</i></div><p class="sidebar-desc">THE LAUNCH ERA / PRIVATE STUDIO</p></div><span class="eyebrow" style="color:#dca9ba">ADMIN</span></div>
+<aside class="sidebar"><div class="sidebar-head"><div><div class="brand">SELF LOVE <i>GYM</i></div><p class="sidebar-desc">THE LAUNCH ERA / PRIVATE STUDIO</p></div><span class="eyebrow" style="color:#dca9ba">ADMIN</span><button type="button" id="sidebar-toggle" aria-expanded="false" aria-label="Expand sidebar" title="Expand sidebar">›</button></div>
 <nav class="nav" aria-label="Studio sections">
-<button type="button" data-page="overview" aria-current="page">Overview</button>
-<button type="button" data-page="inquiries">Inquiries <span id="inquiry-unread" hidden>0</span></button>
-<button type="button" data-page="products">Products & links</button>
-<button type="button" data-page="analytics">Analytics</button>
-<button type="button" data-page="freebies">Freebie orders</button>
-<button type="button" data-page="notifications">Notifications <span id="notification-unread" hidden>0</span></button>
+<button type="button" data-icon="⌂" aria-label="overview" title="overview" data-page="overview" aria-current="page">Overview</button>
+<button type="button" data-icon="✉" aria-label="inquiries" title="inquiries" data-page="inquiries">Inquiries <span id="inquiry-unread" hidden>0</span></button>
+<button type="button" data-icon="◇" aria-label="products" title="products" data-page="products">Products & links</button>
+<button type="button" data-icon="▥" aria-label="analytics" title="analytics" data-page="analytics">Analytics</button>
+<button type="button" data-icon="♡" aria-label="freebies" title="freebies" data-page="freebies">Freebie orders</button>
+<button type="button" data-icon="♢" aria-label="notifications" title="notifications" data-page="notifications">Notifications <span id="notification-unread" hidden>0</span></button>
 </nav>
 <div class="side-bottom"><span class="eyebrow">PRIVATE ACCESS</span><small id="admin-email"></small><a href="https://thelaunchera.com/self-love-gym/" target="_blank" rel="noopener">Open marketing site</a><button id="signout" type="button">Sign out</button></div>
 </aside>
 <main class="workspace">
 <div class="topbar"><div><div class="eyebrow" style="color:#a05b76">SELF LOVE GYM / ADMIN</div><h1 id="page-title">Your <em>overview.</em></h1></div>
-<div class="top-actions"><span class="date" id="current-date"></span><button type="button" class="btn small ghost" id="refresh" aria-label="Refresh Studio data"><span aria-hidden="true">↻</span> Refresh</button><button type="button" class="btn small ghost" id="mobile-logout" style="display:none">Exit</button></div></div>
+<div class="top-actions"><span class="date" id="current-date"></span><div class="studio-language" role="group" aria-label="Language"><button type="button" data-studio-language="en" aria-pressed="true">EN</button><button type="button" data-studio-language="es" aria-pressed="false">ES</button></div><button type="button" class="btn small ghost" id="refresh" aria-label="Refresh Studio data"><span aria-hidden="true">↻</span> Refresh</button><button type="button" class="btn small ghost" id="mobile-logout" style="display:none">Exit</button></div></div>
 <div id="workspace-alert" class="status" role="alert"></div>
 <section id="page-overview">
 <div class="metrics">
@@ -430,16 +502,17 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 <div class="tip">Your new Studio handles Self Love Gym inquiries. It does not replace the separate Studio used for your other brand projects.</div>
 </section>
 <section id="page-analytics" hidden>
-<div class="metrics">
-<div class="metric"><strong id="analytics-landing">—</strong><span>LANDING PAGE VIEWS · 30 DAYS</span></div>
-<div class="metric"><strong id="analytics-opens">—</strong><span>FREE APP OPENS</span></div>
-<div class="metric"><strong id="analytics-coach">—</strong><span>COACHING PANEL VIEWS</span></div>
-<div class="metric"><strong id="analytics-starts">—</strong><span>WORKOUTS STARTED</span></div>
-<div class="metric"><strong id="analytics-completes">—</strong><span>WORKOUTS COMPLETED</span></div>
-<div class="metric"><strong id="analytics-rate">—</strong><span>COMPLETION RATE</span></div>
+<div class="panel analytics-controls"><div><strong data-i18n="Traffic overview">Traffic overview</strong><p class="mini-note" data-i18n="See who visits your site and how people find and use Self Love Gym.">See who visits your site and how people find and use Self Love Gym.</p></div><label class="range-label"><span data-i18n="Period">Period</span><select id="analytics-range"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></label></div>
+<div id="analytics-summary" class="metrics analytics-metrics"><div class="metric"><strong>—</strong><span>Loading…</span></div></div>
+<div class="panel"><div class="panel-head"><h2 data-i18n="Traffic over time">Traffic over time</h2><small id="analytics-updated">Live data</small></div><div id="analytics-daily" class="analytics-list detail"><p class="mini-note">Loading activity…</p></div></div>
+<div class="analytics-grid">
+<div class="panel"><div class="panel-head"><h2 data-i18n="Most visited pages">Most visited pages</h2></div><div id="analytics-pages" class="analytics-list detail"></div></div>
+<div class="panel"><div class="panel-head"><h2 data-i18n="Where visitors come from">Where visitors come from</h2></div><div id="analytics-sources" class="analytics-list detail"></div></div>
+<div class="panel"><div class="panel-head"><h2 data-i18n="Devices">Devices</h2></div><div id="analytics-devices" class="analytics-list detail"></div></div>
+<div class="panel"><div class="panel-head"><h2 data-i18n="Language preference">Language preference</h2></div><div id="analytics-languages" class="analytics-list detail"></div></div>
+<div class="panel"><div class="panel-head"><h2 data-i18n="Recorded activity">Recorded activity</h2></div><div id="analytics-events" class="analytics-list detail"></div></div>
 </div>
-<div class="panel"><div class="panel-head"><h2>Surface activity · last 30 days</h2><small id="analytics-updated">Live from recorded events</small></div><div id="analytics-chart" class="detail"><p class="mini-note">Loading activity…</p></div></div>
-<div class="tip">Landing Page and Coaching Panel page views are recorded separately. Free App opens and workout activity use the workout app's recorded events. New tracking starts after this update; earlier missing activity is not backfilled.</div>
+<div class="tip" data-i18n="Analytics count recorded, privacy-aware visits. Historical activity that was never collected cannot be reconstructed.">Analytics count recorded, privacy-aware visits. Historical activity that was never collected cannot be reconstructed.</div>
 </section>
 <section id="page-freebies" hidden>
 <div class="metrics">
@@ -463,14 +536,86 @@ const KEY="sb_publishable_1gFrwfVfMlw1JkA1DRGb6g_eSLokc7H";
 const client=createClient(URL,KEY,{auth:{storageKey:"slg-studio-owner-v1",persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const $=id=>document.getElementById(id);
 let rows=[],selected=null,currentPage="overview",loading=false,ownerReady=false,activeUser=null;
-const formatDate=v=>new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}).format(new Date(v));
+let studioLang=(()=>{try{return localStorage.getItem("slg-studio-language")==="es"?"es":"en"}catch{return "en"}})();
+const studioDictionary={
+ "Overview":"Resumen","Inquiries":"Consultas","Products & links":"Productos y enlaces","Analytics":"Estadísticas","Freebie orders":"Solicitudes gratuitas","Notifications":"Notificaciones",
+ "PRIVATE ACCESS":"ACCESO PRIVADO","Open marketing site":"Abrir sitio web","Sign out":"Cerrar sesión","SELF LOVE GYM / ADMIN":"SELF LOVE GYM / ADMINISTRACIÓN",
+ "Your space.":"Tu espacio.","Organized.":"Organizado.","Owner access only. Powered by The Launch Era.":"Acceso exclusivo para la propietaria. Con tecnología de The Launch Era.",
+ "Welcome back.":"Qué bueno tenerte de vuelta.","Use your existing Self Love Gym administrator email and password. There is no public signup for Studio.":"Inicia sesión con el correo y la contraseña de administradora de Self Love Gym. El Studio no tiene registro público.",
+ "Email":"Correo electrónico","Password":"Contraseña","Your password":"Tu contraseña","OPEN MY STUDIO":"ENTRAR A MI STUDIO","Your private workspace uses the same account as Coach Desk admin. Customer subscriptions do not grant Studio access.":"Tu espacio privado utiliza la misma cuenta de administración de Coach Desk. Las suscripciones de clientes no dan acceso al Studio.",
+ "Back to Self Love Gym":"Volver a Self Love Gym","Open marketing site":"Abrir sitio web","Exit":"Salir","Refresh":"Actualizar","Refreshing…":"Actualizando…",
+ "Overview":"Resumen","Your overview.":"Tu resumen.","Your inquiries.":"Tus consultas.","Products":"Productos","Your analytics.":"Tus estadísticas.","Freebie orders.":"Solicitudes gratuitas.","Your notifications.":"Tus notificaciones.",
+ "NEW INQUIRIES":"CONSULTAS NUEVAS","TOTAL MESSAGES":"TOTAL DE MENSAJES","IN PROGRESS":"EN PROCESO","RESOLVED":"RESUELTAS",
+ "Recent inquiries":"Consultas recientes","View all":"Ver todas","Inquiry details":"Detalles de la consulta","Choose a message":"Selecciona un mensaje","All inquiries from the Contact Me form arrive here. Sign-in and stored messages are protected by Supabase permissions, not by hiding this page.":"Todas las consultas del formulario de contacto llegan aquí. El acceso y los mensajes están protegidos por permisos, no solo por ocultar esta página.",
+ "Search inquiries":"Buscar consultas","All statuses":"Todos los estados","New":"Nueva","Contacted":"Contactada","In progress":"En proceso","Resolved":"Resuelta",
+ "Products & links.":"Productos y enlaces.","Free Workout App":"App gratuita de ejercicios","Coach Desk":"Coach Desk","Open app":"Abrir app","Open website":"Abrir sitio web",
+ "Loading inquiries…":"Cargando consultas…","Loading activity…":"Cargando actividad…","Loading…":"Cargando…","No messages in this view.":"No hay mensajes en esta vista.",
+ "No recorded data for this period.":"No hay datos registrados en este período.","Analytics are temporarily unavailable.":"Las estadísticas no están disponibles por el momento.",
+ "PRIVATE STUDIO":"STUDIO PRIVADO","PRIVATE WORKSPACE":"ESPACIO PRIVADO","ADMIN":"ADMINISTRACIÓN","THE LAUNCH ERA / PRIVATE STUDIO":"THE LAUNCH ERA / STUDIO PRIVADO",
+ "Write your reply here…":"Escribe tu respuesta aquí…","Write a follow-up message before sending.":"Escribe un mensaje de seguimiento antes de enviarlo.",
+ "Send reply":"Enviar respuesta","Send follow-up":"Enviar seguimiento","Delete inquiry":"Eliminar consulta","Flag for follow-up":"Marcar para seguimiento",
+ "Follow-up selected":"Seguimiento programado","Save changes":"Guardar cambios","Private notes":"Notas privadas","Status":"Estado",
+ "Your new Studio handles Self Love Gym inquiries. It does not replace the separate Studio used for your other brand projects.":"Este Studio administra las consultas de Self Love Gym y permanece separado de tus otros proyectos.",
+ "Freebie orders":"Solicitudes de acceso gratuito","Delivery status":"Estado de entrega","No freebie orders yet.":"Todavía no hay solicitudes de acceso gratuito.",
+ "New freebie requests and delivery problems appear here automatically.":"Aquí aparecerán automáticamente las nuevas solicitudes de acceso y los problemas de entrega.",
+ "Traffic overview":"Resumen del tráfico","See who visits your site and how people find and use Self Love Gym.":"Consulta cuántas personas visitan tu sitio y cómo encuentran e interactúan con Self Love Gym.",
+ "Period":"Período","Last 7 days":"Últimos 7 días","Last 30 days":"Últimos 30 días","Last 90 days":"Últimos 90 días","Last 12 months":"Últimos 12 meses",
+ "Traffic over time":"Tráfico a lo largo del tiempo","Most visited pages":"Páginas más visitadas","Where visitors come from":"Origen de las visitas","Devices":"Dispositivos","Language preference":"Idioma","Recorded activity":"Actividad registrada",
+ "Analytics count recorded, privacy-aware visits. Historical activity that was never collected cannot be reconstructed.":"Las estadísticas cuentan las visitas registradas respetando la privacidad. No es posible recuperar datos históricos que nunca se recopilaron.",
+ "Live data":"Datos en vivo","Live from recorded events":"Datos de eventos registrados","Loading live data…":"Cargando datos en vivo…","No visits have been recorded in this period yet.":"Todavía no hay visitas registradas en este período.",
+ "Visitors · all time":"Visitantes · histórico","Visitors · 7 days":"Visitantes · 7 días","Unique visitors · selected period":"Visitantes únicos · período seleccionado","Page views":"Páginas vistas","Sessions":"Sesiones",
+ "Inquiries received":"Consultas recibidas","Free App access requests":"Solicitudes de acceso a la app","Website visits":"Visitas al sitio","Free App opens":"Aperturas de la app gratuita","Coach Desk visits":"Visitas a Coach Desk",
+ "Workouts started":"Entrenamientos iniciados","Workouts completed":"Entrenamientos completados","Updated ":"Actualizado ","Could not load":"No se pudo cargar",
+ "Mobile":"Móvil","Tablet":"Tableta","Desktop":"Computadora","Unknown":"Sin identificar","Direct":"Directo","No":"No",
+ "New inquiry":"Nueva consulta","Could not load inquiries.":"No se pudieron cargar las consultas.","Could not save the follow-up.":"No se pudo guardar el seguimiento.",
+ "Inquiry added to your follow-up list.":"La consulta se agregó a tu lista de seguimiento.","Inquiry deleted.":"Consulta eliminada.",
+ "Could not delete inquiry.":"No se pudo eliminar la consulta.","Could not update inquiry.":"No se pudo actualizar la consulta.",
+ "Write a reply before sending.":"Escribe una respuesta antes de enviarla.","Sending through Make…":"Enviando mediante Make…",
+ "Reply accepted by Make for delivery.":"Make aceptó la respuesta para su envío.","Follow-up accepted by Make for delivery.":"Make aceptó el seguimiento para su envío.",
+ "Could not send the email.":"No se pudo enviar el correo.","Could not send the reply.":"No se pudo enviar la respuesta.",
+ "Saved to your private Studio.":"Guardado en tu Studio privado.","Saving…":"Guardando…","No notifications yet.":"Todavía no hay notificaciones.",
+ "All inquiries":"Todas las consultas","Search by name or email":"Buscar por nombre o correo","General question":"Consulta general","Free workouts":"Ejercicios gratis","Billing":"Pagos y facturación","Other":"Otro",
+ "Your inquiries":"Tus consultas","Products":"Productos","Updated":"Actualizado","Last update":"Última actualización",
+ "Sign in required":"Debes iniciar sesión","Studio admin access required":"Se requiere acceso de administración al Studio"
+};
+const studioReverse=Object.fromEntries(Object.entries(studioDictionary).map(([en,es])=>[es,en]));
+function translateStudioValue(value){
+ const trimmed=value.trim();if(!trimmed)return value;
+ let mapped=studioLang==="es"?studioDictionary[trimmed]:studioReverse[trimmed];
+ if(!mapped){
+  const dynamic=studioLang==="es"?[
+   [/^Updated (.+)$/,"Actualizado $1"],[/^Could not load inquiries\./,"No se pudieron cargar las consultas."],
+   [/^No inquiries match/,"No hay consultas que coincidan"],[/^Showing (\d+) of (\d+)/,"Mostrando $1 de $2"]
+  ]:[
+   [/^Actualizado (.+)$/,"Updated $1"],[/^No se pudieron cargar las consultas\./,"Could not load inquiries."]
+  ];
+  for(const [pattern,replacement] of dynamic){if(pattern.test(trimmed)){mapped=trimmed.replace(pattern,replacement);break}}
+ }
+ return mapped?value.replace(trimmed,mapped):value;
+}
+function applyStudioLanguage(root=document.body){
+ document.documentElement.lang=studioLang==="es"?"es-419":"en";
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
+ while((node=walker.nextNode())){const parent=node.parentElement;if(!parent||["SCRIPT","STYLE","TEXTAREA"].includes(parent.tagName))continue;const next=translateStudioValue(node.textContent||"");if(next!==(node.textContent||""))node.textContent=next}
+ root.querySelectorAll?.("[placeholder],[aria-label],[title]").forEach(el=>{for(const attr of ["placeholder","aria-label","title"]){const value=el.getAttribute(attr);if(value){const next=translateStudioValue(value);if(next!==value)el.setAttribute(attr,next)}}});
+ document.querySelectorAll("[data-studio-language]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.studioLanguage===studioLang)));
+ statusLabels.new=studioLang==="es"?"Nueva":"New";statusLabels.contacted=studioLang==="es"?"Contactada":"Contacted";statusLabels.in_progress=studioLang==="es"?"En proceso":"In progress";statusLabels.resolved=studioLang==="es"?"Resuelta":"Resolved";
+ topicLabels.general=studioLang==="es"?"Consulta general":"General question";topicLabels.free_workout=studioLang==="es"?"Ejercicios gratis":"Free workouts";topicLabels.coach_desk="Coach Desk";topicLabels.billing=studioLang==="es"?"Pagos y facturación":"Billing";topicLabels.other=studioLang==="es"?"Otro":"Other";
+}
+function setStudioLanguage(language){
+ studioLang=language==="es"?"es":"en";
+ try{localStorage.setItem("slg-studio-language",studioLang)}catch{}
+ applyStudioLanguage();
+ if(currentPage==="analytics")loadAnalytics();
+}
+const formatDate=v=>new Intl.DateTimeFormat(studioLang==="es"?"es-419":"en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}).format(new Date(v));
 const statusLabels={new:"New",contacted:"Contacted",in_progress:"In progress",resolved:"Resolved"};
 const topicLabels={general:"General question",free_workout:"Free workouts",coach_desk:"Coach Desk",billing:"Billing",other:"Other"};
 function setError(id,text){$(id).textContent=text||""}
-function setBusy(b){loading=b;$("refresh").disabled=b;$("refresh").textContent=b?"Refreshing…":"↻ Refresh"}
+function setBusy(b){loading=b;$("refresh").disabled=b;$("refresh").textContent=b?(studioLang==="es"?"Actualizando…":"Refreshing…"):(studioLang==="es"?"↻ Actualizar":"↻ Refresh")}
 function setPage(page){currentPage=page;for(const p of ["overview","inquiries","products","analytics","freebies","notifications"])$("page-"+p).hidden=p!==page;
  document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",b.dataset.page===page?"page":"false"));
- const headings={overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>",analytics:"Your <em>analytics.</em>",freebies:"Freebie <em>orders.</em>",notifications:"Your <em>notifications.</em>"};
+ const headings=studioLang==="es"?{overview:"Tu <em>resumen.</em>",inquiries:"Tus <em>consultas.</em>",products:"Productos <em>y enlaces.</em>",analytics:"Tus <em>estadísticas.</em>",freebies:"Solicitudes <em>gratuitas.</em>",notifications:"Tus <em>notificaciones.</em>"}:{overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>",analytics:"Your <em>analytics.</em>",freebies:"Freebie <em>orders.</em>",notifications:"Your <em>notifications.</em>"};
  $("page-title").innerHTML=headings[page];if(page==="inquiries")renderList();if(page==="analytics")loadAnalytics();if(page==="freebies")loadFreebies();if(page==="notifications")loadNotifications();
 }
 function labels(v){return topicLabels[v]||"General"}
@@ -564,7 +709,7 @@ async function refresh(){
    if(currentPage==="analytics")await loadAnalytics();
    if(currentPage==="freebies")await loadFreebies();
    if(currentPage==="notifications")await loadNotifications();
-   $("current-date").textContent="Updated "+new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"}).format(new Date());
+   $("current-date").textContent="Updated "+new Intl.DateTimeFormat(studioLang==="es"?"es-419":"en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"}).format(new Date());
  }catch(e){setError("workspace-alert","Could not load inquiries. "+(e.message||"Please try refreshing."))}
  finally{setBusy(false)}
 }
@@ -594,53 +739,75 @@ $("signout").addEventListener("click",signOut);$("mobile-logout").addEventListen
 $("refresh").addEventListener("click",refresh);$("view-all").addEventListener("click",()=>setPage("inquiries"));
 $("filter-search").addEventListener("input",renderList);$("filter-status").addEventListener("change",renderList);
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
+document.querySelectorAll("[data-studio-language]").forEach(b=>b.addEventListener("click",()=>setStudioLanguage(b.dataset.studioLanguage)));
+const studioLayout=document.querySelector(".layout"),sidebarToggle=$("sidebar-toggle");
+function setSidebarCollapsed(collapsed){studioLayout.classList.toggle("sidebar-collapsed",collapsed);sidebarToggle.setAttribute("aria-expanded",String(!collapsed));sidebarToggle.setAttribute("aria-label",collapsed?"Expand sidebar":"Collapse sidebar");sidebarToggle.title=collapsed?"Expand sidebar":"Collapse sidebar";sidebarToggle.textContent=collapsed?"›":"‹";try{localStorage.setItem("slg-studio-sidebar-collapsed",String(collapsed))}catch{}}
+const isPhone=matchMedia("(max-width:750px)").matches;
+let initialCollapsed=true;try{const saved=localStorage.getItem("slg-studio-sidebar-collapsed");if(saved!==null)initialCollapsed=saved==="true";else initialCollapsed=isPhone}catch{}
+setSidebarCollapsed(isPhone?initialCollapsed:false);
+sidebarToggle.addEventListener("click",()=>setSidebarCollapsed(!studioLayout.classList.contains("sidebar-collapsed")));
+$("analytics-range").addEventListener("change",e=>{analyticsDays=Number(e.target.value)||30;loadAnalytics()});
+applyStudioLanguage();
+const languageObserver=new MutationObserver(records=>{if(records.some(r=>r.addedNodes.length||r.type==="characterData"))applyStudioLanguage()});
+languageObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
+
 
 // Owner-only business analytics and freebie CRM.
 let freebieRows=[],notificationRows=[];
 const safeText=(tag,cls,txt)=>make(tag,cls,txt);
+let analyticsDays=30;
+const tr=(en,es)=>studioLang==="es"?es:en;
+function metricCard(value,label){const card=make("div","metric");card.append(make("strong","",String(value)),make("span","",label));return card}
+function analyticsRows(id,items,labelKey,valueKey,formatLabel){
+ const target=$(id);target.replaceChildren();
+ if(!items?.length){target.append(make("p","mini-note",tr("No recorded data for this period.","No hay datos registrados en este período.")));return}
+ for(const item of items){const row=make("div","analytics-row");const label=formatLabel?formatLabel(item[labelKey]):String(item[labelKey]||"—");row.append(make("span","",label),make("strong","",Number(item[valueKey]||0).toLocaleString(studioLang==="es"?"es-419":"en-US")));target.append(row)}
+}
 async function loadAnalytics(){
- $("analytics-updated").textContent="Loading…";
+ $("analytics-updated").textContent=tr("Loading live data…","Cargando datos…");
  try{
-  const since=new Date(Date.now()-30*86400000).toISOString();
-  const {data,error}=await client.from("slg_usage_events").select("event_type,surface,workout_id,created_at").gte("created_at",since).order("created_at",{ascending:false}).limit(10000);
+  const {data,error}=await client.rpc("slg_studio_analytics",{p_days:analyticsDays});
   if(error)throw error;
-  const events=data||[];
-  const landing=events.filter(x=>x.surface==="landing"&&x.event_type==="page_view").length;
-  const coach=events.filter(x=>x.surface==="coach_panel"&&x.event_type==="page_view").length;
-  const opens=events.filter(x=>x.surface==="free_app"&&x.event_type==="app_open").length;
-  const starts=events.filter(x=>x.surface==="free_app"&&x.event_type==="workout_start").length;
-  const done=events.filter(x=>x.surface==="free_app"&&x.event_type==="workout_complete").length;
-  $("analytics-landing").textContent=landing;
-  $("analytics-opens").textContent=opens;
-  $("analytics-coach").textContent=coach;
-  $("analytics-starts").textContent=starts;
-  $("analytics-completes").textContent=done;
-  $("analytics-rate").textContent=starts?Math.round(done/starts*100)+"%":"—";
-  const target=$("analytics-chart");target.replaceChildren();
-  const byDay=new Map();
-  for(let i=29;i>=0;i--){const d=new Date(Date.now()-i*86400000);byDay.set(d.toISOString().slice(0,10),{landing:0,free:0,coach:0})}
-  for(const e of events){
-   const d=String(e.created_at).slice(0,10),v=byDay.get(d);if(!v)continue;
-   if(e.surface==="landing"&&e.event_type==="page_view")v.landing++;
-   if(e.surface==="free_app"&&e.event_type==="app_open")v.free++;
-   if(e.surface==="coach_panel"&&e.event_type==="page_view")v.coach++;
-  }
-  const max=Math.max(1,...Array.from(byDay.values()).map(v=>Math.max(v.landing,v.free,v.coach)));
-  const wrap=make("div","");wrap.style.cssText="display:grid;gap:10px";
-  for(const [day,v] of byDay){
-   const row=make("div","");row.style.cssText="display:grid;grid-template-columns:76px minmax(0,1fr) 92px;gap:8px;align-items:center;font-size:11px";
-   row.append(make("span","mini-note",new Date(day+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})));
-   const bars=make("div","");bars.style.cssText="display:grid;gap:3px";
-   for(const [n,color] of [[v.landing,"#d6487a"],[v.free,"#9d5c77"],[v.coach,"#20171d"]]){
-    const line=make("div","");line.style.cssText="height:5px;background:#f1e8eb;border-radius:9px;overflow:hidden";
-    const fill=make("div","");fill.style.cssText="height:100%;width:"+(n/max*100)+"%;background:"+color+";border-radius:9px";line.append(fill);bars.append(line);
+  if(!data||!data.totals)throw new Error(tr("Analytics response was incomplete.","La respuesta de estadísticas está incompleta."));
+  const t=data.totals,summary=$("analytics-summary");summary.replaceChildren();
+  const cards=[
+   [t.visitors_all_time,tr("Visitors · all time","Visitantes · histórico")],
+   [t.visitors_7d,tr("Visitors · 7 days","Visitantes · 7 días")],
+   [t.visitors_period,tr("Unique visitors · selected period","Visitantes únicos · período")],
+   [t.page_views_period,tr("Page views","Páginas vistas")],
+   [t.sessions_period,tr("Sessions","Sesiones")],
+   [t.inquiries,tr("Inquiries received","Consultas recibidas")],
+   [t.freebie_requests,tr("Free App access requests","Solicitudes de acceso a la app")],
+   [t.landing_views,tr("Website visits","Visitas al sitio")],
+   [t.free_app_opens,tr("Free App opens","Aperturas de la app gratuita")],
+   [t.coach_panel_views,tr("Coach Desk visits","Visitas a Coach Desk")],
+   [t.workouts_started,tr("Workouts started","Entrenamientos iniciados")],
+   [t.workouts_completed,tr("Workouts completed","Entrenamientos completados")]
+  ];
+  cards.forEach(([v,l])=>summary.append(metricCard(Number(v||0).toLocaleString(studioLang==="es"?"es-419":"en-US"),l)));
+  const daily=$("analytics-daily");daily.replaceChildren();
+  const dailyRows=data.daily||[];
+  if(!dailyRows.length)daily.append(make("p","mini-note",tr("No visits have been recorded in this period yet.","Todavía no hay visitas registradas en este período.")));
+  else{
+   const max=Math.max(1,...dailyRows.map(x=>Number(x.page_views||0)));
+   for(const d of dailyRows.slice().reverse()){
+    const row=make("div","analytics-day");
+    const date=new Date(d.day+"T12:00:00").toLocaleDateString(studioLang==="es"?"es-419":"en-US",{month:"short",day:"numeric"});
+    const left=make("div","analytics-day-label");left.append(make("strong","",date),make("small","",Number(d.visitors||0)+" "+tr("visitors","visitantes")+" · "+Number(d.sessions||0)+" "+tr("sessions","sesiones")));
+    const track=make("div","analytics-track"),fill=make("span","");fill.style.width=Math.max(1,Number(d.page_views||0)/max*100)+"%";track.append(fill);
+    row.append(left,track,make("b","",Number(d.page_views||0).toLocaleString(studioLang==="es"?"es-419":"en-US")));daily.append(row);
    }
-   row.append(bars,make("span","mini-note",v.landing+" / "+v.free+" / "+v.coach));wrap.append(row);
   }
-  target.append(wrap);
-  const legend=make("p","mini-note","Daily totals: Landing Page views / Free App opens / Coaching Panel views.");legend.style.marginTop="16px";target.append(legend);
-  $("analytics-updated").textContent="Updated "+new Date().toLocaleTimeString();
- }catch(e){$("analytics-chart").textContent="Analytics are temporarily unavailable. "+(e.message||"");$("analytics-updated").textContent="Could not load"}
+  analyticsRows("analytics-pages",data.pages,"page_path","views",v=>v);
+  analyticsRows("analytics-sources",data.sources,"source","visitors",v=>String(v||"Direct").replaceAll("_"," "));
+  analyticsRows("analytics-devices",data.devices,"device","visitors",v=>({mobile:tr("Mobile","Móvil"),tablet:tr("Tablet","Tableta"),desktop:tr("Desktop","Computadora"),unknown:tr("Unknown","Sin identificar")}[v]||v));
+  analyticsRows("analytics-languages",data.languages,"language","visitors",v=>({en:"English",es:"Español",unknown:tr("Unknown","Sin identificar")}[v]||v));
+  analyticsRows("analytics-events",data.events,"event_type","events",v=>({page_view:tr("Page views","Páginas vistas"),app_open:tr("App opens","Aperturas de la app"),workout_start:tr("Workouts started","Entrenamientos iniciados"),workout_complete:tr("Workouts completed","Entrenamientos completados"),cta_click:tr("CTA clicks","Clics en botones"),form_start:tr("Form starts","Formularios iniciados"),form_submit:tr("Form submissions","Formularios enviados"),contact_submit:tr("Contact submissions","Consultas enviadas"),freebie_request:tr("Free App requests","Solicitudes de la app"),coach_signup_click:tr("Coach Desk sign-up clicks","Clics para suscribirse a Coach Desk"),demo_open:tr("Demo opens","Aperturas de la demo"),navigation_click:tr("Navigation clicks","Clics en navegación"),scroll_depth:tr("Scroll depth events","Eventos de desplazamiento"),session_start:tr("Sessions started","Sesiones iniciadas"),session_end:tr("Sessions ended","Sesiones finalizadas"),external_link_click:tr("External link clicks","Clics en enlaces externos"),download:tr("Downloads","Descargas"),purchase_click:tr("Purchase clicks","Clics de compra")}[v]||v.replaceAll("_"," ")));
+  $("analytics-updated").textContent=tr("Updated ","Actualizado ")+new Date().toLocaleTimeString(studioLang==="es"?"es-419":"en-US");
+ }catch(e){
+  $("analytics-summary").replaceChildren();$("analytics-daily").textContent=tr("Analytics are temporarily unavailable. ","Las estadísticas no están disponibles por el momento. ")+(e.message||"");
+  $("analytics-updated").textContent=tr("Could not load","No se pudo cargar");
+ }
 }
 function renderFreebies(){
  const q=$("freebie-search").value.trim().toLowerCase(),s=$("freebie-status").value;
