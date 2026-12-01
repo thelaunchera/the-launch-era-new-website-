@@ -231,6 +231,8 @@ async function renderStudioAnalytics(run){
  const todayTotal=today.reduce((n,o)=>n+Number(o.total_cents||0),0);
  studioMetrics([[money(todayTotal),'Cobros confirmados hoy · ET'],[money(total),'Ingresos brutos confirmados'],[paid.length,'Pedidos pagados verificados'],[paid.length?money(total/paid.length):'—','Ticket medio']]);
  const events=eventResult.error?[]:(eventResult.data||[]);
+ const gameEvents=events.filter(e=>e.entity_type==='game'&&['missing-christmas-star','great-christmas-game'].includes(e.entity_id));
+ const gameStats=[['missing-christmas-star','The Missing Christmas Star'],['great-christmas-game','The Great Christmas Game']].map(([id,name])=>{const rows=gameEvents.filter(e=>e.entity_id===id);return {id,name,views:rows.filter(e=>e.event_name==='page_view').length,opens:rows.filter(e=>e.event_name==='game_opened').length,sessions:new Set(rows.filter(e=>e.event_name==='page_view').map(e=>e.session_id)).size}});
  const pageViews=events.filter(e=>e.event_name==='page_view');
  const sessions=new Set(pageViews.map(e=>e.session_id)).size;
  const productViews=events.filter(e=>e.event_name==='view_item').length;
@@ -251,6 +253,11 @@ async function renderStudioAnalytics(run){
  if(dailyRows.length){for(const day of dailyRows){const row=el('div','studio-statline');row.append(el('span','',day.day===todayKey?day.day+' · Hoy':day.day),el('strong','',Number(day.page_views||0)+' vistas · '+Number(day.sessions||0)+' sesiones'));archive.append(row)}}else archive.append(empty(dailyArchiveResult.error?'No se pudo cargar el historial diario.':'Todavía no hay visitas archivadas.'));
  if(dailyArchiveResult.error)archive.append(el('p','studio-note','El resumen diario no está disponible; las visitas originales siguen conservadas.'));
  view.append(archive);
+ const gamesPanel=section('Christmas games · últimos 30 días');
+ gamesPanel.append(el('p','muted','Visitas a las páginas de juego y aperturas confirmadas del juego privado. Las visitas del Studio/admin están excluidas; no se registra información personal del jugador.'));
+ for(const game of gameStats){const row=el('div','studio-statline');row.append(el('span','',game.name),el('strong','',game.views+' visitas · '+game.sessions+' sesiones · '+game.opens+' aperturas'));gamesPanel.append(row)}
+ if(!gameEvents.length)gamesPanel.append(empty('Todavía no hay actividad registrada para estos juegos.'));
+ view.append(gamesPanel);
  const funnel=section('Actividad de compra');
  const funnelRows=[['Vistas de productos',productViews],['Añadidos al carrito',adds],['Checkouts iniciados',checkouts],['Compras confirmadas por Stripe',paid30.length]];
  for(const [label,count] of funnelRows){const row=el('div','studio-statline');row.append(el('span','',label),el('strong','',count));funnel.append(row)}
