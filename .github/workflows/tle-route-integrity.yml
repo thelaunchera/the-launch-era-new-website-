@@ -6,6 +6,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'public/**'
       - '!public/pop-and-peel/**'
       - '!public/pop-peel-studio/**'
       - '!public/play/**'
@@ -16,6 +17,11 @@ on:
   push:
     branches: [main]
     paths:
+      - 'public/**'
+      - '!public/pop-and-peel/**'
+      - '!public/pop-peel-studio/**'
+      - '!public/play/**'
+      - '!public/digital-stickers/**'
       - 'public/**'
       - 'src/routes/**'
       - 'src/components/site-shell.tsx'
