@@ -954,6 +954,30 @@ async function loadNotifications(){
 $("freebie-search").addEventListener("input",renderFreebies);$("freebie-status").addEventListener("change",renderFreebies);
 $("mark-notifications-read").addEventListener("click",async()=>{const unread=notificationRows.filter(n=>!n.read_at).map(n=>n.id);if(unread.length){await client.from("slg_studio_notifications").update({read_at:new Date().toISOString()}).in("id",unread);await loadNotifications()}});
 
+// Mobile drawer behavior mirrors Pop & Peel Studio: open, dismiss, lock scroll, and restore focus.
+const studioLayout=document.querySelector("#app .layout");
+const studioSidebar=$("sidebar");
+const studioMenuToggle=$("menu-toggle");
+const studioMenuClose=$("menu-close");
+const studioNavShade=$("nav-shade");
+function setStudioMenuOpen(open){
+ const isMobile=window.matchMedia("(max-width: 750px)").matches;
+ const shouldOpen=Boolean(open)&&isMobile;
+ studioLayout?.classList.toggle("menu-open",shouldOpen);
+ studioMenuToggle?.setAttribute("aria-expanded",String(shouldOpen));
+ studioSidebar?.setAttribute("aria-hidden",String(isMobile&&!shouldOpen));
+ if(studioSidebar)studioSidebar.inert=isMobile&&!shouldOpen;
+ document.body.classList.toggle("slg-menu-open",shouldOpen);
+ if(!shouldOpen&&isMobile)studioMenuToggle?.focus({preventScroll:true});
+}
+studioMenuToggle?.addEventListener("click",()=>setStudioMenuOpen(true));
+studioMenuClose?.addEventListener("click",()=>setStudioMenuOpen(false));
+studioNavShade?.addEventListener("click",()=>setStudioMenuOpen(false));
+document.querySelectorAll("#app [data-page]").forEach(button=>button.addEventListener("click",()=>setStudioMenuOpen(false)));
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&studioLayout?.classList.contains("menu-open"))setStudioMenuOpen(false)});
+window.addEventListener("resize",()=>{if(!window.matchMedia("(max-width: 750px)").matches)setStudioMenuOpen(false)});
+if(window.matchMedia("(max-width: 750px)").matches){studioSidebar?.setAttribute("aria-hidden","true");if(studioSidebar)studioSidebar.inert=true}
+
 window.addEventListener("focus",()=>{if(ownerReady)refresh()});
 setInterval(()=>{if(ownerReady&&document.visibilityState==="visible")refresh()},45000);
 if(innerWidth<=750)$("mobile-logout").style.display="inline-flex";
