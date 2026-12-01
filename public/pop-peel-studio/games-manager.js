@@ -23,6 +23,26 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  const status=el('div','panel');status.style.cssText=salesReady?'background:#e5f5e9;border-color:#b9dfc4':'background:#fff5d8;border-color:#eadba4';
  status.append(el('strong','',salesReady?'✓ LISTOS PARA VENTA · CHECKOUT ACTIVO':'VENTAS BLOQUEADAS · REVISAR CONFIGURACIÓN'),el('p','muted',salesReady?'Los juegos publicados tienen entrega protegida en R2 verificada y checkout activo. Puedes abrir cada juego desde aquí para jugarlo, revisarlo y preparar mejoras sin exponer los archivos originales.':'El catálogo está configurado, pero falta completar la verificación de publicación y entrega privada antes de habilitar compras.'));
  const connections=el('div','bar');const stripe=document.createElement('a');stripe.href='https://dashboard.stripe.com/';stripe.target='_blank';stripe.rel='noopener noreferrer';stripe.textContent='Abrir Stripe ↗';const make=document.createElement('a');make.href='https://us2.make.com/';make.target='_blank';make.rel='noopener noreferrer';make.textContent='Abrir Make ↗';connections.append(stripe,make);status.append(connections);view.append(status);
+ const weddingVerifyPanel=el('div','panel');
+ weddingVerifyPanel.style.cssText='margin-top:14px;background:#fff;border-color:#ead6df';
+ weddingVerifyPanel.append(el('strong','','WEDDING & PARTY BUNDLE · DELIVERY CHECK'));
+ weddingVerifyPanel.append(el('p','muted','Verifica los dos PDF de 28 páginas, los 20 stickers originales y el juego en R2 privado. Esta prueba no habilita ventas ni cobra a nadie.'));
+ const weddingVerifyNotice=el('p','muted','Pendiente de verificación desde una sesión de Studio admin.');
+ const weddingVerifyButton=btn('Verify Wedding Bundle files',async()=>{
+  weddingVerifyButton.disabled=true;weddingVerifyButton.textContent='Verifying private files…';weddingVerifyNotice.textContent='Comprobando PDFs, stickers y juego. No cierres esta pantalla.';
+  try{
+   const sessionResult=await sb.auth.getSession(),session=sessionResult?.data?.session;
+   if(sessionResult?.error||!session?.access_token)throw Error('Tu sesión del Studio expiró. Vuelve a iniciar sesión.');
+   const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-wedding-bundle-admin',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'verify-and-copy'}),cache:'no-store'});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok||result.ok!==true)throw Error(result.error||('Verification failed (HTTP '+response.status+').'));
+   weddingVerifyNotice.className='ok';
+   weddingVerifyNotice.textContent='VERIFIED · '+result.sticker_count+' stickers · '+result.planner_files.map(x=>x.edition+' '+x.pages+' pages').join(' · ')+' · Wedding Guest Quest in private R2. Sales remain OFF until the full test order passes.';
+   weddingVerifyButton.textContent='Wedding files verified';
+  }catch(error){weddingVerifyNotice.className='error';weddingVerifyNotice.textContent=error.message||'Could not verify Wedding files.';weddingVerifyButton.disabled=false;weddingVerifyButton.textContent='Retry Wedding Bundle verification'}
+ },true);
+ weddingVerifyButton.style.cssText='min-height:48px;padding:13px 20px;border-radius:999px;font-weight:750';
+ weddingVerifyPanel.append(weddingVerifyButton,weddingVerifyNotice);view.append(weddingVerifyPanel);
  const metrics=el('div','metrics');const activeCount=cfg.products.filter(p=>p.published&&p.sale_enabled&&p.access_mode==='protected').length;const minPrice=cfg.products.filter(p=>p.published&&p.sale_enabled).reduce((m,p)=>Math.min(m,p.price_cents),Infinity);for(const [n,label] of [[String(activeCount),'Juegos listos'],[Number.isFinite(minPrice)?'USD '+(minPrice/100).toFixed(2):'—','Precio más bajo'],[salesReady?'ACTIVO':'PAUSADO','Estado de venta'],['R2 privado','Archivos protegidos']]){const m=el('div','metric');m.append(el('strong','',n),el('small','',label));metrics.append(m)}view.append(metrics);
  const grid=el('div','pp-game-library-grid'),inputs=new Map();grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;align-items:stretch';
  const creative=el('article','item');creative.style.cssText='padding:18px;border-radius:24px;box-shadow:0 12px 34px rgba(61,37,49,.07);display:flex;flex-direction:column;gap:8px;min-width:0';
