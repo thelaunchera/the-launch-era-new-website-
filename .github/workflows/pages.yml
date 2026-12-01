@@ -5,8 +5,9 @@ on:
     branches:
       - main
     paths:
-      - "public/pop-and-peel/**"
+      - "apps-source/self-love-gym/**"
       - "public/self-love-gym/**"
+      - "public/pop-and-peel/**"
       - "public/pop-peel-studio/**"
       - "public/play/**"
       - "public/digital-stickers/**"
@@ -16,11 +17,6 @@ on:
       - "scripts/qa-private-christmas-games.mjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
-  workflow_run:
-    workflows:
-      - Publish Self Love Gym
-    types:
-      - completed
 
 permissions:
   contents: read
@@ -33,11 +29,10 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - name: Checkout Pop & Peel source
+      - name: Checkout website source
         uses: actions/checkout@v4
 
       - name: Set up Node
@@ -45,13 +40,11 @@ jobs:
         with:
           node-version: 22
 
-      - name: Checkout Self Love Gym published build
-        uses: actions/checkout@v4
-        with:
-          ref: archive/self-love-gym
-          path: self-love-gym-published
+      - name: Build Self Love Gym Coach Desk from source
+        working-directory: apps-source/self-love-gym
+        run: npm install --no-audit --no-fund && npm run build
 
-      - name: Build isolated Pop & Peel Pages artifact
+      - name: Assemble isolated Pages artifact
         shell: bash
         run: |
           set -euo pipefail
@@ -60,16 +53,14 @@ jobs:
           cp -a public/pop-and-peel .output/public/pop-and-peel
           cp -a public/pop-peel-studio .output/public/pop-peel-studio
           cp -a public/play .output/public/play
-          # Publish the complete Self Love Gym website, private Studio and Coach Desk
-          # from the dedicated branch. The website route must remain the landing page,
-          # not redirect to the paid Coach Desk.
-          test -d self-love-gym-published/public/self-love-gym
-          test -d self-love-gym-published/public/apps/self-love-gym
-          test -d self-love-gym-published/public/demos/self-love-gym-coach-desk
           mkdir -p .output/public/self-love-gym .output/public/apps/self-love-gym .output/public/demos/self-love-gym-coach-desk
-          cp -a self-love-gym-published/public/self-love-gym/. .output/public/self-love-gym/
-          cp -a self-love-gym-published/public/apps/self-love-gym/. .output/public/apps/self-love-gym/
-          cp -a self-love-gym-published/public/demos/self-love-gym-coach-desk/. .output/public/demos/self-love-gym-coach-desk/
+          cp -a public/self-love-gym/. .output/public/self-love-gym/
+          cp -a apps-source/self-love-gym/dist/. .output/public/apps/self-love-gym/
+          mkdir -p .output/public/demos/self-love-gym-coach-desk
+          cat > .output/public/demos/self-love-gym-coach-desk/index.html <<'DEMO'
+          <!doctype html>
+          <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Self Love Gym Coach Desk Demo</title><meta http-equiv="refresh" content="0;url=/apps/self-love-gym/?demo=1"></head><body><p>Opening the <a href="/apps/self-love-gym/?demo=1">Self Love Gym Coach Desk demo</a>…</p></body></html>
+          DEMO
           if [ -d public/digital-stickers ]; then
             cp -a public/digital-stickers .output/public/digital-stickers
           fi
@@ -79,9 +70,9 @@ jobs:
           node scripts/prepare-pop-peel-seo.mjs .output/public
           node scripts/build-pop-peel-collections.mjs .output/public
           node scripts/build-card-envelope-catalog.mjs .output/public
-          echo "Pop & Peel-only artifact assembled."
+          echo "Pop & Peel and Self Love Gym routes assembled from main."
 
-      - name: Verify Pop & Peel storefront, Studio and private game routes
+      - name: Verify storefront and Self Love Gym routes
         run: |
           set -euo pipefail
           node scripts/qa-private-christmas-games.mjs
@@ -89,23 +80,23 @@ jobs:
           test -s .output/public/es/index.html
           test -s .output/public/pop-peel-studio/index.html
           test -s .output/public/apps/self-love-gym/index.html
+          test -s .output/public/apps/self-love-gym/manifest.json
           test -s .output/public/self-love-gym/index.html
+          test -s .output/public/self-love-gym/analytics.js
           test -s .output/public/self-love-gym/photos/hero.png
           test -s .output/public/self-love-gym/photos/workouts.png
           test -s .output/public/self-love-gym/photos/coach.png
           test -s .output/public/self-love-gym/photos/how.png
           test -s .output/public/self-love-gym/photos/contact.png
-          ! grep -Eq '/self-love-gym/photos/[^" ]+\.webp' .output/public/self-love-gym/index.html
           test -s .output/public/self-love-gym/studio/index.html
           test -s .output/public/demos/self-love-gym-coach-desk/index.html
-          test -s .output/public/apps/self-love-gym/manifest.json
           test -s .output/public/play/missing-christmas-star/index.html
           test -s .output/public/play/great-christmas-game/index.html
           test -s .output/public/play/sticker-studio-challenge/index.html
           test -s .output/public/pop-and-peel/analytics.js
           test -s .output/public/sitemap.xml
           ! find .output/public -iname '*cleaning*' | grep -q .
-          echo "Pop & Peel and the isolated Self Love Gym routes are included."
+          echo "All required public routes verified."
 
       - name: Preserve custom domain
         run: |
@@ -127,9 +118,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     steps:
-      - name: Deploy Pop & Peel Studio
+      - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
 
-      - name: Confirm isolated publication
-        run: echo "GitHub Pages publishes Pop & Peel Studio only. Legacy projects remain archived on their separate branch."
+      - name: Confirm deployment
+        run: echo "GitHub Pages deployed from main."

@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a1518"><meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SLG Studio">
+<title>Self Love Gym Studio — Private</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Anton&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#20171d;--cream:#faf6ef;--pink:#f4d8e0;--hot:#d6487a;--berry:#751d42;--border:#e9e0df;--soft:#797073}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font:14px/1.55 "DM Sans",sans-serif;background:var(--cream);color:var(--ink)}
+a{color:inherit}button,input,textarea,select{font:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #bd547b;outline-offset:2px}
+[hidden]{display:none!important}
+button:disabled{opacity:.55;cursor:wait}
+button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
+.eyebrow{font-size:10px;letter-spacing:.17em;text-transform:uppercase;font-weight:800}
+.auth-wrap{min-height:100dvh;display:grid;grid-template-columns:1fr 1fr}
+.auth-art{position:relative;background:#2e1721;min-height:470px;display:flex;flex-direction:column;justify-content:space-between;padding:50px;color:#fff;overflow:hidden}
+.auth-art:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#2e1721e6 3%,#2e172100 65%);pointer-events:none}
+.auth-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.63);opacity:.82}
+.auth-art>*:not(img){position:relative;z-index:1}
+.brand{font:400 25px/1 "Anton",Impact,sans-serif;letter-spacing:.025em}
+.brand i{font:400 italic 30px "Instrument Serif",serif;color:#eeb4ca}
+.auth-art h1{font:400 clamp(65px,7.4vw,120px)/.92 "Anton",Impact,sans-serif;letter-spacing:-.04em;margin:0;max-width:550px}
+.auth-art h1 em{font:400 italic .95em "Instrument Serif",serif;color:#ffd4e1}
+.auth-art small{font-size:12px;color:#f3dce4}
+.auth-pane{display:flex;align-items:center;justify-content:center;padding:45px 25px;background:#fffaf7}
+.auth-card{max-width:435px;width:100%}
+.auth-card h2{font:400 47px/1.04 "Anton",sans-serif;margin:15px 0}
+.auth-card>p{color:#676069;margin:0 0 29px}
+.field{display:grid;gap:8px;margin-bottom:18px}
+.field span{font-size:12px;font-weight:800}
+.field input,.field select,.field textarea{width:100%;padding:13px 14px;background:#fff;border:1px solid #d6c9d1;border-radius:10px;color:var(--ink);min-height:49px;outline:0}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--hot);box-shadow:0 0 0 3px #ebc4d358}
+.field textarea{resize:vertical;min-height:120px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:11px;border:1px solid var(--ink);background:var(--ink);color:#fff;padding:12px 18px;min-height:46px;font-weight:800;font-size:12px;letter-spacing:.02em}
+.btn:hover{background:#42363d}
+.btn.pink{background:var(--berry);border-color:var(--berry)}
+.btn.ghost{background:white;color:var(--ink);border:1px solid #d5c9ce}
+.btn.small{min-height:38px;padding:9px 12px}
+.btn.block{width:100%}
+.mini-note{font-size:12px;color:#7e7578}
+.status{border:1px solid #dfc1ca;background:#fff5f7;color:#793c57;padding:11px 13px;border-radius:9px;margin:12px 0;white-space:pre-wrap}
+.status:empty{display:none}
+#app{min-height:100dvh}
+.layout{display:grid;grid-template-columns:245px minmax(0,1fr);min-height:100dvh}
+.sidebar{background:#201a1e;color:#fff;padding:29px 19px;display:flex;flex-direction:column;gap:30px;position:sticky;top:0;height:100dvh}
+.sidebar .brand{font-size:23px}.sidebar .brand i{font-size:24px}
+.sidebar-desc{margin:10px 0 0;color:#cfbac3;font-size:11px}
+.nav{display:grid;gap:8px}
+.nav button{width:100%;text-align:left;border:0;background:transparent;border-radius:11px;color:#dacfd4;font-weight:700;padding:13px 15px}
+.nav button[aria-current=page]{color:#301825;background:#f4cfdb}
+.nav button:hover:not([aria-current]){background:#3a2e35;color:#fff}
+.nav button span{display:inline-grid;min-width:22px;height:22px;margin-left:6px;place-items:center;border-radius:15px;background:#b93d6b;color:white;font-size:10px}
+.side-bottom{margin-top:auto;border-top:1px solid #6c5661;padding-top:15px;display:grid;gap:10px}
+.side-bottom a{font-size:11px;color:#e3c6d1}
+.side-bottom button{color:#ead4dc;background:transparent;border:1px solid #6e5660;border-radius:10px;min-height:43px}
+.workspace{min-width:0;padding:37px clamp(19px,4vw,65px) 75px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:32px}
+.topbar h1{font:400 clamp(38px,5vw,64px)/.96 "Anton",Impact,sans-serif;letter-spacing:-.025em;margin:8px 0 0}
+.topbar h1 em{font:400 italic 1.03em "Instrument Serif",serif;color:var(--hot)}
+.top-actions{display:flex;gap:8px;align-items:center}
+.top-actions .date{font-size:12px;color:#787074;margin-right:10px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:25px}
+.metric{background:white;border:1px solid var(--border);border-radius:15px;padding:21px}
+.metric strong{font:400 clamp(29px,3.3vw,46px)/1 "Anton",Impact,sans-serif;letter-spacing:-.025em;display:block}
+.metric span{font-size:11px;color:#71636b;font-weight:800;margin-top:10px;display:block}
+.metric:first-child{background:#f6cfda}
+.workspace-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(295px,.94fr);gap:17px;align-items:start}
+.panel{background:#fff;border:1px solid var(--border);border-radius:17px;overflow:hidden}
+.panel-head{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:20px 22px;border-bottom:1px solid var(--border)}
+.panel-head h2{font:400 25px "Anton",sans-serif;margin:0;letter-spacing:.01em}
+.panel-head small{color:#8d8388;font-size:11px}
+.toolbar{padding:15px 20px;border-bottom:1px solid var(--border);display:flex;gap:8px}
+.toolbar input,.toolbar select{min-width:0;background:#fffaf9;border:1px solid #e0d5d8;border-radius:9px;padding:11px 12px;font-size:12px}
+.toolbar input{flex:1}
+.list{max-height:630px;overflow:auto}
+.inquiry{width:100%;background:#fff;border:0;border-bottom:1px solid #efebea;display:grid;grid-template-columns:42px minmax(0,1fr);gap:13px;text-align:left;padding:17px 18px;color:var(--ink);transition:background .15s}
+.inquiry:hover{background:#fff5f8}
+.inquiry[aria-selected=true]{background:#fdebf1}
+.avatar{width:41px;height:41px;border-radius:13px;background:#f2d7e0;color:#8e2354;display:grid;place-items:center;font:400 21px "Anton",sans-serif}
+.inquiry strong{display:block;font-size:13px;margin-bottom:3px}
+.inquiry .sub{display:block;font-size:11px;color:#746a6d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.inquiry .under{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:7px}
+.inquiry time{font-size:10px;color:#91878a}
+.tag{font-size:10px;font-weight:800;color:#743d59;background:#f3dae4;padding:5px 8px;border-radius:7px}
+.tag[data-status=resolved]{color:#53646a;background:#e7eff2}
+.tag[data-status=contacted]{color:#655038;background:#f2e8d5}
+.tag[data-status=in_progress]{color:#805041;background:#fae5dc}
+.detail{padding:23px}
+.detail .empty{min-height:310px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:13px;color:#81757a}
+.empty-icon{font:400 65px "Instrument Serif",serif;color:#a66a82}
+.detail h3{font:400 34px/1.05 "Anton",sans-serif;margin:5px 0 10px}
+.detail .meta{font-size:11px;color:#84777e;margin-bottom:20px}
+.detail .message{background:#fbf7f7;border:1px solid #f0e7ea;border-radius:11px;padding:17px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:13px}
+.detail .links{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0 25px}
+.detail a{font-size:12px;color:#8e2354;overflow-wrap:anywhere}
+.detail .field textarea{min-height:112px}.reply-composer{display:grid;gap:9px;margin:18px 0;padding:14px;background:#fff7f9;border:1px solid #f0e1e7;border-radius:13px}.reply-composer h4{margin:0;font:400 21px "Anton",sans-serif}.reply-composer input,.reply-composer textarea{width:100%;padding:12px;border:1px solid #d6c9d1;border-radius:10px;background:#fff;font:14px "DM Sans",sans-serif}.reply-composer textarea{min-height:125px;resize:vertical}.detail .action-row{display:flex;gap:9px;align-items:end;flex-wrap:wrap}.detail .action-row .field{flex:1;min-width:125px;margin:0}
+.detail .action-row{display:flex;gap:9px;align-items:end;flex-wrap:wrap}
+.detail .action-row .field{flex:1;min-width:125px;margin:0}
+.detail .notice{font-size:12px;margin-top:12px;min-height:22px;color:#7d3357}
+.products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.product{padding:22px;background:#fff;border:1px solid var(--border);border-radius:16px}
+.product:nth-child(1){background:#f5dbe4}
+.product:nth-child(2){background:#201a1e;color:#fff}
+.product:nth-child(2) p{color:#d9ced1}
+.product strong{font:400 27px "Anton",sans-serif;display:block;margin:12px 0}
+.product p{font-size:12px;color:#786d70}
+.product a{font-size:12px;font-weight:800;text-decoration:underline;text-underline-offset:4px}
+.tip{padding:18px;background:#f4e5e9;border-radius:14px;margin-top:22px;font-size:12px;color:#6f5060}
+.private{margin-top:24px;color:#92888b;font-size:11px}
+@media(max-width:1100px){.workspace-grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}.list{max-height:360px}.products{grid-template-columns:1fr 1fr}}
+@media(max-width:750px){
+.auth-wrap{display:block}.auth-art{min-height:245px;padding:25px}.auth-art h1{font-size:54px}.auth-pane{padding:31px 23px 50px}
+.layout{display:block}.sidebar{height:auto;position:sticky;top:0;z-index:10;padding:12px 14px;gap:10px;box-shadow:0 7px 17px #27141c16}
+.sidebar-head{display:flex;align-items:center;justify-content:space-between}
+.sidebar .brand{font-size:17px}.sidebar .brand i{font-size:19px}.sidebar-desc{display:none}
+.nav{display:flex;gap:7px;overflow-x:auto}.nav button{width:auto;white-space:nowrap;padding:11px 13px;font-size:12px;background:#30272d}
+.side-bottom{display:none}
+.workspace{padding:22px 16px 45px}.topbar{margin-bottom:23px}.topbar h1{font-size:43px}.top-actions .date{display:none}
+.metrics{gap:8px}.metric{padding:15px}.metric strong{font-size:34px}.metric span{font-size:10px}
+.panel-head{padding:15px}.toolbar{padding:10px}.inquiry{padding:14px}.detail{padding:18px}
+.products{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Studio navigation aligned with the clean Pop & Peel workspace pattern */
+.sidebar{background:#fff;color:var(--ink);border-right:1px solid var(--border);box-shadow:4px 0 22px #30202a08}
+.sidebar .brand{color:#201a1e;letter-spacing:-.035em}
+.sidebar .brand i{color:var(--hot)}
+.sidebar-desc{color:#81767b}
+.sidebar .eyebrow{color:#a05b76!important}
+.nav{gap:5px}
+.nav button{color:#655b60;border:0;border-radius:10px;padding:12px 13px;font-weight:650;transition:background .15s,color .15s}
+.nav button[aria-current=page]{color:#301825;background:#f4cfdb;font-weight:800}
+.nav button:hover:not([aria-current=page]){background:#faf1f4;color:#301825}
+.nav button span{background:#a83261;color:#fff}
+.side-bottom{border-top:1px solid #eee5e8}
+.side-bottom a{color:#8e2354;font-weight:650}
+.side-bottom button{color:#675961;background:#fff;border:1px solid #e5dce0}
+.side-bottom button:hover{background:#faf1f4}
+@media(max-width:750px){
+ .sidebar{background:#fff;border-bottom:1px solid #e9dfe3}
+ .nav button{background:#faf5f6;color:#665b61}
+ .nav button[aria-current=page]{background:#f4cfdb;color:#301825}
+ .nav button:hover:not([aria-current=page]){background:#f7e8ee;color:#301825}
+}
+
+/* Persistent lateral navigation on every screen size */
+@media(max-width:750px){
+ .layout{display:grid;grid-template-columns:148px minmax(0,1fr);min-height:100dvh}
+ .sidebar{position:sticky;top:0;align-self:start;height:100dvh;min-height:100dvh;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:16px;padding:18px 9px;border-right:1px solid #e9dfe3;border-bottom:0;box-shadow:2px 0 14px #30202a08;z-index:10}
+ .sidebar-head{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+ .sidebar .brand{font-size:16px;white-space:normal;line-height:1.15}
+ .sidebar .brand i{font-size:17px}
+ .sidebar-desc{display:block;font-size:8px;line-height:1.4;margin-top:7px}
+ .sidebar-head>.eyebrow{font-size:8px}
+ .nav{display:grid;grid-template-columns:1fr;gap:5px;overflow:visible}
+ .nav button,.nav button:hover:not([aria-current=page]){display:block;width:100%;min-width:0;white-space:normal;text-align:left;overflow-wrap:anywhere;padding:10px 7px;font-size:10px;line-height:1.35;background:#faf5f6;color:#665b61;border-radius:9px}
+ .nav button[aria-current=page]{background:#f4cfdb;color:#301825}
+ .nav button span{min-width:18px;height:18px;margin-left:3px}
+ .side-bottom{display:grid;gap:8px;margin-top:auto;padding-top:12px}
+ .side-bottom .eyebrow{font-size:8px}
+ .side-bottom small{font-size:9px;overflow-wrap:anywhere}
+ .side-bottom a{font-size:9px;line-height:1.4}
+ .side-bottom button{min-height:38px;font-size:10px}
+ .workspace{min-width:0;padding:19px 11px 42px}
+ .topbar{align-items:flex-start;flex-direction:column;gap:12px;margin-bottom:19px}
+ .topbar h1{font-size:clamp(31px,6vw,42px);overflow-wrap:anywhere}
+ .top-actions{width:100%;flex-wrap:wrap}
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .metric{min-width:0;padding:12px 9px}
+ .metric strong{font-size:clamp(25px,5vw,34px)}
+ .metric span{font-size:8px;line-height:1.35;overflow-wrap:anywhere}
+ .workspace-grid{grid-template-columns:minmax(0,1fr)}
+ .products{grid-template-columns:1fr}
+ .panel-head{padding:13px 11px;flex-wrap:wrap}
+ .panel-head h2{font-size:21px}
+ .toolbar{flex-wrap:wrap}
+ .toolbar input,.toolbar select{width:100%;min-height:42px}
+ .inquiry{grid-template-columns:32px minmax(0,1fr);gap:9px;padding:12px 9px}
+ .avatar{width:32px;height:32px}
+ .detail{padding:13px 10px}
+}
+@media(max-width:420px){
+ .layout{grid-template-columns:126px minmax(0,1fr)}
+ .sidebar{padding:15px 7px;gap:13px}
+ .sidebar .brand{font-size:14px}
+ .sidebar .brand i{font-size:15px}
+ .nav button,.nav button:hover:not([aria-current=page]){font-size:9px;padding:9px 6px}
+ .workspace{padding:16px 8px 35px}
+ .topbar h1{font-size:30px}
+ .metric{padding:10px 7px}
+ .metric strong{font-size:25px}
+ .metric span{font-size:7px}
+ .panel-head h2{font-size:19px}
+}
+
+
+/* Self Love Gym Studio — polished, persistent sidebar layout */
+#app:not([hidden]){min-height:100dvh;background:#f8f5f1}
+#app:not([hidden])>.layout{
+ display:grid!important;
+ grid-template-columns:252px minmax(0,1fr)!important;
+ min-height:100dvh;
+ align-items:stretch;
+}
+#app:not([hidden]) .sidebar{
+ position:sticky!important;inset:0 auto auto 0!important;
+ width:252px!important;height:100dvh!important;min-height:100dvh;
+ align-self:start;overflow-y:auto!important;overflow-x:hidden!important;
+ display:flex!important;flex-direction:column!important;
+ padding:27px 17px 20px!important;gap:25px!important;
+ background:#fff!important;color:#20171d!important;
+ border:0!important;border-right:1px solid #ebe3e2!important;
+ box-shadow:5px 0 24px #39232d08!important;z-index:20;
+}
+#app:not([hidden]) .sidebar-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+#app:not([hidden]) .sidebar .brand{font-size:24px;color:#20171d;letter-spacing:-.04em}
+#app:not([hidden]) .sidebar .brand i{color:#d6487a}
+#app:not([hidden]) .sidebar-desc{display:block!important;color:#8c7d83;font-size:10px;letter-spacing:.08em;line-height:1.5;margin:9px 0 0}
+#app:not([hidden]) .sidebar-head>.eyebrow{color:#9c6178!important;background:#faedf1;border-radius:20px;padding:6px 8px;font-size:9px}
+#app:not([hidden]) .nav{display:grid!important;grid-template-columns:1fr!important;gap:6px!important;overflow:visible!important}
+#app:not([hidden]) .nav button{
+ display:flex!important;align-items:center;gap:10px;width:100%!important;min-width:0;
+ text-align:left!important;white-space:normal!important;overflow-wrap:anywhere;
+ background:transparent!important;color:#6b6065!important;
+ border:0!important;border-radius:11px!important;padding:12px 11px!important;
+ font-size:12px!important;font-weight:650!important;line-height:1.35;
+ transition:background .16s,color .16s,transform .16s;
+}
+#app:not([hidden]) .nav button:before{
+ content:"";width:8px;height:8px;flex:0 0 8px;border-radius:3px;
+ background:#ead8df;box-shadow:0 0 0 4px #fbf3f5;
+}
+#app:not([hidden]) .nav button[data-page="overview"]:before{background:#d6487a}
+#app:not([hidden]) .nav button[data-page="inquiries"]:before{background:#b87995}
+#app:not([hidden]) .nav button[data-page="products"]:before{background:#e0b94d}
+#app:not([hidden]) .nav button[data-page="analytics"]:before{background:#8a789e}
+#app:not([hidden]) .nav button[data-page="freebies"]:before{background:#86a995}
+#app:not([hidden]) .nav button[data-page="notifications"]:before{background:#d98b69}
+#app:not([hidden]) .nav button[aria-current=page]{
+ color:#57243a!important;background:#f8e6ec!important;font-weight:800!important;
+ box-shadow:inset 3px 0 #d6487a!important;
+}
+#app:not([hidden]) .nav button:hover:not([aria-current=page]){background:#fbf5f7!important;color:#57243a!important;transform:translateX(2px)}
+#app:not([hidden]) .nav button span{margin-left:auto;min-width:21px;height:21px}
+#app:not([hidden]) .side-bottom{
+ display:grid!important;gap:10px;margin-top:auto;padding:17px 5px 0;
+ border-top:1px solid #eee6e7!important;
+}
+#app:not([hidden]) .side-bottom .eyebrow{color:#a05b76!important}
+#app:not([hidden]) .side-bottom small{color:#81767b;font-size:10px;overflow-wrap:anywhere}
+#app:not([hidden]) .side-bottom a{color:#963c61!important;font-size:11px;font-weight:700;text-decoration:none}
+#app:not([hidden]) .side-bottom button{
+ min-height:40px;background:#fff!important;color:#65585e!important;
+ border:1px solid #e9dfe2!important;border-radius:10px;font-weight:700;
+}
+#app:not([hidden]) .side-bottom button:hover{background:#fbf1f4!important}
+#app:not([hidden]) .workspace{min-width:0;padding:34px clamp(18px,3.5vw,54px) 65px!important}
+#app:not([hidden]) .topbar{align-items:center;padding-bottom:20px;margin-bottom:25px;border-bottom:1px solid #eae1e0}
+#app:not([hidden]) .topbar h1{font-size:clamp(38px,4.4vw,58px)}
+#app:not([hidden]) .top-actions .date{font-size:11px;color:#8b7e83}
+#app:not([hidden]) .metric{
+ border:1px solid #eee5e5;border-radius:16px;padding:20px;
+ box-shadow:0 5px 20px #39232d05;transition:transform .18s,box-shadow .18s;
+}
+#app:not([hidden]) .metric:hover{transform:translateY(-2px);box-shadow:0 9px 24px #39232d0b}
+#app:not([hidden]) .metric:first-child{background:#f8e1e8}
+#app:not([hidden]) .metric:nth-child(2){background:#fff}
+#app:not([hidden]) .metric:nth-child(3){background:#fff}
+#app:not([hidden]) .metric:nth-child(4){background:#fff}
+#app:not([hidden]) .panel{border:1px solid #eee5e5;border-radius:17px;box-shadow:0 5px 20px #39232d05}
+#app:not([hidden]) .panel-head{background:#fff;padding:18px 20px}
+#app:not([hidden]) .panel-head h2{font-size:24px}
+#app:not([hidden]) .product{border-radius:17px;border:1px solid #eee5e5;box-shadow:0 5px 20px #39232d05}
+#app:not([hidden]) .tip{border:1px solid #f0dfe5;background:#fbf0f3;border-radius:14px;line-height:1.65}
+#app:not([hidden]) .private{border-top:1px solid #eae1e0;padding-top:15px}
+#app:not([hidden]) .toolbar input,#app:not([hidden]) .toolbar select{border-radius:10px;min-height:42px}
+#app:not([hidden]) .inquiry{transition:background .15s}
+#app:not([hidden]) .inquiry:hover{background:#fff7f9}
+@media(max-width:900px){
+ #app:not([hidden])>.layout{grid-template-columns:205px minmax(0,1fr)!important}
+ #app:not([hidden]) .sidebar{width:205px!important;padding:22px 12px 17px!important}
+ #app:not([hidden]) .workspace{padding:25px 16px 45px!important}
+ #app:not([hidden]) .topbar{align-items:flex-start;flex-direction:column;gap:12px}
+ #app:not([hidden]) .top-actions{width:100%;flex-wrap:wrap}
+}
+@media(max-width:750px){
+ #app:not([hidden])>.layout{
+  display:grid!important;grid-template-columns:154px minmax(0,1fr)!important;
+  min-height:100dvh;align-items:start;
+ }
+ #app:not([hidden]) .sidebar{
+  position:sticky!important;top:0!important;left:auto!important;
+  display:flex!important;flex-direction:column!important;
+  width:154px!important;height:100dvh!important;min-height:100dvh;
+  padding:calc(16px + env(safe-area-inset-top)) 9px calc(14px + env(safe-area-inset-bottom))!important;
+  overflow-y:auto!important;overflow-x:hidden!important;gap:18px!important;
+  border-right:1px solid #ebe3e2!important;border-bottom:0!important;
+  box-shadow:3px 0 16px #39232d08!important;
+ }
+ #app:not([hidden]) .sidebar-head{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:9px}
+ #app:not([hidden]) .sidebar .brand{font-size:16px!important;line-height:1.1}
+ #app:not([hidden]) .sidebar .brand i{font-size:18px!important}
+ #app:not([hidden]) .sidebar-desc{font-size:8px!important;line-height:1.4;margin-top:6px}
+ #app:not([hidden]) .sidebar-head>.eyebrow{font-size:8px!important;padding:4px 7px}
+ #app:not([hidden]) .nav{display:grid!important;grid-template-columns:1fr!important;gap:5px!important;overflow:visible!important}
+ #app:not([hidden]) .nav button{
+  display:flex!important;width:100%!important;min-width:0!important;
+  white-space:normal!important;text-align:left!important;
+  padding:10px 7px!important;gap:7px!important;font-size:10px!important;line-height:1.3!important;
+  overflow-wrap:anywhere;background:transparent!important;
+ }
+ #app:not([hidden]) .nav button:before{width:6px;height:6px;flex-basis:6px;box-shadow:0 0 0 3px #fbf3f5}
+ #app:not([hidden]) .nav button span{min-width:17px;height:17px;font-size:9px;margin-left:auto}
+ #app:not([hidden]) .side-bottom{display:grid!important;gap:8px;margin-top:auto;padding:12px 2px 0}
+ #app:not([hidden]) .side-bottom .eyebrow{font-size:8px}
+ #app:not([hidden]) .side-bottom small{font-size:8px;line-height:1.4}
+ #app:not([hidden]) .side-bottom a{font-size:9px;line-height:1.35}
+ #app:not([hidden]) .side-bottom button{font-size:10px;min-height:36px;padding:8px}
+ #app:not([hidden]) .workspace{min-width:0;padding:19px 10px 36px!important}
+ #app:not([hidden]) .topbar{display:flex;align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:17px;padding-bottom:15px}
+ #app:not([hidden]) .topbar h1{font-size:clamp(28px,7vw,39px);overflow-wrap:anywhere}
+ #app:not([hidden]) .top-actions{gap:6px}
+ #app:not([hidden]) .top-actions .date{display:none}
+ #app:not([hidden]) .top-actions .btn{font-size:10px;padding:8px 9px;min-height:36px}
+ #app:not([hidden]) .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:15px}
+ #app:not([hidden]) .metric{padding:11px 8px;min-width:0;border-radius:12px}
+ #app:not([hidden]) .metric strong{font-size:clamp(22px,5.6vw,30px)}
+ #app:not([hidden]) .metric span{font-size:8px;line-height:1.35;overflow-wrap:anywhere;margin-top:7px}
+ #app:not([hidden]) .workspace-grid{grid-template-columns:minmax(0,1fr);gap:11px}
+ #app:not([hidden]) .panel-head{padding:12px 10px;flex-wrap:wrap;gap:8px}
+ #app:not([hidden]) .panel-head h2{font-size:19px}
+ #app:not([hidden]) .toolbar{padding:9px;flex-wrap:wrap}
+ #app:not([hidden]) .toolbar input,#app:not([hidden]) .toolbar select{width:100%;min-width:0}
+ #app:not([hidden]) .inquiry{grid-template-columns:29px minmax(0,1fr);gap:8px;padding:11px 8px}
+ #app:not([hidden]) .avatar{width:29px;height:29px}
+ #app:not([hidden]) .detail{padding:11px 8px}
+ #app:not([hidden]) .products{grid-template-columns:1fr}
+ #app:not([hidden]) .product{padding:16px}
+ #app:not([hidden]) .tip{padding:12px;font-size:11px}
+}
+@media(max-width:380px){
+ #app:not([hidden])>.layout{grid-template-columns:132px minmax(0,1fr)!important}
+ #app:not([hidden]) .sidebar{width:132px!important;padding-left:7px!important;padding-right:7px!important}
+ #app:not([hidden]) .nav button{font-size:9px!important;padding:9px 5px!important}
+ #app:not([hidden]) .workspace{padding-left:8px!important;padding-right:8px!important}
+ #app:not([hidden]) .metric{padding:9px 6px}
+ #app:not([hidden]) .metric strong{font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){#app:not([hidden]) .nav button,#app:not([hidden]) .metric{transition:none}}
+
+
+/* Prevent iOS Safari from auto-zooming when a form field receives focus */
+@media (max-width: 750px){
+ input,textarea,select,
+ .field input,.field textarea,.field select,
+ .toolbar input,.toolbar select{
+  font-size:16px!important;
+ }
+}
+
+
+/* Collapsible permanent side rail and analytics workspace */
+#sidebar-toggle{display:none;width:36px;height:36px;border:1px solid #eadde2;border-radius:10px;background:#fff;color:#7c3155;font-size:23px;line-height:1;align-items:center;justify-content:center}
+.studio-language{display:inline-flex;gap:3px;padding:3px;border:1px solid #e5d8de;border-radius:10px;background:#fff}
+.studio-language button{border:0;background:transparent;border-radius:7px;padding:6px 9px;font-size:10px;font-weight:800;color:#766a70;min-width:34px}
+.studio-language button[aria-pressed=true]{background:#f4cfdb;color:#55233a}
+.login-language{margin:0 0 18px auto;width:max-content}
+.analytics-controls{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 20px;margin-bottom:14px}
+.analytics-controls strong{font-size:16px}.analytics-controls p{margin:5px 0 0}
+.range-label{display:grid;gap:5px;font-size:10px;font-weight:800;color:#796b72}
+.range-label select{min-width:145px;border:1px solid #e3d6dc;border-radius:9px;padding:10px;background:#fff;color:var(--ink)}
+.analytics-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.analytics-metrics .metric{min-width:0}
+.analytics-metrics .metric strong{font-size:clamp(27px,3vw,42px)}
+.analytics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.analytics-list{display:grid;gap:0}
+.analytics-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #f0e9ec;font-size:12px;min-width:0}
+.analytics-row span{overflow-wrap:anywhere;color:#695f64}.analytics-row strong{flex:0 0 auto;font-variant-numeric:tabular-nums}
+.analytics-day{display:grid;grid-template-columns:minmax(112px,155px) minmax(40px,1fr) 45px;align-items:center;gap:12px;padding:7px 0}
+.analytics-day-label{display:grid;gap:2px}.analytics-day-label strong{font-size:11px}.analytics-day-label small{font-size:9px;color:#887c82}
+.analytics-track{height:9px;border-radius:10px;background:#f3e9ed;overflow:hidden}.analytics-track span{display:block;height:100%;background:linear-gradient(90deg,#d6487a,#e7a6bd);border-radius:10px}
+.analytics-day>b{text-align:right;font-size:11px;font-variant-numeric:tabular-nums}
+@media(max-width:750px){
+ .layout{grid-template-columns:var(--slg-sidebar-width,64px) minmax(0,1fr)!important;min-height:100dvh}
+ .layout.sidebar-collapsed{--slg-sidebar-width:62px}
+ .layout:not(.sidebar-collapsed){--slg-sidebar-width:174px}
+ .sidebar{position:sticky!important;top:0!important;align-self:start;height:100dvh!important;min-height:100dvh!important;overflow-y:auto!important;overflow-x:hidden!important;display:flex!important;flex-direction:column!important;gap:15px!important;padding:13px 7px!important;border-right:1px solid #e9dfe3!important;border-bottom:0!important;box-shadow:2px 0 14px #30202a08!important;z-index:10!important}
+ .sidebar-head{display:flex!important;flex-direction:column!important;align-items:center!important;gap:10px!important}
+ #sidebar-toggle{display:flex;flex:0 0 auto}
+ .sidebar .brand{font-size:14px!important;line-height:1.15;white-space:normal;text-align:center}
+ .sidebar .brand i{font-size:15px!important}
+ .sidebar-desc{font-size:8px!important;line-height:1.35;text-align:center;margin-top:6px!important;overflow-wrap:anywhere}
+ .sidebar-head>.eyebrow{font-size:8px}
+ .nav{display:grid!important;grid-template-columns:1fr!important;gap:5px!important;overflow:visible!important}
+ .nav button{display:flex!important;align-items:center;justify-content:center;gap:3px;width:100%!important;min-width:0!important;white-space:normal!important;text-align:center!important;padding:10px 5px!important;font-size:10px!important;line-height:1.3!important;border-radius:9px!important}
+ .nav button[data-icon]::before{content:attr(data-icon);display:none;font-size:19px;line-height:1}
+ .sidebar-collapsed .sidebar-head>div,.sidebar-collapsed .sidebar-head>.eyebrow,.sidebar-collapsed .sidebar-desc,.sidebar-collapsed .side-bottom .eyebrow,.sidebar-collapsed #admin-email,.sidebar-collapsed .side-bottom a,.sidebar-collapsed #signout{display:none!important}
+ .sidebar-collapsed .sidebar-head{gap:0!important}
+ .sidebar-collapsed .nav button{font-size:0!important;min-height:42px;padding:8px 3px!important}
+ .sidebar-collapsed .nav button[data-icon]::before{display:block}
+ .sidebar-collapsed .nav button span{font-size:9px!important;min-width:16px;height:16px;margin:0 0 0 -4px}
+ .side-bottom{display:grid!important;gap:7px!important;margin-top:auto!important;padding-top:10px!important}
+ .sidebar-collapsed .side-bottom{border:0;padding:0}
+ .side-bottom small{font-size:8px!important;overflow-wrap:anywhere}
+ .side-bottom a{font-size:9px!important;text-align:center;line-height:1.3}
+ .side-bottom button{min-height:36px!important;font-size:9px!important;padding:6px 3px}
+ .workspace{min-width:0!important;padding:16px 9px 38px!important}
+ .topbar{align-items:flex-start!important;flex-direction:column!important;gap:10px!important;margin-bottom:17px!important}
+ .topbar h1{font-size:clamp(28px,7vw,40px)!important;overflow-wrap:anywhere}
+ .top-actions{width:100%;display:flex;flex-wrap:wrap;gap:6px}
+ .top-actions .date{display:none}
+ .top-actions .btn{min-height:37px;padding:8px 10px}
+ .metrics,.analytics-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ .metric{min-width:0;padding:11px 8px!important}
+ .metric strong{font-size:clamp(24px,7vw,33px)!important}
+ .metric span{font-size:8px!important;line-height:1.35;overflow-wrap:anywhere}
+ .analytics-controls{align-items:flex-start;flex-direction:column;padding:14px}
+ .analytics-controls p{line-height:1.45}
+ .range-label,.range-label select{width:100%}
+ .analytics-grid{grid-template-columns:1fr}
+ .analytics-day{grid-template-columns:86px minmax(25px,1fr) 35px;gap:6px}
+ .analytics-day-label small{font-size:8px}
+}
+@media(max-width:380px){
+ .layout.sidebar-collapsed{--slg-sidebar-width:56px}
+ .layout:not(.sidebar-collapsed){--slg-sidebar-width:158px}
+ .workspace{padding-left:7px!important;padding-right:7px!important}
+ .topbar h1{font-size:27px!important}
+ .analytics-day{grid-template-columns:75px minmax(20px,1fr) 30px}
+ .analytics-day-label strong{font-size:10px}
+}
+
+
+ 
+/* Match Pop & Peel Studio navigation shell while keeping SLG's vertical side rail on phones */
+#app:not([hidden])>.layout{display:grid;grid-template-columns:245px minmax(0,1fr);min-height:100dvh}
+#app:not([hidden]) .sidebar{position:sticky;top:0;align-self:start;height:100dvh;min-height:100dvh;overflow-y:auto;overflow-x:hidden;background:#fff;color:var(--ink);border-right:1px solid var(--border);border-bottom:0;box-shadow:4px 0 22px #30202a08;padding:25px 17px;gap:24px}
+#app:not([hidden]) .sidebar .brand{color:var(--ink);font-size:23px;letter-spacing:-.035em}
+#app:not([hidden]) .sidebar .brand i{color:var(--hot)}
+#app:not([hidden]) .sidebar-desc{color:#81767b;font-size:10px}
+#app:not([hidden]) .nav{display:grid;grid-template-columns:1fr;gap:5px;overflow:visible}
+#app:not([hidden]) .nav button{display:flex;align-items:center;width:100%;text-align:left;color:#655b60;background:transparent;border:0;border-radius:10px;padding:12px 13px;font-size:14px;font-weight:550;white-space:normal}
+#app:not([hidden]) .nav button[aria-current=page]{background:#ffb7d2;color:#242124;font-weight:750}
+#app:not([hidden]) .nav button:hover:not([aria-current=page]){background:#fff2f7;color:#57243a}
+#app:not([hidden]) .side-bottom{border-top:1px solid var(--border);padding-top:15px}
+#app:not([hidden]) .side-bottom a{color:#8e2354;font-weight:650}
+#app:not([hidden]) .side-bottom button{color:#675961;background:#fff;border:1px solid #e5dce0}
+#app:not([hidden]) .side-bottom button:hover{background:#faf1f4}
+#sidebar-toggle{display:none}
+@media(max-width:900px){
+ #app:not([hidden])>.layout{grid-template-columns:205px minmax(0,1fr)}
+ #app:not([hidden]) .sidebar{width:205px;padding:22px 12px 17px}
+}
+@media(max-width:750px){
+ #app:not([hidden])>.layout{display:grid!important;grid-template-columns:154px minmax(0,1fr)!important;align-items:start}
+ #app:not([hidden]) .sidebar{position:sticky!important;top:0!important;width:154px!important;height:100dvh!important;min-height:100dvh!important;padding:calc(16px + env(safe-area-inset-top)) 9px calc(14px + env(safe-area-inset-bottom))!important;gap:15px!important;overflow-y:auto!important;overflow-x:hidden!important}
+ #app:not([hidden]) .sidebar-head{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:9px!important}
+ #app:not([hidden]) .sidebar .brand{font-size:16px!important;line-height:1.1}
+ #app:not([hidden]) .sidebar .brand i{font-size:18px!important}
+ #app:not([hidden]) .sidebar-desc{display:block!important;font-size:8px!important;line-height:1.4;margin-top:6px!important}
+ #app:not([hidden]) .nav{display:grid!important;grid-template-columns:1fr!important;gap:5px!important;overflow:visible!important}
+ #app:not([hidden]) .nav button{display:flex!important;width:100%!important;min-width:0!important;white-space:normal!important;text-align:left!important;padding:10px 7px!important;gap:7px!important;font-size:10px!important;line-height:1.3!important}
+ #app:not([hidden]) .side-bottom{display:grid!important;gap:8px!important;margin-top:auto!important}
+ #app:not([hidden]) .side-bottom .eyebrow{font-size:8px}
+ #app:not([hidden]) .side-bottom small{font-size:8px;line-height:1.4}
+ #app:not([hidden]) .side-bottom a{font-size:9px;line-height:1.35}
+ #app:not([hidden]) .side-bottom button{font-size:10px;min-height:36px;padding:8px}
+ #app:not([hidden]) .workspace{min-width:0;padding:19px 10px 36px}
+}
+@media(max-width:380px){
+ #app:not([hidden])>.layout{grid-template-columns:142px minmax(0,1fr)!important}
+ #app:not([hidden]) .sidebar{width:142px!important;padding-left:7px!important;padding-right:7px!important}
+}
+
+
+/* Mobile navigation follows the Pop & Peel Studio drawer pattern. */
+.menu-toggle,.menu-close,.nav-shade{display:none}
+@media(max-width:750px){
+ #app:not([hidden])>.layout{display:block!important;grid-template-columns:none!important;min-height:100dvh}
+ #app:not([hidden]) .sidebar{position:fixed!important;inset:0 auto 0 0!important;width:min(310px,86vw)!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;z-index:30!important;display:flex!important;flex-direction:column!important;gap:18px!important;padding:calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))!important;overflow-y:auto!important;overflow-x:hidden!important;background:#fff!important;border:0!important;box-shadow:12px 0 40px #24212420!important;transform:translateX(-110%)!important;visibility:hidden!important;transition:transform .23s ease,visibility .23s!important}
+ #app:not([hidden]) .layout.menu-open .sidebar{transform:translateX(0)!important;visibility:visible!important}
+ #app:not([hidden]) .nav-shade{display:none;position:fixed!important;inset:0!important;width:100%!important;height:100%!important;z-index:29!important;padding:0!important;border:0!important;border-radius:0!important;background:#24212466!important}
+ #app:not([hidden]) .layout.menu-open .nav-shade{display:block!important}
+ #app:not([hidden]) .menu-toggle,#app:not([hidden]) .menu-close{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:44px!important;min-height:44px!important;padding:8px!important;border:1px solid #e9dfe2!important;border-radius:11px!important;background:#fff!important;color:#57243a!important;font-size:22px!important;line-height:1!important;flex:0 0 auto!important}
+ #app:not([hidden]) .sidebar-head{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;margin-bottom:8px!important}
+ #app:not([hidden]) .sidebar .brand{font-size:23px!important;line-height:1.15!important}
+ #app:not([hidden]) .sidebar-desc{display:block!important;font-size:10px!important;line-height:1.4!important}
+ #app:not([hidden]) .sidebar-head>.eyebrow{display:none!important}
+ #app:not([hidden]) .nav{display:grid!important;grid-template-columns:1fr!important;gap:6px!important;overflow:visible!important}
+ #app:not([hidden]) .nav button{display:flex!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;min-width:0!important;min-height:44px!important;gap:12px!important;padding:12px!important;text-align:left!important;white-space:normal!important;font-size:14px!important;line-height:1.35!important}
+ #app:not([hidden]) .nav button[data-icon]::before{content:attr(data-icon);display:block!important;flex:0 0 22px!important;font-size:18px!important;line-height:1!important;text-align:center!important}
+ #app:not([hidden]) .nav button span{margin-left:auto!important}
+ #app:not([hidden]) .side-bottom{display:grid!important;gap:10px!important;margin-top:auto!important;padding:15px 5px 0!important;border-top:1px solid #eee6e7!important}
+ #app:not([hidden]) .workspace{min-width:0!important;width:100%!important;padding:calc(12px + env(safe-area-inset-top)) 14px 40px!important}
+ #app:not([hidden]) .topbar{position:sticky!important;top:0!important;z-index:8!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px!important;padding:8px 0 14px!important;margin:0 0 17px!important;background:var(--paper)!important;border-bottom:1px solid #eae1e0!important}
+ #app:not([hidden]) .topbar>div:first-of-type{min-width:0!important;flex:1!important}
+ #app:not([hidden]) .topbar h1{font-size:clamp(27px,7vw,38px)!important}
+ #app:not([hidden]) .top-actions{width:auto!important;flex:0 0 auto!important;gap:5px!important}
+ #app:not([hidden]) .top-actions .date{display:none!important}
+ #app:not([hidden]) .top-actions .btn{font-size:11px!important;padding:8px 9px!important;min-height:38px!important}
+ body:has(#app .layout.menu-open){overflow:hidden!important}
+}
+@media(prefers-reduced-motion:reduce){#app:not([hidden]) .sidebar{transition:none!important}}
+</style>
+</head>
+<body>
+<section id="signin" class="auth-wrap">
+<div class="auth-art"><img src="/self-love-gym/photos/coach.png" alt="Fitness coach in a bright studio" decoding="async">
+<div class="brand">SELF LOVE <i>GYM</i><div class="eyebrow" style="margin-top:13px">PRIVATE STUDIO</div></div>
+<div><h1>YOUR SPACE.<br><em>Organized.</em></h1><small>Owner access only. Powered by The Launch Era.</small></div></div>
+<div class="auth-pane"><form class="auth-card" id="login-form"><div class="studio-language login-language" role="group" aria-label="Language"><button type="button" data-studio-language="en" aria-pressed="true">EN</button><button type="button" data-studio-language="es" aria-pressed="false">ES</button></div>
+<div class="eyebrow" style="color:#a35777">SELF LOVE GYM / ADMIN</div><h2>Welcome back.</h2>
+<p>Use your existing Self Love Gym administrator email and password. There is no public signup for Studio.</p>
+<label class="field"><span>Email</span><input id="login-email" type="email" autocomplete="username" placeholder="you@example.com" maxlength="180" required></label>
+<label class="field"><span>Password</span><input id="login-password" type="password" autocomplete="current-password" placeholder="Your password" required></label>
+<button type="submit" id="login-submit" class="btn pink block">OPEN MY STUDIO</button>
+<div class="status" id="login-error" role="alert"></div>
+<p class="mini-note">Your private workspace uses the same account as Coach Desk admin. Customer subscriptions do not grant Studio access.</p>
+<a href="https://thelaunchera.com/self-love-gym/" class="mini-note">Back to Self Love Gym</a>
+</form></div>
+</section>
+<div id="app" hidden>
+<div class="layout">
+<button type="button" class="nav-shade" id="nav-shade" aria-label="Close navigation" tabindex="-1"></button>
+<aside class="sidebar" id="sidebar"><div class="sidebar-head"><div><div class="brand">SELF LOVE <i>GYM</i></div><p class="sidebar-desc">THE LAUNCH ERA / PRIVATE STUDIO</p></div><span class="eyebrow" style="color:#dca9ba">ADMIN</span><button type="button" class="menu-close" id="menu-close" aria-label="Close menu">×</button></div>
+<nav class="nav" aria-label="Studio sections">
+<button type="button" data-icon="⌂" aria-label="overview" title="overview" data-page="overview" aria-current="page">Overview</button>
+<button type="button" data-icon="✉" aria-label="inquiries" title="inquiries" data-page="inquiries">Inquiries <span id="inquiry-unread" hidden>0</span></button>
+<button type="button" data-icon="◇" aria-label="products" title="products" data-page="products">Products & links</button>
+<button type="button" data-icon="▥" aria-label="analytics" title="analytics" data-page="analytics">Analytics</button>
+<button type="button" data-icon="♡" aria-label="freebies" title="freebies" data-page="freebies">Freebie orders</button>
+<button type="button" data-icon="♢" aria-label="notifications" title="notifications" data-page="notifications">Notifications <span id="notification-unread" hidden>0</span></button>
+</nav>
+<div class="side-bottom"><span class="eyebrow">PRIVATE ACCESS</span><small id="admin-email"></small><a href="https://thelaunchera.com/self-love-gym/" target="_blank" rel="noopener">Open marketing site</a><button id="signout" type="button">Sign out</button></div>
+</aside>
+<main class="workspace">
+<div class="topbar"><button type="button" class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">☰</button><div><div class="eyebrow" style="color:#a05b76">SELF LOVE GYM / ADMIN</div><h1 id="page-title">Your <em>overview.</em></h1></div>
+<div class="top-actions"><span class="date" id="current-date"></span><div class="studio-language" role="group" aria-label="Language"><button type="button" data-studio-language="en" aria-pressed="true">EN</button><button type="button" data-studio-language="es" aria-pressed="false">ES</button></div><button type="button" class="btn small ghost" id="refresh" aria-label="Refresh Studio data"><span aria-hidden="true">↻</span> Refresh</button><button type="button" class="btn small ghost" id="mobile-logout" style="display:none">Exit</button></div></div>
+<div id="workspace-alert" class="status" role="alert"></div>
+<section id="page-overview">
+<div class="metrics">
+<div class="metric"><strong id="metric-new">—</strong><span>NEW INQUIRIES</span></div>
+<div class="metric"><strong id="metric-total">—</strong><span>TOTAL MESSAGES</span></div>
+<div class="metric"><strong id="metric-progress">—</strong><span>IN PROGRESS</span></div>
+<div class="metric"><strong id="metric-closed">—</strong><span>RESOLVED</span></div>
+</div>
+<div class="workspace-grid">
+<section class="panel"><div class="panel-head"><h2>Recent inquiries</h2><button class="btn small ghost" type="button" id="view-all">View all</button></div><div id="recent-list" class="list"><p class="mini-note" style="padding:18px">Loading inquiries…</p></div></section>
+<section class="panel"><div class="panel-head"><h2>Inquiry details</h2><small>Choose a message</small></div><div id="overview-detail" class="detail"></div></section>
+</div>
+<div class="tip">All inquiries from the Contact Me form arrive here. Sign-in and stored messages are protected by Supabase permissions, not by hiding this page.</div>
+</section>
+<section id="page-inquiries" hidden>
+<div class="workspace-grid">
+<section class="panel"><div class="panel-head"><h2>Your inbox</h2><small id="inbox-count">—</small></div>
+<div class="toolbar"><input id="filter-search" type="search" placeholder="Search name, email or message" aria-label="Search inquiries">
+<select id="filter-status" aria-label="Filter by status"><option value="all">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></div>
+<div id="inquiries-list" class="list"></div></section>
+<section class="panel"><div class="panel-head"><h2>Message</h2><small>Private follow-up</small></div><div id="inquiry-detail" class="detail"></div></section>
+</div></section>
+<section id="page-products" hidden>
+<div class="products">
+<div class="product"><div class="eyebrow">PUBLIC WEBSITE</div><strong>Self Love Gym</strong><p>Main landing page with the free workout offer, email access form and Coach Desk information.</p><a href="https://thelaunchera.com/self-love-gym/" target="_blank" rel="noopener">Open landing</a></div>
+<div class="product"><div class="eyebrow">FREE APP</div><strong>Free Workout App · FREE</strong><p>Beginner-friendly workout app. This is the actual app link, separate from the marketing landing page.</p><a href="https://thelaunchera.com/apps/self-love-gym/" target="_blank" rel="noopener">Open free app</a></div>
+<div class="product"><div class="eyebrow">MONTHLY SUBSCRIPTION</div><strong>Coach Desk · $2.99</strong><p>Private coaching workspace, billed through Stripe plus applicable taxes.</p><a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Open Stripe</a></div>
+<div class="product"><div class="eyebrow">INTERACTIVE SAMPLE</div><strong>Coach Desk demo</strong><p>Public demonstration with sample data. No client information.</p><a href="https://thelaunchera.com/apps/self-love-gym/?demo=1" target="_blank" rel="noopener">Open demo</a></div>
+</div>
+<div class="tip">Your new Studio handles Self Love Gym inquiries. It does not replace the separate Studio used for your other brand projects.</div>
+</section>
+<section id="page-analytics" hidden>
+<div class="panel analytics-controls"><div><strong data-i18n="Traffic overview">Traffic overview</strong><p class="mini-note" data-i18n="See who visits your site and how people find and use Self Love Gym.">See who visits your site and how people find and use Self Love Gym.</p></div><label class="range-label"><span data-i18n="Period">Period</span><select id="analytics-range"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></label></div>
+<div id="analytics-summary" class="metrics analytics-metrics"><div class="metric"><strong>—</strong><span>Loading…</span></div></div>
+<div id="analytics-owner-filter" class="analytics-owner-filter"></div>
+<div class="panel"><div class="panel-head"><h2 data-i18n="Traffic over time">Traffic over time</h2><small id="analytics-updated">Live data</small></div><div id="analytics-daily" class="analytics-list detail"><p class="mini-note">Loading activity…</p></div></div>
+<div class="analytics-grid">
+<div class="panel"><div class="panel-head"><h2 data-i18n="Most visited pages">Most visited pages</h2></div><div id="analytics-pages" class="analytics-list detail"></div></div>
+<div class="panel"><div class="panel-head"><h2 data-i18n="Where visitors come from">Where visitors come from</h2></div><div id="analytics-sources" class="analytics-list detail"></div></div>
+<div class="panel"><div class="panel-head"><h2 data-i18n="Devices">Devices</h2></div><div id="analytics-devices" class="analytics-list detail"></div></div>
+<div class="panel"><div class="panel-head"><h2 data-i18n="Language preference">Language preference</h2></div><div id="analytics-languages" class="analytics-list detail"></div></div>
+<div class="panel"><div class="panel-head"><h2 data-i18n="Recorded activity">Recorded activity</h2></div><div id="analytics-events" class="analytics-list detail"></div></div>
+</div>
+<div class="tip" data-i18n="Analytics count recorded, privacy-aware visits. Historical activity that was never collected cannot be reconstructed.">Analytics count recorded, privacy-aware visits. Historical activity that was never collected cannot be reconstructed.</div>
+</section>
+<section id="page-freebies" hidden>
+<div class="metrics">
+<div class="metric"><strong id="freebie-total">—</strong><span>FREEBIE REQUESTS</span></div>
+<div class="metric"><strong id="freebie-sent">—</strong><span>DELIVERED</span></div>
+<div class="metric"><strong id="freebie-pending">—</strong><span>PENDING / FAILED</span></div>
+<div class="metric"><strong id="freebie-rate">—</strong><span>DELIVERY RATE</span></div>
+</div>
+<div class="panel"><div class="panel-head"><h2>Free Workout App requests</h2><small id="freebie-count">—</small></div><div class="toolbar"><input id="freebie-search" type="search" placeholder="Search email or name" aria-label="Search freebie orders"><select id="freebie-status" aria-label="Filter delivery status"><option value="all">All deliveries</option><option value="sent">Sent</option><option value="pending">Pending</option><option value="failed">Failed</option></select></div><div id="freebie-list" class="list"></div></div>
+</section>
+<section id="page-notifications" hidden>
+<div class="panel"><div class="panel-head"><h2>Studio notifications</h2><button type="button" class="btn small ghost" id="mark-notifications-read">Mark all read</button></div><div id="notifications-list" class="list"></div></div>
+<div class="tip">New freebie requests and delivery problems appear here automatically.</div>
+</section>
+<div class="private">Private workspace · Self Love Gym · Powered by The Launch Era</div>
+</main></div></div>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/+esm';
+const URL="https://atrkarecooxkzmpkxrdu.supabase.co";
+const KEY="sb_publishable_1gFrwfVfMlw1JkA1DRGb6g_eSLokc7H";
+const client=createClient(URL,KEY,{auth:{storageKey:"slg-studio-owner-v1",persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+const $=id=>document.getElementById(id);
+let rows=[],selected=null,currentPage="overview",loading=false,ownerReady=false,activeUser=null;
+let studioLang=(()=>{try{const saved=localStorage.getItem("slg-studio-language");return (saved===null?localStorage.getItem("slg-site-lang"):saved)==="es"?"es":"en"}catch{return "en"}})();
+const studioDictionary={
+ "Overview":"Resumen","Inquiries":"Consultas","Products & links":"Productos y enlaces","Analytics":"Estadísticas","Freebie orders":"Solicitudes gratuitas","Notifications":"Notificaciones",
+ "PRIVATE ACCESS":"ACCESO PRIVADO","Open marketing site":"Abrir sitio web","Sign out":"Cerrar sesión","SELF LOVE GYM / ADMIN":"SELF LOVE GYM / ADMINISTRACIÓN",
+ "Your space.":"Tu espacio.","Organized.":"Organizado.","Owner access only. Powered by The Launch Era.":"Acceso exclusivo para la propietaria. Con tecnología de The Launch Era.",
+ "Welcome back.":"Qué bueno tenerte de vuelta.","Use your existing Self Love Gym administrator email and password. There is no public signup for Studio.":"Inicia sesión con el correo y la contraseña de administradora de Self Love Gym. El Studio no tiene registro público.",
+ "Email":"Correo electrónico","Password":"Contraseña","Your password":"Tu contraseña","OPEN MY STUDIO":"ENTRAR A MI STUDIO","Your private workspace uses the same account as Coach Desk admin. Customer subscriptions do not grant Studio access.":"Tu espacio privado utiliza la misma cuenta de administración de Coach Desk. Las suscripciones de clientes no dan acceso al Studio.",
+ "Back to Self Love Gym":"Volver a Self Love Gym","Open marketing site":"Abrir sitio web","Exit":"Salir","Refresh":"Actualizar","Refreshing…":"Actualizando…",
+ "Overview":"Resumen","Your overview.":"Tu resumen.","Your inquiries.":"Tus consultas.","Products":"Productos","Your analytics.":"Tus estadísticas.","Freebie orders.":"Solicitudes gratuitas.","Your notifications.":"Tus notificaciones.",
+ "NEW INQUIRIES":"CONSULTAS NUEVAS","TOTAL MESSAGES":"TOTAL DE MENSAJES","IN PROGRESS":"EN PROCESO","RESOLVED":"RESUELTAS",
+ "Recent inquiries":"Consultas recientes","View all":"Ver todas","Inquiry details":"Detalles de la consulta","Choose a message":"Selecciona un mensaje","All inquiries from the Contact Me form arrive here. Sign-in and stored messages are protected by Supabase permissions, not by hiding this page.":"Todas las consultas del formulario de contacto llegan aquí. El acceso y los mensajes están protegidos por permisos, no solo por ocultar esta página.",
+ "Search inquiries":"Buscar consultas","All statuses":"Todos los estados","New":"Nueva","Contacted":"Contactada","In progress":"En proceso","Resolved":"Resuelta",
+ "Products & links.":"Productos y enlaces.","Free Workout App":"App gratuita de ejercicios","Coach Desk":"Coach Desk","Open app":"Abrir app","Open website":"Abrir sitio web",
+ "Loading inquiries…":"Cargando consultas…","Loading activity…":"Cargando actividad…","Loading…":"Cargando…","No messages in this view.":"No hay mensajes en esta vista.",
+ "No recorded data for this period.":"No hay datos registrados en este período.","Analytics are temporarily unavailable.":"Las estadísticas no están disponibles por el momento.",
+ "PRIVATE STUDIO":"STUDIO PRIVADO","PRIVATE WORKSPACE":"ESPACIO PRIVADO","ADMIN":"ADMINISTRACIÓN","THE LAUNCH ERA / PRIVATE STUDIO":"THE LAUNCH ERA / STUDIO PRIVADO",
+ "Write your reply here…":"Escribe tu respuesta aquí…","Write a follow-up message before sending.":"Escribe un mensaje de seguimiento antes de enviarlo.",
+ "Send reply":"Enviar respuesta","Send follow-up":"Enviar seguimiento","Delete inquiry":"Eliminar consulta","Flag for follow-up":"Marcar para seguimiento",
+ "Follow-up selected":"Seguimiento programado","Save changes":"Guardar cambios","Private notes":"Notas privadas","Status":"Estado",
+ "Your new Studio handles Self Love Gym inquiries. It does not replace the separate Studio used for your other brand projects.":"Este Studio administra las consultas de Self Love Gym y permanece separado de tus otros proyectos.",
+ "Freebie orders":"Solicitudes de acceso gratuito","Delivery status":"Estado de entrega","No freebie orders yet.":"Todavía no hay solicitudes de acceso gratuito.",
+ "New freebie requests and delivery problems appear here automatically.":"Aquí aparecerán automáticamente las nuevas solicitudes de acceso y los problemas de entrega.",
+ "Traffic overview":"Resumen del tráfico","See who visits your site and how people find and use Self Love Gym.":"Consulta cuántas personas visitan tu sitio y cómo encuentran e interactúan con Self Love Gym.",
+ "Period":"Período","Last 7 days":"Últimos 7 días","Last 30 days":"Últimos 30 días","Last 90 days":"Últimos 90 días","Last 12 months":"Últimos 12 meses",
+ "Traffic over time":"Tráfico a lo largo del tiempo","Most visited pages":"Páginas más visitadas","Where visitors come from":"Origen de las visitas","Devices":"Dispositivos","Language preference":"Idioma","Recorded activity":"Actividad registrada",
+ "Analytics count recorded, privacy-aware visits. Historical activity that was never collected cannot be reconstructed.":"Las estadísticas cuentan las visitas registradas respetando la privacidad. No es posible recuperar datos históricos que nunca se recopilaron.",
+ "Live data":"Datos en vivo","Live from recorded events":"Datos de eventos registrados","Loading live data…":"Cargando datos en vivo…","No visits have been recorded in this period yet.":"Todavía no hay visitas registradas en este período.",
+ "Active Coach Desk subscriptions":"Suscripciones activas de Coach Desk","Coach Desk invitations":"Invitaciones de Coach Desk","Subscription records":"Registros de suscripción","Visitors · all time":"Visitantes · histórico","Visitors · 7 days":"Visitantes · 7 días","Unique visitors · selected period":"Visitantes únicos · período seleccionado","Page views":"Páginas vistas","Sessions":"Sesiones",
+ "Inquiries received":"Consultas recibidas","Free App access requests":"Solicitudes de acceso a la app","Website visits":"Visitas al sitio","Free App opens":"Aperturas de la app gratuita","Coach Desk visits":"Visitas a Coach Desk",
+ "Workouts started":"Entrenamientos iniciados","Workouts completed":"Entrenamientos completados","Updated ":"Actualizado ","Could not load":"No se pudo cargar",
+ "Mobile":"Móvil","Tablet":"Tableta","Desktop":"Computadora","Unknown":"Sin identificar","Direct":"Directo","No":"No",
+ "New inquiry":"Nueva consulta","Could not load inquiries.":"No se pudieron cargar las consultas.","Could not save the follow-up.":"No se pudo guardar el seguimiento.",
+ "Inquiry added to your follow-up list.":"La consulta se agregó a tu lista de seguimiento.","Inquiry deleted.":"Consulta eliminada.",
+ "Could not delete inquiry.":"No se pudo eliminar la consulta.","Could not update inquiry.":"No se pudo actualizar la consulta.",
+ "Write a reply before sending.":"Escribe una respuesta antes de enviarla.","Sending through Make…":"Enviando mediante Make…",
+ "Reply accepted by Make for delivery.":"Make aceptó la respuesta para su envío.","Follow-up accepted by Make for delivery.":"Make aceptó el seguimiento para su envío.",
+ "Could not send the email.":"No se pudo enviar el correo.","Could not send the reply.":"No se pudo enviar la respuesta.",
+ "Saved to your private Studio.":"Guardado en tu Studio privado.","Saving…":"Guardando…","No notifications yet.":"Todavía no hay notificaciones.",
+ "All inquiries":"Todas las consultas","Search by name or email":"Buscar por nombre o correo","General question":"Consulta general","Free workouts":"Ejercicios gratis","Billing":"Pagos y facturación","Other":"Otro",
+ "Your inquiries":"Tus consultas","Products":"Productos","Updated":"Actualizado","Last update":"Última actualización",
+ 
+ "Your inbox —":"Tu bandeja de consultas —","All statuses":"Todos los estados","Message":"Mensaje","Private follow-up":"Seguimiento privado",
+ "PUBLIC WEBSITE":"SITIO WEB PÚBLICO","Main landing page with the free workout offer, email access form and Coach Desk information.":"Página principal con la oferta de ejercicios gratuitos, el formulario de acceso por correo y la información de Coach Desk.",
+ "Open landing":"Abrir página principal","FREE APP":"APP GRATUITA","Free Workout App · FREE":"Free Workout App · GRATIS",
+ "Beginner-friendly workout app.":"App de ejercicios para principiantes.","This is the actual app link, separate from the marketing landing page.":"Este enlace abre la aplicación y es independiente de la página principal.",
+ "Open free app":"Abrir app gratuita","MONTHLY SUBSCRIPTION":"SUSCRIPCIÓN MENSUAL","Private coaching workspace, billed through Stripe plus applicable taxes.":"Espacio privado para entrenadores, con cobro mediante Stripe más los impuestos aplicables.",
+ "Open Stripe":"Abrir Stripe","INTERACTIVE SAMPLE":"DEMOSTRACIÓN INTERACTIVA","Coach Desk demo":"Demostración de Coach Desk","Public demonstration with sample data. No client information.":"Demostración pública con datos de ejemplo. No incluye información de clientes.",
+ "Open demo":"Abrir demostración","FREEBIE REQUESTS":"SOLICITUDES DE ACCESO GRATUITO","DELIVERED":"ENTREGADAS","PENDING / FAILED":"PENDIENTES / FALLIDAS","DELIVERY RATE":"TASA DE ENTREGA",
+ "Free Workout App requests":"Solicitudes de Free Workout App","All deliveries":"Todas las entregas","Sent":"Enviada","Pending":"Pendiente","Failed":"Fallida","Studio notifications":"Notificaciones del Studio",
+ "Your new Studio handles Self Love Gym inquiries. It does not replace the separate Studio used for your other brand projects.":"Este Studio centraliza las consultas de Self Love Gym. Los demás proyectos de marca mantienen sus propios espacios.",
+ "Expand sidebar":"Expandir menú lateral","Collapse sidebar":"Contraer menú lateral","Loading inquiries…":"Cargando consultas…","Loading activity…":"Cargando actividad…",
+ "Spanish":"Español","English":"Inglés","Automatic confirmation:":"Confirmación automática:","Accepted by Make":"Aceptada por Make","Follow-up flagged ·":"Seguimiento marcado ·",
+ "Write an email from Studio":"Escribe un correo desde Studio","Email subject":"Asunto del correo","Email message":"Mensaje del correo","Add follow-up details here…":"Añade aquí los detalles del seguimiento…",
+ "Save changes":"Guardar cambios","Saving…":"Guardando…","Could not flag inquiry.":"No se pudo marcar la consulta para seguimiento.","Could not update the inquiry.":"No se pudo actualizar la consulta.",
+ "Could not load inquiries. Please try refreshing.":"No se pudieron cargar las consultas. Intenta actualizar la página.","Your email or password could not be verified.":"No se pudo verificar tu correo o contraseña.",
+ "This account does not have Studio administrator access.":"Esta cuenta no tiene permisos de administración del Studio.","Sign-in unavailable.":"No se pudo iniciar sesión.",
+ "Search by name or email":"Buscar por nombre o correo","All inquiries":"Todas las consultas","All statuses":"Todos los estados",
+ "Free App":"App gratuita","Workout":"Entrenamiento","Workout started":"Entrenamiento iniciado","Workout completed":"Entrenamiento completado",
+ "PRIVATE WORKSPACE":"ESPACIO PRIVADO","PRIVATE STUDIO":"STUDIO PRIVADO","Owner access only. Powered by The Launch Era.":"Acceso exclusivo para la propietaria. Con tecnología de The Launch Era."
+,
+ "Language":"Idioma","Studio sections":"Secciones del Studio","Refresh Studio data":"Actualizar los datos del Studio",
+ "overview":"Resumen","inquiries":"Consultas","products":"Productos","analytics":"Estadísticas","freebies":"Solicitudes gratuitas","notifications":"Notificaciones",
+ "This device is excluded from public traffic counts.":"Este dispositivo está excluido de las estadísticas del sitio público.",
+ "Your visits from this device may be included in public traffic counts.":"Las visitas desde este dispositivo podrían incluirse en las estadísticas del sitio público.",
+ "Include my visits":"Incluir mis visitas","Exclude my visits from analytics":"Excluir mis visitas de las estadísticas",
+ "English":"Inglés","Spanish":"Español","Loading live data…":"Cargando datos en vivo…",
+ "No inquiries match that search.":"No hay consultas que coincidan con esa búsqueda.","Choose an inquiry to see its details.":"Selecciona una consulta para ver sus detalles.",
+ "Could not flag inquiry.":"No se pudo marcar la consulta para seguimiento.","Could not update inquiry.":"No se pudo actualizar la consulta.",
+ "This inquiry permanently?":"¿Eliminar esta consulta de forma permanente?"
+,
+ "YOUR SPACE.":"TU ESPACIO.","Private workspace · Self Love Gym · Powered by The Launch Era":"Espacio privado · Self Love Gym · Con tecnología de The Launch Era","Self Love Gym Studio — Private":"Self Love Gym Studio — Privado","Your":"Tu","overview.":"resumen.","Your inbox":"Tu bandeja de consultas",
+ "Beginner-friendly workout app. This is the actual app link, separate from the marketing landing page.":"App de ejercicios para principiantes. Este enlace abre la aplicación y es independiente de la página principal.",
+ "Private coaching workspace, billed through Stripe plus applicable taxes.":"Espacio privado para entrenadores, con cobro mediante Stripe más los impuestos aplicables.",
+ "Mark all read":"Marcar todas como leídas","Private workspace · Self Love Gym · Powered by The Launch Era.":"Espacio privado · Self Love Gym · Con tecnología de The Launch Era.",
+ "(not recorded)":"Ruta no registrada","Language":"Idioma","Your inbox":"Tu bandeja de consultas"
+,"Sign in required":"Debes iniciar sesión","Studio admin access required":"Se requiere acceso de administración al Studio"
+};
+const studioReverse=Object.fromEntries(Object.entries(studioDictionary).map(([en,es])=>[es,en]));
+function translateStudioValue(value){
+ const trimmed=value.trim();if(!trimmed)return value;
+ let mapped=studioLang==="es"?studioDictionary[trimmed]:studioReverse[trimmed];
+ if(!mapped){
+  const dynamic=studioLang==="es"?[
+   [/^Updated (.+)$/,"Actualizado $1"],[/^Could not load inquiries\./,"No se pudieron cargar las consultas."],
+   [/^No inquiries match/,"No hay consultas que coincidan"],[/^Showing (\d+) of (\d+)/,"Mostrando $1 de $2"]
+  ]:[
+   [/^Actualizado (.+)$/,"Updated $1"],[/^No se pudieron cargar las consultas\./,"Could not load inquiries."]
+  ];
+  for(const [pattern,replacement] of dynamic){if(pattern.test(trimmed)){mapped=trimmed.replace(pattern,replacement);break}}
+ }
+ return mapped?value.replace(trimmed,mapped):value;
+}
+function applyStudioLanguage(root=document.body){
+ document.documentElement.lang=studioLang==="es"?"es-419":"en";document.title=studioLang==="es"?"Self Love Gym Studio — Privado":"Self Love Gym Studio — Private";
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
+ while((node=walker.nextNode())){const parent=node.parentElement;if(!parent||["SCRIPT","STYLE","TEXTAREA"].includes(parent.tagName))continue;const next=translateStudioValue(node.textContent||"");if(next!==(node.textContent||""))node.textContent=next}
+ root.querySelectorAll?.("[placeholder],[aria-label],[title]").forEach(el=>{for(const attr of ["placeholder","aria-label","title"]){const value=el.getAttribute(attr);if(value){const next=translateStudioValue(value);if(next!==value)el.setAttribute(attr,next)}}});
+ document.querySelectorAll("[data-studio-language]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.studioLanguage===studioLang)));
+ statusLabels.new=studioLang==="es"?"Nueva":"New";statusLabels.contacted=studioLang==="es"?"Contactada":"Contacted";statusLabels.in_progress=studioLang==="es"?"En proceso":"In progress";statusLabels.resolved=studioLang==="es"?"Resuelta":"Resolved";
+ topicLabels.general=studioLang==="es"?"Consulta general":"General question";topicLabels.free_workout=studioLang==="es"?"Ejercicios gratis":"Free workouts";topicLabels.coach_desk="Coach Desk";topicLabels.billing=studioLang==="es"?"Pagos y facturación":"Billing";topicLabels.other=studioLang==="es"?"Otro":"Other";
+}
+function setStudioLanguage(language){
+ studioLang=language==="es"?"es":"en";
+ try{localStorage.setItem("slg-studio-language",studioLang)}catch{}
+ applyStudioLanguage();renderList();renderDetail();
+ if(currentPage==="analytics")loadAnalytics();
+ if(currentPage==="freebies")loadFreebies();
+ if(currentPage==="notifications")loadNotifications();
+}
+const formatDate=v=>new Intl.DateTimeFormat(studioLang==="es"?"es-419":"en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}).format(new Date(v));
+const statusLabels={new:"New",contacted:"Contacted",in_progress:"In progress",resolved:"Resolved"};
+const topicLabels={general:"General question",free_workout:"Free workouts",coach_desk:"Coach Desk",billing:"Billing",other:"Other"};
+function setError(id,text){$(id).textContent=text||""}
+function setBusy(b){loading=b;$("refresh").disabled=b;$("refresh").textContent=b?(studioLang==="es"?"Actualizando…":"Refreshing…"):(studioLang==="es"?"↻ Actualizar":"↻ Refresh")}
+function setPage(page){currentPage=page;for(const p of ["overview","inquiries","products","analytics","freebies","notifications"])$("page-"+p).hidden=p!==page;
+ document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",b.dataset.page===page?"page":"false"));
+ const headings=studioLang==="es"?{overview:"Tu <em>resumen.</em>",inquiries:"Tus <em>consultas.</em>",products:"Productos <em>y enlaces.</em>",analytics:"Tus <em>estadísticas.</em>",freebies:"Solicitudes <em>gratuitas.</em>",notifications:"Tus <em>notificaciones.</em>"}:{overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>",analytics:"Your <em>analytics.</em>",freebies:"Freebie <em>orders.</em>",notifications:"Your <em>notifications.</em>"};
+ $("page-title").innerHTML=headings[page];if(page==="inquiries")renderList();if(page==="analytics")loadAnalytics();if(page==="freebies")loadFreebies();if(page==="notifications")loadNotifications();
+}
+function labels(v){return topicLabels[v]||"General"}
+function make(tag,cl,txt){const el=document.createElement(tag);if(cl)el.className=cl;if(txt!==undefined)el.textContent=txt;return el}
+function showEmpty(target,text){target.replaceChildren();let n=make("div","empty");n.append(make("div","empty-icon","SL"),make("p","",text));target.appendChild(n)}
+function renderItems(target,items){target.replaceChildren();if(!items.length){showEmpty(target,"No messages in this view.");return}
+ for(const item of items){
+ const b=make("button","inquiry");b.type="button";b.setAttribute("aria-selected",String(selected===item.id));b.addEventListener("click",()=>{selected=item.id;renderList();renderDetail();if(innerWidth<750&&currentPage==="overview")$("overview-detail").scrollIntoView({behavior:"smooth",block:"start"})});
+ const avatar=make("span","avatar",(item.full_name||"?").slice(0,1).toUpperCase());
+ const wrap=make("span","");wrap.style.minWidth="0";
+ const name=make("strong","",item.full_name);
+ const summary=make("span","sub",item.message);
+ const under=make("span","under");under.append(make("time","",formatDate(item.created_at)));
+ const status=make("span","tag",statusLabels[item.status]||item.status);status.dataset.status=item.status;under.append(status);
+ wrap.append(name,summary,under);b.append(avatar,wrap);target.appendChild(b);
+ }}
+function renderList(){
+ const q=$("filter-search").value.trim().toLowerCase(),status=$("filter-status").value;
+ const matches=rows.filter(r=>(status==="all"||r.status===status)&&[r.full_name,r.email,r.topic,r.message].join(" ").toLowerCase().includes(q));
+ renderItems($("inquiries-list"),matches);
+ renderItems($("recent-list"),rows.slice(0,7));
+ $("inbox-count").textContent=matches.length+" messages";
+ const newCount=rows.filter(r=>r.status==="new").length;
+ $("inquiry-unread").hidden=newCount===0;$("inquiry-unread").textContent=newCount;
+ $("metric-new").textContent=newCount;$("metric-total").textContent=rows.length;
+ $("metric-progress").textContent=rows.filter(r=>r.status==="in_progress").length;
+ $("metric-closed").textContent=rows.filter(r=>r.status==="resolved").length;
+}
+function renderDetail(){
+ for(const target of [$("overview-detail"),$("inquiry-detail")]){
+ target.replaceChildren();
+ const row=rows.find(x=>x.id===selected);
+ if(!row){showEmpty(target,"Choose an inquiry to see its details.");continue}
+ const type=make("div","eyebrow",labels(row.topic));type.style.color="#9c5170";
+ const title=make("h3","",row.full_name);
+ const meta=make("div","meta",formatDate(row.created_at)+" · "+(row.locale==="es"?(studioLang==="es"?"Español":"Spanish"):(studioLang==="es"?"Inglés":"English")));
+ const message=make("div","message",row.message);
+ const links=make("div","links");
+ links.append(make("span","",row.email));
+ if(row.phone){links.append(make("span","mini-note",row.phone))}
+ if(row.ack_status){const ack=make("div","mini-note",(studioLang==="es"?"Confirmación automática: ":"Automatic confirmation: ")+(row.ack_status==="accepted"?(studioLang==="es"?"Aceptada por Make":"Accepted by Make"):row.ack_status));links.append(ack)}
+ if(row.follow_up_at){links.append(make("div","mini-note",(studioLang==="es"?"Seguimiento marcado · ":"Follow-up flagged · ")+formatDate(row.follow_up_at)))}
+ const replyBox=make("section","reply-composer");
+ const replyTitle=make("h4","","Write an email from Studio");
+ const replySubject=make("input");replySubject.value=studioLang==="es"?"Re: Tu consulta de Self Love Gym":"Re: Your Self Love Gym inquiry";replySubject.setAttribute("aria-label","Email subject");
+ const replyText=make("textarea");replyText.rows=5;replyText.maxLength=5000;replyText.placeholder="Write your reply here…";replyText.setAttribute("aria-label","Email message");
+ replyBox.append(replyTitle,replySubject,replyText);
+ const notesLabel=make("label","field");const noteCaption=make("span","","Private notes");
+ const notes=make("textarea");notes.maxLength=4000;notes.value=row.admin_notes||"";notes.placeholder="Add follow-up details here…";notesLabel.append(noteCaption,notes);
+ const action=make("div","action-row");const statusLabel=make("label","field");statusLabel.append(make("span","","Status"));
+ const pick=make("select");for(const [code,label] of Object.entries(statusLabels)){let opt=make("option","",label);opt.value=code;pick.append(opt)}pick.value=row.status;statusLabel.append(pick);
+ const save=make("button","btn pink","Save changes");save.type="button";
+ const notice=make("div","notice");notice.setAttribute("role","status");
+ save.addEventListener("click",async()=>{
+   save.disabled=true;notice.textContent="Saving…";
+   try{
+     const changes={status:pick.value,admin_notes:notes.value.trim().slice(0,4000),updated_at:new Date().toISOString()};
+     const {data,error}=await client.from("slg_inquiries").update(changes).eq("id",row.id).select("id,status,admin_notes,updated_at").single();
+     if(error||!data)throw new Error("Could not save the follow-up.");
+     Object.assign(row,data);notice.textContent="Saved to your private Studio.";renderList();
+   }catch(e){notice.textContent=e.message||"Save unavailable";}finally{save.disabled=false}
+ });
+ const sendEmail=async(mode)=>{
+   const text=replyText.value.trim();if(!text){notice.textContent="Write your email before sending.";return}
+   const buttonEl=mode==="follow_up"?sendFollowUp:sendReply;buttonEl.disabled=true;notice.textContent="Sending through Make…";
+   try{
+     const {data,error}=await client.functions.invoke("slg-studio-email",{body:{inquiry_id:row.id,mode,subject:replySubject.value,message:text}});
+     if(error)throw error;if(!data?.ok)throw new Error(data?.error||"Email was not accepted.");
+     notice.textContent=mode==="follow_up"?"Follow-up accepted by Make for delivery.":"Reply accepted by Make for delivery.";
+     await refresh();
+   }catch(e){notice.textContent=e.message||"Could not send the email."}finally{buttonEl.disabled=false}
+ };
+ const sendReply=make("button","btn pink","Send reply");sendReply.type="button";sendReply.addEventListener("click",()=>sendEmail("reply"));
+ const sendFollowUp=make("button","btn ghost","Send follow-up");sendFollowUp.type="button";sendFollowUp.addEventListener("click",()=>sendEmail("follow_up"));
+ const followFlag=make("button","btn ghost",row.follow_up_at?"Follow-up selected":"Flag for follow-up");followFlag.type="button";
+ followFlag.addEventListener("click",async()=>{followFlag.disabled=true;try{const {error}=await client.from("slg_inquiries").update({status:"in_progress",follow_up_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id);if(error)throw error;notice.textContent="Inquiry added to your follow-up list.";await refresh()}catch(e){notice.textContent=e.message||"Could not flag inquiry."}finally{followFlag.disabled=false}});
+ const remove=make("button","btn ghost","Delete inquiry");remove.type="button";
+ remove.addEventListener("click",async()=>{if(!confirm(studioLang==="es"?"¿Eliminar esta consulta de forma permanente?":"Delete this inquiry permanently?"))return;remove.disabled=true;try{const {error}=await client.from("slg_inquiries").delete().eq("id",row.id);if(error)throw error;selected=null;notice.textContent="Inquiry deleted.";await refresh()}catch(e){notice.textContent=e.message||"Could not delete inquiry."}finally{remove.disabled=false}});
+ action.append(statusLabel,save);
+ const emailActions=make("div","action-row");emailActions.append(sendReply,sendFollowUp,followFlag,remove);
+ target.append(type,title,meta,message,links,replyBox,emailActions,notesLabel,action,notice);
+ }}
+async function refresh(){
+ if(!ownerReady||loading)return;setBusy(true);setError("workspace-alert","");
+ try{
+   const {data,error}=await client.from("slg_inquiries").select("id,full_name,email,phone,topic,message,locale,source,status,admin_notes,ack_status,follow_up_at,last_response_at,created_at,updated_at").order("created_at",{ascending:false}).limit(500);
+   if(error)throw error;
+   rows=data||[];if(selected&&!rows.some(r=>r.id===selected))selected=null;
+   renderList();renderDetail();
+   // Refresh the currently open Studio section as well as the inbox.
+   if(currentPage==="analytics")await loadAnalytics();
+   if(currentPage==="freebies")await loadFreebies();
+   if(currentPage==="notifications")await loadNotifications();
+   $("current-date").textContent="Updated "+new Intl.DateTimeFormat(studioLang==="es"?"es-419":"en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"}).format(new Date());
+ }catch(e){setError("workspace-alert","Could not load inquiries. "+(e.message||"Please try refreshing."))}
+ finally{setBusy(false)}
+}
+async function verifyOwner(){
+ const {data:who,error:authError}=await client.auth.getUser();
+ if(authError||!who?.user)return false;
+ const {data:admin,error}=await client.from("app_admins").select("user_id").eq("user_id",who.user.id).maybeSingle();
+ if(error||!admin)return false;
+ activeUser=who.user;ownerReady=true;
+ $("signin").hidden=true;$("app").hidden=false;
+ $("admin-email").textContent=who.user.email||"";$("current-date").textContent=new Intl.DateTimeFormat("en-US",{month:"long",day:"numeric",timeZone:"America/New_York"}).format(new Date());
+ setPage("overview");await refresh();return true;
+}
+$("login-form").addEventListener("submit",async e=>{
+ e.preventDefault();setError("login-error","");$("login-submit").disabled=true;
+ const email=$("login-email").value.trim(),password=$("login-password").value;
+ try{
+   const {error}=await client.auth.signInWithPassword({email,password});
+   if(error)throw new Error("Your email or password could not be verified.");
+   const ok=await verifyOwner();
+   if(!ok){await client.auth.signOut();throw new Error("This account does not have Studio administrator access.")}
+ }catch(err){setError("login-error",err.message||"Sign-in unavailable.")}
+ finally{$("login-submit").disabled=false;$("login-password").value=""}
+});
+async function signOut(){await client.auth.signOut();ownerReady=false;rows=[];selected=null;activeUser=null;$("app").hidden=true;$("signin").hidden=false;setError("login-error","");}
+$("signout").addEventListener("click",signOut);$("mobile-logout").addEventListener("click",signOut);
+$("refresh").addEventListener("click",refresh);$("view-all").addEventListener("click",()=>setPage("inquiries"));
+$("filter-search").addEventListener("input",renderList);$("filter-status").addEventListener("change",renderList);
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
+document.querySelectorAll("[data-studio-language]").forEach(b=>b.addEventListener("click",()=>setStudioLanguage(b.dataset.studioLanguage)));
+const studioLayout=document.querySelector(".layout"),menuToggle=$("menu-toggle"),menuClose=$("menu-close"),navShade=$("nav-shade");
+function setStudioMenu(open,focus=true){studioLayout.classList.toggle("menu-open",open);menuToggle.setAttribute("aria-expanded",String(open));if(focus)(open?menuClose:menuToggle).focus()}
+menuToggle.addEventListener("click",()=>setStudioMenu(true));
+menuClose.addEventListener("click",()=>setStudioMenu(false));
+navShade.addEventListener("click",()=>setStudioMenu(false));
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&studioLayout.classList.contains("menu-open"))setStudioMenu(false)});
+document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>{if(matchMedia("(max-width:750px)").matches)setStudioMenu(false,false)}));
+$("analytics-range").addEventListener("change",e=>{analyticsDays=Number(e.target.value)||30;loadAnalytics()});
+applyStudioLanguage();
+const languageObserver=new MutationObserver(records=>{if(records.some(r=>r.addedNodes.length||r.type==="characterData"))applyStudioLanguage()});
+languageObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
+
+
+// Owner-only business analytics and freebie CRM.
+let freebieRows=[],notificationRows=[];
+const safeText=(tag,cls,txt)=>make(tag,cls,txt);
+let analyticsDays=30;
+const tr=(en,es)=>studioLang==="es"?es:en;
+function renderAnalyticsOwnerFilter(){
+ const target=$("analytics-owner-filter");if(!target)return;target.replaceChildren();
+ let excluded=false;try{excluded=localStorage.getItem("slgAnalyticsOptOut")==="1"}catch{}
+ const note=make("p","mini-note",excluded?tr("This device is excluded from public traffic counts.","Este dispositivo está excluido de las estadísticas del sitio público.") :tr("Your visits from this device may be included in public traffic counts.","Las visitas desde este dispositivo podrían incluirse en las estadísticas del sitio público."));
+ const toggle=make("button","btn small ghost",excluded?tr("Include my visits","Incluir mis visitas"):tr("Exclude my visits from analytics","Excluir mis visitas de las estadísticas"));
+ toggle.type="button";toggle.addEventListener("click",()=>{try{if(excluded)localStorage.removeItem("slgAnalyticsOptOut");else localStorage.setItem("slgAnalyticsOptOut","1")}catch{}renderAnalyticsOwnerFilter()});
+ target.append(note,toggle);
+}
+function metricCard(value,label){const card=make("div","metric");card.append(make("strong","",String(value)),make("span","",label));return card}
+function analyticsRows(id,items,labelKey,valueKey,formatLabel){
+ const target=$(id);target.replaceChildren();
+ if(!items?.length){target.append(make("p","mini-note",tr("No recorded data for this period.","No hay datos registrados en este período.")));return}
+ for(const item of items){const row=make("div","analytics-row");const label=formatLabel?formatLabel(item[labelKey]):String(item[labelKey]||"—");row.append(make("span","",label),make("strong","",Number(item[valueKey]||0).toLocaleString(studioLang==="es"?"es-419":"en-US")));target.append(row)}
+}
+async function loadAnalytics(){
+ $("analytics-updated").textContent=tr("Loading live data…","Cargando datos…");
+ try{
+  const {data,error}=await client.rpc("slg_studio_analytics",{p_days:analyticsDays});
+  if(error)throw error;
+  if(!data||!data.totals)throw new Error(tr("Analytics response was incomplete.","La respuesta de estadísticas está incompleta."));
+  const t=data.totals,summary=$("analytics-summary");summary.replaceChildren();renderAnalyticsOwnerFilter();
+  const cards=[
+   [t.visitors_all_time,tr("Visitors · all time","Visitantes · histórico")],
+   [t.visitors_7d,tr("Visitors · 7 days","Visitantes · 7 días")],
+   [t.visitors_period,tr("Unique visitors · selected period","Visitantes únicos · período")],
+   [t.page_views_period,tr("Page views","Páginas vistas")],
+   [t.sessions_period,tr("Sessions","Sesiones")],
+   [t.inquiries,tr("Inquiries received","Consultas recibidas")],
+   [t.freebie_requests,tr("Free App access requests","Solicitudes de acceso a la app")],
+   [t.landing_views,tr("Website visits","Visitas al sitio")],
+   [t.free_app_opens,tr("Free App opens","Aperturas de la app gratuita")],
+   [t.coach_panel_views,tr("Coach Desk visits","Visitas a Coach Desk")],
+   [t.active_subscriptions,tr("Active Coach Desk subscriptions","Suscripciones activas de Coach Desk")],
+   [t.invites_period,tr("Coach Desk invitations","Invitaciones de Coach Desk")],
+   [t.subscription_records,tr("Subscription records","Registros de suscripción")],
+   [t.workouts_started,tr("Workouts started","Entrenamientos iniciados")],
+   [t.workouts_completed,tr("Workouts completed","Entrenamientos completados")]
+  ];
+  cards.forEach(([v,l])=>summary.append(metricCard(Number(v||0).toLocaleString(studioLang==="es"?"es-419":"en-US"),l)));
+  const daily=$("analytics-daily");daily.replaceChildren();
+  const dailyRows=data.daily||[];
+  if(!dailyRows.length)daily.append(make("p","mini-note",tr("No visits have been recorded in this period yet.","Todavía no hay visitas registradas en este período.")));
+  else{
+   const max=Math.max(1,...dailyRows.map(x=>Number(x.page_views||0)));
+   for(const d of dailyRows.slice().reverse()){
+    const row=make("div","analytics-day");
+    const date=new Date(d.day+"T12:00:00").toLocaleDateString(studioLang==="es"?"es-419":"en-US",{month:"short",day:"numeric"});
+    const left=make("div","analytics-day-label");left.append(make("strong","",date),make("small","",Number(d.visitors||0)+" "+tr("visitors","visitantes")+" · "+Number(d.sessions||0)+" "+tr("sessions","sesiones")));
+    const track=make("div","analytics-track"),fill=make("span","");fill.style.width=Math.max(1,Number(d.page_views||0)/max*100)+"%";track.append(fill);
+    row.append(left,track,make("b","",Number(d.page_views||0).toLocaleString(studioLang==="es"?"es-419":"en-US")));daily.append(row);
+   }
+  }
+  analyticsRows("analytics-pages",data.pages,"page_path","views",v=>v);
+  analyticsRows("analytics-sources",data.sources,"source","visitors",v=>String(v||"Direct").replaceAll("_"," "));
+  analyticsRows("analytics-devices",data.devices,"device","visitors",v=>({mobile:tr("Mobile","Móvil"),tablet:tr("Tablet","Tableta"),desktop:tr("Desktop","Computadora"),unknown:tr("Unknown","Sin identificar")}[v]||v));
+  analyticsRows("analytics-languages",data.languages,"language","visitors",v=>({en:"English",es:"Español",unknown:tr("Unknown","Sin identificar")}[v]||v));
+  analyticsRows("analytics-events",data.events,"event_type","events",v=>({page_view:tr("Page views","Páginas vistas"),app_open:tr("App opens","Aperturas de la app"),workout_start:tr("Workouts started","Entrenamientos iniciados"),workout_complete:tr("Workouts completed","Entrenamientos completados"),cta_click:tr("CTA clicks","Clics en botones"),form_start:tr("Form starts","Formularios iniciados"),form_submit:tr("Form submissions","Formularios enviados"),contact_submit:tr("Contact submissions","Consultas enviadas"),freebie_request:tr("Free App requests","Solicitudes de la app"),coach_signup_click:tr("Coach Desk sign-up clicks","Clics para suscribirse a Coach Desk"),demo_open:tr("Demo opens","Aperturas de la demo"),navigation_click:tr("Navigation clicks","Clics en navegación"),scroll_depth:tr("Scroll depth events","Eventos de desplazamiento"),session_start:tr("Sessions started","Sesiones iniciadas"),session_end:tr("Sessions ended","Sesiones finalizadas"),external_link_click:tr("External link clicks","Clics en enlaces externos"),download:tr("Downloads","Descargas"),purchase_click:tr("Purchase clicks","Clics de compra")}[v]||v.replaceAll("_"," ")));
+  $("analytics-updated").textContent=tr("Updated ","Actualizado ")+new Date().toLocaleTimeString(studioLang==="es"?"es-419":"en-US");
+ }catch(e){
+  $("analytics-summary").replaceChildren();$("analytics-daily").textContent=tr("Analytics are temporarily unavailable. ","Las estadísticas no están disponibles por el momento. ")+(e.message||"");
+  $("analytics-updated").textContent=tr("Could not load","No se pudo cargar");
+ }
+}
+function renderFreebies(){
+ const q=$("freebie-search").value.trim().toLowerCase(),s=$("freebie-status").value;
+ const rows=freebieRows.filter(r=>(s==="all"||r.delivery_status===s)&&[r.email,r.full_name].join(" ").toLowerCase().includes(q));
+ const target=$("freebie-list");target.replaceChildren();$("freebie-count").textContent=rows.length+" requests";
+ if(!rows.length){showEmpty(target,"No freebie requests match this view.");return}
+ for(const r of rows){const item=make("div","inquiry");const avatar=make("span","avatar",(r.full_name||r.email||"?").slice(0,1).toUpperCase());const wrap=make("span","");wrap.append(make("strong","",r.full_name||"Free Workout App"),make("span","sub",r.email),make("span","under"));const under=wrap.lastChild;under.append(make("time","",formatDate(r.created_at)));const tag=make("span","tag",r.delivery_status);tag.dataset.status=r.delivery_status==="sent"?"resolved":r.delivery_status==="pending"?"contacted":"in_progress";under.append(tag);item.append(avatar,wrap);target.append(item)}
+}
+async function loadFreebies(){
+ try{const {data,error}=await client.from("slg_freebie_orders").select("id,email,full_name,locale,delivery_status,created_at,delivered_at").order("created_at",{ascending:false}).limit(500);if(error)throw error;freebieRows=data||[];
+  const sent=freebieRows.filter(r=>r.delivery_status==="sent").length,pending=freebieRows.length-sent;
+  $("freebie-total").textContent=freebieRows.length;$("freebie-sent").textContent=sent;$("freebie-pending").textContent=pending;$("freebie-rate").textContent=freebieRows.length?Math.round(sent/freebieRows.length*100)+"%":"—";renderFreebies();
+ }catch(e){$("freebie-list").textContent="Could not load freebie requests. "+(e.message||"")}
+}
+async function loadNotifications(){
+ try{const {data,error}=await client.from("slg_studio_notifications").select("id,kind,title,body,read_at,created_at").order("created_at",{ascending:false}).limit(100);if(error)throw error;notificationRows=data||[];
+  const unread=notificationRows.filter(n=>!n.read_at).length;$("notification-unread").hidden=!unread;$("notification-unread").textContent=unread;
+  const target=$("notifications-list");target.replaceChildren();if(!notificationRows.length){showEmpty(target,"You are all caught up.");return}
+  for(const n of notificationRows){const item=make("div","inquiry");const avatar=make("span","avatar",n.kind==="freebie_order"?"✦":n.kind==="delivery_failed"?"!":"•");const wrap=make("span","");wrap.append(make("strong","",n.title),make("span","sub",n.body),make("span","under",formatDate(n.created_at)+(n.read_at?" · Read":" · New")));item.append(avatar,wrap);if(!n.read_at){item.style.background="#fff3f7";item.addEventListener("click",async()=>{await client.from("slg_studio_notifications").update({read_at:new Date().toISOString()}).eq("id",n.id);loadNotifications()})}target.append(item)}
+ }catch(e){$("notifications-list").textContent="Could not load notifications. "+(e.message||"")}
+}
+$("freebie-search").addEventListener("input",renderFreebies);$("freebie-status").addEventListener("change",renderFreebies);
+$("mark-notifications-read").addEventListener("click",async()=>{const unread=notificationRows.filter(n=>!n.read_at).map(n=>n.id);if(unread.length){await client.from("slg_studio_notifications").update({read_at:new Date().toISOString()}).in("id",unread);await loadNotifications()}});
+
+// Mobile drawer behavior mirrors Pop & Peel Studio: open, dismiss, lock scroll, and restore focus.
+const studioLayout=document.querySelector("#app .layout");
+const studioSidebar=$("sidebar");
+const studioMenuToggle=$("menu-toggle");
+const studioMenuClose=$("menu-close");
+const studioNavShade=$("nav-shade");
+function setStudioMenuOpen(open){
+ const isMobile=window.matchMedia("(max-width: 750px)").matches;
+ const shouldOpen=Boolean(open)&&isMobile;
+ studioLayout?.classList.toggle("menu-open",shouldOpen);
+ studioMenuToggle?.setAttribute("aria-expanded",String(shouldOpen));
+ studioSidebar?.setAttribute("aria-hidden",String(isMobile&&!shouldOpen));
+ if(studioSidebar)studioSidebar.inert=isMobile&&!shouldOpen;
+ document.body.classList.toggle("slg-menu-open",shouldOpen);
+ if(!shouldOpen&&isMobile)studioMenuToggle?.focus({preventScroll:true});
+}
+studioMenuToggle?.addEventListener("click",()=>setStudioMenuOpen(true));
+studioMenuClose?.addEventListener("click",()=>setStudioMenuOpen(false));
+studioNavShade?.addEventListener("click",()=>setStudioMenuOpen(false));
+document.querySelectorAll("#app [data-page]").forEach(button=>button.addEventListener("click",()=>setStudioMenuOpen(false)));
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&studioLayout?.classList.contains("menu-open"))setStudioMenuOpen(false)});
+window.addEventListener("resize",()=>{if(!window.matchMedia("(max-width: 750px)").matches)setStudioMenuOpen(false)});
+if(window.matchMedia("(max-width: 750px)").matches){studioSidebar?.setAttribute("aria-hidden","true");if(studioSidebar)studioSidebar.inert=true}
+
+window.addEventListener("focus",()=>{if(ownerReady)refresh()});
+setInterval(()=>{if(ownerReady&&document.visibilityState==="visible")refresh()},45000);
+if(innerWidth<=750)$("mobile-logout").style.display="inline-flex";
+try{const {data}=await client.auth.getSession();if(data.session)await verifyOwner()}catch(e){setError("login-error","Please sign in to open your Studio.")}
+</script>
+</body></html>

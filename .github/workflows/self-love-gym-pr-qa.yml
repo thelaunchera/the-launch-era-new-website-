@@ -1,0 +1,45 @@
+name: Self Love Gym integration QA
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps-source/self-love-gym/**"
+      - "public/self-love-gym/**"
+      - "public/demos/self-love-gym-coach-desk/**"
+      - ".github/workflows/pages.yml"
+      - ".github/workflows/self-love-gym-pr-qa.yml"
+  push:
+    branches: [integration/self-love-gym]
+    paths:
+      - "apps-source/self-love-gym/**"
+      - "public/self-love-gym/**"
+      - "public/demos/self-love-gym-coach-desk/**"
+      - ".github/workflows/pages.yml"
+      - ".github/workflows/self-love-gym-pr-qa.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps-source/self-love-gym
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build Coach Desk
+        run: npm run build
+      - name: Install Playwright
+        run: npm install --no-save --no-audit --no-fund playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser smoke test
+        run: node qa/calendar-smoke.mjs
