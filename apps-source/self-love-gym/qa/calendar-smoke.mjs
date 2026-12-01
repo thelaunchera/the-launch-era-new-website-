@@ -14,7 +14,7 @@ try {
   for (let i = 0; i < 50; i++) {
     if (server.exitCode !== null) throw new Error('Preview server exited: ' + logs);
     try {
-      const response = await fetch(`http://127.0.0.1:${port}/apps/self-love-gym/?demo=1`);
+      const response = await fetch(`http://127.0.0.1:${port}/?demo=1`);
       if (response.ok) { available = true; break; }
     } catch {}
     await sleep(250);
@@ -24,7 +24,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(`http://127.0.0.1:${port}/apps/self-love-gym/?demo=1`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`http://127.0.0.1:${port}/?demo=1`, { waitUntil: 'domcontentloaded' });
   await page.locator('.bottom-nav').waitFor({ state: 'visible', timeout: 12000 });
   assert.equal(await page.locator('.bottom-nav button').count(), 5, 'Five mobile navigation tabs');
   await page.locator('.bottom-nav button').filter({ hasText: 'Calendar' }).click();
