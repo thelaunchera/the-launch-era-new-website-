@@ -635,8 +635,10 @@ function applyStudioLanguage(root=document.body){
 function setStudioLanguage(language){
  studioLang=language==="es"?"es":"en";
  try{localStorage.setItem("slg-studio-language",studioLang)}catch{}
- applyStudioLanguage();
+ applyStudioLanguage();renderList();renderDetail();
  if(currentPage==="analytics")loadAnalytics();
+ if(currentPage==="freebies")loadFreebies();
+ if(currentPage==="notifications")loadNotifications();
 }
 const formatDate=v=>new Intl.DateTimeFormat(studioLang==="es"?"es-419":"en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}).format(new Date(v));
 const statusLabels={new:"New",contacted:"Contacted",in_progress:"In progress",resolved:"Resolved"};
