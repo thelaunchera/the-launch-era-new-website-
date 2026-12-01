@@ -68,6 +68,7 @@ const checks=[
   ['private Sticker Quest and its protected route load shared feedback',stickerChallenge.includes('game-feedback.js?v=20261201-2')&&stickerRoute.includes('game-feedback.js?v=20261201-2')],
   ['both Christmas game routes load shared feedback',read('public/play/missing-christmas-star/index.html').includes('game-feedback.js?v=20261201-2')&&read('public/play/great-christmas-game/index.html').includes('game-feedback.js?v=20261201-2')],
   ['protected Wedding Guest Quest route loads shared feedback',weddingRoute.includes('game-feedback.js?v=20261201-2')],
+  ['Wedding Guest Quest player does not prematurely close its inline script while injecting feedback',weddingRoute.includes('></scr"+"ipt>')&&weddingRoute.includes('frame.srcdoc=payload.html')],
   ['private R2 game delivery injects shared feedback for all protected games',commerce.includes("feedbackScript='<script defer src=\"'+origin+'/pop-and-peel/assets/game-feedback.js?v=20261201-2")&&commerce.includes("if(!html.includes('game-feedback.js'))")],
   ['The Sticker Quest includes optional sound and dice-based token rewards',stickerChallenge.includes('sound-btn')&&stickerChallenge.includes('function beep')&&stickerChallenge.includes('pendingTokens=2+die')],
   ['Wedding Guest Quest initializes answer slots for the first word',weddingQuest.includes('placed=Array(wordData[0].answer.length).fill(null)')],
