@@ -16,7 +16,8 @@ const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
 const hex=(v:ArrayBuffer)=>Array.from(new Uint8Array(v),b=>b.toString(16).padStart(2,"0")).join("");
 const sha=async(s:string)=>hex(await crypto.subtle.digest("SHA-256",enc.encode(s)));
 const hkey=async(secret:string)=>{const material=secret||ENV("SUPABASE_SERVICE_ROLE_KEY");if(!material)throw Error("Commerce signing secret is not configured");return crypto.subtle.importKey("raw",enc.encode(material),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"])};
-async function tokenFor(id:string){const b=await crypto.subtle.sign("HMAC",await hkey(ENV("POP_PEEL_ACCESS_SECRET")),enc.encode("pop-peel-v1:"+id));return btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+async function accessSecret(){const env=ENV("POP_PEEL_ACCESS_SECRET");if(env.length>=32)return env;const rows=await api("pop_peel_access_config?id=eq.true&select=access_secret&limit=1");const secret=String(rows?.[0]?.access_secret||"");if(secret.length<64)throw Error("Private game access signing is not configured");return secret;}
+async function tokenFor(id:string){const b=await crypto.subtle.sign("HMAC",await hkey(await accessSecret()),enc.encode("pop-peel-v1:"+id));return btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 async function api(path:string,method="GET",data?:unknown){const r=await fetch(project+"/rest/v1/"+path,{method,headers:{...headers,"Prefer":"return=representation"},body:data===undefined?undefined:JSON.stringify(data)});if(!r.ok)throw Error("Database request failed: "+r.status);return r.status===204?null:await r.json()}
 const rpc=(name:string,data:unknown)=>api("rpc/"+name,"POST",data);
 
@@ -49,7 +50,7 @@ async function verifiedR2Object(bucket:string,key:string){
 async function issueR2Download(req:Request,bucket:string,key:string,filename:string){
   const exp=Math.floor(Date.now()/1000)+180;
   const payload=b64url(enc.encode(JSON.stringify({aud:"pop-peel-commerce-download",bucket,key,filename,exp})));
-  const signature=b64url(new Uint8Array(await crypto.subtle.sign("HMAC",await hkey(ENV("POP_PEEL_ACCESS_SECRET")),enc.encode(payload))));
+  const signature=b64url(new Uint8Array(await crypto.subtle.sign("HMAC",await hkey(await accessSecret()),enc.encode(payload))));
   const url=new URL(req.url);url.search="";url.searchParams.set("download",payload+"."+signature);
   return url.toString();
 }
@@ -59,7 +60,7 @@ async function serveR2Download(req:Request){
   if(!payload||!signature||extra.length||payload.length>1800||signature.length>100)return response({error:"Invalid download"},403);
   let data:any;
   try{
-    const valid=await crypto.subtle.verify("HMAC",await hkey(ENV("POP_PEEL_ACCESS_SECRET")),decodeB64url(signature),enc.encode(payload));
+    const valid=await crypto.subtle.verify("HMAC",await hkey(await accessSecret()),decodeB64url(signature),enc.encode(payload));
     if(!valid)return response({error:"Invalid download"},403);
     data=JSON.parse(new TextDecoder().decode(decodeB64url(payload)));
   }catch{return response({error:"Invalid download"},403);}
@@ -77,23 +78,23 @@ async function serveR2Download(req:Request){
 async function issueGameTicket(req:Request,orderId:string,gameSlug:string){
   const exp=Math.floor(Date.now()/1000)+3600;
   const payload=b64url(enc.encode(JSON.stringify({aud:"pop-peel-private-game",order_id:orderId,slug:gameSlug,exp})));
-  const signature=b64url(new Uint8Array(await crypto.subtle.sign("HMAC",await hkey(ENV("POP_PEEL_ACCESS_SECRET")),enc.encode(payload))));
+  const signature=b64url(new Uint8Array(await crypto.subtle.sign("HMAC",await hkey(await accessSecret()),enc.encode(payload))));
   return payload+"."+signature;
 }
 async function issueAdminGamePreview(userId:string,gameSlug:string){
   const exp=Math.floor(Date.now()/1000)+1800;
   const payload=b64url(enc.encode(JSON.stringify({aud:"pop-peel-admin-game-preview",user_id:userId,slug:gameSlug,exp})));
-  const signature=b64url(new Uint8Array(await crypto.subtle.sign("HMAC",await hkey(ENV("POP_PEEL_ACCESS_SECRET")),enc.encode(payload))));
+  const signature=b64url(new Uint8Array(await crypto.subtle.sign("HMAC",await hkey(await accessSecret()),enc.encode(payload))));
   return payload+"."+signature;
 }
 async function verifyGameTicket(ticket:string){
   const [payload,signature,...extra]=ticket.split(".");
   if(!payload||!signature||extra.length||payload.length>1200||signature.length>100)throw Error("invalid_game_ticket");
-  const valid=await crypto.subtle.verify("HMAC",await hkey(ENV("POP_PEEL_ACCESS_SECRET")),decodeB64url(signature),enc.encode(payload));
+  const valid=await crypto.subtle.verify("HMAC",await hkey(await accessSecret()),decodeB64url(signature),enc.encode(payload));
   if(!valid)throw Error("invalid_game_ticket");
   const data=JSON.parse(new TextDecoder().decode(decodeB64url(payload)));
   const now=Math.floor(Date.now()/1000);
-  if(!["pop-peel-private-game","pop-peel-admin-game-preview"].includes(data?.aud)||!["game-missing-christmas-star","game-great-christmas-game"].includes(data.slug)||!Number.isInteger(data.exp)||data.exp<now||data.exp>now+3700)throw Error("expired_game_ticket");
+  if(!["pop-peel-private-game","pop-peel-admin-game-preview"].includes(data?.aud)||!["game-missing-christmas-star","game-great-christmas-game","game-wedding-guest-quest","game-sticker-quest"].includes(data.slug)||!Number.isInteger(data.exp)||data.exp<now||data.exp>now+3700)throw Error("expired_game_ticket");
   if(data.aud==="pop-peel-admin-game-preview"){
     if(!uuid.test(data.user_id||"")||data.order_id!==undefined)throw Error("invalid_admin_preview");
     const admins=await api("studio_admins?user_id=eq."+param(data.user_id)+"&select=user_id");
@@ -112,6 +113,14 @@ async function verifyGameTicket(ticket:string){
 
 async function serveGameCover(req:Request){
   const slugValue=new URL(req.url).searchParams.get("slug")||"";
+  if(slugValue==="game-sticker-quest"){
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#f9dce8"/><stop offset=".52" stop-color="#fffaf5"/><stop offset="1" stop-color="#d9edf1"/></linearGradient><radialGradient id="glow"><stop stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="750" fill="url(#bg)"/><circle cx="600" cy="330" r="350" fill="url(#glow)"/><g font-family="Georgia,serif" text-anchor="middle" fill="#29232a"><text x="600" y="190" font-size="30" letter-spacing="10">POP &amp; PEEL STUDIO</text><text x="600" y="330" font-size="100" font-style="italic">The Sticker</text><text x="600" y="435" font-size="120" font-style="italic" fill="#c95c8b">Quest</text><text x="600" y="505" font-size="24" letter-spacing="6">ROLL · SOLVE · COLLECT</text></g><g font-size="90" text-anchor="middle"><text x="200" y="620">🎀</text><text x="430" y="660">⭐</text><text x="760" y="640">💗</text><text x="1010" y="620">🌼</text></g></svg>';
+    return new Response(svg,{status:200,headers:{...cors,"Content-Type":"image/svg+xml; charset=utf-8","Cache-Control":"public, max-age=3600, s-maxage=86400","X-Content-Type-Options":"nosniff"}});
+  }
+  if(slugValue==="game-wedding-guest-quest"){
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#f7e7df"/><stop offset=".55" stop-color="#f8f4ec"/><stop offset="1" stop-color="#dfe8dc"/></linearGradient><radialGradient id="glow"><stop stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="750" fill="url(#bg)"/><circle cx="600" cy="310" r="330" fill="url(#glow)"/><path d="M0 620 Q300 540 600 630 T1200 610 V750 H0Z" fill="#e6d9c9"/><g fill="none" stroke="#b68d75" stroke-width="3" opacity=".7"><path d="M105 120 Q250 10 390 130 T670 125 T1030 120"/><path d="M120 145 Q260 40 400 155 T680 150 T1045 145"/></g><g font-family="Georgia,serif" text-anchor="middle" fill="#40352f"><text x="600" y="245" font-size="35" letter-spacing="11">POP &amp; PEEL STUDIO</text><text x="600" y="355" font-size="92" font-style="italic">The Wedding</text><text x="600" y="450" font-size="112" font-style="italic" fill="#a56f68">Guest Quest</text><text x="600" y="520" font-size="25" letter-spacing="6">A LITTLE CELEBRATION OF LOVE</text></g><g font-size="95" text-anchor="middle"><text x="260" y="650">💐</text><text x="600" y="660">💍</text><text x="940" y="650">🥂</text></g></svg>';
+    return new Response(svg,{status:200,headers:{...cors,"Content-Type":"image/svg+xml; charset=utf-8","Cache-Control":"public, max-age=3600, s-maxage=86400","X-Content-Type-Options":"nosniff"}});
+  }
   if(slugValue==="game-missing-christmas-star"){
     const key="games/missing-christmas-star/assets/cover.webp";
     const inventory=await verifiedR2Object("pop-peel-games",key),asset=await r2Object(key);
@@ -133,7 +142,7 @@ async function serveGameCover(req:Request){
   return response({error:"Original game artwork is not embedded as a standalone cover"},503);
 }
 
-function premiumGameExperience(gameSlug:string){
+function premiumGameExperience(gameSlug:string,ticket:string){
   const isBoard=gameSlug==="game-great-christmas-game";
   return `<style id="pp-premium-game-experience">
 :root{color-scheme:light;--pp-ink:#20252b;--pp-shadow:0 24px 70px rgba(31,42,52,.10)}
@@ -162,12 +171,47 @@ img[src*="cover.webp"]{display:block;width:100%;max-height:min(43vh,390px);objec
 .pp-game-cover-hero img{display:block;width:100%;height:100%;object-fit:cover}
 @media(max-width:640px){body{padding:8px!important}#app{min-height:calc(100dvh - 16px);padding:16px;border-radius:22px}img[src*="cover.webp"]{max-height:34vh;border-radius:18px}.pp-game-cover-hero{aspect-ratio:4/3;border-radius:18px;max-height:240px}#setupOverlay>div,#eventOverlay>div,#winOverlay>div{width:min(94vw,560px)!important;max-height:90dvh;overflow:auto;border-radius:22px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-</style>
+/* Accessibility contrast pass: make every instructional/control label readable on light surfaces */
+#app{color:#20252b!important}
+#app h1,#app h2,#app h3,#app h4,#setupOverlay h1,#setupOverlay h2,#setupOverlay h3,#eventOverlay h1,#eventOverlay h2,#winOverlay h1,#winOverlay h2{color:#20252b!important;text-shadow:none!important}
+#app p,#app label,#app small,#app li,#app legend,#app .muted,#app .hint,#app .help-text,#app .description,#app .subtitle,#app .instructions,#app .status,#setupOverlay p,#setupOverlay label,#setupOverlay small,#setupOverlay li,#eventOverlay p,#eventOverlay label,#eventOverlay small,#winOverlay p,#winOverlay label,#winOverlay small{color:#454d55!important;opacity:1!important;text-shadow:none!important}
+#app button:not(.primary):not(#rollBtn):not(#startBtn),#setupOverlay button:not(.primary):not(#rollBtn):not(#startBtn),#eventOverlay button:not(.primary),#winOverlay button:not(.primary){color:#20252b!important;background:#fff!important;border-color:#aeb8b3!important}
+#app button.primary,#app #rollBtn,#app #startBtn,#setupOverlay button.primary,#setupOverlay #rollBtn,#setupOverlay #startBtn,#eventOverlay button.primary,#winOverlay button.primary{color:#fff!important;background:#202b2b!important;border-color:#202b2b!important}
+#app input,#setupOverlay input,#app select,#setupOverlay select,#app textarea,#setupOverlay textarea{color:#20252b!important;background:#fff!important;border-color:#9daaa4!important}
+#app input::placeholder,#setupOverlay input::placeholder,#app textarea::placeholder,#setupOverlay textarea::placeholder{color:#66716d!important;opacity:1!important}
+#app :focus-visible,#setupOverlay :focus-visible,#eventOverlay :focus-visible,#winOverlay :focus-visible{outline:3px solid #245f50!important;outline-offset:3px}
+.pp-game-start-guide{margin:14px auto!important;padding:16px 18px!important;border:1px solid #cbd8d0!important;border-radius:18px!important;background:#f1f6f1!important;color:#263a32!important;max-width:760px!important}
+.pp-game-start-guide strong{display:block;color:#203c32!important;font-size:17px!important;font-weight:800!important;margin-bottom:5px!important}
+.pp-game-start-guide p{color:#3d4b44!important;font-size:15px!important;line-height:1.65!important;margin:0!important}
+.pp-game-language{border-color:#b9c6bf!important;background:#fff!important}
+.pp-game-language button{color:#26352f!important;border:1px solid #a9b8af!important;background:#fff!important}
+.pp-game-language button[aria-pressed=true]{color:#fff!important;background:#24483d!important;border-color:#24483d!important}
+.pp-game-scene-gallery figcaption{color:#263b33!important;background:#fff!important;font-weight:750!important}
+#setupOverlay>div,#eventOverlay>div,#winOverlay>div{background:#fffdf8!important;color:#26302c!important}
+#setupOverlay>div :is(p,label,small,li),#eventOverlay>div :is(p,label,small,li),#winOverlay>div :is(p,label,small,li){color:#46514b!important;opacity:1!important}
+html[lang='en'] [lang='es'],html[lang='en'] [data-lang='es'],html[lang='en'] .lang-es,html[lang='es'] [lang='en'],html[lang='es'] [data-lang='en'],html[lang='es'] .lang-en{display:none!important}</style>
 <script id="pp-premium-game-interactions">
 (function(){
   document.documentElement.classList.add("pp-premium-game");
   var isBoard=${isBoard};
+  var gameTicket=${JSON.stringify(ticket)};
   function enhance(){
+    var setup=document.querySelector("#setupOverlay");
+    if(setup&&!setup.querySelector(".pp-game-language")){
+      var language=document.createElement("div");language.className="pp-game-language";language.setAttribute("role","group");language.setAttribute("aria-label","Choose your language");
+      ["en","es"].forEach(function(code){var b=document.createElement("button");b.type="button";b.textContent=code==="en"?"English":"Español";b.setAttribute("aria-pressed",String((document.documentElement.lang||"en").startsWith(code)));b.addEventListener("click",function(){
+        language.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});document.documentElement.lang=code;try{localStorage.setItem("ppGameLanguage",code)}catch{};document.querySelectorAll("[data-en][data-es]").forEach(function(n){if(n.children.length===0)n.textContent=n.getAttribute("data-"+code)||n.textContent});document.querySelectorAll("[lang=en],[lang=es],[data-lang=en],[data-lang=es],.lang-en,.lang-es").forEach(function(n){var tag=(n.getAttribute("lang")||n.getAttribute("data-lang")||(n.classList.contains("lang-es")?"es":n.classList.contains("lang-en")?"en":"")).toLowerCase();if(tag==="en"||tag==="es")n.hidden=tag!==code});
+        var candidates=Array.from(document.querySelectorAll(".game-language button,[data-lang],button[lang],button[aria-label]")).filter(function(x){return !x.closest(".pp-game-language")});
+        var target=candidates.find(function(x){var s=((x.textContent||"")+" "+(x.getAttribute("data-lang")||"")+" "+(x.getAttribute("lang")||"")+" "+(x.getAttribute("aria-label")||"")).toLowerCase();return code==="en"?/english|\\ben\\b/.test(s):/español|espanol|spanish|\\bes\\b/.test(s)});if(target)target.click();
+        ["setLanguage","changeLanguage","setLang","changeLang","switchLanguage"].forEach(function(name){try{if(typeof window[name]==="function")window[name](code)}catch{}});window.dispatchEvent(new CustomEvent("pp-game-language-change",{detail:{language:code}}));
+      });language.appendChild(b)});(setup.firstElementChild||setup).insertBefore(language,(setup.firstElementChild||setup).firstChild);
+    }
+    if(setup&&!setup.querySelector(".pp-game-start-guide")){var guide=document.createElement("section");guide.className="pp-game-start-guide";guide.innerHTML=isBoard?'<strong>Before you play</strong><p>Add your players, choose your settings, roll the dice and take turns following the Christmas prompts.</p>':'<strong>Your Christmas mission</strong><p>Explore each illustrated room, inspect the clues, solve the four puzzles and use what you discover to unlock the final star.</p>';var hero=setup.querySelector(".pp-game-cover-hero");if(hero)hero.after(guide);else (setup.firstElementChild||setup).appendChild(guide)}
+    if(setup&&!isBoard&&!setup.querySelector(".pp-game-scene-gallery")){
+      var gallery=document.createElement("div");gallery.className="pp-game-scene-gallery";gallery.setAttribute("aria-label","Christmas story scenes");
+      [["cookie-kitchen.webp","Cookie kitchen"],["mailroom.webp","North Pole mailroom"],["star-door.webp","The star door"],["toy-bench.webp","Toy workshop"],["winter-sky.webp","Winter sky"]].forEach(function(scene){var figure=document.createElement("figure"),img=document.createElement("img"),caption=document.createElement("figcaption");img.loading="lazy";img.alt=scene[1];img.src="https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-file?ticket="+encodeURIComponent(gameTicket)+"&file="+encodeURIComponent(scene[0]);caption.textContent=scene[1];figure.append(img,caption);gallery.appendChild(figure)});
+      var guide=setup.querySelector(".pp-game-start-guide");if(guide)guide.after(gallery);else (setup.firstElementChild||setup).appendChild(gallery);
+    }
     var setup=document.querySelector("#setupOverlay");
     if(setup&&!setup.querySelector(".pp-game-cover-hero")){
       var hero=document.createElement("div");hero.className="pp-game-cover-hero";hero.innerHTML='<img src="https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug='+(isBoard?"game-great-christmas-game":"game-missing-christmas-star")+'" alt="Original game cover">';(setup.firstElementChild||setup).insertBefore(hero,(setup.firstElementChild||setup).firstChild);
@@ -183,18 +227,41 @@ img[src*="cover.webp"]{display:block;width:100%;max-height:min(43vh,390px);objec
 </script>`;
 }
 async function serveGameLaunch(req:Request){
-  const ticket=new URL(req.url).searchParams.get("ticket")||"";
-  let data:any;try{data=await verifyGameTicket(ticket)}catch{return response({error:"Game access unavailable"},404);}
-  const path=data.slug==="game-missing-christmas-star"?"missing-christmas-star/index.html":"navidad/index.html";
+  const url=new URL(req.url);
+  let ticket=url.searchParams.get("ticket")||"";
+  if(req.method==="POST"){
+    if(req.headers.get("origin")!==origin)return response({error:"Invalid origin"},403);
+    const body=await req.json().catch(()=>null);
+    if(typeof body?.ticket==="string")ticket=body.ticket;
+  }
+  let data:any;
+  try{data=await verifyGameTicket(ticket)}catch{return response({error:"Game access unavailable"},404);}
+  if(req.method==="GET"){
+    const routeSlug=data.slug==="game-missing-christmas-star"?"missing-christmas-star":data.slug==="game-wedding-guest-quest"?"wedding-guest-quest":data.slug==="game-sticker-quest"?"sticker-studio-challenge":"great-christmas-game";
+    const destination=new URL("/play/"+routeSlug+"/",origin);
+    destination.hash=new URLSearchParams({ticket}).toString();
+    return new Response(null,{status:302,headers:{...cors,"Location":destination.toString(),"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
+  }
+  const path=data.slug==="game-missing-christmas-star"?"missing-christmas-star/index.html":data.slug==="game-wedding-guest-quest"?"wedding-guest-quest/index.html":data.slug==="game-sticker-quest"?"sticker-quest/index.html":"navidad/index.html";
   const key="games/"+path,inventory=await verifiedR2Object("pop-peel-games",key),asset=await r2Object(key);
   if(!asset.ok){await asset.body?.cancel();return response({error:"Game unavailable"},503);}
   let html=await asset.text();
   if(data.slug==="game-missing-christmas-star"){
-    const base="https://"+new URL(req.url).host+"/functions/v1/pop-peel-commerce/game-file?ticket="+encodeURIComponent(ticket)+"&file=";
-    html=html.replaceAll("https://thelaunchera.com/games/missing-christmas-star/assets/",base).replaceAll("assets/",base);
+    const assetBase=origin+"/functions/v1/pop-peel-commerce/game-file?ticket="+encodeURIComponent(ticket)+"&file=";
+    html=html.replaceAll("https://thelaunchera.com/games/missing-christmas-star/assets/",assetBase).replaceAll("assets/",assetBase);
   }
-  html=html.replace("</head>",premiumGameExperience(data.slug)+"</head>");
-  return new Response(html,{status:200,headers:{...cors,"Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store, max-age=0","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'self' data: blob: https:; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' https:; connect-src 'self' https:; frame-ancestors 'self'"}});
+  const baseHref=data.slug==="game-missing-christmas-star"?origin+"/games/missing-christmas-star/":data.slug==="game-wedding-guest-quest"?origin+"/pop-and-peel/":data.slug==="game-sticker-quest"?origin+"/":origin+"/games/navidad/";
+  const csp="default-src 'self' data: blob: https:; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' https:; connect-src 'self' https:; object-src 'none'; base-uri https:; form-action 'self' https:";
+  const headStart=html.toLowerCase().indexOf("<head");
+  const headEnd=headStart>=0?html.indexOf(">",headStart):-1;
+  if(headEnd>=0){
+    const security='<base href="'+baseHref+'"><meta http-equiv="Content-Security-Policy" content="'+csp+'">';
+    html=html.slice(0,headEnd+1)+security+html.slice(headEnd+1);
+  }
+  if(data.slug!=="game-wedding-guest-quest"&&data.slug!=="game-sticker-quest")html=html.replace("</head>",premiumGameExperience(data.slug,ticket)+"</head>");
+  const feedbackScript='<script defer src="'+origin+'/pop-and-peel/assets/game-feedback.js?v=20261201-1"></script>';
+  if(!html.includes('game-feedback.js'))html=html.replace(/<\/body\s*>/i,feedbackScript+'</body>');
+  return response({html,slug:data.slug,expires_at:data.exp});
 }
 async function serveGameFile(req:Request){
   const url=new URL(req.url),ticket=url.searchParams.get("ticket")||"",file=url.searchParams.get("file")||"";
@@ -251,16 +318,98 @@ Deno.serve(async(req:Request)=>{
       if(!admins?.some((x:any)=>x.user_id===person.id))return response({error:"Studio admin access required"},403);
       const body=await req.json().catch(()=>null);
       const gameSlug=body?.slug;
-      if(!["game-missing-christmas-star","game-great-christmas-game"].includes(gameSlug))return response({error:"Unknown game"},400);
-      const path=gameSlug==="game-missing-christmas-star"?"games/missing-christmas-star/index.html":"games/navidad/index.html";
+      if(!["game-missing-christmas-star","game-great-christmas-game","game-wedding-guest-quest","game-sticker-quest"].includes(gameSlug))return response({error:"Unknown game"},400);
+      const path=gameSlug==="game-missing-christmas-star"?"games/missing-christmas-star/index.html":gameSlug==="game-wedding-guest-quest"?"games/wedding-guest-quest/index.html":gameSlug==="game-sticker-quest"?"games/sticker-quest/index.html":"games/navidad/index.html";
       await verifiedR2Object("pop-peel-games",path);
       const ticket=await issueAdminGamePreview(person.id,gameSlug);
-      const url=new URL(req.url);url.pathname=url.pathname.replace(/\/game-preview$/,"/game-launch");url.search="";url.searchParams.set("ticket",ticket);
+      const url=new URL("/functions/v1/pop-peel-commerce/game-launch",project);url.searchParams.set("ticket",ticket);
       return response({url:url.toString(),expires_in:1800,preview:true});
+    }
+    if(req.method==="GET"&&route==="admin-test-delivery"){
+      const testGameSlug=new URL(req.url).searchParams.get("game")||"game-great-christmas-game";
+      if(!["game-great-christmas-game","game-wedding-guest-quest","game-sticker-quest"].includes(testGameSlug))return response({error:"Test game unavailable"},400);
+      const rawToken=new URL(req.url).searchParams.get("key")||"";
+      if(!/^[A-Za-z0-9_-]{40,60}$/.test(rawToken))return response({error:"Test link unavailable"},404);
+      const tokenHash=await sha(rawToken);
+      const grants=await api("pop_peel_test_invocations?token_hash=eq."+param(tokenHash)+"&used_at=is.null&expires_at=gt."+param(new Date().toISOString())+"&select=token_hash,recipient_email,order_id&limit=1");
+      const grant=grants?.[0];
+      if(!grant)return response({error:"Test link expired or already used"},404);
+      const claimed=await api("pop_peel_test_invocations?token_hash=eq."+param(tokenHash)+"&used_at=is.null","PATCH",{used_at:new Date().toISOString()});
+      if(!Array.isArray(claimed)||!claimed.length)return response({error:"Test link already used"},409);
+      const email=String(grant.recipient_email||"").trim().toLowerCase();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return response({error:"Test recipient invalid"},400);
+      if((await accessSecret()).length<64)return response({error:"Private game access signing is not configured"},503);
+      const [customers,assets,gameRows]=await Promise.all([
+        api("customers?email=eq."+param(email)+"&select=id&limit=1"),
+        api("shop_catalog?public_id=eq.avatar-01-curly-coffee-woman&select=public_id,title,storage_path&limit=1"),
+        api("studio_settings?key=eq.pop_peel_games_catalog&select=value&limit=1")
+      ]);
+      const customer=customers?.[0],asset=assets?.[0],catalog=gameRows?.[0]?.value;
+      const game=catalog?.products?.find((p:any)=>p?.sku===testGameSlug&&p?.published===true&&p?.sale_enabled===true&&p?.access_mode==="protected");
+      if(!customer?.id||!asset?.storage_path||!game)return response({error:"Test products are not ready"},503);
+      const assetKey="originals/"+asset.storage_path;
+      const testGamePath=testGameSlug==="game-wedding-guest-quest"?"games/wedding-guest-quest/index.html":testGameSlug==="game-sticker-quest"?"games/sticker-quest/index.html":"games/navidad/index.html";
+      await Promise.all([verifiedR2Object("pop-peel-originals",assetKey),verifiedR2Object("pop-peel-games",testGamePath)]);
+      const requestedOrderId=String(grant.order_id||"");
+      const reuseOrder=uuid.test(requestedOrderId);
+      const orderId=reuseOrder?requestedOrderId:crypto.randomUUID();
+      try{
+        if(reuseOrder){
+          const [existingOrder,existingAttempt,existingGame,existingJob]=await Promise.all([
+            api("orders?id=eq."+param(orderId)+"&is_test=eq.true&status=eq.fulfilled&select=id"),
+            api("shop_checkout_attempts?order_id=eq."+param(orderId)+"&access_revoked_at=is.null&payment_confirmed_at=not.is.null&select=order_id"),
+            api("shop_order_games?order_id=eq."+param(orderId)+"&game_slug=eq."+param(testGameSlug)+"&select=game_slug"),
+            api("shop_delivery_jobs?order_id=eq."+param(orderId)+"&select=order_id&limit=1")
+          ]);
+          if(!existingOrder?.length||!existingAttempt?.length||!existingGame?.length||!existingJob?.length)throw Error("Existing private test order is not eligible for retry");
+          await api("shop_delivery_jobs?order_id=eq."+param(orderId),"PATCH",{status:"pending",provider_message_id:null,sent_at:null,last_attempt_at:null,attempts:0});
+        }else{
+          const requestId=crypto.randomUUID();
+          const accessToken=await tokenFor(orderId);
+          await api("orders","POST",{id:orderId,customer_id:customer.id,status:"fulfilled",currency:"USD",total_cents:52,is_test:true});
+          await api("shop_checkout_attempts","POST",{order_id:orderId,checkout_request_id:requestId,expected_total_cents:52,currency:"usd",checkout_email:email,payment_confirmed_at:new Date().toISOString(),access_token_hash:await sha(accessToken),delivery_locale:"en"});
+          await api("order_items","POST",[
+            {order_id:orderId,product_name:"Pop & Peel Sticker Collection — Curly Coffee Woman (TEST)",quantity:1,unit_price_cents:1},
+            {order_id:orderId,product_name:"Wedding & Party Card — Digital (TEST)",quantity:1,unit_price_cents:1},
+            {order_id:orderId,product_name:(game.name_en||"Wedding Guest Quest")+" (TEST)",quantity:1,unit_price_cents:50}
+          ]);
+          await api("shop_order_assets","POST",{order_id:orderId,public_id:asset.public_id,title:asset.title,storage_path:asset.storage_path,quantity:1});
+          await api("shop_order_cards","POST",{order_id:orderId,card_key:"test-wedding-party-card",design_id:"vintage-love",format:"digital",language:"en",background_id:"original~rose~rose",recipient:"For you",sender:"Pop & Peel Studio",message:"A little something to make your day brighter.",price_cents:1});
+          await api("shop_order_games","POST",{order_id:orderId,game_slug:testGameSlug,game_title:game.name_en||"Wedding Guest Quest",price_cents:50});
+          await api("shop_delivery_jobs","POST",{order_id:orderId,status:"pending"});
+        }
+        const ticket=await issueGameTicket(req,orderId,testGameSlug);
+        const launchUrl=project+"/functions/v1/pop-peel-commerce/game-launch?ticket="+encodeURIComponent(ticket);
+        const launchCheck=await fetch(launchUrl,{redirect:"manual",signal:AbortSignal.timeout(15000)});
+        const location=launchCheck.headers.get("Location")||"";
+        const testRoute=testGameSlug==="game-wedding-guest-quest"?"wedding-guest-quest":testGameSlug==="game-sticker-quest"?"sticker-studio-challenge":"great-christmas-game";
+        if(launchCheck.status!==302||!location.includes("/play/"+testRoute+"/"))throw Error("Protected game launch check failed");
+        const htmlCheck=await fetch(project+"/functions/v1/pop-peel-commerce/game-launch",{method:"POST",headers:{"Origin":origin,"Content-Type":"application/json"},body:JSON.stringify({ticket}),signal:AbortSignal.timeout(20000)});
+        const gamePayload=await htmlCheck.json().catch(()=>null);
+        if(!htmlCheck.ok||typeof gamePayload?.html!=="string"||gamePayload.html.length<5000||!(testGameSlug==="game-wedding-guest-quest"?gamePayload.html.includes('id="welcome"'):testGameSlug==="game-sticker-quest"?gamePayload.html.includes("Sticker Quest"):gamePayload.html.includes("setupOverlay")))throw Error("Protected game content check failed");
+        const workerRows=await api("shop_email_worker_config?id=eq.true&select=scheduler_token&limit=1");
+        const workerToken=String(workerRows?.[0]?.scheduler_token||"");
+        if(workerToken.length!==72)throw Error("Email worker authorization is unavailable");
+        const sent=await fetch(project+"/functions/v1/pop-peel-email",{
+          method:"POST",
+          headers:{"Content-Type":"application/json","x-pop-peel-worker":workerToken},
+          body:JSON.stringify({action:"scheduled_game_purchase_test",email,order_id:orderId,launch_url:launchUrl,game_title:game.name_en||"The Great Christmas Game"}),
+          signal:AbortSignal.timeout(25000)
+        });
+        const mail=await sent.json().catch(()=>({}));
+        if(!sent.ok||mail?.accepted!==true||typeof mail.id!=="string")throw Error("Test email was not accepted by the email worker");
+        const messageId=mail.id;
+        await api("shop_delivery_jobs?order_id=eq."+param(orderId),"PATCH",{status:"sent",provider_message_id:messageId,sent_at:new Date().toISOString(),last_attempt_at:new Date().toISOString(),attempts:1});
+        return response({ok:true,test_only:true,charged:false,email,order_id:orderId,email_message_id:mail.id,game_launch_verified:true,game_content_bytes:gamePayload.html.length,game_url:launchUrl,expires_in:3600});
+      }catch(e){
+        try{await api("shop_delivery_jobs?order_id=eq."+param(orderId),"PATCH",{status:"failed",last_attempt_at:new Date().toISOString(),attempts:1})}catch{}
+        console.error("Pop Peel private test delivery failed",e instanceof Error?e.message:"unknown");
+        return response({error:"Private test delivery failed. No payment was taken.",order_id:orderId},503);
+      }
     }
     if(req.method==="GET"&&route==="game-prices"){
       const cfg=(await api("studio_settings?key=eq.pop_peel_games_catalog&select=value"))?.[0]?.value;
-      const safe=Array.isArray(cfg?.products)?cfg.products.filter((p:any)=>p&&p.published===true&&p.sale_enabled===true&&p.access_mode==="protected"&&Number.isSafeInteger(p.price_cents)&&p.price_cents>=50&&typeof p.sku==="string"&&/^game-[a-z0-9][a-z0-9_-]{0,100}$/.test(p.sku)).map((p:any)=>({sku:p.sku,id:p.id,name_en:p.name_en,name_es:p.name_es,description_en:p.description_en,description_es:p.description_es,price_cents:p.price_cents,cover_url:project+"/functions/v1/pop-peel-commerce/game-cover?slug="+(p.id==="missing-christmas-star"?"game-missing-christmas-star":"game-great-christmas-game")+"&v=20261201-1"})):[];
+      const safe=Array.isArray(cfg?.products)?cfg.products.filter((p:any)=>p&&p.published===true&&p.sale_enabled===true&&p.access_mode==="protected"&&Number.isSafeInteger(p.price_cents)&&p.price_cents>=50&&typeof p.sku==="string"&&/^game-[a-z0-9][a-z0-9_-]{0,100}$/.test(p.sku)).map((p:any)=>({sku:p.sku,id:p.id,name_en:p.name_en,name_es:p.name_es,description_en:p.description_en,description_es:p.description_es,price_cents:p.price_cents,cover_url:project+"/functions/v1/pop-peel-commerce/game-cover?slug="+encodeURIComponent(p.sku)+"&v=20261201-2"})):[];
       const ready=cfg?.access_ready===true&&cfg?.sales_locked===false&&cfg?.checkout_enabled===true&&safe.length>0&&await enabled();
       return response({currency:"usd",products:ready?safe:[],checkout_enabled:ready});
     }
@@ -277,7 +426,29 @@ Deno.serve(async(req:Request)=>{
     if(req.method==="GET"&&route==="status"){const bridge=await bridgeConfig();return response({checkout_enabled:await enabled(),payment_mode:bridge?"live":paymentMode(),configuration_ready:!!bridge||secretsReady()})}
     if(req.method==="GET"&&route==="download")return await serveR2Download(req);
     if(req.method==="GET"&&route==="game-cover")return await serveGameCover(req);
+    if(req.method==="POST"&&route==="game-access"){
+      if(req.headers.get("origin")!==origin)return response({error:"Invalid origin"},403);
+      const body=await req.json().catch(()=>null);
+      const accessToken=body?.token,gameSlug=body?.slug;
+      if(typeof accessToken!=="string"||!tokenPattern.test(accessToken)||!["game-missing-christmas-star","game-great-christmas-game","game-wedding-guest-quest","game-sticker-quest"].includes(gameSlug))return response({error:"Game access unavailable"},404);
+      const tokenHash=await sha(accessToken);
+      const access=await api("shop_checkout_attempts?access_token_hash=eq."+param(tokenHash)+"&payment_confirmed_at=not.is.null&access_revoked_at=is.null&select=order_id");
+      if(!Array.isArray(access)||access.length!==1||!uuid.test(access[0]?.order_id||""))return response({error:"Game access unavailable"},404);
+      const orderId=access[0].order_id;
+      const [paid,owned]=await Promise.all([
+        api("orders?id=eq."+param(orderId)+"&status=in.(paid,fulfilled)&select=id"),
+        api("shop_order_games?order_id=eq."+param(orderId)+"&game_slug=eq."+param(gameSlug)+"&select=game_slug")
+      ]);
+      if(!Array.isArray(paid)||!paid.some((row:any)=>row.id===orderId)||!Array.isArray(owned)||!owned.some((row:any)=>row.game_slug===gameSlug))return response({error:"Game access unavailable"},404);
+      const gamePath=gameSlug==="game-missing-christmas-star"?"games/missing-christmas-star/index.html":gameSlug==="game-wedding-guest-quest"?"games/wedding-guest-quest/index.html":gameSlug==="game-sticker-quest"?"games/sticker-quest/index.html":"games/navidad/index.html";
+      await verifiedR2Object("pop-peel-games",gamePath);
+      const ticket=await issueGameTicket(req,orderId,gameSlug);
+      const launch=new URL("/functions/v1/pop-peel-commerce/game-launch",project);
+      launch.searchParams.set("ticket",ticket);
+      return response({url:launch.toString(),expires_in:3600});
+    }
     if(req.method==="GET"&&route==="game-launch")return await serveGameLaunch(req);
+    if(req.method==="POST"&&route==="game-launch")return await serveGameLaunch(req);
     if(req.method==="GET"&&route==="game-file")return await serveGameFile(req);
     if(req.method!=="POST")return response({error:"Method not allowed"},405);
     if(route==="checkout"){
@@ -287,7 +458,7 @@ Deno.serve(async(req:Request)=>{
       const d=JSON.parse(raw);if(d.return_key!==undefined&&!tokenPattern.test(d.return_key||""))return response({error:"Invalid return credential"},400);const returnHash=d.return_key?await sha(d.return_key):null;const bindReturn=async()=>returnHash?await rpc("pp_bind_checkout_return",{p_request:d.request_id,p_hash:returnHash})===true:false;const cards=d.cards===undefined?[]:d.cards;if(!Array.isArray(cards)||cards.length>100)return response({error:"Invalid cards"},400);if(cards.length){const rows=await api("studio_settings?key=eq.pop_peel_card_pricing&select=value");if(rows?.[0]?.value?.checkout_enabled!==true)return response({error:"Card checkout is not available yet"},409);try{await rpc("shop_quote_cards",{p_cards:cards})}catch{return response({error:"Invalid card selection"},409);}}const singles=d.singles,packs=d.packs,checkoutLang=d.locale==="es"?"es":d.locale==="en"?"en":"auto";
       if(!uuid.test(d.request_id||"")||!Array.isArray(singles)||!Array.isArray(packs)||![...singles,...packs].every(x=>typeof x==="string"&&slug.test(x)))return response({error:"Invalid selection"},400);
       const planners=d.planners??[];if(!Array.isArray(planners)||planners.length>9||!planners.every(x=>typeof x==="string"&&/^(collection|(everyday|wellness|creative|money)-(pdf|full))$/.test(x)))return response({error:"Invalid planners"},400);
-      const games=d.games??[];if(!Array.isArray(games)||games.length>10||!games.every(x=>typeof x==="string"&&/^game-(missing-christmas-star|great-christmas-game)$/.test(x))||new Set(games).size!==games.length)return response({error:"Invalid games"},400);
+      const games=d.games??[];if(!Array.isArray(games)||games.length>10||!games.every(x=>typeof x==="string"&&/^game-(missing-christmas-star|great-christmas-game|wedding-guest-quest|sticker-quest)$/.test(x))||new Set(games).size!==games.length)return response({error:"Invalid games"},400);
       if((planners.length||games.length||d.expected_total!==undefined)&&(!Number.isSafeInteger(d.expected_total)||d.expected_total<50||d.expected_total>99999999))return response({error:"Invalid quote"},400);
       const selection:any={p_request:d.request_id,p_singles:singles,p_packs:packs,p_cards:cards};
       if(d.expected_total!==undefined){selection.p_planners=planners;selection.p_expected_total=d.expected_total}
@@ -373,7 +544,7 @@ Deno.serve(async(req:Request)=>{
         const objectPath=(m[2]==="planner"?"v2/":"v1/")+d.planner_file;const inventory=await api("pop_peel_r2_objects?bucket_id=eq.pop-peel-planner-delivery&status=eq.verified&object_path=eq."+param(objectPath)+"&select=r2_key");const item=inventory?.find((x:any)=>typeof x.r2_key==="string"&&x.r2_key==="planner-delivery/"+objectPath);if(!item)return response({error:"Planner download unavailable"},503);return response({url:await issueR2Download(req,"pop-peel-planner-delivery",item.r2_key,d.planner_file)});
       }
       if(d.card_key!==undefined){if(typeof d.card_key!=="string"||!/^[a-zA-Z0-9-]{1,80}$/.test(d.card_key))return response({error:"Card unavailable"},404);const rows=await api("shop_order_cards?order_id=eq."+param(id)+"&card_key=eq."+param(d.card_key)+"&select=card_key,extras_ref,design_id,format,language,background_id,recipient,sender,message,share_id"),a=rows?.[0];if(!a)return response({error:"Card not purchased"},404);return response({card:{key:a.card_key,id:a.design_id,format:a.format,lang:a.language,bg:a.background_id,to:a.recipient,from:a.sender,message:a.message,...(a.design_id==="vintage-new-personal-cover"?{}:await paidArtwork(a.design_id,a.language)),...await paidExtras(a.extras_ref,a.card_key,a.design_id==="vintage-new-personal-cover"),...(a.format==="animated"?{share_id:a.share_id}:{})}});}
-      if(!d.sticker_id){const [cards,bonus,games]=await Promise.all([api("shop_order_cards?order_id=eq."+param(id)+"&select=card_key,design_id,format,language,recipient&order=created_at.asc"),rpc("pp_assign_purchase_bonus",{p_order:id}),api("shop_order_games?order_id=eq."+param(id)+"&select=game_slug,game_title&order=created_at.asc")]);const gameItems=(games||[]).filter((g:any)=>["game-missing-christmas-star","game-great-christmas-game"].includes(g.game_slug)).map((g:any)=>({slug:g.game_slug,title:g.game_title,launch_url:issueGameTicket(req,id,g.game_slug).then((ticket:string)=>"https://"+new URL(req.url).host+"/functions/v1/pop-peel-commerce/game-launch?ticket="+encodeURIComponent(ticket))}));const resolvedGames=await Promise.all(gameItems.map(async(g:any)=>({...g,launch_url:await g.launch_url})));return response({stickers:assets.map((a:any)=>({id:a.public_id,title:a.title})),cards:cards.map((a:any)=>({key:a.card_key,id:a.design_id,format:a.format,lang:a.language,to:a.recipient})),planners:ent.map((v:any)=>({edition:v.edition,title:editions[v.edition],format:v.format,is_gift:v.is_gift})),games:resolvedGames,bonus:bonus?{resource_key:bonus.resource_key,title:bonus.title,delivery_url:bonus.delivery_url}:null});}
+      if(!d.sticker_id){const [cards,bonus,games]=await Promise.all([api("shop_order_cards?order_id=eq."+param(id)+"&select=card_key,design_id,format,language,recipient&order=created_at.asc"),rpc("pp_assign_purchase_bonus",{p_order:id}),api("shop_order_games?order_id=eq."+param(id)+"&select=game_slug,game_title&order=created_at.asc")]);const gameItems=(games||[]).filter((g:any)=>["game-missing-christmas-star","game-great-christmas-game","game-wedding-guest-quest","game-sticker-quest"].includes(g.game_slug)).map((g:any)=>({slug:g.game_slug,title:g.game_title,launch_url:issueGameTicket(req,id,g.game_slug).then((ticket:string)=>"https://"+new URL(req.url).host+"/functions/v1/pop-peel-commerce/game-launch?ticket="+encodeURIComponent(ticket))}));const resolvedGames=await Promise.all(gameItems.map(async(g:any)=>({...g,launch_url:await g.launch_url})));return response({stickers:assets.map((a:any)=>({id:a.public_id,title:a.title})),cards:cards.map((a:any)=>({key:a.card_key,id:a.design_id,format:a.format,lang:a.language,to:a.recipient})),planners:ent.map((v:any)=>({edition:v.edition,title:editions[v.edition],format:v.format,is_gift:v.is_gift})),games:resolvedGames,bonus:bonus?{resource_key:bonus.resource_key,title:bonus.title,delivery_url:bonus.delivery_url}:null});}
       const asset=assets.find((a:any)=>a.public_id===d.sticker_id);if(!asset)return response({error:"Sticker not purchased"},404);
       const objectKey="originals/"+asset.storage_path;
       await verifiedR2Object("pop-peel-originals",objectKey);
