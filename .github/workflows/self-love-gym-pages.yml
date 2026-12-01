@@ -16,30 +16,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Build private app
+          cache: npm
+          cache-dependency-path: apps-source/self-love-gym/package-lock.json
+      - name: Build app for GitHub Pages
         working-directory: apps-source/self-love-gym
-        run: npm install --no-audit --no-fund && npm run build
-      - name: Copy into website
+        run: npm ci --no-audit --no-fund && npm run build
+      - name: Stage standalone GitHub Pages route
         run: |
-          mkdir -p public/apps/self-love-gym
-          cp -R apps-source/self-love-gym/dist/. public/apps/self-love-gym/
-      - name: Commit compiled app to isolated branch
+          rm -rf self-love-gym
+          mkdir -p self-love-gym
+          cp -R apps-source/self-love-gym/dist/. self-love-gym/
+      - name: Publish compiled route to isolated branch
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           mkdir -p /tmp/self-love-gym-deploy
-          cp -R apps-source/self-love-gym/dist/. /tmp/self-love-gym-deploy/
+          cp -R self-love-gym/. /tmp/self-love-gym-deploy/
           for attempt in 1 2 3 4 5; do
             git fetch origin archive/self-love-gym
             git reset --hard origin/archive/self-love-gym
-            mkdir -p public/apps/self-love-gym
-            cp -R /tmp/self-love-gym-deploy/. public/apps/self-love-gym/
-            git add public/apps/self-love-gym
+            rm -rf self-love-gym
+            mkdir -p self-love-gym
+            cp -R /tmp/self-love-gym-deploy/. self-love-gym/
+            git add self-love-gym
             if git diff --cached --quiet; then
-              echo "Self Love Gym compiled output already up to date"
+              echo "Self Love Gym Pages output already up to date"
               exit 0
             fi
-            git commit -m 'Publish Self Love Gym private app'
+            git commit -m 'Publish Self Love Gym at GitHub Pages route'
             if git push origin HEAD:archive/self-love-gym; then
               exit 0
             fi
