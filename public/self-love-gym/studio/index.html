@@ -249,7 +249,7 @@ const formatDate=v=>new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York"
 const statusLabels={new:"New",contacted:"Contacted",in_progress:"In progress",resolved:"Resolved"};
 const topicLabels={general:"General question",free_workout:"Free workouts",coach_desk:"Coach Desk",billing:"Billing",other:"Other"};
 function setError(id,text){$(id).textContent=text||""}
-function setBusy(b){loading=b;$("refresh").disabled=b;$("refresh").textContent=b?"Refreshing…":"Refresh"}
+function setBusy(b){loading=b;$("refresh").disabled=b;$("refresh").textContent=b?"Refreshing…":"↻ Refresh"}
 function setPage(page){currentPage=page;for(const p of ["overview","inquiries","products","analytics","freebies","notifications"])$("page-"+p).hidden=p!==page;
  document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",b.dataset.page===page?"page":"false"));
  const headings={overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>",analytics:"Your <em>analytics.</em>",freebies:"Freebie <em>orders.</em>",notifications:"Your <em>notifications.</em>"};
