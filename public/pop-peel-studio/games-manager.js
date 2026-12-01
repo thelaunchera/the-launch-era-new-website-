@@ -49,7 +49,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
     const previewUrl=typeof result.url==='string'?result.url:'';
     let ticket=typeof result.ticket==='string'?result.ticket:'';
     if(!ticket&&previewUrl){try{ticket=new URL(previewUrl,'https://ulmjngflopipcradglno.supabase.co').searchParams.get('ticket')||''}catch{}}
-    const ticketPattern=/^[A-Za-z0-9_-]{20,1200}\\.[A-Za-z0-9_-]{20,100}$/;
+    const ticketPattern=/^[A-Za-z0-9_-]{20,1200}\.[A-Za-z0-9_-]{20,100}$/;
     if(!ticketPattern.test(ticket))throw Error(result.error||'No se recibió un acceso seguro para abrir el juego. Vuelve a intentarlo.');
     const launchUrl=new URL('/functions/v1/pop-peel-commerce/game-launch','https://ulmjngflopipcradglno.supabase.co');
     launchUrl.searchParams.set('ticket',ticket);
