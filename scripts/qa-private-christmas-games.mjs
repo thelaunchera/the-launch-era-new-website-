@@ -39,7 +39,7 @@ const checks=[
   ['game analytics records visits and successful private launches',analytics.includes('game_opened')&&analytics.includes('entity_type:entityType')],
   ['Velvet Manor is published as a free one-room bilingual preview only',escapePreview.includes('FREE PREVIEW')&&escapePreview.includes('VISTA PREVIA GRATIS')&&escapePreview.includes('complete four-room adventure is being prepared')],
   ['Velvet Manor preview loads first-party analytics and emits game events',escapePreview.includes('/pop-and-peel/analytics.js')&&escapePreview.includes('pp-game-opened')&&escapePreview.includes('pp-game-clue-found')&&escapePreview.includes('pp-game-completed')&&analytics.includes('escape-the-room')],
-  ['Studio analytics includes the new escape-room product',s.includes('escape-the-room')&&s.includes('game.completions')&&s.includes('Digital games · últimos 30 días')],
+  ['Studio analytics includes the new escape-room product',studio.includes('escape-the-room')&&studio.includes('game.completions')&&studio.includes('Digital games · últimos 30 días')],
   ['Studio reports game views, sessions and successful opens',studio.includes('Digital games · últimos 30 días')&&studio.includes('gameStats')],
 ];
 for(const [name,ok] of checks)console.log((ok?'PASS ':'FAIL ')+name);
