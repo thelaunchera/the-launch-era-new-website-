@@ -22,8 +22,8 @@ const commerce=read('supabase/functions/pop-peel-commerce/index.ts');
 const checks=[
   ['Wedding & Party bundle is listed in the unified planner collection',planners.includes("tr('The Wedding & Party Collection','La colección Wedding & Party')")&&planners.includes("$('products').append(wedding)")],
   ['Wedding & Party bundle price is formatted dynamically from the internal catalog value',planners.includes("el('div','bundle-price',tr('Bundle price · '+usd(weddingBundlePrice)+' total','Precio del bundle · '+usd(weddingBundlePrice)+' total'))")],
-  ['Wedding & Party bundle clearly states that planner files and private delivery are not ready yet',planners.includes('private delivery are verified')&&planners.includes('la entrega privada estén verificados')&&planners.includes("tr('In preparation','En preparación')")],
-  ['Wedding & Party bundle cannot be purchased before delivery verification',planners.includes("el('button','coming-soon',tr('In preparation','En preparación'))")&&planners.includes('wbody.lastChild.disabled=true;')&&!planners.includes("el('button','coming-soon',tr('Coming soon','Próximamente'))")],
+  ['Wedding & Party bundle confirms both PDFs, all 20 stickers and the game are verified while sales remain paused',planners.includes('Both 28-page PDFs')&&planners.includes('all 20 stickers')&&planners.includes('Sales stay paused until the full test order passes')],
+  ['Wedding & Party bundle stays disabled until the explicit private test gate is enabled',planners.includes("weddingBundleEnabled?tr('Add Wedding & Party Collection")&&planners.includes('wbody.lastChild.disabled=!ready||!weddingBundleEnabled;')],
   ['Wedding & Party bundle lists only the planner, 20 stickers and Wedding Guest Quest',planners.includes('28-page wedding planner · digital + printable')&&planners.includes('20 matching digital stickers')&&planners.includes('Wedding Guest Quest game')&&!planners.includes('Wedding games & guest cards')],
 
   ['games section appears after Freebies',shop.indexOf('id="games"')>shop.indexOf('id="pp-freebies"')],
@@ -49,7 +49,7 @@ const checks=[
   ['Owner opt-out prevents this device from adding traffic',analytics.includes('ppAnalyticsOptOut')&&analytics.includes('pp_owner')],
   ['Studio admin login automatically excludes owner traffic',studio.includes("user=u;try{localStorage.setItem('ppAnalyticsOptOut','1')}catch{}")],
   ['Studio shows today-only traffic and a dated daily archive',studio.includes('pp_analytics_daily_archive')&&studio.includes('Visitas hoy · ET')&&studio.includes('Historial archivado por fecha')],
-  ['Studio loads the updated iPhone direct-launch Games Manager script',studio.includes('games-manager.js?v=20261201-wedding-bundle-price-admin1')],
+  ['Studio loads the updated iPhone direct-launch Games Manager script',studio.includes('games-manager.js?v=20261201-wedding-bundle-private-test2')],
   ['both game players have compact controls and a device-help guide',read('public/play/missing-christmas-star/index.html').includes('help-panel')&&read('public/play/great-christmas-game/index.html').includes('help-panel')&&read('public/play/missing-christmas-star/index.html').includes('fullscreen')&&read('public/play/great-christmas-game/index.html').includes('fullscreen')],
   ['Games Manager library cards are responsive and visually upgraded',manager.includes('grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))')&&manager.includes('width:112px;height:112px')],
   ['Games Manager includes clear iPhone/iPad and Android Home Screen steps',manager.includes('iPhone or iPad · Safari')&&manager.includes('Android · Chrome')&&manager.includes('Add to Home Screen')],
@@ -81,6 +81,13 @@ const checks=[
   ['Planner collection reads the Wedding bundle price from the internal catalog endpoint',planners.includes("fetch(base+'pop-peel-commerce/game-prices'")&&planners.includes('weddingBundlePrice')&&planners.includes('usd(weddingBundlePrice)')&&!planners.includes("Bundle price · $7.99 total")],
   ['Studio includes an authenticated Wedding Bundle delivery verification action without enabling sales',manager.includes('pop-peel-wedding-bundle-admin')&&manager.includes('Verify Wedding Bundle files')&&manager.includes('Sales remain OFF')&&manager.includes('sb.auth.getSession()')],
   ['Wedding Bundle verification reports the 20 stickers, both 28-page PDFs and the protected game',manager.includes('result.sticker_count')&&manager.includes('result.planner_files.map')&&manager.includes('Wedding Guest Quest in private R2')],
+  ['Studio can create a no-charge full Wedding bundle test order and expose its private library link',manager.includes('create-test-order')&&manager.includes('test_only!==true')&&manager.includes('Open private test library')],
+  ['Wedding bundle SKU is accepted by the unified planner collection and cart',planners.includes('wedding-party-bundle')&&shop.includes('wedding-party-bundle')&&shop.includes('weddingBundleEnabled')],
+  ['Private library recognizes the Wedding bundle and offers both 28-page PDFs',delivery.includes('renderWeddingBundle')&&delivery.includes('wedding-party-planner-'+edition+'.pdf')&&delivery.includes('weddingBundle=d.wedding_bundle===true')],
+  ['Commerce authorizes Wedding PDF downloads only for orders containing the Wedding Guest Quest entitlement',commerce.includes('wedding-party-planner-(digital|printable)')&&commerce.includes('ownedWedding')&&commerce.includes('shop_order_games?order_id=eq.')],
+  ['Commerce creates Wedding bundle entitlements and attaches all verified stickers',commerce.includes('shop_prepare_wedding_bundle_checkout')&&commerce.includes('shop_order_assets')&&commerce.includes('wedding-party-bundle')],
+  ['Private R2 download allowlist includes the Wedding planner PDF key prefix',commerce.includes('planner-delivery/wedding-party-planner/v1/')],
+
   ['Wedding Guest Quest has no standalone sales page while its protected player remains',!existsSync(fileURLToPath(new URL('public/pop-and-peel/wedding-guest-quest/index.html',root)))&&existsSync(fileURLToPath(new URL('public/play/wedding-guest-quest/index.html',root)))],
   ['old standalone Wedding Guest Quest selections are removed from returning customer carts',shop.includes("x!=='game-wedding-guest-quest'")&&shop.includes('games:Array.isArray(v.games)')],
   ['public Games cards no longer link to a separate Wedding Guest Quest sales page',!shop.includes('/pop-and-peel/wedding-guest-quest/')&&!shop.includes('isWedding')],
