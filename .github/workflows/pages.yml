@@ -7,7 +7,6 @@ on:
     paths:
       - "apps-source/self-love-gym/**"
       - "public/self-love-gym/**"
-      - "public/demos/self-love-gym-coach-desk/**"
       - "public/pop-and-peel/**"
       - "public/pop-peel-studio/**"
       - "public/play/**"
@@ -57,7 +56,11 @@ jobs:
           mkdir -p .output/public/self-love-gym .output/public/apps/self-love-gym .output/public/demos/self-love-gym-coach-desk
           cp -a public/self-love-gym/. .output/public/self-love-gym/
           cp -a apps-source/self-love-gym/dist/. .output/public/apps/self-love-gym/
-          cp -a public/demos/self-love-gym-coach-desk/. .output/public/demos/self-love-gym-coach-desk/
+          mkdir -p .output/public/demos/self-love-gym-coach-desk
+          cat > .output/public/demos/self-love-gym-coach-desk/index.html <<'DEMO'
+          <!doctype html>
+          <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Self Love Gym Coach Desk Demo</title><meta http-equiv="refresh" content="0;url=/apps/self-love-gym/?demo=1"></head><body><p>Opening the <a href="/apps/self-love-gym/?demo=1">Self Love Gym Coach Desk demo</a>…</p></body></html>
+          DEMO
           if [ -d public/digital-stickers ]; then
             cp -a public/digital-stickers .output/public/digital-stickers
           fi
