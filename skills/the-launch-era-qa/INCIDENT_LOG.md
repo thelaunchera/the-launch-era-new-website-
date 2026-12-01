@@ -1,3 +1,10 @@
+## 2026-12-01 — Stale Pop & Peel SEO title expectation in shared route QA (VERIFIED)
+- Symptom: `qa-route-integrity.mjs --static` failed with “Sticker storefront homepage title is not aligned with active SEO” after the Pop & Peel homepage title was intentionally broadened to “Pop & Peel Studio | Digital Games & Creative Products | The Launch Era”.
+- Verified root cause: the QA assertion still expected the retired “Digital & Printable Sticker Studio” title. The same run resolved 1,980/1,980 local links; no broken route or asset was reported by the static scan.
+- Safe correction: align the assertion with the current title and clarify the test label. No storefront behavior, route, checkout, payment, private access, or customer data changed.
+- Additional workflow correction: the public-service-copy push filter now excludes Pop & Peel-only paths, matching its existing pull-request filter, so unrelated storefront releases do not launch that TLE-specific check.
+- Verification: pending PR CI for static route integrity and public-copy checks; production deployment is not required for these QA-only changes.
+
 ## 2026-12-01 — Corrected Pop & Peel game policy scope (GENERAL GAMES)
 - Follow-up correction: prior FAQ/legal wording was too focused on Wedding Guest Quest. Store FAQ and policy now apply to all interactive games listed by Pop & Peel Studio, while sticker-specific guidance remains distinct.
 - Added bilingual guidance for adding a game to a device using the browser's Add to Home Screen / Install option when available. Wording describes a home-screen shortcut to the browser game, not a native app or guaranteed offline install. Requires internet and browser/device support.
