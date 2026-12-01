@@ -415,6 +415,16 @@ body{background:var(--canvas);color:var(--ink)}
 </div></div><div class="demo-guide" data-en="Explore clients, sessions and memberships. No account or payment needed to try the demo." data-es="Explora clientes, sesiones y membresías. No necesitas cuenta ni pagar para probar el demo.">Explore clients, sessions and memberships. No account or payment needed to try the demo.</div><div class="demo-holder" id="coach-demo-holder"><div class="demo-loading" id="coach-demo-loading" role="status" data-en="Opening sample workspace…" data-es="Abriendo el panel de ejemplo…">Opening sample workspace…</div></div></dialog>
 <script>
 (function(){
+function trackSurface(surface){
+ try{
+  const key="slg-analytics-visitor-v1";
+  let visitor=localStorage.getItem(key);
+  if(!visitor){visitor=crypto.randomUUID();localStorage.setItem(key,visitor);}
+  const url="https://atrkarecooxkzmpkxrdu.supabase.co/rest/v1/slg_usage_events";
+  fetch(url,{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_1gFrwfVfMlw1JkA1DRGb6g_eSLokc7H","Authorization":"Bearer sb_publishable_1gFrwfVfMlw1JkA1DRGb6g_eSLokc7H","Prefer":"return=minimal"},body:JSON.stringify({visitor_id:visitor,event_type:"page_view",surface,created_at:new Date().toISOString()})}).catch(()=>{});
+ }catch(_){}
+}
+trackSurface("landing");
 let lang="en";
 function setLanguage(v){lang=v;document.documentElement.lang=v;document.querySelectorAll("[data-en][data-es]").forEach(el=>{el.innerHTML=el.getAttribute("data-"+v)});document.querySelectorAll("[data-language]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.language===v)));document.querySelectorAll("[data-en-placeholder][data-es-placeholder]").forEach(el=>el.setAttribute("placeholder",el.getAttribute("data-"+v+"-placeholder")));try{localStorage.setItem("slg-site-lang",v)}catch(_){}}
 document.querySelectorAll("[data-language]").forEach(b=>b.addEventListener("click",()=>setLanguage(b.dataset.language)));
