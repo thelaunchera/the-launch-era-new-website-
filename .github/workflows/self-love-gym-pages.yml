@@ -1,7 +1,7 @@
 name: Publish Self Love Gym
 on:
   push:
-    branches: [main]
+    branches: [archive/self-love-gym]
     paths:
       - 'apps-source/self-love-gym/**'
       - '.github/workflows/self-love-gym-pages.yml'
@@ -23,28 +23,28 @@ jobs:
         run: |
           mkdir -p public/apps/self-love-gym
           cp -R apps-source/self-love-gym/dist/. public/apps/self-love-gym/
-      - name: Commit compiled app
+      - name: Commit compiled app to isolated branch
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          mkdir -p /tmp/coach-desk-deploy
-          cp -R apps-source/self-love-gym/dist/. /tmp/coach-desk-deploy/
+          mkdir -p /tmp/self-love-gym-deploy
+          cp -R apps-source/self-love-gym/dist/. /tmp/self-love-gym-deploy/
           for attempt in 1 2 3 4 5; do
-            git fetch origin main
-            git reset --hard origin/main
+            git fetch origin archive/self-love-gym
+            git reset --hard origin/archive/self-love-gym
             mkdir -p public/apps/self-love-gym
-            cp -R /tmp/coach-desk-deploy/. public/apps/self-love-gym/
+            cp -R /tmp/self-love-gym-deploy/. public/apps/self-love-gym/
             git add public/apps/self-love-gym
             if git diff --cached --quiet; then
-              echo "Coach Desk compiled output already up to date"
+              echo "Self Love Gym compiled output already up to date"
               exit 0
             fi
             git commit -m 'Publish Self Love Gym private app'
-            if git push origin HEAD:main; then
+            if git push origin HEAD:archive/self-love-gym; then
               exit 0
             fi
             echo "Concurrent push detected; retrying (attempt $attempt)"
             sleep 3
           done
-          echo "::error::Could not publish Coach Desk after five attempts"
+          echo "::error::Could not publish Self Love Gym after five attempts"
           exit 1
