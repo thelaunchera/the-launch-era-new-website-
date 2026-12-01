@@ -25,7 +25,7 @@ const utm={source:clean(params.get("utm_source"),120),medium:clean(params.get("u
 const source=utm.source||(referrer?(referrer.includes("google")?"google":referrer.includes("instagram")?"instagram":referrer.includes("facebook")?"facebook":referrer.includes("tiktok")?"tiktok":referrer.includes("pinterest")?"pinterest":"referral"):"direct");
 const device=/ipad|tablet|playbook|silk/i.test(navigator.userAgent)?"tablet":/mobi|iphone|ipod|android/i.test(navigator.userAgent)?"mobile":"desktop";
 const language=(document.documentElement.lang||navigator.language||"en").toLowerCase().startsWith("es")?"es":"en";
-let surface=path.includes("free-workout")||path.includes("free-app")?"free_app":host==="app.thelaunchera.com"||path.startsWith("/apps/self-love-gym/")||path.startsWith("/self-love-gym/coach")?"coach_panel":"landing";
+let surface=path.includes("free-workout")||path.includes("free-app")||host==="app.thelaunchera.com"?"free_app":path.startsWith("/apps/self-love-gym/")||path.startsWith("/self-love-gym/coach")?"coach_panel":"landing";
 function track(eventType,meta={}){
  try{
   fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":key,"Authorization":"Bearer "+key,"Prefer":"return=minimal"},keepalive:true,credentials:"omit",
