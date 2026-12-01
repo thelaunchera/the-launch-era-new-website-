@@ -255,8 +255,8 @@ async function renderStudioAnalytics(run){
  const todayTotal=today.reduce((n,o)=>n+Number(o.total_cents||0),0);
  studioMetrics([[money(todayTotal),'Cobros confirmados hoy · ET'],[money(total),'Ingresos brutos confirmados'],[paid.length,'Pedidos pagados verificados'],[paid.length?money(total/paid.length):'—','Ticket medio']]);
  const events=eventResult.error?[]:(eventResult.data||[]);
- const gameEvents=events.filter(e=>e.entity_type==='game'&&['missing-christmas-star','great-christmas-game','escape-the-room'].includes(e.entity_id));
- const gameStats=[['missing-christmas-star','The Missing Christmas Star'],['great-christmas-game','The Great Christmas Game'],['escape-the-room','Escape the Room · The Velvet Manor']].map(([id,name])=>{const rows=gameEvents.filter(e=>e.entity_id===id);return {id,name,views:rows.filter(e=>e.event_name==='page_view').length,opens:rows.filter(e=>e.event_name==='game_opened').length,clues:rows.filter(e=>e.event_name==='game_clue_found').length,completions:rows.filter(e=>e.event_name==='game_completed').length,sessions:new Set(rows.filter(e=>e.event_name==='page_view').map(e=>e.session_id)).size}});
+ const gameEvents=events.filter(e=>e.entity_type==='game'&&['missing-christmas-star','great-christmas-game'].includes(e.entity_id));
+ const gameStats=[['missing-christmas-star','The Missing Christmas Star'],['great-christmas-game','The Great Christmas Game']].map(([id,name])=>{const rows=gameEvents.filter(e=>e.entity_id===id);return {id,name,views:rows.filter(e=>e.event_name==='page_view').length,opens:rows.filter(e=>e.event_name==='game_opened').length,clues:rows.filter(e=>e.event_name==='game_clue_found').length,completions:rows.filter(e=>e.event_name==='game_completed').length,sessions:new Set(rows.filter(e=>e.event_name==='page_view').map(e=>e.session_id)).size}});
  const pageViews=events.filter(e=>e.event_name==='page_view');
  const sessions=new Set(pageViews.map(e=>e.session_id)).size;
  const productViews=events.filter(e=>e.event_name==='view_item').length;
