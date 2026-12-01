@@ -689,16 +689,16 @@ function renderDetail(){
  if(!row){showEmpty(target,"Choose an inquiry to see its details.");continue}
  const type=make("div","eyebrow",labels(row.topic));type.style.color="#9c5170";
  const title=make("h3","",row.full_name);
- const meta=make("div","meta",formatDate(row.created_at)+" · "+(row.locale==="es"?"Spanish":"English"));
+ const meta=make("div","meta",formatDate(row.created_at)+" · "+(row.locale==="es"?(studioLang==="es"?"Español":"Spanish"):(studioLang==="es"?"Inglés":"English")));
  const message=make("div","message",row.message);
  const links=make("div","links");
  links.append(make("span","",row.email));
  if(row.phone){links.append(make("span","mini-note",row.phone))}
- if(row.ack_status){const ack=make("div","mini-note","Automatic confirmation: "+(row.ack_status==="accepted"?"Accepted by Make":row.ack_status));links.append(ack)}
- if(row.follow_up_at){links.append(make("div","mini-note","Follow-up flagged · "+formatDate(row.follow_up_at)))}
+ if(row.ack_status){const ack=make("div","mini-note",(studioLang==="es"?"Confirmación automática: ":"Automatic confirmation: ")+(row.ack_status==="accepted"?(studioLang==="es"?"Aceptada por Make":"Accepted by Make"):row.ack_status));links.append(ack)}
+ if(row.follow_up_at){links.append(make("div","mini-note",(studioLang==="es"?"Seguimiento marcado · ":"Follow-up flagged · ")+formatDate(row.follow_up_at)))}
  const replyBox=make("section","reply-composer");
  const replyTitle=make("h4","","Write an email from Studio");
- const replySubject=make("input");replySubject.value="Re: Your Self Love Gym inquiry";replySubject.setAttribute("aria-label","Email subject");
+ const replySubject=make("input");replySubject.value=studioLang==="es"?"Re: Tu consulta de Self Love Gym":"Re: Your Self Love Gym inquiry";replySubject.setAttribute("aria-label","Email subject");
  const replyText=make("textarea");replyText.rows=5;replyText.maxLength=5000;replyText.placeholder="Write your reply here…";replyText.setAttribute("aria-label","Email message");
  replyBox.append(replyTitle,replySubject,replyText);
  const notesLabel=make("label","field");const noteCaption=make("span","","Private notes");
@@ -731,7 +731,7 @@ function renderDetail(){
  const followFlag=make("button","btn ghost",row.follow_up_at?"Follow-up selected":"Flag for follow-up");followFlag.type="button";
  followFlag.addEventListener("click",async()=>{followFlag.disabled=true;try{const {error}=await client.from("slg_inquiries").update({status:"in_progress",follow_up_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id);if(error)throw error;notice.textContent="Inquiry added to your follow-up list.";await refresh()}catch(e){notice.textContent=e.message||"Could not flag inquiry."}finally{followFlag.disabled=false}});
  const remove=make("button","btn ghost","Delete inquiry");remove.type="button";
- remove.addEventListener("click",async()=>{if(!confirm("Delete this inquiry permanently?"))return;remove.disabled=true;try{const {error}=await client.from("slg_inquiries").delete().eq("id",row.id);if(error)throw error;selected=null;notice.textContent="Inquiry deleted.";await refresh()}catch(e){notice.textContent=e.message||"Could not delete inquiry."}finally{remove.disabled=false}});
+ remove.addEventListener("click",async()=>{if(!confirm(studioLang==="es"?"¿Eliminar esta consulta de forma permanente?":"Delete this inquiry permanently?"))return;remove.disabled=true;try{const {error}=await client.from("slg_inquiries").delete().eq("id",row.id);if(error)throw error;selected=null;notice.textContent="Inquiry deleted.";await refresh()}catch(e){notice.textContent=e.message||"Could not delete inquiry."}finally{remove.disabled=false}});
  action.append(statusLabel,save);
  const emailActions=make("div","action-row");emailActions.append(sendReply,sendFollowUp,followFlag,remove);
  target.append(type,title,meta,message,links,replyBox,emailActions,notesLabel,action,notice);
