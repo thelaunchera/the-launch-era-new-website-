@@ -15,6 +15,11 @@ on:
       - "scripts/qa-private-christmas-games.mjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - Publish Self Love Gym
+    types:
+      - completed
 
 permissions:
   contents: read
@@ -38,6 +43,13 @@ jobs:
         with:
           node-version: 22
 
+      - name: Checkout Self Love Gym published build
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+        uses: actions/checkout@v4
+        with:
+          ref: archive/self-love-gym
+          path: self-love-gym-published
+
       - name: Build isolated Pop & Peel Pages artifact
         shell: bash
         run: |
@@ -47,6 +59,10 @@ jobs:
           cp -a public/pop-and-peel .output/public/pop-and-peel
           cp -a public/pop-peel-studio .output/public/pop-peel-studio
           cp -a public/play .output/public/play
+          if [ -d self-love-gym-published/apps/self-love-gym ]; then
+            mkdir -p .output/public/apps/self-love-gym
+            cp -a self-love-gym-published/apps/self-love-gym/. .output/public/apps/self-love-gym/
+          fi
           if [ -d public/digital-stickers ]; then
             cp -a public/digital-stickers .output/public/digital-stickers
           fi
@@ -65,12 +81,14 @@ jobs:
           test -s .output/public/index.html
           test -s .output/public/es/index.html
           test -s .output/public/pop-peel-studio/index.html
+          test -s .output/public/apps/self-love-gym/index.html
           test -s .output/public/play/missing-christmas-star/index.html
           test -s .output/public/play/great-christmas-game/index.html
           test -s .output/public/play/sticker-studio-challenge/index.html
           test -s .output/public/pop-and-peel/analytics.js
           test -s .output/public/sitemap.xml
-          ! find .output/public -iname '*self-love-gym*' -o -iname '*cleaning*' | grep -q .
+          test -s .output/public/apps/self-love-gym/index.html
+          ! find .output/public -iname '*cleaning*' | grep -q .
           ! find .output/public -path '*/demos/*' | grep -q .
           echo "Only Pop & Peel routes and assets are included."
 
