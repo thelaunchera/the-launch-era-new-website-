@@ -42,7 +42,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
     const sessionResult=await sb.auth.getSession();const session=sessionResult?.data?.session;
     if(sessionResult?.error||!session?.access_token)throw Error('Tu sesión del Studio expiró. Vuelve a iniciar sesión.');
     const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-preview',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({slug:product.sku}),cache:'no-store'});
-    const result=await response.json().catch(()=>({}));if(!response.ok||!result.url)throw Error(result.error||('No se pudo preparar el juego (HTTP '+response.status+').'));
+    const result=await response.json().catch(()=>({}));if(!response.ok||(!result.url&&!result.ticket))throw Error(result.error||('No se pudo preparar el juego (HTTP '+response.status+').'));
     // Only trust the signed ticket returned by the authenticated preview endpoint.
     // Rebuild the destination on our fixed Supabase origin so URL formatting/host
     // differences in the Edge response cannot block a valid preview on iOS Safari.
