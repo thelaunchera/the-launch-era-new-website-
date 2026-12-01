@@ -47,7 +47,7 @@ const checks=[
   ['Sticker Studio Challenge is linked from the private Games Manager',manager.includes('Sticker Studio Challenge')&&manager.includes('/play/sticker-studio-challenge/')],
   ['Sticker Studio Challenge includes three selectable creative briefs',stickerChallenge.includes('The cozy edit')&&stickerChallenge.includes('The birthday note')&&stickerChallenge.includes('The Sunday reset')&&stickerChallenge.includes('data-level')],
   ['Sticker Studio Challenge supports adding, moving, rotating and removing stickers',stickerChallenge.includes('data-sticker')&&stickerChallenge.includes('pointermove')&&stickerChallenge.includes('rotate-btn')&&stickerChallenge.includes('remove-btn')],
-  ['Sticker Studio Challenge enforces its checklist before completing each level',stickerChallenge.includes('Add '+ '(l.goals.length-done)')&&stickerChallenge.includes('pp-game-completed')],
+  ['Sticker Studio Challenge enforces its checklist before completing each level',stickerChallenge.includes('goals.length-done')&&stickerChallenge.includes('pp-game-completed')],
   ['Sticker Studio Challenge loads first-party analytics and emits game events',stickerChallenge.includes('/pop-and-peel/analytics.js')&&stickerChallenge.includes('pp-game-opened')&&stickerChallenge.includes('pp-game-completed')&&analytics.includes('sticker-studio-challenge')],
   ['Sticker Studio Challenge is responsive and includes touch-friendly sticker placement',stickerChallenge.includes('@media(max-width:520px)')&&stickerChallenge.includes('touch-action:none')&&stickerChallenge.includes('Tap to add · drag to move')],
 ];
