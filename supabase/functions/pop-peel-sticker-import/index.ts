@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
     const category = safeSlug(String(form.get("category") || ""));
     const collectionId = String(form.get("collection_id") || "").trim() || null;
     if (!(file instanceof File) || !title || !id || !category || !/^[a-z0-9][a-z0-9_-]{0,140}$/.test(id)) return reply({ error: "Invalid sticker details" }, 400);
-    if (file.size < 33 || file.size > 6_000_000 || !/\.png$/i.test(file.name)) return reply({ error: "PNG must be between 33 bytes and 6 MB" }, 422);
+    if (file.size < 33 || !/\.png$/i.test(file.name)) return reply({ error: "PNG file is empty or invalid" }, 422);
     if (collectionId) {
       const c = await fetch(project + "/rest/v1/collections?select=id&id=eq." + encodeURIComponent(collectionId), { headers: auth });
       if (!c.ok || !(await c.json()).length) return reply({ error: "Collection not found" }, 400);
@@ -50,7 +50,27 @@ Deno.serve(async (req) => {
     if (bytes.length !== file.size || bytes[0] !== 137 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71) return reply({ error: "File is not a valid PNG" }, 422);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const width = view.getUint32(16), height = view.getUint32(20);
-    if (width < 1024 || height < 1024 || width > 4096 || height > 4096 || width * height > 12_000_000) return reply({ error: "PNG dimensions must be 1024–4096 px and under 12 megapixels" }, 422);
+    if (!width || !height) return reply({ error: "PNG dimensions are invalid" }, 422);
+
+    // Keep the private originals bucket aligned with the Free project's maximum supported upload size.
+    // The project-wide Storage limit remains authoritative; this only removes the bucket's lower 20 MB cap.
+    const bucketUrl = project + "/storage/v1/bucket/pop-peel-originals";
+    const bucketRes = await fetch(bucketUrl, { headers: auth });
+    if (!bucketRes.ok) return reply({ error: "Could not verify private sticker storage settings" }, 503);
+    const bucket = await bucketRes.json();
+    const freePlanMaxBytes = 50 * 1024 * 1024;
+    if (Number(bucket.file_size_limit || 0) > 0 && Number(bucket.file_size_limit) < freePlanMaxBytes) {
+      const updateBucket = await fetch(bucketUrl, {
+        method: "PUT",
+        headers: auth,
+        body: JSON.stringify({ fileSizeLimit: freePlanMaxBytes }),
+      });
+      if (!updateBucket.ok) {
+        const detail = await updateBucket.text();
+        return reply({ error: "The private storage bucket could not be raised to the project's 50 MB maximum", detail: detail.slice(0, 180) }, 422);
+      }
+      await updateBucket.body?.cancel();
+    }
 
     const path = "catalog/" + id + ".png";
     const storageUrl = project + "/storage/v1/object/pop-peel-originals/" + path.split("/").map(encodeURIComponent).join("/");
