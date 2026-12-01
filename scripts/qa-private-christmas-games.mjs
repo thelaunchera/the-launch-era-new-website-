@@ -41,7 +41,7 @@ const checks=[
   ['buyer library renders purchased games through private launch URLs',delivery.includes('renderGames()')&&delivery.includes('v.launch_url')&&delivery.includes('game-launch')&&delivery.includes('ticket=')],
   ['paid game HTML is not present in public/games',!existsSync(fileURLToPath(new URL('public/games/missing-christmas-star/index.html',root)))&&!existsSync(fileURLToPath(new URL('public/games/navidad/index.html',root)))],
   ['storefront does not link directly to public paid game source',!shop.includes('src="/games/')&&!shop.includes('href="/games/')],
-  ['Studio marks both configured games as ready for sale',manager.includes('LISTOS PARA VENTA')&&manager.includes('salesReady')&&manager.includes('R2 privado')],
+  ['Studio keeps its internal sales-readiness gate without restoring the removed status panel',manager.includes('const salesReady=')&&!manager.includes('LISTOS PARA VENTA · CHECKOUT ACTIVO')&&!manager.includes('VENTAS BLOQUEADAS · REVISAR CONFIGURACIÓN')],
   ['Studio creates authenticated private game preview links',manager.includes('game-preview')&&manager.includes('sb.auth.getSession')&&manager.includes('Jugar y probar')&&manager.includes('launchUrl.toString()')],
   ['Studio previews use the real game cover endpoint',manager.includes('game-cover?slug=')],
   ['Studio launches the signed game from the authenticated preview action',manager.includes("sb.auth.getSession()")&&manager.includes("game-preview")&&manager.includes("window.location.assign(launchUrl.toString())")],
