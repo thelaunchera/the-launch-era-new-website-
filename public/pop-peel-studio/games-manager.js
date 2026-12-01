@@ -20,7 +20,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  const weddingSalesEnabled=bundleSettings?.find(x=>x.key==='pop_peel_wedding_bundle_sales_enabled')?.value===true;
  const weddingTestPassed=weddingVerification.test_order_passed===true;
  const saved=data?.value&&Array.isArray(data.value.products)?data.value:defaults;
- const merged=defaults.products.map(base=>({...base,...(saved.products.find(p=>p.id===base.id)||{})}));const extras=saved.products.filter(p=>!defaults.products.some(base=>base.id===p.id));const cfg={...defaults,...saved,products:[...merged,...extras]};
+ const merged=defaults.products.map(base=>{const stored=saved.products.find(p=>p.id===base.id)||{};const product={...base,...stored};if(base.id==='wedding-guest-quest'){Object.assign(product,{bundle_only:true,published:false,sale_enabled:false,price_cents:799,bundle_price_cents:Number(product.bundle_price_cents)||799,access_mode:'protected'});}return product;});const extras=saved.products.filter(p=>!defaults.products.some(base=>base.id===p.id));const cfg={...defaults,...saved,products:[...merged,...extras]};
  if(!isCurrent())return;
  view.replaceChildren();
  const header=el('div','pp-games-hero');header.append(el('div','eyebrow','Pop & Peel · Digital experiences'),el('h1','','Games Manager'),el('p','muted','Administra tus juegos, descripciones y precios desde aquí. Los cambios de precio se guardan en Supabase y se consultan al iniciar el checkout; no necesitas editar enlaces de Stripe.'));view.append(header);
@@ -50,7 +50,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
   }catch(error){weddingVerifyNotice.className='error';weddingVerifyNotice.textContent=error.message||'Could not verify Wedding files.';weddingVerifyButton.disabled=false;weddingVerifyButton.textContent='Retry Wedding Bundle verification'}
  },true);
  weddingVerifyButton.style.cssText='min-height:48px;padding:13px 20px;border-radius:999px;font-weight:750';
- const weddingTestButton=btn('Create no-charge Wedding bundle test order',async()=>{
+ const weddingTestButton=btn('Run no-charge Wedding bundle test',async()=>{
   weddingTestButton.disabled=true;weddingTestButton.textContent='Creating private test order…';weddingVerifyNotice.className='muted';weddingVerifyNotice.textContent='Creating a test-only order and checking private library access, both PDFs, all 20 stickers and the game. No payment will be taken.';
   try{
    const sessionResult=await sb.auth.getSession(),session=sessionResult?.data?.session;
