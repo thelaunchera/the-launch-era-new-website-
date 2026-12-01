@@ -20,6 +20,22 @@ on:
       - '.github/workflows/bundle-sales-landing-qa.yml'
   pull_request:
     branches: [main]
+    paths:
+      - 'public/assets/tle-booking-bundle.js'
+      - 'public/ai-booking-assistant/**'
+      - 'public/assets/tle-guided-intakes.js'
+      - 'public/booking-flow-intake/index.html'
+      - 'public/es/booking-flow-intake/index.html'
+      - 'public/es/ai-booking-assistant/**'
+      - 'public/service-checkout/**'
+      - 'public/assets/jessy-offers.json'
+      - 'public/booking-bundle/index.html'
+      - 'public/assets/tle-bundle-landing.*'
+      - 'public/assets/bundle-landing/**'
+      - 'scripts/qa-bundle-sales*'
+      - 'scripts/qa-ai-intake-browser.mjs'
+      - 'scripts/qa-jessy-coverage.mjs'
+      - '.github/workflows/bundle-sales-landing-qa.yml'
   workflow_dispatch:
 permissions:
   contents: read
