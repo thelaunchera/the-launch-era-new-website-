@@ -28,32 +28,24 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  const status=el('div','panel');status.style.cssText=salesReady?'background:#e5f5e9;border-color:#b9dfc4':'background:#fff5d8;border-color:#eadba4';
  status.append(el('strong','',salesReady?'✓ LISTOS PARA VENTA · CHECKOUT ACTIVO':'VENTAS BLOQUEADAS · REVISAR CONFIGURACIÓN'),el('p','muted',salesReady?'Los juegos publicados tienen entrega protegida en R2 verificada y checkout activo. Puedes abrir cada juego desde aquí para jugarlo, revisarlo y preparar mejoras sin exponer los archivos originales.':'El catálogo está configurado, pero falta completar la verificación de publicación y entrega privada antes de habilitar compras.'));
  const connections=el('div','bar');const stripe=document.createElement('a');stripe.href='https://dashboard.stripe.com/';stripe.target='_blank';stripe.rel='noopener noreferrer';stripe.textContent='Abrir Stripe ↗';const make=document.createElement('a');make.href='https://us2.make.com/';make.target='_blank';make.rel='noopener noreferrer';make.textContent='Abrir Make ↗';connections.append(stripe,make);status.append(connections);view.append(status);
- const weddingVerifyPanel=el('div','panel');
-  weddingVerifyPanel.style.cssText='margin-top:14px;background:#fff;border-color:#ead6df';
-  weddingVerifyPanel.append(el('strong','','WEDDING & PARTY BUNDLE · READY FOR SALE'));
-  const weddingStateLine=el('p',weddingDeliveryVerified?'ok':'muted',weddingDeliveryVerified?'ASSETS VERIFIED · 20 downloadable stickers · 2 PDFs (28 pages each) · Wedding Guest Quest · SALES ON · USD 7.99':'Bundle verification or sales setting needs review.');
-  weddingVerifyPanel.append(weddingStateLine);
-  const weddingPageLink=document.createElement('a');weddingPageLink.href='https://thelaunchera.com/pop-and-peel/planners/';weddingPageLink.target='_blank';weddingPageLink.rel='noopener noreferrer';weddingPageLink.textContent='Open Wedding & Party planner collection ↗';weddingPageLink.style.cssText='display:inline-block;margin:4px 0 12px;font-weight:750';weddingVerifyPanel.append(weddingPageLink);
-  weddingVerifyPanel.append(el('p','muted','Includes both planner PDFs, 20 downloadable sticker files and Wedding Guest Quest. The game is bundle-only and is not sold separately. My Stickers upload/import is a Premium Planners feature only.'));
-  view.append(weddingVerifyPanel);
   const metrics=el('div','metrics');const activeCount=cfg.products.filter(p=>p.published&&p.sale_enabled&&p.access_mode==='protected').length;const minPrice=cfg.products.filter(p=>p.published&&p.sale_enabled).reduce((m,p)=>Math.min(m,p.price_cents),Infinity);for(const [n,label] of [[String(activeCount),'Juegos listos'],[Number.isFinite(minPrice)?'USD '+(minPrice/100).toFixed(2):'—','Precio más bajo'],[salesReady?'ACTIVO':'PAUSADO','Estado de venta'],['R2 privado','Archivos protegidos']]){const m=el('div','metric');m.append(el('strong','',n),el('small','',label));metrics.append(m)}view.append(metrics);
  const grid=el('div','pp-game-library-grid'),inputs=new Map();grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;align-items:stretch';
  // The Sticker Quest is listed only once below as the paid product; no duplicate free preview card.
  for(const product of cfg.products){
-  const card=el('article','item pp-game-tile');card.style.cssText='padding:18px;border-radius:24px;box-shadow:0 12px 34px rgba(61,37,49,.07);display:flex;flex-direction:column;gap:8px;min-width:0';const top=el('div','');top.style.cssText='display:flex;align-items:center;gap:14px;margin-bottom:10px';
+  const card=el('details','item pp-game-tile');card.style.cssText='padding:14px 18px;border-radius:24px;box-shadow:0 12px 34px rgba(61,37,49,.07);min-width:0;overflow:hidden';const top=el('summary','');top.style.cssText='display:flex;align-items:center;gap:14px;cursor:pointer;list-style:none;min-height:72px';
   const img=el('img','');img.src=product.cover||("https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug="+encodeURIComponent(product.sku));img.alt=(product.name_en||'Game')+' cover';img.loading='lazy';img.decoding='async';img.style.cssText='display:block;width:144px;height:108px;object-fit:cover;object-position:center;border-radius:16px;background:#f5eee7;box-shadow:0 8px 20px rgba(0,0,0,.08);flex:none';img.onerror=()=>{img.onerror=null;img.src="https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug="+encodeURIComponent(product.sku);};top.append(img);
-  const title=el('div','');title.append(el('span','status','DIGITAL GAME'),el('h2','',product.name_en));title.querySelector('h2').style.cssText='font-size:clamp(19px,2vw,25px);line-height:1.12;margin:4px 0 0';top.append(title);card.append(top);
+  const title=el('div','');title.append(el('span','status','DIGITAL GAME'),el('h2','',product.name_en));title.querySelector('h2').style.cssText='font-size:clamp(19px,2vw,25px);line-height:1.12;margin:4px 0 0';top.append(title);const caret=el('span','', '＋');caret.style.cssText='margin-left:auto;font-size:22px;color:#a84f77;flex:none';top.append(caret);card.append(top);const cardBody=el('div','');cardBody.style.cssText='display:flex;flex-direction:column;gap:8px;padding-top:14px';card.append(cardBody);card.addEventListener('toggle',()=>{caret.textContent=card.open?'−':'＋'});
   const f={};
-  for(const [k,label] of [['name_en','Nombre · English'],['name_es','Nombre · Español'],['description_en','Descripción · English'],['description_es','Descripción · Español']]){f[k]=field(label,product[k]);if(k.startsWith('description'))f[k].input.style.minHeight='64px';card.append(f[k].wrap)}
+  for(const [k,label] of [['name_en','Nombre · English'],['name_es','Nombre · Español'],['description_en','Descripción · English'],['description_es','Descripción · Español']]){f[k]=field(label,product[k]);if(k.startsWith('description'))f[k].input.style.minHeight='64px';cardBody.append(f[k].wrap)}
   if(product.bundle_only===true){
-   f.bundlePrice=field('Bundle price · USD',((Number(product.bundle_price_cents)||799)/100).toFixed(2),'number');card.append(f.bundlePrice.wrap);
-   card.append(el('p','muted','INCLUDED IN THE WEDDING & PARTY COLLECTION. This game is not sold separately.'));
+   f.bundlePrice=field('Bundle price · USD',((Number(product.bundle_price_cents)||799)/100).toFixed(2),'number');cardBody.append(f.bundlePrice.wrap);
+   cardBody.append(el('p','muted','INCLUDED IN THE WEDDING & PARTY COLLECTION. This game is not sold separately.'));
   }
   else{
-   f.price=field('Precio · USD',((Number(product.price_cents)||299)/100).toFixed(2),'number');card.append(f.price.wrap);
-   f.published=toggle('Mostrar en la sección Games del website',product.published!==false);card.append(f.published.wrap);
-   f.sale=toggle('Permitir compras',product.sale_enabled===true,cfg.access_ready!==true);card.append(f.sale.wrap);
-   card.append(el('p',salesReady?'ok':'muted',salesReady?'LISTO PARA VENTA · USD '+(product.price_cents/100).toFixed(2)+' · Acceso privado protegido.':'La venta está pausada hasta completar las verificaciones de publicación y entrega.'));
+   f.price=field('Precio · USD',((Number(product.price_cents)||299)/100).toFixed(2),'number');cardBody.append(f.price.wrap);
+   f.published=toggle('Mostrar en la sección Games del website',product.published!==false);cardBody.append(f.published.wrap);
+   f.sale=toggle('Permitir compras',product.sale_enabled===true,cfg.access_ready!==true);cardBody.append(f.sale.wrap);
+   cardBody.append(el('p',salesReady?'ok':'muted',salesReady?'LISTO PARA VENTA · USD '+(product.price_cents/100).toFixed(2)+' · Acceso privado protegido.':'La venta está pausada hasta completar las verificaciones de publicación y entrega.'));
   }
   const previewActions=el('div','bar');previewActions.style.cssText='margin:12px 0 0;gap:8px';
   const previewNotice=el('span','studio-mini');
@@ -79,7 +71,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
     window.location.assign(launchUrl.toString());
    }catch(error){previewNotice.textContent=error.message||'No se pudo abrir el juego.';previewNotice.className='error';previewBtn.disabled=false;previewBtn.textContent='▶ Jugar y probar'}
   },true);
-  previewBtn.style.cssText='min-height:48px;padding:13px 20px;border-radius:999px;font-weight:750';previewActions.append(previewBtn,previewNotice);card.append(previewActions);
+  previewBtn.style.cssText='min-height:48px;padding:13px 20px;border-radius:999px;font-weight:750';previewActions.append(previewBtn,previewNotice);cardBody.append(previewActions);
   inputs.set(product.id,f);grid.append(card);
  }
  view.append(grid);
