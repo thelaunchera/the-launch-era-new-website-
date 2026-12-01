@@ -1,3 +1,9 @@
+## 2026-12-01 — Corrected Pop & Peel game policy scope (GENERAL GAMES)
+- Follow-up correction: prior FAQ/legal wording was too focused on Wedding Guest Quest. Store FAQ and policy now apply to all interactive games listed by Pop & Peel Studio, while sticker-specific guidance remains distinct.
+- Added bilingual guidance for adding a game to a device using the browser's Add to Home Screen / Install option when available. Wording describes a home-screen shortcut to the browser game, not a native app or guaranteed offline install. Requires internet and browser/device support.
+- Updated FAQ structured data, terms intro, game license, installation help section, and refund description for downloadable stickers and browser-based games. No external info used and no backend/checkout/game-code changes.
+- Static source content re-fetched and verified after commits. Deployment workflow and actual iOS/Android behavior are not yet confirmed.
+
 ## 2026-12-01 — Pop & Peel game missing from storefront FAQ and legal copy (COPY UPDATE)
 - Verified source mismatch: storefront FAQ covered stickers only; legal catalog/delivery copy described sticker PNG files only, while the repository contains the playable Wedding Guest Quest preview and an interactive-game license section still naming the older The Sticker Quest product.
 - Updated storefront FAQ and FAQPage structured data in English/Spanish; clarified three game rounds from the actual preview; updated legal terms, personal/non-transferable license, delivery and refund explanation to cover interactive browser games. Kept private access, no redistribution, support route and mandatory consumer rights language.
