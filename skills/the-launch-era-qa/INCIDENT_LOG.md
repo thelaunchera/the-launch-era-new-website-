@@ -1901,3 +1901,10 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Implemented a new sequential board adventure at the same canonical `/play/sticker-studio-challenge/` route. It has 12 stops across three worlds, four distinct mini-puzzle types (find, match pairs, pattern completion, sticker selection), a dice roll with bonus-token reward, a 12-piece sticker collection, local progress saving, optional sound, rules and reset confirmation.
 - Updated the existing private Games Manager card and cache-busted its script. Preserved the analytics entity ID `sticker-studio-challenge` and existing authenticated private Studio preview launch; no paid catalog, checkout, pricing, R2 delivery, buyer access or customer records changed.
 - Source changes are on `feat/pop-peel-the-sticker-quest-20261201`. Static source assertions and browser/production QA are still required; this is not yet verified live. No customer-facing messages or emails were sent.
+
+
+## 2026-12-01 — The Sticker Quest deployed to production
+- Release PR #805 merged as `c7a5a0148c0aa460f32d7faca7095c961a2c1f4e`; a stale Games Manager cache assertion was corrected in #806, and the existing game page's analytics asset version was refreshed in #807.
+- Pop & Peel GitHub Pages workflow run `46622566148` completed successfully. The artifact included `/play/sticker-studio-challenge/`, the private Studio and existing Pop & Peel assets. Production fetch confirms the new **The Sticker Quest** page is live at the original route; the Games Manager script is also live with the new title and link.
+- The private-game QA suite passed 38/38. The follow-up Pages run `46622662814` also completed successfully, including build, route checks and deployment. Source-level game syntax/feature checks passed. Interactive click-through in a real browser and authenticated private Studio visual verification remain pending.
+- The unrelated TLE-wide route-integrity workflow still flags five missing Self Love Gym photo assets. Those were not changed as part of this Pop & Peel release.
