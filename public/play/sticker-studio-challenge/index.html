@@ -60,6 +60,7 @@ header{height:46px!important;flex-basis:46px!important;padding:0 clamp(8px,2vw,1
  }).then(payload=>{
   if(settled)return;clearTimeout(timeout);
   frame.addEventListener('load',function(){settled=true;state.hidden=true;frame.hidden=false;window.dispatchEvent(new Event('pp-game-opened'));},{once:true});
+  if(!payload.html.includes('game-feedback.js'))payload.html=payload.html.replace(/<\/body\s*>/i,"<script defer src=\"https://thelaunchera.com/pop-and-peel/assets/game-feedback.js?v=20261201-1\"></script>"+'</body>');
   frame.srcdoc=payload.html;
  }).catch(()=>{clearTimeout(timeout);fail('We could not open this game. Return to the Studio and try again.');});
 })();
