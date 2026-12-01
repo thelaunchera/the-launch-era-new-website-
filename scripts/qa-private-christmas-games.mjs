@@ -22,8 +22,8 @@ const commerce=read('supabase/functions/pop-peel-commerce/index.ts');
 const checks=[
   ['Wedding & Party bundle is listed in the unified planner collection',planners.includes("tr('The Wedding & Party Collection','La colección Wedding & Party')")&&planners.includes("$('products').append(wedding)")],
   ['Wedding & Party bundle price is formatted dynamically from the internal catalog value',planners.includes("el('div','bundle-price',tr('Bundle price · '+usd(weddingBundlePrice)+' total','Precio del bundle · '+usd(weddingBundlePrice)+' total'))")],
-  ['Wedding & Party bundle confirms both PDFs, all 20 stickers and the game are verified while sales remain paused',planners.includes('Both 28-page PDFs')&&planners.includes('all 20 stickers')&&planners.includes('Sales stay paused until the full test order passes')],
-  ['Wedding & Party bundle stays disabled until the explicit private test gate is enabled',planners.includes("weddingBundleEnabled?tr('Add Wedding & Party Collection")&&planners.includes('wbody.lastChild.disabled=!ready||!weddingBundleEnabled;')],
+  ['Wedding & Party bundle confirms both PDFs, all 20 stickers and the game are included in the live checkout offer',planners.includes('both 28-page PDFs')&&planners.includes('all 20 stickers')&&planners.includes('Secure payment and private delivery through Pop & Peel checkout.')],
+  ['Wedding & Party bundle Buy now CTA sends the bundle to the shared Stripe checkout cart',planners.includes("weddingBundleEnabled?tr('Buy now · '+usd(weddingBundlePrice)")&&planners.includes("location.assign('/pop-and-peel/?lang='+lang+'&bag=1')")&&planners.includes('wbody.lastChild.disabled=!ready||!weddingBundleEnabled;')],
   ['Wedding & Party bundle lists only the planner, 20 stickers and Wedding Guest Quest',planners.includes('28-page wedding planner · digital + printable')&&planners.includes('20 matching digital stickers')&&planners.includes('Wedding Guest Quest game')&&!planners.includes('Wedding games & guest cards')],
 
   ['games section appears after Freebies',shop.indexOf('id="games"')>shop.indexOf('id="pp-freebies"')],
@@ -49,7 +49,7 @@ const checks=[
   ['Owner opt-out prevents this device from adding traffic',analytics.includes('ppAnalyticsOptOut')&&analytics.includes('pp_owner')],
   ['Studio admin login automatically excludes owner traffic',studio.includes("user=u;try{localStorage.setItem('ppAnalyticsOptOut','1')}catch{}")],
   ['Studio shows today-only traffic and a dated daily archive',studio.includes('pp_analytics_daily_archive')&&studio.includes('Visitas hoy · ET')&&studio.includes('Historial archivado por fecha')],
-  ['Studio loads the updated iPhone direct-launch Games Manager script',studio.includes('games-manager.js?v=20261201-wedding-bundle-private-test2')],
+  ['Studio loads the updated iPhone direct-launch Games Manager script',studio.includes('games-manager.js?v=20261201-live-catalog-sync1')],
   ['both game players have compact controls and a device-help guide',read('public/play/missing-christmas-star/index.html').includes('help-panel')&&read('public/play/great-christmas-game/index.html').includes('help-panel')&&read('public/play/missing-christmas-star/index.html').includes('fullscreen')&&read('public/play/great-christmas-game/index.html').includes('fullscreen')],
   ['Games Manager library cards are responsive and visually upgraded',manager.includes('grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))')&&manager.includes('width:112px;height:112px')],
   ['Games Manager includes clear iPhone/iPad and Android Home Screen steps',manager.includes('iPhone or iPad · Safari')&&manager.includes('Android · Chrome')&&manager.includes('Add to Home Screen')],
