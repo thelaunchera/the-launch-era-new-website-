@@ -667,14 +667,27 @@ html[data-pp-boot] #ppBootCover{display:grid;position:fixed;inset:0;z-index:2147
 <link rel="stylesheet" href="/pop-and-peel/storefront-polish.css?v=20261130-1">
 <link rel="icon" type="image/svg+xml" href="/pop-and-peel/assets/studio-favicon.svg?v=20261130-unified">
 <style id="pp-header-responsive-fix">
+/* Compact storefront header + sliding language control */
+.announce{font-size:10px;padding:5px 10px;padding-top:max(5px,env(safe-area-inset-top));letter-spacing:.045em}
+header{min-height:56px;padding:6px clamp(14px,3vw,34px);gap:12px}
 header .brand{flex:0 0 auto;min-width:0}
-header .brand img{width:clamp(190px,19vw,240px);max-width:none;height:auto}
-header .nav{gap:clamp(10px,1.2vw,20px);align-items:center}
-header .nav a{white-space:nowrap;font-size:13px}
-header .shop-header-tools{flex-shrink:0}
-@media(max-width:1150px){header .nav{display:none}header .pp-menu-trigger{display:inline-flex}header .brand img{width:clamp(175px,25vw,220px)}header{gap:10px;padding-inline:16px}}
-@media(max-width:760px){header .brand img{width:clamp(140px,42vw,185px)}header{padding-inline:10px;gap:5px}header .shop-header-tools{gap:4px}}
-@media(max-width:350px){header .brand img{width:125px}}
+header .brand img{width:clamp(112px,15vw,158px);max-width:100%;height:auto}
+header .nav{gap:clamp(9px,1vw,16px);align-items:center}
+header .nav a{white-space:nowrap;font-size:12px}
+header .shop-header-tools{flex-shrink:0;gap:7px;align-items:center}
+header .lang{position:relative;display:inline-flex;align-items:center;justify-content:space-between;width:56px;min-width:56px;height:30px;min-height:30px;padding:0 5px;border:1px solid #d9cfc8;border-radius:999px;background:#eee8e3;box-shadow:inset 0 1px 2px #27221f12;overflow:hidden;color:#27221f;font:800 9px/1 Nunito,system-ui,sans-serif;cursor:pointer}
+header .lang .lang-label{position:relative;z-index:2;display:grid;place-items:center;width:21px;height:26px;transition:color .2s ease}
+header .lang .lang-knob{position:absolute;z-index:1;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #27221f2b;transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+header .lang[data-on="true"] .lang-knob{transform:translateX(26px)}
+header .lang[data-on="false"] .lang-label-es,header .lang[data-on="true"] .lang-label-en{color:#27221f}
+header .lang[data-on="false"] .lang-label-en,header .lang[data-on="true"] .lang-label-es{color:#857b75}
+header .pp-menu-trigger{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border:1px solid #e7ddd6;border-radius:50%;background:#fffaf4;display:inline-flex;align-items:center;justify-content:center}
+header .pp-menu-trigger svg{width:18px;height:18px}
+header .cart-trigger{min-width:36px;min-height:34px;height:34px;padding:5px 7px;gap:4px;border-radius:99px}
+header .cart-trigger svg{width:18px;height:18px}
+@media(max-width:1150px){header .nav{display:none}header .pp-menu-trigger{display:inline-flex}header .brand img{width:clamp(112px,17vw,150px)}header{gap:8px;padding-inline:13px}}
+@media(max-width:760px){header{min-height:50px;padding:5px 10px;gap:5px}header .brand img{width:clamp(104px,29vw,128px)}header .shop-header-tools{gap:4px}header .lang{width:52px;min-width:52px;height:28px;min-height:28px;padding:0 4px}header .lang .lang-label{width:20px;height:24px}header .lang .lang-knob{width:22px;height:22px;top:2px;left:2px}header .lang[data-on="true"] .lang-knob{transform:translateX(24px)}header .pp-menu-trigger{width:32px;height:32px;min-width:32px;min-height:32px}header .cart-trigger{min-width:34px;min-height:32px;height:32px;padding:4px 6px}}
+@media(max-width:350px){header{padding-inline:7px}header .brand img{width:98px}header .shop-header-tools{gap:3px}}
 </style>
 <style id="pp-christmas-games-storefront">
 #games.pp-games-section{margin:clamp(44px,7vw,92px) 0 56px;padding:clamp(24px,5vw,58px);border:1px solid rgba(31,39,36,.08);border-radius:34px;background:linear-gradient(145deg,#fbfaf6,#f1f2ed);box-shadow:0 24px 70px rgba(30,42,36,.07);scroll-margin-top:100px}
@@ -694,7 +707,7 @@ header .shop-header-tools{flex-shrink:0}
     <a class="brand" id="homeLink" href="/" aria-label="Pop & Peel Studio home"><img src="/pop-and-peel/assets/logo.svg?v=20261128hd" alt="Pop & Peel Studio"></a>
     <nav class="nav"><a href="#all" data-i18n="navAll">Shop stickers</a><a href="#books" data-i18n="navBooks">Ready-made packs</a><a href="/pop-and-peel/cards/" data-cards-link>Greeting cards</a><a href="/pop-and-peel/planners/" data-planners-link>Digital planners</a><a href="#games" data-pp-en="Christmas games" data-pp-es="Juegos de Navidad">Christmas games</a><a href="#access" data-i18n="navAccess">How it works</a></nav>
     <span class="spacer"></span>
-    <div class="shop-header-tools"><button type="button" id="shopMenuOpen" class="pp-menu-trigger" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="shopMenu"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h12M4 17h16"/></svg></button><button class="lang" id="lang" type="button" aria-label="Cambiar idioma">ES</button><button id="cartOpen" class="cart-trigger" type="button" aria-label="Shopping bag"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg><span id="cartCount">0</span></button></div>
+    <div class="shop-header-tools"><button type="button" id="shopMenuOpen" class="pp-menu-trigger" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="shopMenu"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h12M4 17h16"/></svg></button><button class="lang" id="lang" type="button" aria-label="Cambiar idioma" aria-pressed="false" data-on="false"><span class="lang-label lang-label-es" aria-hidden="true">ES</span><span class="lang-label lang-label-en" aria-hidden="true">EN</span><span class="lang-knob" aria-hidden="true"></span></button><button id="cartOpen" class="cart-trigger" type="button" aria-label="Shopping bag"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg><span id="cartCount">0</span></button></div>
   </header>
 
   <main>
@@ -807,7 +820,7 @@ header .shop-header-tools{flex-shrink:0}
   function ensureItems(list){return Promise.resolve()}
   function ensureAll(){return Promise.all(ORDER.map(category=>ensureCategory(category,true)))}
   function renderLegalLinks(){document.querySelectorAll('[data-legal]').forEach(a=>{a.href='/pop-and-peel/legal/?lang='+lang+'#'+a.dataset.legal;a.textContent=lang==='es'?a.dataset.es:a.dataset.en});document.querySelectorAll('[data-footer-en]').forEach(el=>el.textContent=lang==='es'?el.dataset.footerEs:el.dataset.footerEn)}
-  function applyLanguage(){document.documentElement.lang=lang;localizeShopEnhancements();renderLegalLinks();const use=lang==='es'?[['Agendas digitales','Personaliza tus rutinas y listas.'],['Diarios creativos','Decora tus recuerdos y momentos.'],['Diseños personales','Añade carácter a tus proyectos.']]:[['Digital planners','Personalize routines and lists.'],['Creative journals','Decorate memories and moments.'],['Personal designs','Add character to your projects.']];document.querySelectorAll('[data-use]').forEach(el=>el.textContent=use[+el.dataset.use][0]);document.querySelectorAll('[data-use-desc]').forEach(el=>el.textContent=use[+el.dataset.useDesc][1]);try{localStorage.setItem('popPeelStickerLang',lang);localStorage.setItem('popPeelLang',lang)}catch{}document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));$('#lang').textContent=lang==='en'?'ES':'EN';$('#homeLink').href=lang==='es'?'/es/':'/';renderHero();renderBooks();renderGamesShop();renderFilters();syncBrowse();const galleryReady=renderGallery();syncBag();renderStarter();if($('#reader').open)renderReader();updateCheckoutCopy();return galleryReady}
+  function applyLanguage(){document.documentElement.lang=lang;localizeShopEnhancements();renderLegalLinks();const use=lang==='es'?[['Agendas digitales','Personaliza tus rutinas y listas.'],['Diarios creativos','Decora tus recuerdos y momentos.'],['Diseños personales','Añade carácter a tus proyectos.']]:[['Digital planners','Personalize routines and lists.'],['Creative journals','Decorate memories and moments.'],['Personal designs','Add character to your projects.']];document.querySelectorAll('[data-use]').forEach(el=>el.textContent=use[+el.dataset.use][0]);document.querySelectorAll('[data-use-desc]').forEach(el=>el.textContent=use[+el.dataset.useDesc][1]);try{localStorage.setItem('popPeelStickerLang',lang);localStorage.setItem('popPeelLang',lang)}catch{}document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));$('#lang').dataset.on=String(lang==='en');$('#lang').setAttribute('aria-pressed',String(lang==='en'));$('#lang').setAttribute('aria-label',lang==='en'?'Switch language to Spanish':'Cambiar idioma a inglés');$('#homeLink').href=lang==='es'?'/es/':'/';renderHero();renderBooks();renderGamesShop();renderFilters();syncBrowse();const galleryReady=renderGallery();syncBag();renderStarter();if($('#reader').open)renderReader();updateCheckoutCopy();return galleryReady}
   function group(key){return items.filter(i=>i.category===key)}
   const HERO_IDS=["creator-pink-pencil-girl","creator-camera-girl","creator-coffee-on-the-go"];
   function heroItems(){return HERO_IDS.map(id=>items.find(i=>i.id===id)).filter(Boolean)}
