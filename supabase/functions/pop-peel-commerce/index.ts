@@ -37,7 +37,7 @@ function r2Client(){
   return {aws:new AwsClient({accessKeyId,secretAccessKey,service:"s3",region:"auto",retries:1}),base:parsed.origin+"/pop-peel-assets"};
 }
 async function r2Object(key:string){
-  if((!key.startsWith("originals/")&&!key.startsWith("planner-delivery/v1/")&&!key.startsWith("planner-delivery/v2/")&&!key.startsWith("games/"))||key.includes("..")||key.includes("\\\\"))throw Error("Invalid R2 object key");
+  if((!key.startsWith("originals/")&&!key.startsWith("planner-delivery/v1/")&&!key.startsWith("planner-delivery/v2/")&&!key.startsWith("planner-delivery/wedding-party-planner/v1/")&&!key.startsWith("games/"))||key.includes("..")||key.includes("\\\\"))throw Error("Invalid R2 object key");
   const {aws,base}=r2Client();
   return aws.fetch(base+"/"+encodePath(key),{signal:AbortSignal.timeout(30000)});
 }
@@ -413,7 +413,10 @@ Deno.serve(async(req:Request)=>{
       const ready=cfg?.access_ready===true&&cfg?.sales_locked===false&&cfg?.checkout_enabled===true&&safe.length>0&&await enabled();
       const bundle=cfg?.products?.find((p:any)=>p?.bundle_only===true&&p?.sku==="game-wedding-guest-quest");
       const bundlePrice=Number.isSafeInteger(bundle?.bundle_price_cents)&&bundle.bundle_price_cents>=50&&bundle.bundle_price_cents<=999999?bundle.bundle_price_cents:null;
-      return response({currency:"usd",products:ready?safe:[],checkout_enabled:ready,bundle_price_cents:bundlePrice});
+      const weddingSwitch=(await api("studio_settings?key=eq.pop_peel_wedding_bundle_sales_enabled&select=value"))?.[0]?.value===true;
+      const weddingState=(await api("studio_settings?key=eq.pop_peel_wedding_bundle_asset_verification&select=value"))?.[0]?.value;
+      const weddingBundleEnabled=weddingSwitch&&weddingState?.bundle_components_verified===true&&weddingState?.status==="verified";
+      return response({currency:"usd",products:ready?safe:[],checkout_enabled:ready,bundle_price_cents:bundlePrice,wedding_bundle_enabled:weddingBundleEnabled});
     }
     if(req.method==="GET"&&route==="planner-prices"){
       const cfg=(await api("studio_settings?key=eq.pop_peel_planner_commerce_draft&select=value"))?.[0]?.value;
