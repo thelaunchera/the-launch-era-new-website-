@@ -20,8 +20,8 @@ const weddingRoute=read('public/play/wedding-guest-quest/index.html');
 const commerce=read('supabase/functions/pop-peel-commerce/index.ts');
 const checks=[
   ['games section appears after Freebies',shop.indexOf('id="games"')>shop.indexOf('id="pp-freebies"')],
-  ['side drawer links to Christmas games',shop.includes('data-menu-target="games"')&&shop.includes("games:['Christmas games','Juegos de Navidad']")],
-  ['desktop navigation links to the same games section in both languages',shop.includes('href="#games" data-pp-en="Christmas games" data-pp-es="Juegos de Navidad"')],
+  ['side drawer links to Games in both languages',shop.includes('data-menu-target="games"')&&shop.includes("games:['Games','Juegos']")],
+  ['desktop navigation links to the same Games section in both languages',shop.includes('href="#games" data-pp-en="Games" data-pp-es="Juegos"')],
   ['storefront reads live game prices',shop.includes("COMMERCE+'/game-prices'")&&shop.includes('d.checkout_enabled===true')],
   ['both game languages and descriptions are rendered',shop.includes('p.name_en')&&shop.includes('p.name_es')&&shop.includes('p.description_en')&&shop.includes('p.description_es')],
   ['game SKUs persist in the shared cart',shop.includes('games:Array.isArray(v.games)')&&shop.includes('if(!gamesChanged)bag.games=current.games')],
@@ -49,8 +49,8 @@ const checks=[
   ['both branded game routes load first-party analytics',read('public/play/missing-christmas-star/index.html').includes('analytics.js')&&read('public/play/great-christmas-game/index.html').includes('analytics.js')],
   ['both protected game routes fetch verified HTML as JSON and execute it in the first-party player',read('public/play/missing-christmas-star/index.html').includes("method:'POST'")&&read('public/play/great-christmas-game/index.html').includes("method:'POST'")&&read('public/play/missing-christmas-star/index.html').includes('frame.srcdoc=payload.html')&&read('public/play/great-christmas-game/index.html').includes('frame.srcdoc=payload.html')],
   ['protected game routes show a safe error instead of exposing raw HTML source',read('public/play/missing-christmas-star/index.html').includes('We could not open this game')&&read('public/play/great-christmas-game/index.html').includes('We could not open this game')&&!read('public/play/missing-christmas-star/index.html').includes('state.textContent=payload.html')&&!read('public/play/great-christmas-game/index.html').includes('state.textContent=payload.html')],
-  ['game analytics records visits and successful private launches',analytics.includes('game_opened')&&analytics.includes('entity_type:entityType')],
-  ['Studio analytics includes the new escape-room product',studio.includes('escape-the-room')&&studio.includes('game.completions')&&studio.includes('Digital games · últimos 30 días')],
+  ['game analytics records visits and successful private launches',analytics.includes('game_opened')&&analytics.includes('entity_type:entityType')&&analytics.includes('wedding-guest-quest')],
+  ['Studio analytics includes Wedding Guest Quest and The Sticker Quest',studio.includes("'wedding-guest-quest'")&&studio.includes("'sticker-studio-challenge'")&&studio.includes('Digital games · últimos 30 días')],
   ['Studio reports game views, sessions and successful opens',studio.includes('Digital games · últimos 30 días')&&studio.includes('gameStats')],
   ['The Sticker Quest is linked from the private Games Manager through signed admin preview',manager.includes('The Sticker Quest')&&manager.includes("slug:'game-sticker-quest'")&&manager.includes('game-preview')],
   ['The Sticker Quest public route is a protected launch shell with private token exchange',stickerRoute.includes('Preparing your game preview')&&stickerRoute.includes('game-launch')&&stickerRoute.includes('game-access')&&stickerRoute.includes("accessSlug!=='game-sticker-quest'")&&stickerRoute.includes('frame.srcdoc=payload.html')&&!stickerRoute.includes('const levels=')],
