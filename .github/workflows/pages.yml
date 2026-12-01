@@ -59,26 +59,16 @@ jobs:
           cp -a public/pop-and-peel .output/public/pop-and-peel
           cp -a public/pop-peel-studio .output/public/pop-peel-studio
           cp -a public/play .output/public/play
-          if [ -d self-love-gym-published/apps/self-love-gym ]; then
-            mkdir -p .output/public/apps/self-love-gym
-            cp -a self-love-gym-published/apps/self-love-gym/. .output/public/apps/self-love-gym/
-            # Keep the legacy public URL working as a redirect to the canonical app route.
-            mkdir -p .output/public/self-love-gym
-            cat > .output/public/self-love-gym/index.html <<'HTML'
-          <!doctype html>
-          <html lang="en">
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width,initial-scale=1">
-            <meta http-equiv="refresh" content="0;url=/apps/self-love-gym/">
-            <link rel="canonical" href="/apps/self-love-gym/">
-            <title>Opening Self Love Gym…</title>
-            <script>location.replace("/apps/self-love-gym/" + location.search + location.hash);</script>
-          </head>
-          <body><p>Opening <a href="/apps/self-love-gym/">Self Love Gym Coach Desk</a>…</p></body>
-          </html>
-          HTML
-          fi
+          # Publish the complete Self Love Gym website, private Studio and Coach Desk
+          # from the dedicated branch. The website route must remain the landing page,
+          # not redirect to the paid Coach Desk.
+          test -d self-love-gym-published/public/self-love-gym
+          test -d self-love-gym-published/public/apps/self-love-gym
+          test -d self-love-gym-published/public/demos/self-love-gym-coach-desk
+          mkdir -p .output/public/self-love-gym .output/public/apps/self-love-gym .output/public/demos/self-love-gym-coach-desk
+          cp -a self-love-gym-published/public/self-love-gym/. .output/public/self-love-gym/
+          cp -a self-love-gym-published/public/apps/self-love-gym/. .output/public/apps/self-love-gym/
+          cp -a self-love-gym-published/public/demos/self-love-gym-coach-desk/. .output/public/demos/self-love-gym-coach-desk/
           if [ -d public/digital-stickers ]; then
             cp -a public/digital-stickers .output/public/digital-stickers
           fi
@@ -99,6 +89,10 @@ jobs:
           test -s .output/public/pop-peel-studio/index.html
           test -s .output/public/apps/self-love-gym/index.html
           test -s .output/public/self-love-gym/index.html
+          test -s .output/public/self-love-gym/studio/index.html
+          test -s .output/public/apps/self-love-gym/index.html
+          test -s .output/public/demos/self-love-gym-coach-desk/index.html
+          test -s .output/public/apps/self-love-gym/manifest.json
           test -s .output/public/play/missing-christmas-star/index.html
           test -s .output/public/play/great-christmas-game/index.html
           test -s .output/public/play/sticker-studio-challenge/index.html
