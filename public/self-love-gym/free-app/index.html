@@ -11,7 +11,7 @@
 <body>
 <main class="card"><p class="brand">SELF LOVE GYM</p><h1 id="heading">Opening your free workout app…</h1><p id="note" class="note">One moment, we’re taking you there.</p></main>
 <script>
-const spanish=(navigator.language||"").toLowerCase().startsWith("es")||localStorage.getItem("slg-site-lang")==="es";
+let spanish=(navigator.language||"").toLowerCase().startsWith("es");try{spanish=spanish||localStorage.getItem("slg-site-lang")==="es"}catch(_){}
 if(spanish){document.documentElement.lang="es";document.getElementById("heading").textContent="Abriendo tu app gratuita de ejercicios…";document.getElementById("note").textContent="Un momento, ya te llevamos."}
 window.addEventListener("DOMContentLoaded",()=>setTimeout(()=>location.replace("https://app.thelaunchera.com/self-love-gym/"),350));
 </script>
