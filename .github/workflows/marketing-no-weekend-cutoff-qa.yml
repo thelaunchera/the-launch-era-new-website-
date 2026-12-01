@@ -11,7 +11,6 @@ on:
       - '!public/play/**'
       - '!public/digital-stickers/**'
       - 'scripts/qa-no-weekend-cutoffs.mjs'
-      - '.github/workflows/marketing-no-weekend-cutoff-qa.yml'
   push:
     branches: [main]
     paths:
