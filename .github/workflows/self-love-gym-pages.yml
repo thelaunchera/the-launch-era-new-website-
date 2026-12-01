@@ -16,11 +16,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: apps-source/self-love-gym/package-lock.json
-      - name: Build app for GitHub Pages
+      - name: Install and build app for GitHub Pages
         working-directory: apps-source/self-love-gym
-        run: npm ci --no-audit --no-fund && npm run build
+        run: npm install --no-audit --no-fund && npm run build
       - name: Stage standalone GitHub Pages route
         run: |
           rm -rf self-love-gym
