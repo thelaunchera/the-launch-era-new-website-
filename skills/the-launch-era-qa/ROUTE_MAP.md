@@ -1,3 +1,8 @@
+## 2026-12-01 — Pop & Peel SEO title QA alignment (NO ROUTE CHANGE)
+- Public storefront destinations remain unchanged: root storefront `/`, collection route `/pop-and-peel/`, and the existing Spanish route `/es/`. Root canonical and sitemap entries are unchanged.
+- Static route QA now expects the current Pop & Peel SEO title, “Pop & Peel Studio | Digital Games & Creative Products | The Launch Era”. No URL, CTA, tenant, authentication, cart, or delivery destination changed.
+- Verification: pending PR CI for the route-integrity and public-copy checks.
+
 ## 2026-12-01 — General interactive-games FAQ and home-screen shortcut guidance
 - Replaced the wedding-specific storefront FAQ with general Pop & Peel coverage for all interactive browser games and digital sticker products, in English and Spanish; aligned FAQ structured data and broadened storefront metadata.
 - Clarified that buyers may use a browser-provided Add to Home Screen / Install option to create a device icon or shortcut when supported. Explicitly states this remains a browser-based web game, is not an app-store download, and still requires internet. No claim of native app, offline mode, or universal install support.
