@@ -50,6 +50,10 @@ const checks=[
   ['Sticker Studio Challenge enforces its checklist before completing each level',stickerChallenge.includes('goals.length-done')&&stickerChallenge.includes('pp-game-completed')],
   ['Sticker Studio Challenge loads first-party analytics and emits game events',stickerChallenge.includes('/pop-and-peel/analytics.js')&&stickerChallenge.includes('pp-game-opened')&&stickerChallenge.includes('pp-game-completed')&&analytics.includes('sticker-studio-challenge')],
   ['Sticker Studio Challenge is responsive and includes touch-friendly sticker placement',stickerChallenge.includes('@media(max-width:520px)')&&stickerChallenge.includes('touch-action:none')&&stickerChallenge.includes('Tap to add · drag to move')],
+  ['Sticker Studio Challenge has undo and redo history controls',stickerChallenge.includes('undo-btn')&&stickerChallenge.includes('redo-btn')&&stickerChallenge.includes('function undo()')&&stickerChallenge.includes('function redo()')],
+  ['Sticker Studio Challenge supports duplicate, resize and layer ordering',stickerChallenge.includes('duplicate-btn')&&stickerChallenge.includes('smaller-btn')&&stickerChallenge.includes('larger-btn')&&stickerChallenge.includes('backward-btn')&&stickerChallenge.includes('forward-btn')],
+  ['Sticker Studio Challenge exports finished compositions as PNG',stickerChallenge.includes('save-btn')&&stickerChallenge.includes('async function savePNG()')&&stickerChallenge.includes('canvas.toDataURL(\'image/png\')')],
+  ['Sticker Studio Challenge warns before clearing a design when switching challenges',stickerChallenge.includes('Switch challenge? Your current page will be cleared.')],
 ];
 for(const [name,ok] of checks)console.log((ok?'PASS ':'FAIL ')+name);
 const failures=checks.filter(([,ok])=>!ok).length;
