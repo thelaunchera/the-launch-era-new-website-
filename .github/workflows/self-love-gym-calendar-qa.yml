@@ -30,5 +30,7 @@ jobs:
         run: npm run build
       - name: Install browser test runner
         run: npm install --no-save --no-audit --no-fund playwright@1.56.1
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
       - name: Verify real iPhone-sized calendar, profile and session form
         run: node qa/calendar-smoke.mjs
