@@ -259,7 +259,7 @@ async function serveGameLaunch(req:Request){
     html=html.slice(0,headEnd+1)+security+html.slice(headEnd+1);
   }
   if(data.slug!=="game-wedding-guest-quest"&&data.slug!=="game-sticker-quest")html=html.replace("</head>",premiumGameExperience(data.slug,ticket)+"</head>");
-  const feedbackScript='<script defer src="'+origin+'/pop-and-peel/assets/game-feedback.js?v=20261201-1"></script>';
+  const feedbackScript='<script defer src="'+origin+'/pop-and-peel/assets/game-feedback.js?v=20261201-2"></script>';
   if(!html.includes('game-feedback.js'))html=html.replace(/<\/body\s*>/i,feedbackScript+'</body>');
   return response({html,slug:data.slug,expires_at:data.exp});
 }
