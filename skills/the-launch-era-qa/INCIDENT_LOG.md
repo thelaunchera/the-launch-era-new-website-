@@ -1919,3 +1919,9 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Owner requested more button-like controls and removal of white backing behind the transparent sticker artwork.
 - Candidate CSS-only fix is isolated to `public/play/sticker-studio-challenge/index.html`: stronger tactile primary/secondary/choice/match controls with visible active states; path tiles, revealed/matched cards and collected sticker chips no longer paint opaque white surfaces behind SVG stickers. Original inline SVGs and their intentional die-cut outlines are unchanged.
 - No game logic, progress storage, navigation, analytics, checkout, paid games, Supabase or customer data changed. Pending static QA, browser layout/interaction checks and real iPhone Safari verification. Do not merge or call published until verified.
+
+
+## 2026-12-01 — Sticker Quest artwork still plain and board background unattractive (CANDIDATE)
+- Owner feedback after the tactile-button/transparent-chip release: stickers still looked too plain and the newly layered board background did not look good.
+- Candidate visual-only revision in `public/play/sticker-studio-challenge/index.html`: replace the 14 simple inline SVGs with more detailed original vector sticker art (shaded fills, folds/veins/sprinkles, facial details where appropriate, highlights and retained white die-cut edge), and remove radial gradients, blurred color blobs and dotted board texture. Board uses a single warm neutral surface so transparent stickers read cleanly. Controls and existing game logic remain intact.
+- No verified root cause beyond visual feedback. No changes to routes, analytics IDs, progress keys, rewards, commerce, checkout, Supabase or customer data. Static source checks and responsive browser/iPhone visual checks remain pending; do not mark resolved or published before verification.

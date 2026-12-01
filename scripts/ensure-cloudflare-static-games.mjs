@@ -1,0 +1,48 @@
+import { copyFile, mkdir, readFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+
+const root = process.cwd();
+const gameSource = resolve(root, "public/play/sticker-studio-challenge/index.html");
+const routesSource = resolve(root, "public/_routes.json");
+
+const [gameHtml, routesJson] = await Promise.all([
+  readFile(gameSource),
+  readFile(routesSource),
+]);
+
+if (!gameHtml.includes("<title>The Sticker Quest")) {
+  throw new Error("The standalone game source does not contain the expected Sticker Quest title.");
+}
+
+const outputRoots = [
+  resolve(root, "dist"),
+  resolve(root, "dist/client"),
+];
+
+for (const outputRoot of outputRoots) {
+  const gameTarget = resolve(outputRoot, "play/sticker-studio-challenge/index.html");
+  const routesTarget = resolve(outputRoot, "_routes.json");
+
+  await mkdir(dirname(gameTarget), { recursive: true });
+  await mkdir(dirname(routesTarget), { recursive: true });
+  await Promise.all([
+    copyFile(gameSource, gameTarget),
+    copyFile(routesSource, routesTarget),
+  ]);
+
+  const [deployedHtml, deployedRoutes] = await Promise.all([
+    readFile(gameTarget, "utf8"),
+    readFile(routesTarget, "utf8"),
+  ]);
+
+  if (!deployedHtml.includes("<title>The Sticker Quest")) {
+    throw new Error(`Sticker Quest HTML verification failed in ${outputRoot}.`);
+  }
+
+  const routes = JSON.parse(deployedRoutes);
+  if (!routes.exclude?.includes("/play/*")) {
+    throw new Error(`Cloudflare static route exclusion is missing in ${outputRoot}.`);
+  }
+
+  console.log(`Verified standalone game and Cloudflare route config in ${outputRoot}`);
+}
