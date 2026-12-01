@@ -69,7 +69,8 @@
     await processed.decode();
     return {url,image:processed};
   }
-\n  function detectComponents(image, mergeGap) {
+
+  function detectComponents(image, mergeGap) {
     const maxSide = 1600;
     const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
     const width = Math.max(1, Math.round(image.naturalWidth * scale));
