@@ -149,7 +149,9 @@ Deno.serve(async req => {
       await post("orders", { id: orderId, customer_id: customerId, status: "fulfilled", currency: "USD", total_cents: 799, is_test: true });
       await post("shop_checkout_attempts", { order_id: orderId, checkout_request_id: requestId, expected_total_cents: 799, currency: "usd", checkout_email: email, payment_confirmed_at: now, access_token_hash: await shaText(token), delivery_locale: "en" });
       await post("shop_order_assets", catalog.map((s:any) => ({ order_id: orderId, public_id: s.public_id, title: s.title, storage_path: s.storage_path, quantity: 1 })));
+      await post("shop_order_planners", { order_id: orderId, edition: "wedding-party-planner", format: "pdf", is_gift: false });
       await post("shop_order_games", { order_id: orderId, game_slug: "game-wedding-guest-quest", game_title: "The Wedding Guest Quest", price_cents: 799 });
+      await post("shop_order_planners", { order_id: orderId, edition: "wedding-party-planner", format: "pdf", is_gift: false });
       await post("order_items", { order_id: orderId, product_name: "The Wedding & Party Collection (TEST)", quantity: 1, unit_price_cents: 799 });
 
       const commerce = project + "/functions/v1/pop-peel-commerce/download";
@@ -196,6 +198,11 @@ Deno.serve(async req => {
       const gameHtml = await gameResponse.json().catch(() => ({}));
       if (!gameResponse.ok || typeof gameHtml.html !== "string" || !gameHtml.html.includes('id="welcome"')) throw Error("Wedding Guest Quest content did not open");
 
+      const verificationRes = await fetch(project + "/rest/v1/studio_settings?key=eq.pop_peel_wedding_bundle_asset_verification&select=value&limit=1", { headers: auth });
+      const verificationRows = verificationRes.ok ? await verificationRes.json() : [];
+      const verifiedState = { ...(verificationRows?.[0]?.value || {}), test_order_passed: true, test_order_id: orderId, test_order_verified_at: now, sales_enabled: false };
+      const savedTest = await fetch(project + "/rest/v1/studio_settings?on_conflict=key", { method: "POST", headers: { ...auth, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ key: "pop_peel_wedding_bundle_asset_verification", value: verifiedState }) });
+      if (!savedTest.ok) throw Error("The test passed, but Studio verification state could not be saved");
       return json({ ok: true, test_only: true, charged: false, email, order_id: orderId,
         library_url: "https://thelaunchera.com/pop-and-peel/download/#" + token,
         sticker_count: stickerChecks.length, planner_files: pdfChecks,
