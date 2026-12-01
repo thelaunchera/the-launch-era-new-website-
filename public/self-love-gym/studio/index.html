@@ -504,6 +504,7 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 <section id="page-analytics" hidden>
 <div class="panel analytics-controls"><div><strong data-i18n="Traffic overview">Traffic overview</strong><p class="mini-note" data-i18n="See who visits your site and how people find and use Self Love Gym.">See who visits your site and how people find and use Self Love Gym.</p></div><label class="range-label"><span data-i18n="Period">Period</span><select id="analytics-range"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></label></div>
 <div id="analytics-summary" class="metrics analytics-metrics"><div class="metric"><strong>—</strong><span>Loading…</span></div></div>
+<div id="analytics-owner-filter" class="analytics-owner-filter"></div>
 <div class="panel"><div class="panel-head"><h2 data-i18n="Traffic over time">Traffic over time</h2><small id="analytics-updated">Live data</small></div><div id="analytics-daily" class="analytics-list detail"><p class="mini-note">Loading activity…</p></div></div>
 <div class="analytics-grid">
 <div class="panel"><div class="panel-head"><h2 data-i18n="Most visited pages">Most visited pages</h2></div><div id="analytics-pages" class="analytics-list detail"></div></div>
@@ -595,6 +596,16 @@ const studioDictionary={
  "Search by name or email":"Buscar por nombre o correo","All inquiries":"Todas las consultas","All statuses":"Todos los estados",
  "Free App":"App gratuita","Workout":"Entrenamiento","Workout started":"Entrenamiento iniciado","Workout completed":"Entrenamiento completado",
  "PRIVATE WORKSPACE":"ESPACIO PRIVADO","PRIVATE STUDIO":"STUDIO PRIVADO","Owner access only. Powered by The Launch Era.":"Acceso exclusivo para la propietaria. Con tecnología de The Launch Era."
+,
+ "Language":"Idioma","Studio sections":"Secciones del Studio","Refresh Studio data":"Actualizar los datos del Studio",
+ "overview":"Resumen","inquiries":"Consultas","products":"Productos","analytics":"Estadísticas","freebies":"Solicitudes gratuitas","notifications":"Notificaciones",
+ "This device is excluded from public traffic counts.":"Este dispositivo está excluido de las estadísticas del sitio público.",
+ "Your visits from this device may be included in public traffic counts.":"Las visitas desde este dispositivo podrían incluirse en las estadísticas del sitio público.",
+ "Include my visits":"Incluir mis visitas","Exclude my visits from analytics":"Excluir mis visitas de las estadísticas",
+ "English":"Inglés","Spanish":"Español","Loading live data…":"Cargando datos en vivo…",
+ "No inquiries match that search.":"No hay consultas que coincidan con esa búsqueda.","Choose an inquiry to see its details.":"Selecciona una consulta para ver sus detalles.",
+ "Could not flag inquiry.":"No se pudo marcar la consulta para seguimiento.","Could not update inquiry.":"No se pudo actualizar la consulta.",
+ "This inquiry permanently?":"¿Eliminar esta consulta de forma permanente?"
 ,"Sign in required":"Debes iniciar sesión","Studio admin access required":"Se requiere acceso de administración al Studio"
 };
 const studioReverse=Object.fromEntries(Object.entries(studioDictionary).map(([en,es])=>[es,en]));
@@ -776,6 +787,14 @@ let freebieRows=[],notificationRows=[];
 const safeText=(tag,cls,txt)=>make(tag,cls,txt);
 let analyticsDays=30;
 const tr=(en,es)=>studioLang==="es"?es:en;
+function renderAnalyticsOwnerFilter(){
+ const target=$("analytics-owner-filter");if(!target)return;target.replaceChildren();
+ let excluded=false;try{excluded=localStorage.getItem("slgAnalyticsOptOut")==="1"}catch{}
+ const note=make("p","mini-note",excluded?tr("This device is excluded from public traffic counts.","Este dispositivo está excluido de las estadísticas del sitio público.") :tr("Your visits from this device may be included in public traffic counts.","Las visitas desde este dispositivo podrían incluirse en las estadísticas del sitio público."));
+ const toggle=make("button","btn small ghost",excluded?tr("Include my visits","Incluir mis visitas"):tr("Exclude my visits from analytics","Excluir mis visitas de las estadísticas"));
+ toggle.type="button";toggle.addEventListener("click",()=>{try{if(excluded)localStorage.removeItem("slgAnalyticsOptOut");else localStorage.setItem("slgAnalyticsOptOut","1")}catch{}renderAnalyticsOwnerFilter()});
+ target.append(note,toggle);
+}
 function metricCard(value,label){const card=make("div","metric");card.append(make("strong","",String(value)),make("span","",label));return card}
 function analyticsRows(id,items,labelKey,valueKey,formatLabel){
  const target=$(id);target.replaceChildren();
@@ -788,7 +807,7 @@ async function loadAnalytics(){
   const {data,error}=await client.rpc("slg_studio_analytics",{p_days:analyticsDays});
   if(error)throw error;
   if(!data||!data.totals)throw new Error(tr("Analytics response was incomplete.","La respuesta de estadísticas está incompleta."));
-  const t=data.totals,summary=$("analytics-summary");summary.replaceChildren();
+  const t=data.totals,summary=$("analytics-summary");summary.replaceChildren();renderAnalyticsOwnerFilter();
   const cards=[
    [t.visitors_all_time,tr("Visitors · all time","Visitantes · histórico")],
    [t.visitors_7d,tr("Visitors · 7 days","Visitantes · 7 días")],
