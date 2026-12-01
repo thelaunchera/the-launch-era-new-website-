@@ -51,6 +51,7 @@ jobs:
           ref: archive/self-love-gym
           path: self-love-gym-published
 
+      # Keep the current isolated Self Love Gym build, including its first-paint hero image hints.
       - name: Build isolated Pop & Peel Pages artifact
         shell: bash
         run: |
