@@ -1,3 +1,8 @@
+## 2026-12-01 — Pop & Peel Studio manual PNG preview sizing
+- Updated only the local preview cards shown after selecting individual or multiple PNG files in the private Sticker Library importer. The preview grid now uses a 150px minimum card width and 176px image area (up from 112px), allowing a clearer two-column layout on iPhone.
+- Preserved `object-fit: contain`, checkerboard transparency background, original file bytes, authenticated import endpoint, collection/category selectors, ZIP importer, and the public catalog. No image is resized, recompressed, flattened, published, or otherwise changed during upload.
+- No route or destination changed. Static source assertions and route QA are required; deployed browser and physical iPhone Safari verification remain pending.
+
 ## 2026-12-01 — Stale Pop & Peel SEO title expectation in shared route QA (VERIFIED)
 - Symptom: `qa-route-integrity.mjs --static` failed with “Sticker storefront homepage title is not aligned with active SEO” after the Pop & Peel homepage title was intentionally broadened to “Pop & Peel Studio | Digital Games & Creative Products | The Launch Era”.
 - Verified root cause: the QA assertion still expected the retired “Digital & Printable Sticker Studio” title. The same run resolved 1,980/1,980 local links; no broken route or asset was reported by the static scan.

@@ -144,10 +144,10 @@ pngFile.addEventListener('change',()=>{
  const picked=Array.from(pngFile.files||[]);selectedPngFiles=picked.filter(file=>/\.png$/i.test(file.name));
  const rejected=picked.length-selectedPngFiles.length;
  if(!selectedPngFiles.length){pngProgress.textContent=picked.length?'Solo se aceptan archivos PNG.':'Selecciona uno o varios PNG.';pngButton.disabled=true;return}
- const grid=el('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px;width:100%';
+ const grid=el('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;width:100%';
  selectedPngFiles.forEach(file=>{
   const card=el('div');card.style.cssText='min-width:0;border:1px solid #e5e0d9;border-radius:12px;overflow:hidden;background:white';
-  const art=el('div');art.style.cssText='height:112px;display:grid;place-items:center;background-color:#f5f0eb;background-image:linear-gradient(45deg,#fff7 25%,transparent 25%),linear-gradient(-45deg,#fff7 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#fff7 75%),linear-gradient(-45deg,transparent 75%,#fff7 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0';
+  const art=el('div');art.style.cssText='height:176px;display:grid;place-items:center;background-color:#f5f0eb;background-image:linear-gradient(45deg,#fff7 25%,transparent 25%),linear-gradient(-45deg,#fff7 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#fff7 75%),linear-gradient(-45deg,transparent 75%,#fff7 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0';
   const img=el('img');const url=URL.createObjectURL(file);pngObjectUrls.push(url);img.src=url;img.alt=file.name;img.style.cssText='width:100%;height:100%;object-fit:contain';art.append(img);
   const name=el('div');name.textContent=file.name;name.title=file.name;name.style.cssText='padding:7px;font-size:11px;line-height:1.3;overflow-wrap:anywhere';
   const size=el('small','',Math.ceil(file.size/1024)+' KB');size.style.cssText='display:block;padding:0 7px 7px;color:#746d72';
