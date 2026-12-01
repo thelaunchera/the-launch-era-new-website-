@@ -98,7 +98,7 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 .detail .message{background:#fbf7f7;border:1px solid #f0e7ea;border-radius:11px;padding:17px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:13px}
 .detail .links{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0 25px}
 .detail a{font-size:12px;color:#8e2354;overflow-wrap:anywhere}
-.detail .field textarea{min-height:112px}
+.detail .field textarea{min-height:112px}.reply-composer{display:grid;gap:9px;margin:18px 0;padding:14px;background:#fff7f9;border:1px solid #f0e1e7;border-radius:13px}.reply-composer h4{margin:0;font:400 21px "Anton",sans-serif}.reply-composer input,.reply-composer textarea{width:100%;padding:12px;border:1px solid #d6c9d1;border-radius:10px;background:#fff;font:14px "DM Sans",sans-serif}.reply-composer textarea{min-height:125px;resize:vertical}.detail .action-row{display:flex;gap:9px;align-items:end;flex-wrap:wrap}.detail .action-row .field{flex:1;min-width:125px;margin:0}
 .detail .action-row{display:flex;gap:9px;align-items:end;flex-wrap:wrap}
 .detail .action-row .field{flex:1;min-width:125px;margin:0}
 .detail .notice{font-size:12px;margin-top:12px;min-height:22px;color:#7d3357}
@@ -509,9 +509,15 @@ function renderDetail(){
  const meta=make("div","meta",formatDate(row.created_at)+" · "+(row.locale==="es"?"Spanish":"English"));
  const message=make("div","message",row.message);
  const links=make("div","links");
- const email=make("a","",row.email);email.href="mailto:"+encodeURIComponent(row.email)+"?subject="+encodeURIComponent("Re: Your Self Love Gym inquiry");
- links.append(email);
+ links.append(make("span","",row.email));
  if(row.phone){links.append(make("span","mini-note",row.phone))}
+ if(row.ack_status){const ack=make("div","mini-note","Automatic confirmation: "+(row.ack_status==="accepted"?"Accepted by Make":row.ack_status));links.append(ack)}
+ if(row.follow_up_at){links.append(make("div","mini-note","Follow-up flagged · "+formatDate(row.follow_up_at)))}
+ const replyBox=make("section","reply-composer");
+ const replyTitle=make("h4","","Write an email from Studio");
+ const replySubject=make("input");replySubject.value="Re: Your Self Love Gym inquiry";replySubject.setAttribute("aria-label","Email subject");
+ const replyText=make("textarea");replyText.rows=5;replyText.maxLength=5000;replyText.placeholder="Write your reply here…";replyText.setAttribute("aria-label","Email message");
+ replyBox.append(replyTitle,replySubject,replyText);
  const notesLabel=make("label","field");const noteCaption=make("span","","Private notes");
  const notes=make("textarea");notes.maxLength=4000;notes.value=row.admin_notes||"";notes.placeholder="Add follow-up details here…";notesLabel.append(noteCaption,notes);
  const action=make("div","action-row");const statusLabel=make("label","field");statusLabel.append(make("span","","Status"));
@@ -527,13 +533,30 @@ function renderDetail(){
      Object.assign(row,data);notice.textContent="Saved to your private Studio.";renderList();
    }catch(e){notice.textContent=e.message||"Save unavailable";}finally{save.disabled=false}
  });
+ const sendEmail=async(mode)=>{
+   const text=replyText.value.trim();if(!text){notice.textContent="Write your email before sending.";return}
+   const buttonEl=mode==="follow_up"?sendFollowUp:sendReply;buttonEl.disabled=true;notice.textContent="Sending through Make…";
+   try{
+     const {data,error}=await client.functions.invoke("slg-studio-email",{body:{inquiry_id:row.id,mode,subject:replySubject.value,message:text}});
+     if(error)throw error;if(!data?.ok)throw new Error(data?.error||"Email was not accepted.");
+     notice.textContent=mode==="follow_up"?"Follow-up accepted by Make for delivery.":"Reply accepted by Make for delivery.";
+     await refresh();
+   }catch(e){notice.textContent=e.message||"Could not send the email."}finally{buttonEl.disabled=false}
+ };
+ const sendReply=make("button","btn pink","Send reply");sendReply.type="button";sendReply.addEventListener("click",()=>sendEmail("reply"));
+ const sendFollowUp=make("button","btn ghost","Send follow-up");sendFollowUp.type="button";sendFollowUp.addEventListener("click",()=>sendEmail("follow_up"));
+ const followFlag=make("button","btn ghost",row.follow_up_at?"Follow-up selected":"Flag for follow-up");followFlag.type="button";
+ followFlag.addEventListener("click",async()=>{followFlag.disabled=true;try{const {error}=await client.from("slg_inquiries").update({status:"in_progress",follow_up_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id);if(error)throw error;notice.textContent="Inquiry added to your follow-up list.";await refresh()}catch(e){notice.textContent=e.message||"Could not flag inquiry."}finally{followFlag.disabled=false}});
+ const remove=make("button","btn ghost","Delete inquiry");remove.type="button";
+ remove.addEventListener("click",async()=>{if(!confirm("Delete this inquiry permanently?"))return;remove.disabled=true;try{const {error}=await client.from("slg_inquiries").delete().eq("id",row.id);if(error)throw error;selected=null;notice.textContent="Inquiry deleted.";await refresh()}catch(e){notice.textContent=e.message||"Could not delete inquiry."}finally{remove.disabled=false}});
  action.append(statusLabel,save);
- target.append(type,title,meta,message,links,notesLabel,action,notice);
+ const emailActions=make("div","action-row");emailActions.append(sendReply,sendFollowUp,followFlag,remove);
+ target.append(type,title,meta,message,links,replyBox,emailActions,notesLabel,action,notice);
  }}
 async function refresh(){
  if(!ownerReady||loading)return;setBusy(true);setError("workspace-alert","");
  try{
-   const {data,error}=await client.from("slg_inquiries").select("id,full_name,email,phone,topic,message,locale,source,status,admin_notes,created_at,updated_at").order("created_at",{ascending:false}).limit(500);
+   const {data,error}=await client.from("slg_inquiries").select("id,full_name,email,phone,topic,message,locale,source,status,admin_notes,ack_status,follow_up_at,last_response_at,created_at,updated_at").order("created_at",{ascending:false}).limit(500);
    if(error)throw error;
    rows=data||[];if(selected&&!rows.some(r=>r.id===selected))selected=null;
    renderList();renderDetail();
