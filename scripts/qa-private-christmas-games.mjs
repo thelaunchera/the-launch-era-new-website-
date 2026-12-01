@@ -37,7 +37,7 @@ const checks=[
   ['Owner opt-out prevents this device from adding traffic',analytics.includes('ppAnalyticsOptOut')&&analytics.includes('pp_owner')],
   ['Studio admin login automatically excludes owner traffic',studio.includes("user=u;try{localStorage.setItem('ppAnalyticsOptOut','1')}catch{}")],
   ['Studio shows today-only traffic and a dated daily archive',studio.includes('pp_analytics_daily_archive')&&studio.includes('Visitas hoy · ET')&&studio.includes('Historial archivado por fecha')],
-  ['Studio loads the updated iPhone direct-launch Games Manager script',studio.includes('games-manager.js?v=20261201-sticker-quest1')],
+  ['Studio loads the updated iPhone direct-launch Games Manager script',studio.includes('games-manager.js?v=20261201-game-library2')],
   ['both game players have compact controls and a device-help guide',read('public/play/missing-christmas-star/index.html').includes('help-panel')&&read('public/play/great-christmas-game/index.html').includes('help-panel')&&read('public/play/missing-christmas-star/index.html').includes('fullscreen')&&read('public/play/great-christmas-game/index.html').includes('fullscreen')],
   ['Games Manager library cards are responsive and visually upgraded',manager.includes('grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))')&&manager.includes('width:112px;height:112px')],
   ['Games Manager includes clear iPhone/iPad and Android Home Screen steps',manager.includes('iPhone or iPad · Safari')&&manager.includes('Android · Chrome')&&manager.includes('Add to Home Screen')],
