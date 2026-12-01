@@ -198,16 +198,35 @@ Deno.serve(async req => {
       const gameHtml = await gameResponse.json().catch(() => ({}));
       if (!gameResponse.ok || typeof gameHtml.html !== "string" || !gameHtml.html.includes('id="welcome"')) throw Error("Wedding Guest Quest content did not open");
 
+      const makeToken = clean(Deno.env.get("MAKE_API_TOKEN") || "");
+      if (makeToken.length < 20) throw Error("Make delivery authorization is unavailable; sales remain OFF.");
+      const deliveryResponse = await fetch("https://us2.make.com/api/v2/scenarios/7218707/run", {
+        method: "POST", headers: { "Authorization": "Token " + makeToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ responsive: true, data: { order_id: orderId, checkout_email: email, access_token: token } }),
+        signal: AbortSignal.timeout(40000)
+      });
+      const deliveryResult = await deliveryResponse.json().catch(() => ({}));
+      const deliveryOutput = deliveryResult.outputs || deliveryResult.output || {};
+      const emailMessageId = deliveryOutput.message_id;
+      if (!deliveryResponse.ok || !emailMessageId || Number(deliveryOutput.status_code) < 200 || Number(deliveryOutput.status_code) >= 300) {
+        throw Error("The private order email was not confirmed by the delivery workflow; sales remain OFF.");
+      }
+
       const verificationRes = await fetch(project + "/rest/v1/studio_settings?key=eq.pop_peel_wedding_bundle_asset_verification&select=value&limit=1", { headers: auth });
       const verificationRows = verificationRes.ok ? await verificationRes.json() : [];
-      const verifiedState = { ...(verificationRows?.[0]?.value || {}), test_order_passed: true, test_order_id: orderId, test_order_verified_at: now, sales_enabled: false };
+      const verifiedState = { ...(verificationRows?.[0]?.value || {}), test_order_passed: true, test_order_id: orderId, test_order_verified_at: now, test_email_message_id: emailMessageId, sales_enabled: true };
       const savedTest = await fetch(project + "/rest/v1/studio_settings?on_conflict=key", { method: "POST", headers: { ...auth, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ key: "pop_peel_wedding_bundle_asset_verification", value: verifiedState }) });
       if (!savedTest.ok) throw Error("The test passed, but Studio verification state could not be saved");
+      const salesEnabled = await fetch(project + "/rest/v1/studio_settings?on_conflict=key", {
+        method: "POST", headers: { ...auth, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify({ key: "pop_peel_wedding_bundle_sales_enabled", value: true })
+      });
+      if (!salesEnabled.ok) throw Error("The test passed, but the bundle sales switch could not be enabled.");
       return json({ ok: true, test_only: true, charged: false, email, order_id: orderId,
         library_url: "https://thelaunchera.com/pop-and-peel/download/#" + token,
         sticker_count: stickerChecks.length, planner_files: pdfChecks,
-        game_launch_verified: true, game_content_bytes: gameHtml.html.length,
-        note: "No payment was taken. The test order contains all 20 stickers, both 28-page PDFs and the protected Wedding Guest Quest." }, 200, origin);
+        game_launch_verified: true, game_content_bytes: gameHtml.html.length, email_message_id: emailMessageId, sales_enabled: true,
+        note: "No payment was taken. The test verified the private library, all 20 stickers, both 28-page PDFs, the protected Wedding Guest Quest and the order email. Wedding bundle sales are now enabled." }, 200, origin);
     }
     return json({ ok: true, bundle_components_verified: true, sales_enabled: false, sticker_count: 20,
       stickers_verified_in_r2: verifiedStickerCount, planner_files: pdfResults,
