@@ -165,20 +165,28 @@ Deno.serve(async req => {
       if (!libraryRes.ok || library.wedding_bundle !== true || !Array.isArray(library.stickers) || library.stickers.length !== 20 || !Array.isArray(library.games) || !library.games.some((g:any) => g.slug === "game-wedding-guest-quest")) throw Error("Private library did not return the complete Wedding bundle");
 
       // All 20 originals were already downloaded from R2 and SHA-256 checked above.
-      // Exercise the customer-facing signed-download route once; repeating 20 identical
-      // edge requests in one test can trigger platform rate limits without adding coverage.
+      // Exercise the exact customer sticker-delivery function used by the download page.
       testStage = "verifying one customer sticker download";
       const stickerChecks = [];
       const sampleSticker = library.stickers[0];
-      const grant = await fetch(commerce, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, sticker_id: sampleSticker.id }), signal: AbortSignal.timeout(15000) });
-      const signed = await grant.json().catch(() => ({}));
-      if (!grant.ok || typeof signed.url !== "string") throw Error("A Wedding sticker download could not be authorized");
-      const file = await fetch(signed.url, { signal: AbortSignal.timeout(30000), redirect: "follow" });
-      if (new URL(file.url).origin !== new URL(project).origin) throw Error("Sticker download left the trusted commerce origin");
-      if (!file.ok) throw Error("A Wedding sticker private download returned HTTP " + file.status);
-      const stickerMime = (file.headers.get("content-type") || "").toLowerCase();
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      if (bytes.length < 1000 || bytes[0] !== 137 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71) throw Error("A Wedding sticker file is invalid (HTTP " + file.status + ", type " + stickerMime.slice(0,80) + ", bytes " + bytes.length + ")");
+      const assetEndpoint = project + "/functions/v1/pop-peel-assets/download";
+      const signedResponse = await fetch(assetEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, sticker_id: sampleSticker.id, delivery: "signed-link" }), signal: AbortSignal.timeout(20000) });
+      const signed = await signedResponse.json().catch(() => ({}));
+      let stickerBytes: Uint8Array | null = null;
+      if (signedResponse.ok && typeof signed.url === "string") {
+        const signedUrl = new URL(signed.url);
+        if (signedUrl.origin !== "https://downloads.thelaunchera.com" || signedUrl.pathname !== "/download" || !signedUrl.searchParams.has("token")) throw Error("Sticker signed delivery URL is invalid");
+        const signedFile = await fetch(signedUrl.toString(), { signal: AbortSignal.timeout(30000), redirect: "follow", referrerPolicy: "no-referrer" });
+        if (signedFile.ok) stickerBytes = new Uint8Array(await signedFile.arrayBuffer());
+      }
+      // Match the live customer page's fallback when the downloads host is unavailable.
+      if (!stickerBytes) {
+        testStage = "verifying customer sticker fallback download";
+        const directFile = await fetch(assetEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, sticker_id: sampleSticker.id }), signal: AbortSignal.timeout(30000) });
+        if (!directFile.ok) throw Error("Customer sticker delivery failed (HTTP " + directFile.status + ")");
+        stickerBytes = new Uint8Array(await directFile.arrayBuffer());
+      }
+      if (stickerBytes.length < 1000 || stickerBytes[0] !== 137 || stickerBytes[1] !== 80 || stickerBytes[2] !== 78 || stickerBytes[3] !== 71) throw Error("Customer sticker delivery returned an invalid PNG");
       stickerChecks.push(sampleSticker.id);
 
       const pdfChecks = [];
