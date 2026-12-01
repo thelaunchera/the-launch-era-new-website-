@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff8ef">
+<title>The Great Christmas Game · Pop & Peel Studio</title>
+<style>
+:root{color-scheme:light;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#fff8ef;color:#282328}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{display:flex;flex-direction:column;min-height:100dvh}
+header{height:64px;flex:0 0 64px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #eadfe2;background:#fffaf5}
+.brand{font-weight:850;letter-spacing:-.04em;font-size:17px}.brand span{color:#a45e79}
+a{color:#654052;text-decoration:none;font-size:13px;font-weight:700}
+main{flex:1;min-height:0;position:relative;background:#f8eef0}
+#game{display:block;border:0;width:100%;height:100%;background:#fff}
+#state{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#654052;font-size:14px;background:#fff8ef}
+#state[hidden]{display:none}
+@media(max-width:600px){header{height:56px;flex-basis:56px;padding:0 14px}.brand{font-size:15px}}
+</style>
+</head>
+<body>
+<header><div class="brand">Pop <span>&</span> Peel Studio</div><a href="/pop-peel-studio/">← Back to Studio</a></header>
+<main><div id="state">Preparing your game preview…</div><iframe id="game" title="The Great Christmas Game" allow="fullscreen; autoplay" allowfullscreen hidden></iframe></main>
+<script>
+(function(){
+ const state=document.getElementById('state'),frame=document.getElementById('game');
+ const params=new URLSearchParams(location.hash.slice(1)),ticket=params.get('ticket');
+ history.replaceState(null,'',location.pathname+location.search);
+ if(!ticket||ticket.length>1800){state.textContent='This preview link is missing or expired. Return to the Studio and open the game again.';return;}
+ const target=new URL('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-launch');
+ target.searchParams.set('ticket',ticket);
+ frame.addEventListener('load',function(){state.hidden=true;frame.hidden=false;},{once:true});
+ frame.src=target.toString();
+ setTimeout(function(){if(!frame.contentWindow||state.hidden)return;state.textContent='The game is taking longer than expected. Please return to the Studio and try again.';},15000);
+})();
+</script>
+</body>
+</html>

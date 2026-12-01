@@ -35,7 +35,6 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
   f.sale=toggle('Permitir compras',product.sale_enabled===true,cfg.access_ready!==true);card.append(f.sale.wrap);
   card.append(el('p',salesReady?'ok':'muted',salesReady?'LISTO PARA VENTA · USD '+(product.price_cents/100).toFixed(2)+' · Acceso privado protegido.':'La venta está pausada hasta completar las verificaciones de publicación y entrega.'));
   const previewActions=el('div','bar');previewActions.style.cssText='margin:12px 0 0;gap:8px';
-  const previewLink=document.createElement('a');previewLink.hidden=true;previewLink.target='_blank';previewLink.rel='noopener noreferrer';previewLink.style.cssText='display:inline-flex;align-items:center;padding:10px 12px;border-radius:12px;background:#f8e6ef;color:#492638;font-weight:700;text-decoration:none';
   const previewNotice=el('span','studio-mini');
   const previewBtn=btn('▶ Jugar y probar',async()=>{
    previewBtn.disabled=true;previewBtn.textContent='Preparando juego…';
@@ -45,14 +44,15 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
     const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-preview',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({slug:product.sku})});
     const result=await response.json().catch(()=>({}));if(!response.ok||!result.url)throw Error(result.error||('No se pudo abrir el juego (HTTP '+response.status+').'));
     const launchUrl=new URL(result.url);if(launchUrl.origin!=='https://ulmjngflopipcradglno.supabase.co'||!launchUrl.pathname.endsWith('/pop-peel-commerce/game-launch')||!launchUrl.searchParams.has('ticket'))throw Error('El servidor devolvió un enlace de juego inválido. Vuelve a intentarlo.');
-    previewLink.href=launchUrl.toString();previewLink.hidden=false;previewLink.textContent='Abrir juego ↗ · enlace válido 30 min';
-    previewNotice.textContent='Abriendo el juego…';previewNotice.className='studio-mini';
-    // Navigate in the current tab: iOS Safari can reject or misroute a popup opened after an awaited fetch.
-    window.location.assign(launchUrl.toString());
+    const ticket=launchUrl.searchParams.get('ticket');
+    const gamePath=product.sku==='game-missing-christmas-star'?'missing-christmas-star':'great-christmas-game';
+    const brandedUrl=new URL('/play/'+gamePath+'/',window.location.origin);brandedUrl.hash='ticket='+encodeURIComponent(ticket);
+    previewNotice.textContent='Abriendo la vista previa…';previewNotice.className='studio-mini';
+    window.location.assign(brandedUrl.toString());
    }catch(error){previewNotice.textContent=error.message||'No se pudo abrir el juego.';previewNotice.className='error';}
    finally{previewBtn.disabled=false;previewBtn.textContent='▶ Jugar y probar'}
   },true);
-  previewActions.append(previewBtn,previewLink,previewNotice);card.append(previewActions);
+  previewActions.append(previewBtn,previewNotice);card.append(previewActions);
   inputs.set(product.id,f);grid.append(card);
  }
  view.append(grid);
