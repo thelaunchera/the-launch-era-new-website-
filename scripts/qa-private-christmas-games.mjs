@@ -50,6 +50,8 @@ const checks=[
   ['The Sticker Quest rewards solved puzzles and completes only after all twelve keepsakes',stickerChallenge.includes('function completeStop')&&stickerChallenge.includes('stickerBook.push(reward)')&&stickerChallenge.includes('position>=12')&&stickerChallenge.includes('function finishGame')],
   ['The Sticker Quest loads first-party analytics and emits game events',stickerChallenge.includes('/pop-and-peel/analytics.js')&&stickerChallenge.includes("new CustomEvent('pp-game-opened')")&&stickerChallenge.includes("new CustomEvent('pp-game-completed')")&&analytics.includes('sticker-studio-challenge')],
   ['The Sticker Quest is responsive and supports reduced motion on small screens',stickerChallenge.includes('@media(max-width:520px)')&&stickerChallenge.includes('prefers-reduced-motion:reduce')&&stickerChallenge.includes('aria-live')],
+  ['The Sticker Quest saves progress and restores a completed sticker book after reload',stickerChallenge.includes('ppStickerQuestProgressV1')&&stickerChallenge.includes('localStorage.setItem')&&stickerChallenge.includes('complete=position>=12')],
+  ['The Sticker Quest includes optional sound and dice-based token rewards',stickerChallenge.includes('sound-btn')&&stickerChallenge.includes('function beep')&&stickerChallenge.includes('pendingTokens=2+die')],
 ];
 for(const [name,ok] of checks)console.log((ok?'PASS ':'FAIL ')+name);
 const failures=checks.filter(([,ok])=>!ok).length;
