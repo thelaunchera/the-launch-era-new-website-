@@ -15,6 +15,10 @@ const escapePreview=read('public/play/escape-the-room/index.html');
 const stickerChallenge=read('private-games/sticker-quest/index.html');
 const weddingQuest=read('public/play/wedding-guest-quest-preview/index.html');
 const stickerRoute=read('public/play/sticker-studio-challenge/index.html');
+const feedback=read('public/pop-and-peel/assets/game-feedback.js');
+const weddingPreview=read('public/play/wedding-guest-quest-preview/index.html');
+const weddingRoute=read('public/play/wedding-guest-quest/index.html');
+const commerce=read('supabase/functions/pop-peel-commerce/index.ts');
 const checks=[
   ['games section appears after Freebies',shop.indexOf('id="games"')>shop.indexOf('id="pp-freebies"')],
   ['side drawer links to Christmas games',shop.includes('data-menu-target="games"')&&shop.includes("games:['Christmas games','Juegos de Navidad']")],
@@ -60,6 +64,14 @@ const checks=[
   ['The Sticker Quest is responsive and supports reduced motion on small screens',stickerChallenge.includes('@media(max-width:520px)')&&stickerChallenge.includes('prefers-reduced-motion:reduce')&&stickerChallenge.includes('aria-live')],
   ['The Sticker Quest restores a completed twelve-stop save after reload',stickerChallenge.includes('ppStickerQuestProgressV1')&&stickerChallenge.includes('localStorage.setItem')&&stickerChallenge.includes('x.position<=12')&&stickerChallenge.includes('complete=position>=12')],
   ['The Sticker Quest awards the actual matched sticker from its final pair',stickerChallenge.includes('completeStop(matched[matched.length-1])')],
+  ['shared feedback asset has success confetti and gentle failure shake',feedback.includes('pp-feedback-particle')&&feedback.includes('pp-feedback-shake')&&feedback.includes("effect('success'")&&feedback.includes("effect('error'")],
+  ['shared feedback asset respects reduced-motion preferences',feedback.includes('prefers-reduced-motion: reduce')&&feedback.includes('if(reduced())return')],
+  ['shared feedback asset handles English and Spanish feedback plus clue/game completion events',feedback.includes("lang()==='es'")&&feedback.includes('pp-game-clue-found')&&feedback.includes('pp-game-completed')&&feedback.includes('wrong!?')],
+  ['Velvet Manor and the Wedding Guest Quest preview load shared feedback',escapePreview.includes('game-feedback.js?v=20261201-2')&&weddingPreview.includes('game-feedback.js?v=20261201-2')],
+  ['private Sticker Quest and its protected route load shared feedback',stickerChallenge.includes('game-feedback.js?v=20261201-2')&&stickerRoute.includes('game-feedback.js?v=20261201-2')],
+  ['both Christmas game routes load shared feedback',read('public/play/missing-christmas-star/index.html').includes('game-feedback.js?v=20261201-2')&&read('public/play/great-christmas-game/index.html').includes('game-feedback.js?v=20261201-2')],
+  ['protected Wedding Guest Quest route loads shared feedback',weddingRoute.includes('game-feedback.js?v=20261201-2')],
+  ['private R2 game delivery injects shared feedback for all protected games',commerce.includes("feedbackScript='<script defer src=\"'+origin+'/pop-and-peel/assets/game-feedback.js?v=20261201-2")&&commerce.includes("if(!html.includes('game-feedback.js'))")],
   ['The Sticker Quest includes optional sound and dice-based token rewards',stickerChallenge.includes('sound-btn')&&stickerChallenge.includes('function beep')&&stickerChallenge.includes('pendingTokens=2+die')],
   ['Wedding Guest Quest initializes answer slots for the first word',weddingQuest.includes('placed=Array(wordData[0].answer.length).fill(null)')],
   ['Wedding Guest Quest clears the current word without breaking letter placement',weddingQuest.includes("$('clearWord').onclick=()=>{placed=Array(wordData[wordIndex].answer.length).fill(null);")],
