@@ -1,7 +1,7 @@
 name: Self Love Gym — calendar and client UX smoke test
 on:
   push:
-    branches: [main]
+    branches: [archive/self-love-gym]
     paths:
       - 'apps-source/self-love-gym/**'
       - '.github/workflows/self-love-gym-calendar-qa.yml'
