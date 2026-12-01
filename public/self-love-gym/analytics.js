@@ -12,8 +12,8 @@ try{
  if(new URLSearchParams(location.search).get("slg_owner")==="1")localStorage.setItem("slgAnalyticsOptOut","1");
  if(new URLSearchParams(location.search).get("slg_owner")==="0")localStorage.removeItem("slgAnalyticsOptOut");
  if(localStorage.getItem("slgAnalyticsOptOut")==="1")return;
- visitorId=localStorage.getItem("slg-analytics-visitor-v2");
- if(!visitorId){visitorId=crypto.randomUUID();localStorage.setItem("slg-analytics-visitor-v2",visitorId)}
+ visitorId=localStorage.getItem("slg-analytics-visitor-v1");
+ if(!visitorId){visitorId=crypto.randomUUID();localStorage.setItem("slg-analytics-visitor-v1",visitorId)}
  sessionId=sessionStorage.getItem("slg-analytics-session-v2");
  if(!sessionId){sessionId=crypto.randomUUID();sessionStorage.setItem("slg-analytics-session-v2",sessionId);newSession=true}
 }catch{return}
