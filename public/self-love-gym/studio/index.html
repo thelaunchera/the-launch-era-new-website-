@@ -240,6 +240,7 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 #app:not([hidden]) .nav button[data-page="inquiries"]:before{background:#b87995}
 #app:not([hidden]) .nav button[data-page="products"]:before{background:#e0b94d}
 #app:not([hidden]) .nav button[data-page="analytics"]:before{background:#8a789e}
+#app:not([hidden]) .nav button[data-page="checkouts"]:before{background:#d7a64c}
 #app:not([hidden]) .nav button[data-page="freebies"]:before{background:#86a995}
 #app:not([hidden]) .nav button[data-page="notifications"]:before{background:#d98b69}
 #app:not([hidden]) .nav button[aria-current=page]{
@@ -504,6 +505,7 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 <button type="button" data-icon="✉" aria-label="inquiries" title="inquiries" data-page="inquiries">Inquiries <span id="inquiry-unread" hidden>0</span></button>
 <button type="button" data-icon="◇" aria-label="products" title="products" data-page="products">Products & links</button>
 <button type="button" data-icon="▥" aria-label="analytics" title="analytics" data-page="analytics">Analytics</button>
+<button type="button" data-icon="$" aria-label="checkouts" title="checkouts" data-page="checkouts">Checkouts <span id="checkout-today-count" hidden>0</span></button>
 <button type="button" data-icon="♡" aria-label="freebies" title="freebies" data-page="freebies">Freebie orders</button>
 <button type="button" data-icon="♢" aria-label="notifications" title="notifications" data-page="notifications">Notifications <span id="notification-unread" hidden>0</span></button>
 </nav>
@@ -557,6 +559,21 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 </div>
 <div class="tip" data-i18n="Analytics count recorded, privacy-aware visits. Historical activity that was never collected cannot be reconstructed.">Analytics count recorded, privacy-aware visits. Historical activity that was never collected cannot be reconstructed.</div>
 </section>
+<section id="page-checkouts" hidden>
+ <div class="panel analytics-controls"><div><strong>Daily Coach Desk checkouts</strong><p class="mini-note">Review completed, paid Coach Desk subscriptions from Stripe. Archiving saves a private snapshot; it never cancels or deletes a subscription.</p></div><button type="button" class="btn pink" id="archive-checkouts">Archive today's checkouts</button></div>
+ <div id="checkout-status" class="status" role="status"></div>
+ <div class="metrics analytics-metrics">
+  <div class="metric"><strong id="checkout-today-total">—</strong><span>VERIFIED CHECKOUTS TODAY</span></div>
+  <div class="metric"><strong id="checkout-archived-today">—</strong><span>ARCHIVED TODAY</span></div>
+  <div class="metric"><strong id="checkout-archive-total">—</strong><span>TOTAL ARCHIVED</span></div>
+  <div class="metric"><strong id="checkout-last-archive">—</strong><span>LATEST ARCHIVE</span></div>
+ </div>
+ <div class="workspace-grid">
+  <section class="panel"><div class="panel-head"><h2>Today's checkouts</h2><small id="checkout-today-count-label">—</small></div><div id="checkout-today-list" class="list"></div></section>
+  <section class="panel"><div class="panel-head"><h2>Archive history</h2><small id="checkout-archive-count">—</small></div><div id="checkout-archive-list" class="list"></div></section>
+ </div>
+ <div class="tip">Automatic archiving runs once daily shortly after midnight. Records are grouped by the America/New_York calendar day and remain available here after archiving.</div>
+</section>
 <section id="page-freebies" hidden>
 <div class="metrics">
 <div class="metric"><strong id="freebie-total">—</strong><span>FREEBIE REQUESTS</span></div>
@@ -581,13 +598,13 @@ const $=id=>document.getElementById(id);
 let rows=[],selected=null,currentPage="overview",loading=false,ownerReady=false,activeUser=null;
 let studioLang=(()=>{try{const saved=localStorage.getItem("slg-studio-language");return (saved===null?localStorage.getItem("slg-site-lang"):saved)==="es"?"es":"en"}catch{return "en"}})();
 const studioDictionary={
- "Overview":"Resumen","Inquiries":"Consultas","Products & links":"Productos y enlaces","Analytics":"Estadísticas","Freebie orders":"Solicitudes gratuitas","Notifications":"Notificaciones",
+ "Overview":"Resumen","Inquiries":"Consultas","Products & links":"Productos y enlaces","Analytics":"Estadísticas","Checkouts":"Checkouts","Freebie orders":"Solicitudes gratuitas","Notifications":"Notificaciones",
  "PRIVATE ACCESS":"ACCESO PRIVADO","Open marketing site":"Abrir sitio web","Sign out":"Cerrar sesión","SELF LOVE GYM / ADMIN":"SELF LOVE GYM / ADMINISTRACIÓN",
  "Your space.":"Tu espacio.","Organized.":"Organizado.","Owner access only. Powered by The Launch Era.":"Acceso exclusivo para la propietaria. Con tecnología de The Launch Era.",
  "Welcome back.":"Qué bueno tenerte de vuelta.","Use your existing Self Love Gym administrator email and password. There is no public signup for Studio.":"Inicia sesión con el correo y la contraseña de administradora de Self Love Gym. El Studio no tiene registro público.",
  "Email":"Correo electrónico","Password":"Contraseña","Your password":"Tu contraseña","OPEN MY STUDIO":"ENTRAR A MI STUDIO","Your private workspace uses the same account as Coach Desk admin. Customer subscriptions do not grant Studio access.":"Tu espacio privado utiliza la misma cuenta de administración de Coach Desk. Las suscripciones de clientes no dan acceso al Studio.",
  "Back to Self Love Gym":"Volver a Self Love Gym","Open marketing site":"Abrir sitio web","Exit":"Salir","Refresh":"Actualizar","Refreshing…":"Actualizando…",
- "Overview":"Resumen","Your overview.":"Tu resumen.","Your inquiries.":"Tus consultas.","Products":"Productos","Your analytics.":"Tus estadísticas.","Freebie orders.":"Solicitudes gratuitas.","Your notifications.":"Tus notificaciones.",
+ "Overview":"Resumen","Your overview.":"Tu resumen.","Your inquiries.":"Tus consultas.","Products":"Productos","Your analytics.":"Tus estadísticas.","Your checkouts.":"Tus checkouts.","Daily Coach Desk checkouts":"Checkouts diarios de Coach Desk","Review completed, paid Coach Desk subscriptions from Stripe. Archiving saves a private snapshot; it never cancels or deletes a subscription.":"Revisa las suscripciones de Coach Desk completadas y pagadas mediante Stripe. Archivar guarda una copia privada; no cancela ni elimina suscripciones.","Archive today's checkouts":"Archivar los checkouts de hoy","VERIFIED CHECKOUTS TODAY":"CHECKOUTS VERIFICADOS HOY","ARCHIVED TODAY":"ARCHIVADOS HOY","TOTAL ARCHIVED":"TOTAL ARCHIVADO","LATEST ARCHIVE":"ÚLTIMO ARCHIVO","Today's checkouts":"Checkouts de hoy","Archive history":"Historial de archivos","Automatic archiving runs once daily shortly after midnight. Records are grouped by the America/New_York calendar day and remain available here.":"El archivo automático se ejecuta una vez al día poco después de medianoche. Los registros se agrupan por fecha del Este y permanecen disponibles aquí.","No verified checkouts today.":"No hay checkouts verificados hoy.","No archived checkouts yet.":"Todavía no hay checkouts archivados.","Archived":"Archivado","Ready to archive":"Pendiente de archivar","Archive completed.":"Archivo completado.","No new checkouts needed archiving.":"No había checkouts nuevos para archivar.","Your checkouts.":"Tus checkouts.","Freebie orders.":"Solicitudes gratuitas.","Your notifications.":"Tus notificaciones.",
  "NEW INQUIRIES":"CONSULTAS NUEVAS","TOTAL MESSAGES":"TOTAL DE MENSAJES","IN PROGRESS":"EN PROCESO","RESOLVED":"RESUELTAS",
  "Recent inquiries":"Consultas recientes","View all":"Ver todas","Inquiry details":"Detalles de la consulta","Choose a message":"Selecciona un mensaje","All inquiries from the Contact Me form arrive here. Sign-in and stored messages are protected by Supabase permissions, not by hiding this page.":"Todas las consultas del formulario de contacto llegan aquí. El acceso y los mensajes están protegidos por permisos, no solo por ocultar esta página.",
  "Search inquiries":"Buscar consultas","All statuses":"Todos los estados","New":"Nueva","Contacted":"Contactada","In progress":"En proceso","Resolved":"Resuelta",
@@ -693,10 +710,10 @@ const statusLabels={new:"New",contacted:"Contacted",in_progress:"In progress",re
 const topicLabels={general:"General question",free_workout:"Free workouts",coach_desk:"Coach Desk",billing:"Billing",other:"Other"};
 function setError(id,text){$(id).textContent=text||""}
 function setBusy(b){loading=b;$("refresh").disabled=b;$("refresh").textContent=b?(studioLang==="es"?"Actualizando…":"Refreshing…"):(studioLang==="es"?"↻ Actualizar":"↻ Refresh")}
-function setPage(page){currentPage=page;for(const p of ["overview","inquiries","products","analytics","freebies","notifications"])$("page-"+p).hidden=p!==page;
+function setPage(page){currentPage=page;for(const p of ["overview","inquiries","products","analytics","checkouts","freebies","notifications"])$("page-"+p).hidden=p!==page;
  document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",b.dataset.page===page?"page":"false"));
- const headings=studioLang==="es"?{overview:"Tu <em>resumen.</em>",inquiries:"Tus <em>consultas.</em>",products:"Productos <em>y enlaces.</em>",analytics:"Tus <em>estadísticas.</em>",freebies:"Solicitudes <em>gratuitas.</em>",notifications:"Tus <em>notificaciones.</em>"}:{overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>",analytics:"Your <em>analytics.</em>",freebies:"Freebie <em>orders.</em>",notifications:"Your <em>notifications.</em>"};
- $("page-title").innerHTML=headings[page];if(page==="inquiries")renderList();if(page==="analytics")loadAnalytics();if(page==="freebies")loadFreebies();if(page==="notifications")loadNotifications();
+ const headings=studioLang==="es"?{overview:"Tu <em>resumen.</em>",inquiries:"Tus <em>consultas.</em>",products:"Productos <em>y enlaces.</em>",analytics:"Tus <em>estadísticas.</em>",freebies:"Solicitudes <em>gratuitas.</em>",notifications:"Tus <em>notificaciones.</em>",checkouts:"Tus <em>checkouts.</em>"}:{overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>",analytics:"Your <em>analytics.</em>",freebies:"Freebie <em>orders.</em>",notifications:"Your <em>notifications.</em>",checkouts:"Your <em>checkouts.</em>"};
+ $("page-title").innerHTML=headings[page];if(page==="inquiries")renderList();if(page==="analytics")loadAnalytics();if(page==="checkouts")loadCheckouts();if(page==="freebies")loadFreebies();if(page==="notifications")loadNotifications();
 }
 function labels(v){return topicLabels[v]||"General"}
 function make(tag,cl,txt){const el=document.createElement(tag);if(cl)el.className=cl;if(txt!==undefined)el.textContent=txt;return el}
@@ -787,6 +804,7 @@ async function refresh(){
    renderList();renderDetail();
    // Refresh the currently open Studio section as well as the inbox.
    if(currentPage==="analytics")await loadAnalytics();
+   if(currentPage==="checkouts")await loadCheckouts();
    if(currentPage==="freebies")await loadFreebies();
    if(currentPage==="notifications")await loadNotifications();
    $("current-date").textContent="Updated "+new Intl.DateTimeFormat(studioLang==="es"?"es-419":"en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"}).format(new Date());
@@ -900,6 +918,61 @@ async function loadAnalytics(){
   $("analytics-updated").textContent=tr("Could not load","No se pudo cargar");
  }
 }
+function newYorkDayBounds(){
+ const date=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const [year,month,day]=date.split("-").map(Number);
+ const nextDate=new Date(Date.UTC(year,month-1,day+1)).toISOString().slice(0,10);
+ const midnightUtc=(ymd)=>{
+  const reference=new Date(ymd+"T12:00:00Z");
+  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(reference).map(p=>[p.type,p.value]));
+  const localAsUtc=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day),Number(parts.hour),Number(parts.minute),Number(parts.second));
+  return new Date(Date.parse(ymd+"T00:00:00Z")-(localAsUtc-reference.getTime())).toISOString();
+ };
+ return {date,start:midnightUtc(date),end:midnightUtc(nextDate)};
+}
+async function loadCheckouts(){
+ const todayTarget=$("checkout-today-list"),archiveTarget=$("checkout-archive-list");
+ todayTarget.replaceChildren(make("p","mini-note","Loading today's checkouts…"));
+ archiveTarget.replaceChildren(make("p","mini-note","Loading archive history…"));
+ try{
+  const bounds=newYorkDayBounds();
+  const [todayResult,archiveResult]=await Promise.all([
+   client.from("coach_subscriptions").select("stripe_subscription_id,email,status,price_id,checkout_verified,checkout_completed_at,current_period_end").eq("checkout_verified",true).gte("checkout_completed_at",bounds.start).lt("checkout_completed_at",bounds.end).order("checkout_completed_at",{ascending:false}).limit(200),
+   client.from("slg_checkout_archives").select("id,stripe_subscription_id,email,status,checkout_completed_at,archive_date,archive_source,archived_at").order("archived_at",{ascending:false}).limit(500)
+  ]);
+  if(todayResult.error)throw todayResult.error;if(archiveResult.error)throw archiveResult.error;
+  const todayRows=todayResult.data||[],archiveRows=archiveResult.data||[];
+  const archivedIds=new Set(archiveRows.map(r=>r.stripe_subscription_id));
+  const archivedToday=archiveRows.filter(r=>r.archive_date===bounds.date);
+  $("checkout-today-total").textContent=todayRows.length;
+  $("checkout-archived-today").textContent=archivedToday.length;
+  $("checkout-archive-total").textContent=archiveRows.length;
+  $("checkout-last-archive").textContent=archiveRows.length?new Date(archiveRows[0].archived_at).toLocaleDateString(studioLang==="es"?"es-419":"en-US",{timeZone:"America/New_York",month:"short",day:"numeric"}):"—";
+  $("checkout-today-count-label").textContent=todayRows.length+"";
+  $("checkout-archive-count").textContent=archiveRows.length+"";
+  const navBadge=$("checkout-today-count");navBadge.hidden=todayRows.length===0;navBadge.textContent=todayRows.length;
+  todayTarget.replaceChildren();
+  if(!todayRows.length)showEmpty(todayTarget,tr("No verified checkouts today.","No hay checkouts verificados hoy."));
+  else for(const row of todayRows){
+   const item=make("div","inquiry"),avatar=make("span","avatar","$"),wrap=make("span","");
+   wrap.append(make("strong","",row.email||"Coach Desk customer"),make("span","sub",(row.status||"").replaceAll("_"," ")+" · "+row.price_id),make("span","under"));
+   const under=wrap.lastChild;under.append(make("time","",formatDate(row.checkout_completed_at)));
+   const tag=make("span","tag",archivedIds.has(row.stripe_subscription_id)?tr("Archived","Archivado"):tr("Ready to archive","Pendiente de archivar"));tag.dataset.status=archivedIds.has(row.stripe_subscription_id)?"resolved":"contacted";under.append(tag);
+   item.append(avatar,wrap);todayTarget.append(item);
+  }
+  archiveTarget.replaceChildren();
+  if(!archiveRows.length)showEmpty(archiveTarget,tr("No archived checkouts yet.","Todavía no hay checkouts archivados."));
+  else for(const row of archiveRows){
+   const item=make("div","inquiry"),avatar=make("span","avatar","✓"),wrap=make("span","");
+   wrap.append(make("strong","",row.email||"Coach Desk customer"),make("span","sub",row.archive_date+" · "+(row.status||"").replaceAll("_"," ")+" · "+(row.archive_source==="automatic"?"Automatic":"Manual")),make("span","under"));
+   const under=wrap.lastChild;under.append(make("time","",formatDate(row.checkout_completed_at)),make("span","tag",tr("Archived","Archivado")));
+   item.append(avatar,wrap);archiveTarget.append(item);
+  }
+ }catch(e){
+  todayTarget.textContent="Could not load checkouts. "+(e.message||"");
+  archiveTarget.textContent="Could not load archive history. "+(e.message||"");
+ }
+}
 function renderFreebies(){
  const q=$("freebie-search").value.trim().toLowerCase(),s=$("freebie-status").value;
  const rows=freebieRows.filter(r=>(s==="all"||r.delivery_status===s)&&[r.email,r.full_name].join(" ").toLowerCase().includes(q));
@@ -920,6 +993,18 @@ async function loadNotifications(){
   for(const n of notificationRows){const item=make("div","inquiry");const avatar=make("span","avatar",n.kind==="freebie_order"?"✦":n.kind==="delivery_failed"?"!":"•");const wrap=make("span","");wrap.append(make("strong","",n.title),make("span","sub",n.body),make("span","under",formatDate(n.created_at)+(n.read_at?" · Read":" · New")));item.append(avatar,wrap);if(!n.read_at){item.style.background="#fff3f7";item.addEventListener("click",async()=>{await client.from("slg_studio_notifications").update({read_at:new Date().toISOString()}).eq("id",n.id);loadNotifications()})}target.append(item)}
  }catch(e){$("notifications-list").textContent="Could not load notifications. "+(e.message||"")}
 }
+$("archive-checkouts").addEventListener("click",async()=>{
+ const button=$("archive-checkouts"),status=$("checkout-status");
+ button.disabled=true;status.textContent=tr("Archiving today's verified checkouts…","Archivando los checkouts verificados de hoy…");
+ try{
+  const {data,error}=await client.rpc("slg_archive_checkouts");
+  if(error)throw error;
+  const count=Number(data?.archived_count||0);
+  status.textContent=count>0?tr("Archive completed.","Archivo completado.")+" "+count:tr("No new checkouts needed archiving.","No había checkouts nuevos para archivar.");
+  await loadCheckouts();
+ }catch(e){status.textContent=(e.message||"Archive unavailable");}
+ finally{button.disabled=false;}
+});
 $("freebie-search").addEventListener("input",renderFreebies);$("freebie-status").addEventListener("change",renderFreebies);
 $("mark-notifications-read").addEventListener("click",async()=>{const unread=notificationRows.filter(n=>!n.read_at).map(n=>n.id);if(unread.length){await client.from("slg_studio_notifications").update({read_at:new Date().toISOString()}).in("id",unread);await loadNotifications()}});
 
