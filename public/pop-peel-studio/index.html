@@ -90,7 +90,7 @@ const collectionLabel=el('label','','Colección'),categoryLabel=el('label','','C
 // Individual and multi-select PNG import. Files are uploaded byte-for-byte;
 // object URLs are used only for local previews and never re-encode the artwork.
 const pngPanel=section('Añadir PNG desde tu dispositivo');
-pngPanel.append(el('p','muted','Selecciona uno o varios archivos PNG desde Fotos o Archívos. Revisa cada vista previa y después impórtalos a esta biblioteca privada. También puedes seguir usando ZIP arriba.'));
+pngPanel.append(el('p','muted','Selecciona uno o varios archivos PNG desde Fotos o Archivos. Revisa cada vista previa y después impórtalos a esta biblioteca privada. También puedes seguir usando ZIP arriba.'));
 const pngGrid=el('div','zip-import-grid'),pngFile=el('input'),pngPreview=el('div','zip-import-preview'),pngProgress=el('p','muted','');
 pngFile.type='file';pngFile.accept='image/png,.png';pngFile.multiple=true;pngFile.setAttribute('aria-label','Seleccionar uno o varios stickers PNG');
 let selectedPngFiles=[],pngObjectUrls=[];
