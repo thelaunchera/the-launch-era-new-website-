@@ -12,7 +12,8 @@ const studio=read('public/pop-peel-studio/index.html');
 const manager=read('public/pop-peel-studio/games-manager.js');
 const analytics=read('public/pop-and-peel/analytics.js');
 const escapePreview=read('public/play/escape-the-room/index.html');
-const stickerChallenge=read('public/play/sticker-studio-challenge/index.html');
+const stickerChallenge=read('private-games/sticker-quest/index.html');
+const stickerRoute=read('public/play/sticker-studio-challenge/index.html');
 const checks=[
   ['games section appears after Freebies',shop.indexOf('id="games"')>shop.indexOf('id="pp-freebies"')],
   ['side drawer links to Christmas games',shop.includes('data-menu-target="games"')&&shop.includes("games:['Christmas games','Juegos de Navidad']")],
@@ -49,7 +50,8 @@ const checks=[
   ['Velvet Manor preview loads first-party analytics and emits game events',escapePreview.includes('/pop-and-peel/analytics.js')&&escapePreview.includes('pp-game-opened')&&escapePreview.includes('pp-game-clue-found')&&escapePreview.includes('pp-game-completed')&&analytics.includes('escape-the-room')],
   ['Studio analytics includes the new escape-room product',studio.includes('escape-the-room')&&studio.includes('game.completions')&&studio.includes('Digital games · últimos 30 días')],
   ['Studio reports game views, sessions and successful opens',studio.includes('Digital games · últimos 30 días')&&studio.includes('gameStats')],
-  ['The Sticker Quest is linked from the private Games Manager',manager.includes('The Sticker Quest')&&manager.includes('/play/sticker-studio-challenge/')],
+  ['The Sticker Quest is linked from the private Games Manager through signed admin preview',manager.includes('The Sticker Quest')&&manager.includes("slug:'game-sticker-quest'")&&manager.includes('game-preview')],
+  ['The Sticker Quest public route is only a protected launch shell',stickerRoute.includes('Preparing your game preview')&&stickerRoute.includes('game-launch')&&stickerRoute.includes('frame.srcdoc=payload.html')&&!stickerRoute.includes('const levels=')],
   ['The Sticker Quest contains twelve sequential stops across three themed worlds',stickerChallenge.includes('const levels=[')&&stickerChallenge.includes("world:0")&&stickerChallenge.includes("world:1")&&stickerChallenge.includes("world:2")&&stickerChallenge.includes('position>=12')],
   ['The Sticker Quest has four playable puzzle mechanics: find, match, pattern and place',stickerChallenge.includes("type:'find'")&&stickerChallenge.includes("type:'match'")&&stickerChallenge.includes("type:'pattern'")&&stickerChallenge.includes("type:'place'")&&stickerChallenge.includes('function flipCard')],
   ['The Sticker Quest rewards solved puzzles and completes only after all twelve keepsakes',stickerChallenge.includes('function completeStop')&&stickerChallenge.includes('stickerBook.push(reward)')&&stickerChallenge.includes('position>=12')&&stickerChallenge.includes('function finishGame')],
