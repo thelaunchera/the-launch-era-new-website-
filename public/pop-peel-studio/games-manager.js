@@ -14,6 +14,11 @@ const toggle=(label,checked,disabled=false)=>{const l=el('label','');l.style.css
 window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  const {data,error}=await sb.from('studio_settings').select('value').eq('key',KEY).maybeSingle();
  if(error)throw error;
+ const {data:bundleSettings,error:bundleSettingsError}=await sb.from('studio_settings').select('key,value').in('key',['pop_peel_wedding_bundle_asset_verification','pop_peel_wedding_bundle_sales_enabled']);
+ if(bundleSettingsError)throw bundleSettingsError;
+ const weddingVerification=bundleSettings?.find(x=>x.key==='pop_peel_wedding_bundle_asset_verification')?.value||{};
+ const weddingSalesEnabled=bundleSettings?.find(x=>x.key==='pop_peel_wedding_bundle_sales_enabled')?.value===true;
+ const weddingTestPassed=weddingVerification.test_order_passed===true;
  const saved=data?.value&&Array.isArray(data.value.products)?data.value:defaults;
  const merged=defaults.products.map(base=>({...base,...(saved.products.find(p=>p.id===base.id)||{})}));const extras=saved.products.filter(p=>!defaults.products.some(base=>base.id===p.id));const cfg={...defaults,...saved,products:[...merged,...extras]};
  if(!isCurrent())return;
@@ -25,8 +30,11 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  const connections=el('div','bar');const stripe=document.createElement('a');stripe.href='https://dashboard.stripe.com/';stripe.target='_blank';stripe.rel='noopener noreferrer';stripe.textContent='Abrir Stripe ↗';const make=document.createElement('a');make.href='https://us2.make.com/';make.target='_blank';make.rel='noopener noreferrer';make.textContent='Abrir Make ↗';connections.append(stripe,make);status.append(connections);view.append(status);
  const weddingVerifyPanel=el('div','panel');
  weddingVerifyPanel.style.cssText='margin-top:14px;background:#fff;border-color:#ead6df';
- weddingVerifyPanel.append(el('strong','','WEDDING & PARTY BUNDLE · DELIVERY CHECK'));
- weddingVerifyPanel.append(el('p','muted','Verifica los dos PDF de 28 páginas, los 20 stickers originales y el juego en R2 privado. Esta prueba no habilita ventas ni cobra a nadie.'));
+ weddingVerifyPanel.append(el('strong','','WEDDING & PARTY BUNDLE · LIVE STATUS'));
+ const weddingStateLine=el('p','muted','Assets: '+(weddingVerification.bundle_components_verified===true?'20 stickers + 2 PDFs (28 pages) + game verified in private R2':'verification pending')+' · No-charge test: '+(weddingTestPassed?'PASSED':'PENDING')+' · Sales: '+(weddingSalesEnabled?'ON':'OFF')+' · Bundle price: USD '+((Number(cfg.products.find(p=>p.id==='wedding-guest-quest')?.bundle_price_cents)||799)/100).toFixed(2));
+ weddingVerifyPanel.append(weddingStateLine);
+ const weddingPageLink=document.createElement('a');weddingPageLink.href='https://thelaunchera.com/pop-and-peel/planners/';weddingPageLink.target='_blank';weddingPageLink.rel='noopener noreferrer';weddingPageLink.textContent='Open Wedding & Party planner page ↗';weddingPageLink.style.cssText='display:inline-block;margin:4px 0 12px;font-weight:750';weddingVerifyPanel.append(weddingPageLink);
+ weddingVerifyPanel.append(el('p','muted','La colección incluye los dos PDFs de 28 páginas, los 20 stickers y Wedding Guest Quest. El juego no se vende por separado. Ejecuta primero la prueba privada sin cobro; las ventas se activan únicamente después de validar la entrega completa.'));
  const weddingVerifyNotice=el('p','muted','Pendiente de verificación desde una sesión de Studio admin.');
  const weddingVerifyButton=btn('Verify Wedding Bundle files',async()=>{
   weddingVerifyButton.disabled=true;weddingVerifyButton.textContent='Verifying private files…';weddingVerifyNotice.textContent='Comprobando PDFs, stickers y juego. No cierres esta pantalla.';
@@ -52,7 +60,8 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
    if(!response.ok||result.ok!==true||result.test_only!==true||result.charged!==false||typeof result.library_url!=='string'||!result.library_url.startsWith('https://thelaunchera.com/pop-and-peel/download/#'))throw Error(result.error||'The private test order did not pass.');
    const link=el('a','button','Open private test library · 20 stickers · 2 PDFs · game');link.href=result.library_url;link.target='_blank';link.rel='noopener noreferrer';link.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:13px 20px;border-radius:999px;font-weight:750;text-decoration:none;background:#f2d85b;color:#191919;border:1px solid #191919';
    const prior=weddingVerifyPanel.querySelector('[data-wedding-test-link]');prior?.remove();link.dataset.weddingTestLink='true';weddingVerifyPanel.append(link);
-   weddingVerifyNotice.className='ok';weddingVerifyNotice.textContent='TEST PASSED · No charge · '+result.sticker_count+' stickers · '+result.planner_files.map(x=>x.edition+' '+x.pages+' pages').join(' · ')+' · Wedding Guest Quest launch verified. Open the private library link to inspect it on your iPhone.';
+   weddingVerifyNotice.className='ok';weddingVerifyNotice.textContent='TEST PASSED · No charge · '+result.sticker_count+' stickers · '+result.planner_files.map(x=>x.edition+' '+x.pages+' pages').join(' · ')+' · Wedding Guest Quest launch verified. Sales remain OFF until final approval.';
+    weddingStateLine.textContent='Assets: verified · No-charge test: PASSED · Sales: OFF · Bundle price: USD '+((Number(cfg.products.find(p=>p.id==='wedding-guest-quest')?.bundle_price_cents)||799)/100).toFixed(2);
    weddingTestButton.textContent='Create another test order';
   }catch(error){weddingVerifyNotice.className='error';weddingVerifyNotice.textContent=error.message||'Could not complete the Wedding bundle test.';weddingTestButton.textContent='Retry no-charge test order'}
   finally{weddingTestButton.disabled=false}
@@ -143,5 +152,12 @@ installGrid.append(ios,android);installGuide.append(installGrid,el('p','muted','
   }catch(e){notice.textContent=e.message||'No se pudo guardar.';notice.className='error'}finally{save.disabled=false}
  },true);
  const actions=el('div','bar');actions.append(save);const notice=el('div','');notice.id='games-manager-notice';actions.append(notice);view.append(actions);
+ if(window.ppGamesCatalogChannel)sb.removeChannel(window.ppGamesCatalogChannel);
+ window.ppGamesCatalogChannel=sb.channel('pp-games-catalog-live-sync').on('postgres_changes',{event:'*',schema:'public',table:'studio_settings'},payload=>{
+  const key=payload?.new?.key||payload?.old?.key;
+  if([KEY,'pop_peel_wedding_bundle_asset_verification','pop_peel_wedding_bundle_sales_enabled'].includes(key)&&isCurrent()&&!(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))){
+   window.ppGamesAdmin({sb,view,isCurrent}).catch(error=>{if(isCurrent())notice.textContent=error.message||'Could not refresh live catalog.'});
+  }
+ }).subscribe();
 };
 })();
