@@ -1,0 +1,290 @@
+(function () {
+  'use strict';
+  const MAX_SHEETS = 10;
+  const MAX_COMPONENTS = 250;
+  const MAX_OUTPUT_BYTES = 6 * 1024 * 1024;
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const slugify = value => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 130);
+  const gapBetween = (a, b) => {
+    const dx = Math.max(0, a.left - b.right, b.left - a.right);
+    const dy = Math.max(0, a.top - b.bottom, b.top - a.bottom);
+    return Math.hypot(dx, dy);
+  };
+  function detectComponents(image, mergeGap) {
+    const maxSide = 1600;
+    const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+    const width = Math.max(1, Math.round(image.naturalWidth * scale));
+    const height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0, width, height);
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    const total = width * height;
+    const seen = new Uint8Array(total);
+    const queue = new Int32Array(total);
+    const boxes = [];
+    const threshold = 16;
+    for (let start = 0; start < total; start++) {
+      if (seen[start] || pixels[start * 4 + 3] <= threshold) continue;
+      let head = 0, tail = 0, area = 0;
+      let left = width, top = height, right = 0, bottom = 0;
+      seen[start] = 1;
+      queue[tail++] = start;
+      while (head < tail) {
+        const pos = queue[head++];
+        const x = pos % width, y = (pos / width) | 0;
+        area++;
+        if (x < left) left = x;
+        if (x > right) right = x;
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
+        for (let oy = -1; oy <= 1; oy++) {
+          const ny = y + oy;
+          if (ny < 0 || ny >= height) continue;
+          for (let ox = -1; ox <= 1; ox++) {
+            if (!ox && !oy) continue;
+            const nx = x + ox;
+            if (nx < 0 || nx >= width) continue;
+            const next = ny * width + nx;
+            if (!seen[next] && pixels[next * 4 + 3] > threshold) {
+              seen[next] = 1;
+              queue[tail++] = next;
+            }
+          }
+        }
+      }
+      if (area >= 18) boxes.push({ left, top, right, bottom, area });
+    }
+    if (boxes.length > MAX_COMPONENTS) throw new Error('Se detectaron más de 250 piezas. Reduce la distancia de unión o divide la hoja en dos.');
+    const parent = boxes.map((_, i) => i);
+    const find = x => parent[x] === x ? x : (parent[x] = find(parent[x]));
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        if (gapBetween(boxes[i], boxes[j]) <= mergeGap) {
+          const a = find(i), b = find(j);
+          if (a !== b) parent[b] = a;
+        }
+      }
+    }
+    const merged = new Map();
+    boxes.forEach((box, i) => {
+      const key = find(i);
+      const current = merged.get(key);
+      if (!current) merged.set(key, { ...box });
+      else {
+        current.left = Math.min(current.left, box.left);
+        current.top = Math.min(current.top, box.top);
+        current.right = Math.max(current.right, box.right);
+        current.bottom = Math.max(current.bottom, box.bottom);
+        current.area += box.area;
+      }
+    });
+    return {
+      width: image.naturalWidth,
+      height: image.naturalHeight,
+      scaleX: image.naturalWidth / width,
+      scaleY: image.naturalHeight / height,
+      boxes: Array.from(merged.values()).sort((a, b) => a.top - b.top || a.left - b.left)
+    };
+  }
+  function mount(options) {
+    const { container, apiUrl, apiKey, collectionSelect, categorySelect, onImported } = options;
+    const panel = document.createElement('section');
+    panel.className = 'panel';
+    panel.style.cssText = 'padding:18px;border-radius:20px;border:1px solid #e5e0d9;background:#fff';
+    panel.append(el('div', 'eyebrow', 'NEW · AUTOMATIC CUTTING'), el('h2', '', 'Sticker Sheet Splitter'));
+    panel.append(el('p', 'muted', 'Sube una o varias hojas PNG transparentes. Detectamos cada diseño, lo recortamos sin redimensionar el arte y te dejamos aprobar los resultados antes de guardarlos en la biblioteca privada.'));
+    const input = el('input');
+    input.type = 'file';
+    input.accept = 'image/png,.png';
+    input.multiple = true;
+    input.setAttribute('aria-label', 'Seleccionar hojas de stickers PNG');
+    const label = el('label', '', 'Hojas PNG (hasta 10)');
+    label.append(input);
+    panel.append(label);
+    const controls = el('div');
+    controls.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0';
+    const mergeWrap = el('label', '', 'Unir piezas cercanas');
+    const merge = el('select');
+    [['0','No unir'],['3','Muy poco'],['6','Normal'],['10','Más unión']].forEach(([v,t]) => { const o = el('option','',t); o.value = v; merge.append(o); });
+    merge.value = '6';
+    mergeWrap.append(merge);
+    const padWrap = el('label', '', 'Margen alrededor del sticker');
+    const padding = el('input');
+    padding.type = 'range'; padding.min = '0'; padding.max = '80'; padding.step = '2'; padding.value = '20';
+    const padValue = el('small','muted','20 px');
+    padding.addEventListener('input', () => padValue.textContent = padding.value + ' px');
+    padWrap.append(padding,padValue);
+    controls.append(mergeWrap,padWrap);
+    panel.append(controls);
+    const note = el('p','muted','Los diseños se detectan por sus píxeles visibles y se agrupan según la distancia elegida. Si dos stickers quedan unidos, baja “Unir piezas cercanas” y vuelve a detectar.');
+    panel.append(note);
+    const actions = el('div');
+    actions.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin:12px 0';
+    const detect = el('button','','Detectar stickers');
+    detect.className = 'primary';
+    const selectAll = el('button','','Seleccionar todos');
+    const clear = el('button','','Limpiar hojas');
+    actions.append(detect,selectAll,clear);
+    panel.append(actions);
+    const summary = el('p','muted','Todavía no hay hojas seleccionadas.');
+    panel.append(summary);
+    const previews = el('div');
+    previews.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:9px;margin:12px 0';
+    panel.append(previews);
+    const importButton = el('button','','Importar stickers aprobados');
+    importButton.className = 'primary';
+    importButton.disabled = true;
+    importButton.style.cssText = 'width:100%;min-height:48px';
+    const progress = el('p','muted','');
+    panel.append(importButton,progress);
+    container.append(panel);
+    let sheets = [], items = [], busy = false;
+    const revoke = () => sheets.forEach(s => { if (s.url) URL.revokeObjectURL(s.url); });
+    const refresh = () => {
+      previews.replaceChildren();
+      items.forEach((item, index) => {
+        const card = el('article');
+        card.style.cssText = 'border:1px solid #e5e0d9;border-radius:13px;background:#fff;overflow:hidden;min-width:0';
+        const art = el('div');
+        art.style.cssText = 'height:112px;display:grid;place-items:center;background-color:#f5f0eb;background-image:linear-gradient(45deg,#fff7 25%,transparent 25%),linear-gradient(-45deg,#fff7 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#fff7 75%),linear-gradient(-45deg,transparent 75%,#fff7 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0';
+        const thumb = document.createElement('canvas');
+        thumb.width = 130; thumb.height = 100;
+        const ctx = thumb.getContext('2d');
+        const sheet = sheets[item.sheetIndex];
+        const box = item.box;
+        const pad = Number(padding.value);
+        const x = Math.max(0, Math.floor(box.left * sheet.scaleX - pad));
+        const y = Math.max(0, Math.floor(box.top * sheet.scaleY - pad));
+        const right = Math.min(sheet.width, Math.ceil((box.right + 1) * sheet.scaleX + pad));
+        const bottom = Math.min(sheet.height, Math.ceil((box.bottom + 1) * sheet.scaleY + pad));
+        const w = right - x, h = bottom - y;
+        const ratio = Math.min(120 / w, 90 / h);
+        ctx.drawImage(sheet.image, x, y, w, h, (130 - w * ratio) / 2, (100 - h * ratio) / 2, w * ratio, h * ratio);
+        art.append(thumb);
+        const title = el('input');
+        title.value = item.name;
+        title.setAttribute('aria-label','Nombre del sticker ' + (index + 1));
+        title.style.cssText = 'border:0;border-radius:0;padding:8px 7px;font-size:12px;font-weight:650';
+        title.addEventListener('input', () => item.name = title.value);
+        const footer = el('div');
+        footer.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 8px 8px;font-size:11px';
+        const checkLabel = el('label');
+        checkLabel.style.cssText = 'display:flex;align-items:center;gap:5px;margin:0;font-size:11px';
+        const check = el('input');
+        check.type = 'checkbox'; check.checked = item.selected; check.style.width = 'auto';
+        check.addEventListener('change', () => { item.selected = check.checked; updateSummary(); });
+        checkLabel.append(check, document.createTextNode('Incluir'));
+        const remove = el('button','','Quitar');
+        remove.style.cssText = 'padding:5px 8px;font-size:11px';
+        remove.addEventListener('click', () => { items.splice(index,1); refresh(); });
+        footer.append(checkLabel,remove);
+        card.append(art,title,footer);
+        previews.append(card);
+      });
+      updateSummary();
+    };
+    const updateSummary = () => {
+      const chosen = items.filter(x => x.selected).length;
+      summary.textContent = items.length + ' recortes detectados · ' + chosen + ' seleccionados para importar.';
+      importButton.disabled = !chosen || busy;
+      selectAll.textContent = chosen === items.length && items.length ? 'Deseleccionar todos' : 'Seleccionar todos';
+    };
+    const reset = () => { revoke(); sheets = []; items = []; input.value = ''; previews.replaceChildren(); summary.textContent = 'Todavía no hay hojas seleccionadas.'; progress.textContent = ''; importButton.disabled = true; };
+    input.addEventListener('change', () => {
+      reset();
+      const files = Array.from(input.files || []);
+      if (files.length > MAX_SHEETS) { progress.textContent = 'Puedes procesar hasta 10 hojas a la vez.'; progress.className = 'error'; return; }
+      const invalid = files.filter(f => !/\.png$/i.test(f.name) || f.size > 40 * 1024 * 1024);
+      if (invalid.length) { progress.textContent = 'Solo se aceptan PNG de hasta 40 MB por hoja.'; progress.className = 'error'; return; }
+      sheets = files.map((file, index) => ({ file, name: file.name.replace(/\.png$/i,''), index, url: URL.createObjectURL(file), image: null, boxes: [], width: 0, height: 0, scaleX: 1, scaleY: 1 }));
+      progress.textContent = files.length + ' hoja(s) listas. Pulsa “Detectar stickers”.';
+      progress.className = 'muted';
+    });
+    detect.addEventListener('click', async () => {
+      if (busy || !sheets.length) return;
+      busy = true; detect.disabled = true; importButton.disabled = true; items = [];
+      try {
+        for (const sheet of sheets) {
+          const image = new Image();
+          image.src = sheet.url;
+          await image.decode();
+          if (image.naturalWidth < 1024 || image.naturalHeight < 1024 || image.naturalWidth > 12000 || image.naturalHeight > 12000) throw new Error('Cada hoja debe medir entre 1024 y 12000 px por lado.');
+          sheet.image = image;
+          const result = detectComponents(image, Number(merge.value));
+          sheet.width = result.width; sheet.height = result.height; sheet.scaleX = result.scaleX; sheet.scaleY = result.scaleY; sheet.boxes = result.boxes;
+          result.boxes.forEach((box, i) => items.push({ sheetIndex: sheet.index, box, name: sheet.name.replace(/[_-]+/g,' ') + ' ' + String(i + 1).padStart(2,'0'), selected: true }));
+        }
+        if (!items.length) throw new Error('No se encontraron stickers visibles. Comprueba que la hoja tenga transparencia real.');
+        if (items.length > 250) throw new Error('Se detectaron más de 250 recortes. Divide la colección en varias hojas.');
+        progress.textContent = 'Detección terminada. Revisa los nombres, desmarca o quita los recortes incorrectos y ajusta el margen si hace falta.';
+        progress.className = 'ok';
+        refresh();
+      } catch (error) {
+        items = []; refresh(); progress.textContent = error.message || 'No se pudieron detectar los stickers.'; progress.className = 'error';
+      } finally { busy = false; detect.disabled = false; updateSummary(); }
+    });
+    padding.addEventListener('input', () => { if (items.length) refresh(); });
+    selectAll.addEventListener('click', () => {
+      const shouldSelect = items.some(x => !x.selected);
+      items.forEach(x => x.selected = shouldSelect);
+      refresh();
+    });
+    clear.addEventListener('click', reset);
+    importButton.addEventListener('click', async () => {
+      const chosen = items.filter(x => x.selected);
+      if (!chosen.length || busy) return;
+      const sessionResult = await options.sb.auth.getSession();
+      const session = sessionResult.data && sessionResult.data.session;
+      if (sessionResult.error || !session) { progress.textContent = 'Tu sesión expiró. Vuelve a entrar al Studio.'; progress.className = 'error'; return; }
+      busy = true; importButton.disabled = true; detect.disabled = true; input.disabled = true;
+      let imported = 0, skipped = 0, failed = 0, firstError = '';
+      for (let i = 0; i < chosen.length; i++) {
+        const item = chosen[i], sheet = sheets[item.sheetIndex];
+        progress.textContent = 'Preparando e importando ' + (i + 1) + ' de ' + chosen.length + ' · ' + item.name;
+        try {
+          const pad = Number(padding.value);
+          const x = Math.max(0, Math.floor(item.box.left * sheet.scaleX - pad));
+          const y = Math.max(0, Math.floor(item.box.top * sheet.scaleY - pad));
+          const right = Math.min(sheet.width, Math.ceil((item.box.right + 1) * sheet.scaleX + pad));
+          const bottom = Math.min(sheet.height, Math.ceil((item.box.bottom + 1) * sheet.scaleY + pad));
+          const w = right - x, h = bottom - y;
+          if (w < 1 || h < 1 || w > 4096 || h > 4096 || w * h > 12000000) throw new Error('El recorte supera el tamaño admitido.');
+          const outW = Math.max(1024, w), outH = Math.max(1024, h);
+          const canvas = document.createElement('canvas'); canvas.width = outW; canvas.height = outH;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(sheet.image, x, y, w, h, Math.floor((outW-w)/2), Math.floor((outH-h)/2), w, h);
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+          if (!blob || blob.size < 33 || blob.size > MAX_OUTPUT_BYTES) throw new Error('El PNG resultante supera 6 MB o no pudo generarse.');
+          const baseName = slugify(item.name);
+          if (!baseName) throw new Error('Añade un nombre válido al sticker.');
+          const form = new FormData();
+          const filename = baseName + '.png';
+          form.append('file', new File([blob], filename, { type: 'image/png' }), filename);
+          form.append('title', String(item.name).trim().slice(0,180));
+          form.append('slug', baseName);
+          form.append('category', categorySelect.value);
+          form.append('collection_id', collectionSelect.value);
+          const response = await fetch(apiUrl + '/functions/v1/pop-peel-sticker-import', { method:'POST', headers:{ apikey:apiKey, Authorization:'Bearer '+session.access_token }, body:form });
+          const result = await response.json().catch(() => ({}));
+          if (response.ok && result.ok) imported++;
+          else if (response.status === 409 && /already exists/i.test(result.error || '')) skipped++;
+          else { failed++; if (!firstError) firstError = result.error || 'Error al importar'; }
+        } catch (error) { failed++; if (!firstError) firstError = error.message || 'Error al preparar el recorte'; }
+      }
+      progress.textContent = 'Proceso terminado: ' + imported + ' guardados · ' + skipped + ' duplicados omitidos · ' + failed + ' errores.' + (firstError ? ' Primer error: ' + firstError : '');
+      progress.className = failed ? 'error' : 'ok';
+      busy = false; detect.disabled = false; input.disabled = false; updateSummary();
+      if (imported && typeof onImported === 'function') await onImported(imported, skipped, failed);
+    });
+    return panel;
+  }
+  window.ppStickerSheetSplitter = { mount, detectComponents };
+})();
