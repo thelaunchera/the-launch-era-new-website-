@@ -1,0 +1,18 @@
+{
+  "name": "Pop & Peel Studio",
+  "short_name": "Pop & Peel",
+  "description": "Pop & Peel Studio digital games and creative products.",
+  "start_url": "/pop-and-peel/",
+  "scope": "/pop-and-peel/",
+  "display": "standalone",
+  "background_color": "#fff8e7",
+  "theme_color": "#ff5fa2",
+  "icons": [
+    {
+      "src": "/pop-and-peel/assets/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
