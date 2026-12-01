@@ -199,8 +199,8 @@
     };
     const reset = () => { revoke(); sheets = []; items = []; input.value = ''; previews.replaceChildren(); summary.textContent = 'Todavía no hay hojas seleccionadas.'; progress.textContent = ''; importButton.disabled = true; };
     input.addEventListener('change', () => {
-      reset();
       const files = Array.from(input.files || []);
+      reset();
       if (files.length > MAX_SHEETS) { progress.textContent = 'Puedes procesar hasta 10 hojas a la vez.'; progress.className = 'error'; return; }
       const invalid = files.filter(f => !/\.png$/i.test(f.name) || f.size > 40 * 1024 * 1024);
       if (invalid.length) { progress.textContent = 'Solo se aceptan PNG de hasta 40 MB por hoja.'; progress.className = 'error'; return; }
