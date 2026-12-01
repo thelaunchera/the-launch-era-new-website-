@@ -413,9 +413,9 @@ body{background:var(--canvas);color:var(--ink)}
 <a href="https://thelaunchera.com/apps/self-love-gym/?demo=1" target="_blank" rel="noopener" data-en="FULL SCREEN" data-es="PANTALLA COMPLETA">FULL SCREEN</a>
 <button type="button" data-close-coach-demo aria-label="Close demo">X</button>
 </div></div><div class="demo-guide" data-en="Explore clients, sessions and memberships. No account or payment needed to try the demo." data-es="Explora clientes, sesiones y membresías. No necesitas cuenta ni pagar para probar el demo.">Explore clients, sessions and memberships. No account or payment needed to try the demo.</div><div class="demo-holder" id="coach-demo-holder"><div class="demo-loading" id="coach-demo-loading" role="status" data-en="Opening sample workspace…" data-es="Abriendo el panel de ejemplo…">Opening sample workspace…</div></div></dialog>
+<script src="/self-love-gym/analytics.js?v=20261201-traffic" defer></script>
 <script>
 (function(){
-<script src="/self-love-gym/analytics.js?v=20261201-traffic" defer></script>
 let lang="en";
 function setLanguage(v){lang=v;document.documentElement.lang=v;document.querySelectorAll("[data-en][data-es]").forEach(el=>{el.innerHTML=el.getAttribute("data-"+v)});document.querySelectorAll("[data-language]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.language===v)));document.querySelectorAll("[data-en-placeholder][data-es-placeholder]").forEach(el=>el.setAttribute("placeholder",el.getAttribute("data-"+v+"-placeholder")));try{localStorage.setItem("slg-site-lang",v)}catch(_){}}
 document.querySelectorAll("[data-language]").forEach(b=>b.addEventListener("click",()=>setLanguage(b.dataset.language)));
