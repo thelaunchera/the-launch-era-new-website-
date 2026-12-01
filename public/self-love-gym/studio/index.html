@@ -126,6 +126,28 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 .products{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Studio navigation aligned with the clean Pop & Peel workspace pattern */
+.sidebar{background:#fff;color:var(--ink);border-right:1px solid var(--border);box-shadow:4px 0 22px #30202a08}
+.sidebar .brand{color:#201a1e;letter-spacing:-.035em}
+.sidebar .brand i{color:var(--hot)}
+.sidebar-desc{color:#81767b}
+.sidebar .eyebrow{color:#a05b76!important}
+.nav{gap:5px}
+.nav button{color:#655b60;border:0;border-radius:10px;padding:12px 13px;font-weight:650;transition:background .15s,color .15s}
+.nav button[aria-current=page]{color:#301825;background:#f4cfdb;font-weight:800}
+.nav button:hover:not([aria-current=page]){background:#faf1f4;color:#301825}
+.nav button span{background:#a83261;color:#fff}
+.side-bottom{border-top:1px solid #eee5e8}
+.side-bottom a{color:#8e2354;font-weight:650}
+.side-bottom button{color:#675961;background:#fff;border:1px solid #e5dce0}
+.side-bottom button:hover{background:#faf1f4}
+@media(max-width:750px){
+ .sidebar{background:#fff;border-bottom:1px solid #e9dfe3}
+ .nav button{background:#faf5f6;color:#665b61}
+ .nav button[aria-current=page]{background:#f4cfdb;color:#301825}
+ .nav button:hover:not([aria-current=page]){background:#f7e8ee;color:#301825}
+}
 </style>
 </head>
 <body>
