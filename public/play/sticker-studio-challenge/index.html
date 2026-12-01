@@ -116,11 +116,10 @@ $('roll-btn').addEventListener('click',roll);
 $('rules-btn').addEventListener('click',()=>modal(true,'How to play','Roll the dice to unlock the next stop. Each stop brings a different mini-puzzle: find a sticker, match two pairs, finish a pattern or choose the right piece. Solve it to collect a keepsake, one star and bonus tokens based on your roll. Your progress is saved on this device.','Got it','Close',()=>{}));
 $('reset-btn').addEventListener('click',()=>modal(true,'Start a fresh adventure?','This clears your current board progress and sticker book on this device. This cannot be undone.','Reset game','Keep playing',()=>reset()));
 $('sound-btn').addEventListener('click',()=>{sound=!sound;$('sound-btn').textContent='Sound: '+(sound?'on':'off');$('sound-btn').setAttribute('aria-pressed',String(sound));if(sound)beep(650)});
-load();renderBoard();
-if(position>=12){position=0;stars=0;tokens=0;stickerBook=[];complete=false;save();renderBoard()}
-setQuest(position?'ADVENTURE RESUMED':'YOUR NEXT MOVE',position?'Welcome back, explorer.':'Ready, little explorer?',position?'Your saved sticker book is waiting. Roll to continue your quest.':'Tap roll to move your pawn along the trail. Every stop has a different mini-puzzle. Complete it to earn a sticker for your collection.');
+load();complete=position>=12;renderBoard();
+if(complete){$('roll-btn').disabled=true;$('roll-btn').textContent='Quest complete';setQuest('QUEST COMPLETE','Welcome back, quest keeper.','Your twelve keepsakes are still in your sticker book. Start a fresh adventure whenever you want to play again.')}else{setQuest(position?'ADVENTURE RESUMED':'YOUR NEXT MOVE',position?'Welcome back, explorer.':'Ready, little explorer?',position?'Your saved sticker book is waiting. Roll to unlock the next stop.':'Tap roll to unlock the next stop. Every stop has a different mini-puzzle. Complete it to earn a sticker for your collection.')}
 document.dispatchEvent(new CustomEvent('pp-game-opened'));
-if(position===0)modal(true,'A little adventure awaits.','Roll the dice, move along the path and solve the puzzle at each stop. Find, match, spot the pattern or place the right sticker. Collect all twelve keepsakes to finish your quest.','Let’s play','Not now',()=>{});
+if(position===0)modal(true,'A little adventure awaits.','Roll the dice to unlock a stop, then solve its puzzle. Find, match, spot the pattern or choose the right sticker. Collect all twelve keepsakes to finish your quest.','Let’s play','Not now',()=>{});
 })();
 </script>
 </body>
