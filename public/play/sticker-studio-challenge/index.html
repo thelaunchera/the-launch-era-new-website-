@@ -29,6 +29,47 @@
 @media(max-width:860px){.layout{grid-template-columns:1fr}.quest-card{order:2}.board{min-height:460px;max-height:620px}.intro{align-items:flex-start;flex-direction:column}.edition{align-self:flex-start}}
 @media(max-width:520px){.top{height:56px;padding:0 13px}.brand{font-size:15px}.top-links{gap:12px}.top-links a{font-size:10px}.wrap{padding:18px 10px 35px}.intro h1{font-size:42px}.intro p{font-size:12px}.board-card,.quest-card{border-radius:18px}.board-head{padding:14px 14px 10px}.board-head h2{font-size:20px}.board{margin:0 8px 9px;min-height:355px;aspect-ratio:.98/1}.path{inset:6% 6%;gap:5px}.tile{border-radius:12px}.tile-icon{font-size:19px}.tile-num{font-size:7px;top:4px;left:5px}.pawn{width:22px;height:22px;font-size:10px}.board-center{width:43%}.center-art{width:60px;height:60px;border-radius:20px}.center-art svg{width:42px;height:42px}.board-center strong{font-size:16px}.board-center span{font-size:8px}.quest-card{padding:14px}.quest-card h3{font-size:22px}.challenge{padding:12px}.choice{min-height:50px;font-size:10px}.modal-box{padding:20px}.stats{gap:5px}.stat{padding:8px 4px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Sticker Quest interface polish — editorial, tactile and collectible */
+.top{height:68px;border-bottom:1px solid #f0e1e7;background:#fffaf5ed;box-shadow:0 5px 20px #67435308}
+.brand-mark{width:36px;height:36px;border-radius:13px;background:linear-gradient(145deg,#e889ad,#c85c8b);box-shadow:0 5px 12px #c45d8a35;transform:rotate(-5deg)}
+.brand{font-size:18px}.brand small{letter-spacing:.2em}
+.wrap{padding-top:30px}
+.intro{position:relative;isolation:isolate;overflow:hidden;padding:clamp(22px,3.5vw,36px);border:1px solid #f0dbe4;border-radius:27px;background:radial-gradient(circle at 91% 18%,#fff 0 7%,transparent 7.5%),radial-gradient(circle at 95% 86%,#f7d9e5 0 13%,transparent 13.5%),linear-gradient(120deg,#fff0f6 0%,#fff9ed 57%,#eef6f4 100%);box-shadow:0 15px 38px #6543530d;margin-bottom:22px}
+.intro:after{content:"✦   ✿   ♡";position:absolute;z-index:-1;right:5%;bottom:12%;font-size:clamp(25px,4vw,42px);letter-spacing:10px;color:#d77da0;opacity:.56;transform:rotate(-10deg)}
+.intro h1{font-size:clamp(39px,5vw,62px);margin-top:10px}.intro p{font-size:14px;max-width:560px;color:#685c63}
+.eyebrow{color:#a64d75}
+.edition{background:#fff;border-color:#f0dce4;color:#87536b;box-shadow:0 4px 12px #8b53610c;padding:10px 14px}
+.layout{gap:20px}
+.board-card,.quest-card{border-radius:26px;border-color:#ecdee2;box-shadow:0 16px 42px #523b460f}
+.board-head{padding:20px 22px 14px}.board-head h2{font-size:26px}
+.world-pill{background:#fceaf1;color:#9d456e;border:1px solid #f4d8e4}
+.board{min-height:540px;margin:0 15px 15px;border-radius:22px}
+.quest-card{padding:21px;background:linear-gradient(160deg,#fff 0%,#fffaf9 100%)}
+.stat{background:linear-gradient(145deg,#fff,#fff8fb);border-color:#f0e1e6;border-radius:15px;padding:12px 7px;box-shadow:0 4px 12px #76515d08}
+.stat strong{font-size:21px;color:#4b3743}.stat small{color:#8b6478}
+.quest-kicker,.challenge .tag{color:#ad4e79}
+.quest-card h3{font-size:27px;line-height:1.1}
+.quest-copy{font-size:13px;line-height:1.7;color:#685e64}
+.quest-action{min-height:52px;border-radius:15px;background:linear-gradient(105deg,#332632,#594254);box-shadow:0 8px 18px #3d2a3b24;font-size:13px;letter-spacing:.01em}
+.secondary-action{border-color:#eadde2;background:#fff;color:#67525d;border-radius:13px;min-height:44px}
+.progress{height:8px;background:#f3e9ed}.progress i{background:linear-gradient(90deg,#dc78a1,#f1c66b,#a7cbb0)}
+.mini-panel{background:linear-gradient(145deg,#fff7fa,#fffaf0);border-color:#f0e1e5;border-radius:18px;padding:15px}
+.mini-panel h4{font:600 17px "Playfair Display",Georgia,serif;margin-bottom:6px}
+.mini-panel p{font-size:11px;color:#75666e}
+.collection{gap:9px;margin-top:12px}
+.collect-chip{width:45px;height:45px;border-radius:15px;border-color:#f0dce5;background:linear-gradient(145deg,#fff,#fff5f9);box-shadow:0 5px 12px #76515d10}
+.collect-chip.empty{background:#f7f1ef;color:#b7a5ac;border-style:dashed}
+.challenge{border-radius:19px;background:linear-gradient(145deg,#fff7fb,#fffdf7);border-color:#efd5e1;padding:16px}
+.challenge h4{font-size:21px}.challenge p{font-size:12px;color:#685c63}
+.choice{border-radius:14px;min-height:62px;font-size:12px}
+.match-card{border-radius:14px}
+.modal-box{border:1px solid #f1dce5;box-shadow:0 25px 90px #25182040}
+.modal-box h2{font-size:34px}
+.toast{padding:12px 18px;font-size:11px;box-shadow:0 8px 24px #0003}
+@media(max-width:860px){.intro{padding:24px 20px}.layout{gap:14px}.board{min-height:490px}.quest-card{padding:17px}}
+@media(max-width:520px){.top{height:58px}.brand{font-size:16px}.wrap{padding-top:18px}.intro{border-radius:21px;padding:21px 17px;margin-bottom:15px}.intro h1{font-size:43px}.intro p{font-size:12px;max-width:95%}.intro:after{right:0;bottom:5%;font-size:24px;letter-spacing:5px}.edition{font-size:8px}.board-card,.quest-card{border-radius:20px}.board-head{padding:15px 14px 11px}.board-head h2{font-size:22px}.board{min-height:375px;border-radius:17px}.quest-card{padding:15px}.quest-card h3{font-size:24px}.stats{gap:7px}.stat{padding:10px 4px}.stat strong{font-size:19px}.mini-panel{padding:13px}.collect-chip{width:41px;height:41px}}
+
 </style>
 </head>
 <body>
