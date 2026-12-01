@@ -212,7 +212,7 @@
     const summary = el('p','muted','Todavía no hay hojas seleccionadas.');
     panel.append(summary);
     const previews = el('div');
-    previews.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:9px;margin:12px 0';
+    previews.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px;margin:12px 0';
     panel.append(previews);
     const importButton = el('button','','Importar stickers aprobados');
     importButton.className = 'primary';
@@ -229,9 +229,9 @@
         const card = el('article');
         card.style.cssText = 'border:1px solid #e5e0d9;border-radius:13px;background:#fff;overflow:hidden;min-width:0';
         const art = el('div');
-        art.style.cssText = 'height:112px;display:grid;place-items:center;background-color:#f5f0eb;background-image:linear-gradient(45deg,#fff7 25%,transparent 25%),linear-gradient(-45deg,#fff7 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#fff7 75%),linear-gradient(-45deg,transparent 75%,#fff7 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0';
+        art.style.cssText = 'height:176px;display:grid;place-items:center;background-color:#f5f0eb;background-image:linear-gradient(45deg,#fff7 25%,transparent 25%),linear-gradient(-45deg,#fff7 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#fff7 75%),linear-gradient(-45deg,transparent 75%,#fff7 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0';
         const thumb = document.createElement('canvas');
-        thumb.width = 130; thumb.height = 100;
+        thumb.width = 240; thumb.height = 180;
         const ctx = thumb.getContext('2d');
         const sheet = sheets[item.sheetIndex];
         const box = item.box;
@@ -241,8 +241,8 @@
         const right = Math.min(sheet.width, Math.ceil((box.right + 1) * sheet.scaleX + pad));
         const bottom = Math.min(sheet.height, Math.ceil((box.bottom + 1) * sheet.scaleY + pad));
         const w = right - x, h = bottom - y;
-        const ratio = Math.min(120 / w, 90 / h);
-        ctx.drawImage(sheet.image, x, y, w, h, (130 - w * ratio) / 2, (100 - h * ratio) / 2, w * ratio, h * ratio);
+        const ratio = Math.min(220 / w, 160 / h);
+        ctx.drawImage(sheet.image, x, y, w, h, (240 - w * ratio) / 2, (180 - h * ratio) / 2, w * ratio, h * ratio);
         art.append(thumb);
         const title = el('input');
         title.value = item.name;
