@@ -1,3 +1,8 @@
+## 2026-12-01 — Wedding Guest Quest storefront FAQ and game terms
+- Updated the existing Pop & Peel storefront FAQ in English and Spanish with game-specific details grounded in the playable preview: three rounds (wedding-moment matching, wedding-word scramble, keepsake finding), private post-payment access, browser/device requirements, non-shareable personal license, support and refund-policy routing. Updated FAQ structured data to match.
+- Updated /pop-and-peel/legal/ terms, interactive game license, refund context and digital delivery language to cover The Wedding Guest Quest and future interactive games without describing the catalog as sticker-only. No new promises about group play, offline use, unlimited access or automatic refunds.
+- Routes remain /pop-and-peel/#faq and /pop-and-peel/legal/; no checkout, pricing, cart, access-token, game-source or customer-data changes. Static route integrity and bilingual browser checks required before release sign-off.
+
 ## 2026-12-01 — Wedding Guest Quest playable preview and word-puzzle recovery
 - Playable pre-sales QA preview: `/play/wedding-guest-quest-preview/` → `public/play/wedding-guest-quest-preview/index.html`. The existing product shell remains at `/pop-and-peel/wedding-guest-quest/`; the protected game route remains `/play/wedding-guest-quest/`. These are distinct surfaces; do not replace the bundle/product flow with a standalone sale or expose private paid game source.
 - Word puzzle uses three ordered answer sets. On initial load, Clear, advancing to the next word, and replay, `placed` must be initialized to an empty array matching the active answer length. Clear must not leave an empty array, which prevents subsequent letter placement.
