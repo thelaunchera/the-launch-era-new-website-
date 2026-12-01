@@ -1901,3 +1901,9 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Implemented a new sequential board adventure at the same canonical `/play/sticker-studio-challenge/` route. It has 12 stops across three worlds, four distinct mini-puzzle types (find, match pairs, pattern completion, sticker selection), a dice roll with bonus-token reward, a 12-piece sticker collection, local progress saving, optional sound, rules and reset confirmation.
 - Updated the existing private Games Manager card and cache-busted its script. Preserved the analytics entity ID `sticker-studio-challenge` and existing authenticated private Studio preview launch; no paid catalog, checkout, pricing, R2 delivery, buyer access or customer records changed.
 - Source changes are on `feat/pop-peel-the-sticker-quest-20261201`. Static source assertions and browser/production QA are still required; this is not yet verified live. No customer-facing messages or emails were sent.
+
+
+## 2026-12-01 — The Sticker Quest completion did not restore after reload (FIX IN REVIEW)
+- Source review found `load()` accepted saved positions only through 11, although the final puzzle stores position 12 and `finishGame()` derives completion from that value. A completed sticker book therefore could not be restored after refresh.
+- Updated the save validator to accept positions 0–12. Also corrected the Match puzzle reward to award the actual sticker in the final matched pair rather than always awarding the flower.
+- Added regression assertions for completed-position restore and the matched-pair reward. No route, analytics ID, paid games, checkout, R2 access, or other Pop & Peel products changed. Awaiting CI and deployment verification.
