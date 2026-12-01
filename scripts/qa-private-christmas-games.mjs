@@ -12,6 +12,7 @@ const studio=read('public/pop-peel-studio/index.html');
 const manager=read('public/pop-peel-studio/games-manager.js');
 const analytics=read('public/pop-and-peel/analytics.js');
 const escapePreview=read('public/play/escape-the-room/index.html');
+const stickerChallenge=read('public/play/sticker-studio-challenge/index.html');
 const checks=[
   ['games section appears after Freebies',shop.indexOf('id="games"')>shop.indexOf('id="pp-freebies"')],
   ['side drawer links to Christmas games',shop.includes('data-menu-target="games"')&&shop.includes("games:['Christmas games','Juegos de Navidad']")],
@@ -29,20 +30,26 @@ const checks=[
   ['Studio creates authenticated private game preview links',manager.includes('game-preview')&&manager.includes('sb.auth.getSession')&&manager.includes('Jugar y probar')&&manager.includes('launchUrl.toString()')],
   ['Studio previews use the real game cover endpoint',manager.includes('game-cover?slug=')],
   ['Studio launches the signed game from the authenticated preview action',manager.includes("sb.auth.getSession()")&&manager.includes("game-preview")&&manager.includes("window.location.assign(launchUrl.toString())")],
-  ['Studio validates the signed launch origin, route and ticket before navigation',manager.includes("launchUrl.origin!=='https://ulmjngflopipcradglno.supabase.co'")&&manager.includes("launchUrl.pathname!=='/functions/v1/pop-peel-commerce/game-launch'")&&manager.includes("launchUrl.searchParams.has('ticket')")],
+  ['Studio extracts only a signed preview ticket and rebuilds the canonical trusted launch route',manager.includes('(!result.url&&!result.ticket)')&&manager.includes('result.ticket')&&manager.includes("searchParams.get('ticket')")&&manager.includes('ticketPattern.test(ticket)')&&manager.includes("new URL('/functions/v1/pop-peel-commerce/game-launch','https://ulmjngflopipcradglno.supabase.co')")&&manager.includes("launchUrl.searchParams.set('ticket',ticket)")],
   ['Studio preview avoids the legacy modal and iframe flow',!manager.includes('dialog.showModal()')&&!manager.includes('frame.src=launchUrl.toString()')&&!manager.includes("frame.src='about:blank'")],
   ['Studio launches in the current tab without popup fallbacks',manager.includes('window.location.assign(launchUrl.toString())')&&!manager.includes('window.open(')],
   ['Storefront game cards render the real cover URLs',shop.includes('pp-game-cover-img')&&shop.includes('p.cover_url')],
   ['Owner opt-out prevents this device from adding traffic',analytics.includes('ppAnalyticsOptOut')&&analytics.includes('pp_owner')],
   ['Studio admin login automatically excludes owner traffic',studio.includes("user=u;try{localStorage.setItem('ppAnalyticsOptOut','1')}catch{}")],
   ['Studio shows today-only traffic and a dated daily archive',studio.includes('pp_analytics_daily_archive')&&studio.includes('Visitas hoy · ET')&&studio.includes('Historial archivado por fecha')],
-  ['Studio loads the updated iPhone direct-launch Games Manager script',studio.includes('games-manager.js?v=20261201-ios-game-launch3')],
+  ['Studio loads the updated iPhone direct-launch Games Manager script',studio.includes('games-manager.js?v=20261201-ios-game-launch4')],
   ['both branded game routes load first-party analytics',read('public/play/missing-christmas-star/index.html').includes('analytics.js')&&read('public/play/great-christmas-game/index.html').includes('analytics.js')],
   ['game analytics records visits and successful private launches',analytics.includes('game_opened')&&analytics.includes('entity_type:entityType')],
   ['Velvet Manor is published as a free one-room bilingual preview only',escapePreview.includes('FREE PREVIEW')&&escapePreview.includes('VISTA PREVIA GRATIS')&&escapePreview.includes('complete four-room adventure is being prepared')],
   ['Velvet Manor preview loads first-party analytics and emits game events',escapePreview.includes('/pop-and-peel/analytics.js')&&escapePreview.includes('pp-game-opened')&&escapePreview.includes('pp-game-clue-found')&&escapePreview.includes('pp-game-completed')&&analytics.includes('escape-the-room')],
   ['Studio analytics includes the new escape-room product',studio.includes('escape-the-room')&&studio.includes('game.completions')&&studio.includes('Digital games · últimos 30 días')],
   ['Studio reports game views, sessions and successful opens',studio.includes('Digital games · últimos 30 días')&&studio.includes('gameStats')],
+  ['Sticker Studio Challenge is linked from the private Games Manager',manager.includes('Sticker Studio Challenge')&&manager.includes('/play/sticker-studio-challenge/')],
+  ['Sticker Studio Challenge includes three selectable creative briefs',stickerChallenge.includes('The cozy edit')&&stickerChallenge.includes('The birthday note')&&stickerChallenge.includes('The Sunday reset')&&stickerChallenge.includes('data-level')],
+  ['Sticker Studio Challenge supports adding, moving, rotating and removing stickers',stickerChallenge.includes('data-sticker')&&stickerChallenge.includes('pointermove')&&stickerChallenge.includes('rotate-btn')&&stickerChallenge.includes('remove-btn')],
+  ['Sticker Studio Challenge enforces its checklist before completing each level',stickerChallenge.includes('goals.length-done')&&stickerChallenge.includes('pp-game-completed')],
+  ['Sticker Studio Challenge loads first-party analytics and emits game events',stickerChallenge.includes('/pop-and-peel/analytics.js')&&stickerChallenge.includes('pp-game-opened')&&stickerChallenge.includes('pp-game-completed')&&analytics.includes('sticker-studio-challenge')],
+  ['Sticker Studio Challenge is responsive and includes touch-friendly sticker placement',stickerChallenge.includes('@media(max-width:520px)')&&stickerChallenge.includes('touch-action:none')&&stickerChallenge.includes('Tap to add · drag to move')],
 ];
 for(const [name,ok] of checks)console.log((ok?'PASS ':'FAIL ')+name);
 const failures=checks.filter(([,ok])=>!ok).length;
