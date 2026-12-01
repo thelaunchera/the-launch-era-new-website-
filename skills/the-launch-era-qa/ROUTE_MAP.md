@@ -1,3 +1,8 @@
+## 2026-12-01 — Pop & Peel Studio manual PNG preview sizing (NO ROUTE CHANGE)
+- Private route remains `/pop-peel-studio/` → Store → Sticker Library → Añadir PNG desde tu dispositivo. No public route or storefront listing changed.
+- Individual/multi-select PNG selection previews now use wider cards (150px minimum) and a 176px preview area instead of 112px thumbnails. The image remains contained on the transparency checkerboard; uploads remain byte-for-byte originals and pending review.
+- ZIP import, sheet splitter, authenticated import endpoint, category/collection selection, pricing, checkout, and publication state remain unchanged. Browser/iPhone verification pending.
+
 ## 2026-12-01 — Pop & Peel Studio transparent sticker-sheet splitter (FEATURE BRANCH)
 - Existing private route: `/pop-peel-studio/` → Store → Sticker Library. No new public route or storefront listing.
 - Added a browser-local splitter for one or more transparent PNG sheets (up to 10 sheets / 250 detected stickers per run). Alpha-based connected-component detection, adjustable nearby-piece merge distance and crop padding, per-sticker preview/name editing, select/deselect/remove controls, and explicit approval before import.
