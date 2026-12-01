@@ -174,9 +174,10 @@ Deno.serve(async req => {
         testStage = "downloading sticker " + (stickerChecks.length + 1) + " of " + library.stickers.length;
         const file = await fetch(signed.url, { signal: AbortSignal.timeout(20000), redirect: "follow" });
         if (new URL(file.url).origin !== new URL(project).origin) throw Error("Sticker download left the trusted commerce origin");
-        if (!file.ok || !file.headers.get("content-type")?.includes("image/png")) throw Error("A Wedding sticker failed its private download check");
+        if (!file.ok) throw Error("A Wedding sticker private download returned HTTP " + file.status);
+        const stickerMime = (file.headers.get("content-type") || "").toLowerCase();
         const bytes = new Uint8Array(await file.arrayBuffer());
-        if (bytes.length < 1000 || bytes[0] !== 137 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71) throw Error("A Wedding sticker file is invalid");
+        if (bytes.length < 1000 || bytes[0] !== 137 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71) throw Error("A Wedding sticker file is invalid (HTTP " + file.status + ", type " + stickerMime.slice(0,80) + ", bytes " + bytes.length + ")");
         stickerChecks.push(sticker.id);
       }
 
