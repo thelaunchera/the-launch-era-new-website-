@@ -1950,3 +1950,10 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Resolution: Clear now resets `placed` to `Array(wordData[wordIndex].answer.length).fill(null)`, preserving the active word length. Existing score, round order, stickers, feedback, and game route remain unchanged.
 - Regression coverage: `scripts/qa-private-christmas-games.mjs` now checks initial slot sizing, Clear recovery, next-word slot sizing, and replay initialization. GitHub Pages run `46641182710` built and deployed successfully from commit `6999133988719cdb0df59d7914ac6201cefa1421`; the private-game suite passed 49/49, including all four Wedding Guest Quest regressions. Physical iPhone Safari click-through remains a separate verification step.
 - No checkout, price, catalog, payment, customer data, R2 access or paid-delivery settings changed.
+
+
+## 2026-12-01 — Pop & Peel Studio sticker library: individual PNG upload (FIX IN REVIEW)
+- Symptom: the private Studio sticker library exposed only ZIP import, preventing the owner from selecting individual PNGs or multiple PNGs from an iPhone.
+- Verified source: `public/pop-peel-studio/index.html` contains the existing ZIP importer and uses the authenticated `pop-peel-sticker-import` function, which accepts one PNG per request, stores original bytes in private `pop-peel-originals`, and enforces PNG signature, dimensions, size, admin identity and duplicate checks.
+- Candidate fix: add a separate multi-select PNG picker, local transparency-checkerboard previews, filename/size labels, and sequential authenticated calls to the existing importer. Preserve the existing ZIP importer and do not transform, resize, recompress or flatten PNGs. Imported assets remain private and pending review; this does not publish products or enable sales.
+- Scope: only `public/pop-peel-studio/index.html`; no changes to checkout, public catalog, pricing, storage policy, customer data or backend function. Pending syntax/static route QA, CI, deployment and real iPhone Safari verification. Do not claim production fixed until these gates pass.
