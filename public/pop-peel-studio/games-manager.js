@@ -5,7 +5,7 @@ const KEY='pop_peel_games_catalog';
 const defaults={version:1,currency:'USD',sales_locked:true,access_ready:false,products:[
 {id:'missing-christmas-star',sku:'game-missing-christmas-star',name_en:'The Missing Christmas Star',name_es:'La Estrella de Navidad Perdida',description_en:'A cozy illustrated Christmas escape room with four puzzles, clues and a secret final code.',description_es:'Un escape room navideño ilustrado con cuatro acertijos, pistas y un código secreto final.',price_cents:299,published:true,sale_enabled:false,cover:'/games/missing-christmas-star/assets/cover.webp',access_mode:'protected_pending'},
 {id:'great-christmas-game',sku:'game-great-christmas-game',name_en:'The Great Christmas Game',name_es:'El Gran Juego de Navidad',description_en:'A festive digital family board game with dice, turns, surprises and Christmas questions.',description_es:'Un tablero digital familiar con dados, turnos, sorpresas y preguntas navideñas.',price_cents:299,published:true,sale_enabled:false,cover:'/games/navidad/index.html',access_mode:'protected_pending'},
-{id:'wedding-guest-quest',sku:'game-wedding-guest-quest',name_en:'The Wedding Guest Quest',name_es:'The Wedding Guest Quest',description_en:'A joyful wedding party game with three rounds: Love Story Match, Wedding Word Scramble and Find the Keepsake.',description_es:'Un juego digital para bodas con tres rondas: Love Story Match, Wedding Word Scramble y Find the Keepsake.',price_cents:799,published:true,sale_enabled:false,cover:'/pop-and-peel/wedding-guest-quest/',access_mode:'protected_pending'}
+{id:'wedding-guest-quest',sku:'game-wedding-guest-quest',name_en:'The Wedding Guest Quest',name_es:'The Wedding Guest Quest',description_en:'A joyful wedding party game with three rounds: Love Story Match, Wedding Word Scramble and Find the Keepsake.',description_es:'Un juego digital para bodas con tres rondas: Love Story Match, Wedding Word Scramble y Find the Keepsake.',price_cents:0,published:false,sale_enabled:false,bundle_only:true,bundle_price_cents:799,bundle_name_en:'THE WEDDING & PARTY COLLECTION',bundle_name_es:'COLECCIÓN DE BODAS Y FIESTAS',cover:'/functions/v1/pop-peel-commerce/game-cover?slug=game-wedding-guest-quest',access_mode:'protected'}
 ]};
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=String(txt);return n};
 const btn=(txt,fn,primary=false)=>{const b=el('button',primary?'primary':'',txt);b.type='button';b.addEventListener('click',fn);return b};
@@ -53,10 +53,13 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
   const title=el('div','');title.append(el('span','status','DIGITAL GAME'),el('h2','',product.name_en));title.querySelector('h2').style.cssText='font-size:clamp(19px,2vw,25px);line-height:1.12;margin:4px 0 0';top.append(title);card.append(top);
   const f={};
   for(const [k,label] of [['name_en','Nombre · English'],['name_es','Nombre · Español'],['description_en','Descripción · English'],['description_es','Descripción · Español']]){f[k]=field(label,product[k]);if(k.startsWith('description'))f[k].input.style.minHeight='64px';card.append(f[k].wrap)}
-  f.price=field('Precio · USD',((Number(product.price_cents)||299)/100).toFixed(2),'number');card.append(f.price.wrap);
-  f.published=toggle('Mostrar en la sección Games del website',product.published!==false);card.append(f.published.wrap);
-  f.sale=toggle('Permitir compras',product.sale_enabled===true,cfg.access_ready!==true);card.append(f.sale.wrap);
-  card.append(el('p',salesReady?'ok':'muted',salesReady?'LISTO PARA VENTA · USD '+(product.price_cents/100).toFixed(2)+' · Acceso privado protegido.':'La venta está pausada hasta completar las verificaciones de publicación y entrega.'));
+  if(product.bundle_only===true){card.append(el('p','muted','INCLUDED IN THE WEDDING & PARTY COLLECTION · $7.99 TOTAL. This game is not sold separately.'));}
+  else{
+   f.price=field('Precio · USD',((Number(product.price_cents)||299)/100).toFixed(2),'number');card.append(f.price.wrap);
+   f.published=toggle('Mostrar en la sección Games del website',product.published!==false);card.append(f.published.wrap);
+   f.sale=toggle('Permitir compras',product.sale_enabled===true,cfg.access_ready!==true);card.append(f.sale.wrap);
+   card.append(el('p',salesReady?'ok':'muted',salesReady?'LISTO PARA VENTA · USD '+(product.price_cents/100).toFixed(2)+' · Acceso privado protegido.':'La venta está pausada hasta completar las verificaciones de publicación y entrega.'));
+  }
   const previewActions=el('div','bar');previewActions.style.cssText='margin:12px 0 0;gap:8px';
   const previewNotice=el('span','studio-mini');
   const previewBtn=btn('▶ Jugar y probar',async()=>{
@@ -93,7 +96,7 @@ const android=el('div','');android.style.cssText='padding:16px;border-radius:18p
 installGrid.append(ios,android);installGuide.append(installGrid,el('p','muted','The shortcut opens the online game, so an internet connection is still needed.'));view.append(installGuide);
  const save=btn('Guardar catálogo y precios',async()=>{
   save.disabled=true;try{
-   const products=cfg.products.map(p=>{const f=inputs.get(p.id),price=Number(f.price.input.value);if(!Number.isFinite(price)||price<0.5||price>999.99)throw Error('Cada precio debe estar entre $0.50 y $999.99.');return {...p,name_en:f.name_en.input.value.trim(),name_es:f.name_es.input.value.trim(),description_en:f.description_en.input.value.trim(),description_es:f.description_es.input.value.trim(),price_cents:Math.round(price*100),published:f.published.input.checked,sale_enabled:cfg.access_ready===true?f.sale.input.checked:false,access_mode:cfg.access_ready===true?'protected':'protected_pending'}});
+   const products=cfg.products.map(p=>{const f=inputs.get(p.id),bundleOnly=p.bundle_only===true,price=bundleOnly?0:Number(f.price.input.value);if(!bundleOnly&&(!Number.isFinite(price)||price<0.5||price>999.99))throw Error('Cada precio debe estar entre $0.50 y $999.99.');return {...p,name_en:f.name_en.input.value.trim(),name_es:f.name_es.input.value.trim(),description_en:f.description_en.input.value.trim(),description_es:f.description_es.input.value.trim(),price_cents:bundleOnly?0:Math.round(price*100),published:bundleOnly?false:f.published.input.checked,sale_enabled:bundleOnly?false:cfg.access_ready===true?f.sale.input.checked:false,access_mode:cfg.access_ready===true?'protected':'protected_pending'}});
    if(products.some(p=>!p.name_en||!p.name_es||!p.description_en||!p.description_es))throw Error('Completa los nombres y descripciones en ambos idiomas.');
    const live=cfg.access_ready===true&&products.some(p=>p.sale_enabled);const value={...cfg,version:1,currency:'USD',sales_locked:!live,access_ready:cfg.access_ready===true,checkout_enabled:live,products,updated_at:new Date().toISOString()};
    const {error}=await sb.from('studio_settings').upsert({key:KEY,value},{onConflict:'key'});if(error)throw error;
