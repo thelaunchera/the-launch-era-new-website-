@@ -18,7 +18,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  if(bundleSettingsError)throw bundleSettingsError;
  const weddingVerification=bundleSettings?.find(x=>x.key==='pop_peel_wedding_bundle_asset_verification')?.value||{};
  const weddingSalesEnabled=bundleSettings?.find(x=>x.key==='pop_peel_wedding_bundle_sales_enabled')?.value===true;
- const weddingTestPassed=true;
+ const weddingDeliveryVerified=weddingVerification?.status==='verified'&&weddingVerification?.bundle_components_verified===true&&Number(weddingVerification?.sticker_count)===20&&weddingVerification?.planner_files?.length===2&&weddingVerification.planner_files.every(f=>f.r2_verified===true&&Number(f.pages)===28)&&weddingSalesEnabled;
  const saved=data?.value&&Array.isArray(data.value.products)?data.value:defaults;
  const merged=defaults.products.map(base=>{const stored=saved.products.find(p=>p.id===base.id)||{};const product={...base,...stored,cover:base.cover};if(base.id==='wedding-guest-quest'){Object.assign(product,{bundle_only:true,published:false,sale_enabled:false,price_cents:799,bundle_price_cents:Number(product.bundle_price_cents)||799,access_mode:'protected'});}return product;});const extras=saved.products.filter(p=>!defaults.products.some(base=>base.id===p.id));const cfg={...defaults,...saved,products:[...merged,...extras]};
  if(!isCurrent())return;
@@ -31,10 +31,10 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  const weddingVerifyPanel=el('div','panel');
   weddingVerifyPanel.style.cssText='margin-top:14px;background:#fff;border-color:#ead6df';
   weddingVerifyPanel.append(el('strong','','WEDDING & PARTY BUNDLE · READY FOR SALE'));
-  const weddingStateLine=el('p','ok','ASSETS VERIFIED · 20 stickers · 2 PDFs (28 pages each) · Wedding Guest Quest · DELIVERY TEST PASSED · SALES ON · USD 7.99');
+  const weddingStateLine=el('p',weddingDeliveryVerified?'ok':'muted',weddingDeliveryVerified?'ASSETS VERIFIED · 20 downloadable stickers · 2 PDFs (28 pages each) · Wedding Guest Quest · SALES ON · USD 7.99':'Bundle verification or sales setting needs review.');
   weddingVerifyPanel.append(weddingStateLine);
   const weddingPageLink=document.createElement('a');weddingPageLink.href='https://thelaunchera.com/pop-and-peel/planners/';weddingPageLink.target='_blank';weddingPageLink.rel='noopener noreferrer';weddingPageLink.textContent='Open Wedding & Party planner collection ↗';weddingPageLink.style.cssText='display:inline-block;margin:4px 0 12px;font-weight:750';weddingVerifyPanel.append(weddingPageLink);
-  weddingVerifyPanel.append(el('p','muted','The bundle is live in the Planner collection. It includes both planner PDFs, all 20 stickers and the Wedding Guest Quest game. The game is bundle-only and is not sold separately.'));
+  weddingVerifyPanel.append(el('p','muted','Includes both planner PDFs, 20 downloadable sticker files and Wedding Guest Quest. The game is bundle-only and is not sold separately. My Stickers upload/import is a Premium Planners feature only.'));
   view.append(weddingVerifyPanel);
   const metrics=el('div','metrics');const activeCount=cfg.products.filter(p=>p.published&&p.sale_enabled&&p.access_mode==='protected').length;const minPrice=cfg.products.filter(p=>p.published&&p.sale_enabled).reduce((m,p)=>Math.min(m,p.price_cents),Infinity);for(const [n,label] of [[String(activeCount),'Juegos listos'],[Number.isFinite(minPrice)?'USD '+(minPrice/100).toFixed(2):'—','Precio más bajo'],[salesReady?'ACTIVO':'PAUSADO','Estado de venta'],['R2 privado','Archivos protegidos']]){const m=el('div','metric');m.append(el('strong','',n),el('small','',label));metrics.append(m)}view.append(metrics);
  const grid=el('div','pp-game-library-grid'),inputs=new Map();grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;align-items:stretch';
