@@ -33,8 +33,12 @@ header>nav{max-width:none;padding:12px clamp(15px,5vw,70px);gap:18px;justify-con
 .wedding-bundle-card .cover .eyebrow{color:#755568}
 .wedding-bundle-card .cover img{width:72%;height:70%;object-fit:contain;filter:drop-shadow(0 5px 8px #49354522)}
 .wedding-bundle-card .cover strong{font-size:20px;max-width:95%;color:#493545}
-.wedding-bundle-card .body p{min-height:58px}
-.wedding-bundle-card .bundle-includes{font-size:12px;line-height:1.65;color:#6d6065;margin:0 0 14px;padding-left:17px}
+.wedding-bundle-card .body p{min-height:0}
+.wedding-bundle-card .bundle-includes{font-size:12px;line-height:1.5;color:#6d6065;margin:0 0 10px;padding-left:17px}
+.wedding-bundle-card .cover{aspect-ratio:4/3}
+.wedding-bundle-card .cover img{width:66%;height:67%}
+.wedding-bundle-card .cover strong{font-size:20px}
+.wedding-bundle-card .bundle-status-note{margin:0 0 8px}
 .wedding-bundle-card .bundle-price{font-size:19px;font-weight:900;border-top:1px solid #eee3df;padding-top:11px;margin-top:auto}
 .wedding-bundle-card .coming-soon{width:100%;background:#f1ece8;border-color:#e2d5d1;color:#725f66;font-weight:900}
 .wedding-bundle-card .bundle-status-note{font-size:11px;line-height:1.55;color:#806e76;margin:0 0 12px}
@@ -51,10 +55,10 @@ const wedding=el('article','product wedding-bundle-card'),wcover=el('div','cover
 const wimage=el('img');wimage.src=base+'pop-peel-preview/wedding-party-planner-wedding-planner-desk?size=thumb&v=4';wimage.alt=tr('Wedding planner cover artwork','Imagen de portada del planner de boda');wimage.width=220;wimage.height=220;wimage.loading='lazy';wimage.decoding='async';wimage.onerror=()=>{wimage.onerror=null;wimage.src=base+'pop-peel-preview/wedding-party-planner-anime-bride?size=thumb&v=4'};
 wcover.append(el('small','eyebrow',tr('PLANNER + STICKERS + GAME','PLANNER + STICKERS + JUEGO')),wimage,el('strong','',tr('The Wedding & Party Collection','La colección Wedding & Party')));
 const wbody=el('div','body');
-wbody.append(el('h3','',tr('The Wedding & Party Collection','La colección Wedding & Party')),el('p','',tr('Plan the big day, organize every detail and bring your guests into the fun. This coordinated bundle includes a 28-page wedding planner in digital and printable editions, 20 matching digital stickers, and the Wedding Guest Quest game.','Organiza ese día tan especial, cuida cada detalle e invita a tus invitados a participar. Este bundle incluye un planner de boda de 28 páginas en edición digital e imprimible, 20 stickers digitales a juego y el juego Wedding Guest Quest.')));
+wbody.append(el('h3','',tr('The Wedding & Party Collection','La colección Wedding & Party')),el('p','',tr('A thoughtful wedding planner, matching stickers and a little game for your guests.','Un planner de boda, stickers a juego y un juego especial para tus invitados.')));
 const includes=el('ul','bundle-includes');
-for(const item of [tr('28-page wedding planner · digital + printable editions','Planner de boda de 28 páginas · ediciones digital e imprimible'),tr('20 matching digital stickers','20 stickers digitales a juego'),tr('Wedding Guest Quest · interactive guest game','Wedding Guest Quest · juego interactivo para invitados')])includes.append(el('li','',item));
-wbody.append(includes,el('div','bundle-price',tr('Bundle price · '+usd(weddingBundlePrice)+' total','Precio del bundle · '+usd(weddingBundlePrice)+' total')),el('p','bundle-status-note',weddingBundleEnabled?tr('Includes both 28-page PDFs, all 20 stickers and Wedding Guest Quest. Secure payment and private delivery through Pop & Peel checkout.','Incluye los dos PDF de 28 páginas, los 20 stickers y Wedding Guest Quest. Pago seguro y entrega privada mediante el checkout de Pop & Peel.'):tr('The complete collection is being prepared for secure checkout.','La colección completa se está preparando para el pago seguro.')),el('button',weddingBundleEnabled?'primary':'coming-soon',weddingBundleEnabled?tr('Buy now · '+usd(weddingBundlePrice),'Comprar ahora · '+usd(weddingBundlePrice)):tr('Temporarily unavailable','Temporalmente no disponible')));
+for(const item of [tr('Digital + printable planner','Planner digital + imprimible'),tr('20 matching stickers','20 stickers a juego'),tr('Wedding Guest Quest game','Juego Wedding Guest Quest')])includes.append(el('li','',item));
+wbody.append(includes,el('div','bundle-price',tr('Bundle price · '+usd(weddingBundlePrice)+' total','Precio del bundle · '+usd(weddingBundlePrice)+' total')),el('p','bundle-status-note',weddingBundleEnabled?tr('Instant digital delivery.','Entrega digital inmediata.'):tr('Temporarily unavailable.','No disponible temporalmente.')),el('button',weddingBundleEnabled?'primary':'coming-soon',weddingBundleEnabled?tr('Buy now · '+usd(weddingBundlePrice),'Comprar ahora · '+usd(weddingBundlePrice)):tr('Temporarily unavailable','Temporalmente no disponible')));
 wbody.lastChild.disabled=!ready||!weddingBundleEnabled;
 wbody.lastChild.onclick=async()=>{
  const button=wbody.lastChild;
