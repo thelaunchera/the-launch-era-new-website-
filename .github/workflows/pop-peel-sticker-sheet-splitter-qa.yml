@@ -1,0 +1,31 @@
+name: Pop & Peel sticker sheet splitter QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/pop-peel-studio/**'
+      - 'scripts/qa-pop-peel-sticker-sheet-splitter.mjs'
+      - '.github/workflows/pop-peel-sticker-sheet-splitter-qa.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'public/pop-peel-studio/**'
+      - 'scripts/qa-pop-peel-sticker-sheet-splitter.mjs'
+      - '.github/workflows/pop-peel-sticker-sheet-splitter-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: pop-peel-sticker-sheet-splitter-\${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  splitter-static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check public/pop-peel-studio/sticker-sheet-splitter.js
+      - run: node --check scripts/qa-pop-peel-sticker-sheet-splitter.mjs
+      - run: node scripts/qa-pop-peel-sticker-sheet-splitter.mjs
