@@ -1828,3 +1828,10 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 ## 2026-11-30 — Pop & Peel verified purchase notice visual refinement (candidate)
 - The storefront verified purchase toast now uses a compact ivory card, soft pink bag tile, small Pop & Peel Studio wordmark, stronger title hierarchy and a discreet verified indicator. English/Spanish copy remains localized; only categories from the existing read-only, anonymized fulfilled-order feed are displayed. Three-second duration, one notice per verified category per tab, one-minute cooldown, hidden/cart/dialog suppression and dismiss control retained. Cache references bumped for CSS and JS. No checkout, pricing, catalog, payment or fulfillment changes. Static and browser tests plus GitHub Pages production verification pending.
+
+
+## 2026-12-01 — Pop & Peel private free game replaced with The Sticker Quest (REVIEW)
+- Canonical free-game route remains `/play/sticker-studio-challenge/`; the existing Studio Games Manager card now labels it **The Sticker Quest** and links to that same route. This replaces the former Sticker Studio Challenge editor in place; no second game route or repository was created.
+- Game loop: roll to unlock the next of 12 sequential stops across Sticker Garden, Confetti Town and Dreamland; solve a Find, Match, Pattern or Place mini-puzzle; collect one keepsake, a star and dice-based bonus tokens. Sticker book and progress are stored locally in the player's browser. Optional sound, how-to-play and reset confirmation are included.
+- First-party `pp-game-opened` and `pp-game-completed` events retain the existing `sticker-studio-challenge` analytics entity ID so Studio reporting remains connected. No paid game SKU, checkout, pricing, R2 assets, buyer access or customer data changed.
+- Branch `feat/pop-peel-the-sticker-quest-20261201`; pending automated CI, static route QA, private-game regression, mobile browser checks and production deployment verification. Do not claim published until those gates and the live Studio launch are confirmed.
