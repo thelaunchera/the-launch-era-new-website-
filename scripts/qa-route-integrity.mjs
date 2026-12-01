@@ -75,8 +75,8 @@ function staticChecks(){
  if(!sitemap.includes('<loc>https://thelaunchera.com/</loc>'))errors.push('Pop & Peel storefront homepage missing from sitemap');
  if(!sitemap.includes('<loc>https://thelaunchera.com/es/</loc>'))errors.push('Spanish Pop & Peel storefront homepage missing from sitemap');
  if(!popPeelHome.includes('<title>Pop &amp; Peel Studio | Digital Games &amp; Creative Products | The Launch Era</title>'))errors.push('Pop & Peel storefront homepage title is not aligned with active SEO');
- if(!popPeelHome.includes('rel="canonical" href="https://thelaunchera.com/"'))errors.push('Sticker storefront homepage missing root canonical');
- if(!/<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*index/i.test(popPeelHome))errors.push('Sticker storefront homepage must remain indexable');
+ if(!popPeelHome.includes('rel="canonical" href="https://thelaunchera.com/"'))errors.push('Pop & Peel storefront homepage missing root canonical');
+ if(!/<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*index/i.test(popPeelHome))errors.push('Pop & Peel storefront homepage must remain indexable');
  for(const retired of ['/booking-bundle/','/try-booking/','/booking-lead-automation','/cleaning-web-app','/website-automation','/virtual-assistant','/free-cleaning-lead-guide','/solutions','/how-it-works','/help']) {
   if(sitemap.includes('thelaunchera.com'+retired))errors.push('Retired service URL must not be in sitemap: '+retired);
  }
