@@ -7,7 +7,7 @@ const english = read('src/routes/5-signs-cleaning-business.tsx');
 const spanish = read('src/routes/es.5-signs-cleaning-business.tsx');
 const css = read('public/assets/tle-five-signs.css');
 const universal404 = read('public/404.html');
-const deploy = read('.github/workflows/pages.yml');
+const routeTree = read('src/routeTree.gen.ts');
 
 assert.match(english, /createFileRoute\('\/5-signs-cleaning-business'\)/);
 assert.match(spanish, /createFileRoute\('\/es\/5-signs-cleaning-business'\)/);
@@ -37,8 +37,10 @@ assert.equal((component.match(/title: '/g) || []).length, 12, 'five signs plus m
 assert.match(css, /^\.tle-five-signs\{/);
 assert.match(css, /@media\(max-width:560px\)/);
 assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
-assert.match(deploy, /free-cleaning-lead-guide 5-signs-cleaning-business es/);
-assert.match(deploy, /es\/free-cleaning-lead-guide es\/5-signs-cleaning-business/);
+assert.match(routeTree, /FiveSignsCleaningBusinessRouteImport/);
+assert.match(routeTree, /EsFiveSignsCleaningBusinessRouteImport/);
+assert.match(routeTree, /\/5-signs-cleaning-business/);
+assert.match(routeTree, /\/es\/5-signs-cleaning-business/);
 assert.ok(universal404.includes('id="home" href="/"'), '404 home link');
 assert.ok(universal404.includes('id="demos" href="/demos/"'), '404 demo gallery link');
 assert.ok(universal404.includes("document.getElementById('home').href='/es/'"), 'Spanish 404 home localization');
