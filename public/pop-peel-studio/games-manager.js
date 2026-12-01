@@ -5,7 +5,7 @@ const KEY='pop_peel_games_catalog';
 const defaults={version:1,currency:'USD',sales_locked:true,access_ready:false,products:[
 {id:'missing-christmas-star',sku:'game-missing-christmas-star',name_en:'The Missing Christmas Star',name_es:'La Estrella de Navidad Perdida',description_en:'A cozy illustrated Christmas escape room with four puzzles, clues and a secret final code.',description_es:'Un escape room navideño ilustrado con cuatro acertijos, pistas y un código secreto final.',price_cents:299,published:true,sale_enabled:false,cover:'https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug=game-missing-christmas-star&v=20261201-3',access_mode:'protected_pending'},
 {id:'great-christmas-game',sku:'game-great-christmas-game',name_en:'The Great Christmas Game',name_es:'El Gran Juego de Navidad',description_en:'A festive digital family board game with dice, turns, surprises and Christmas questions.',description_es:'Un tablero digital familiar con dados, turnos, sorpresas y preguntas navideñas.',price_cents:299,published:true,sale_enabled:false,cover:'/pop-and-peel/assets/great-christmas-game-cover.svg?v=20261201-3',access_mode:'protected_pending'},
-{id:'wedding-guest-quest',sku:'game-wedding-guest-quest',name_en:'The Wedding Guest Quest',name_es:'The Wedding Guest Quest',description_en:'A joyful wedding party game with three rounds: Love Story Match, Wedding Word Scramble and Find the Keepsake.',description_es:'Un juego digital para bodas con tres rondas: Love Story Match, Wedding Word Scramble y Find the Keepsake.',price_cents:0,published:false,sale_enabled:false,bundle_only:true,bundle_price_cents:799,bundle_name_en:'THE WEDDING & PARTY COLLECTION',bundle_name_es:'COLECCIÓN DE BODAS Y FIESTAS',cover:'/functions/v1/pop-peel-commerce/game-cover?slug=game-wedding-guest-quest',access_mode:'protected'}
+{id:'wedding-guest-quest',sku:'game-wedding-guest-quest',name_en:'The Wedding Guest Quest',name_es:'The Wedding Guest Quest',description_en:'A joyful wedding party game with three rounds: Love Story Match, Wedding Word Scramble and Find the Keepsake.',description_es:'Un juego digital para bodas con tres rondas: Love Story Match, Wedding Word Scramble y Find the Keepsake.',price_cents:0,published:false,sale_enabled:false,bundle_only:true,bundle_price_cents:799,bundle_name_en:'THE WEDDING & PARTY COLLECTION',bundle_name_es:'COLECCIÓN DE BODAS Y FIESTAS',cover:'https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug=game-wedding-guest-quest',access_mode:'protected'}
 ]};
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=String(txt);return n};
 const btn=(txt,fn,primary=false)=>{const b=el('button',primary?'primary':'',txt);b.type='button';b.addEventListener('click',fn);return b};
@@ -25,9 +25,6 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  view.replaceChildren();
  const header=el('div','pp-games-hero');header.append(el('div','eyebrow','Pop & Peel · Digital experiences'),el('h1','','Games Manager'),el('p','muted','Administra tus juegos, descripciones y precios desde aquí. Los cambios de precio se guardan en Supabase y se consultan al iniciar el checkout; no necesitas editar enlaces de Stripe.'));view.append(header);
  const salesReady=cfg.access_ready===true&&cfg.sales_locked===false&&cfg.checkout_enabled===true&&cfg.products.some(p=>p.published===true&&p.sale_enabled===true&&p.access_mode==='protected')&&cfg.products.filter(p=>p.sale_enabled===true).every(p=>p.published===true&&p.access_mode==='protected');
- const status=el('div','panel');status.style.cssText=salesReady?'background:#e5f5e9;border-color:#b9dfc4':'background:#fff5d8;border-color:#eadba4';
- status.append(el('strong','',salesReady?'✓ LISTOS PARA VENTA · CHECKOUT ACTIVO':'VENTAS BLOQUEADAS · REVISAR CONFIGURACIÓN'),el('p','muted',salesReady?'Los juegos publicados tienen entrega protegida en R2 verificada y checkout activo. Puedes abrir cada juego desde aquí para jugarlo, revisarlo y preparar mejoras sin exponer los archivos originales.':'El catálogo está configurado, pero falta completar la verificación de publicación y entrega privada antes de habilitar compras.'));
- const connections=el('div','bar');const stripe=document.createElement('a');stripe.href='https://dashboard.stripe.com/';stripe.target='_blank';stripe.rel='noopener noreferrer';stripe.textContent='Abrir Stripe ↗';const make=document.createElement('a');make.href='https://us2.make.com/';make.target='_blank';make.rel='noopener noreferrer';make.textContent='Abrir Make ↗';connections.append(stripe,make);status.append(connections);view.append(status);
  const weddingVerifyNotice=el('p','muted','Las verificaciones privadas se ejecutan desde esta sección. Las ventas permanecen sujetas a la validación completa.');
  const weddingActions=el('div','');weddingActions.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:12px';
  const weddingVerifyButton=btn('Verify Wedding Bundle files',async()=>{
@@ -70,6 +67,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  const creativeTop=el('div','');creativeTop.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:12px';
 
  creativeBody.append(el('p','muted','Roll through three little worlds, solve twelve sticker puzzles, collect keepsakes and fill your sticker book. Find, match, spot patterns and choose the right pieces as you unlock each stop.'));const tags=el('div','pp-sticker-tags');for(const t of ['✦ 3 little worlds','♡ 12 mini puzzles','✿ Collectible stickers'])tags.append(el('span','',t));creativeBody.append(tags);
+ const creativePreviewNotice=el('span','studio-mini');
  const creativeButton=btn('Play The Sticker Quest',async()=>{
   creativeButton.disabled=true;creativeButton.textContent='Preparing preview…';
   try{
@@ -81,9 +79,9 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
    if(!ticket&&previewUrl){try{ticket=new URL(previewUrl,'https://ulmjngflopipcradglno.supabase.co').searchParams.get('ticket')||''}catch{}}
    if(!/^[A-Za-z0-9_-]{20,1200}\.[A-Za-z0-9_-]{20,100}$/.test(ticket))throw Error('Secure preview access was not returned. Try again.');
    const launchUrl=new URL('/functions/v1/pop-peel-commerce/game-launch','https://ulmjngflopipcradglno.supabase.co');launchUrl.searchParams.set('ticket',ticket);window.location.assign(launchUrl.toString());
-  }catch(error){previewNotice.textContent=error.message||'Could not open the game.';previewNotice.className='error';creativeButton.disabled=false;creativeButton.textContent='Play The Sticker Quest'}
+  }catch(error){creativePreviewNotice.textContent=error.message||'Could not open the game.';creativePreviewNotice.className='error';creativeButton.disabled=false;creativeButton.textContent='Play The Sticker Quest'}
  },true);
- creativeButton.style.cssText='width:100%;margin-top:8px';creativeBody.append(creativeButton);
+ creativeButton.style.cssText='width:100%;margin-top:8px';creativeBody.append(creativeButton,creativePreviewNotice);
  creativeBody.append(el('p','muted','Free to play · 3 worlds · 12 puzzles · Sticker collection'));grid.append(creative);
  for(const product of cfg.products){
   const card=el('details','item pp-game-tile');card.style.cssText='padding:14px 18px;border-radius:24px;box-shadow:0 12px 34px rgba(61,37,49,.07);min-width:0;overflow:hidden';const top=el('summary','');top.style.cssText='display:flex;align-items:center;gap:14px;cursor:pointer;list-style:none;min-height:72px';
