@@ -148,6 +148,57 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
  .nav button[aria-current=page]{background:#f4cfdb;color:#301825}
  .nav button:hover:not([aria-current=page]){background:#f7e8ee;color:#301825}
 }
+
+/* Persistent lateral navigation on every screen size */
+@media(max-width:750px){
+ .layout{display:grid;grid-template-columns:148px minmax(0,1fr);min-height:100dvh}
+ .sidebar{position:sticky;top:0;align-self:start;height:100dvh;min-height:100dvh;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:16px;padding:18px 9px;border-right:1px solid #e9dfe3;border-bottom:0;box-shadow:2px 0 14px #30202a08;z-index:10}
+ .sidebar-head{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+ .sidebar .brand{font-size:16px;white-space:normal;line-height:1.15}
+ .sidebar .brand i{font-size:17px}
+ .sidebar-desc{display:block;font-size:8px;line-height:1.4;margin-top:7px}
+ .sidebar-head>.eyebrow{font-size:8px}
+ .nav{display:grid;grid-template-columns:1fr;gap:5px;overflow:visible}
+ .nav button,.nav button:hover:not([aria-current=page]){display:block;width:100%;min-width:0;white-space:normal;text-align:left;overflow-wrap:anywhere;padding:10px 7px;font-size:10px;line-height:1.35;background:#faf5f6;color:#665b61;border-radius:9px}
+ .nav button[aria-current=page]{background:#f4cfdb;color:#301825}
+ .nav button span{min-width:18px;height:18px;margin-left:3px}
+ .side-bottom{display:grid;gap:8px;margin-top:auto;padding-top:12px}
+ .side-bottom .eyebrow{font-size:8px}
+ .side-bottom small{font-size:9px;overflow-wrap:anywhere}
+ .side-bottom a{font-size:9px;line-height:1.4}
+ .side-bottom button{min-height:38px;font-size:10px}
+ .workspace{min-width:0;padding:19px 11px 42px}
+ .topbar{align-items:flex-start;flex-direction:column;gap:12px;margin-bottom:19px}
+ .topbar h1{font-size:clamp(31px,6vw,42px);overflow-wrap:anywhere}
+ .top-actions{width:100%;flex-wrap:wrap}
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .metric{min-width:0;padding:12px 9px}
+ .metric strong{font-size:clamp(25px,5vw,34px)}
+ .metric span{font-size:8px;line-height:1.35;overflow-wrap:anywhere}
+ .workspace-grid{grid-template-columns:minmax(0,1fr)}
+ .products{grid-template-columns:1fr}
+ .panel-head{padding:13px 11px;flex-wrap:wrap}
+ .panel-head h2{font-size:21px}
+ .toolbar{flex-wrap:wrap}
+ .toolbar input,.toolbar select{width:100%;min-height:42px}
+ .inquiry{grid-template-columns:32px minmax(0,1fr);gap:9px;padding:12px 9px}
+ .avatar{width:32px;height:32px}
+ .detail{padding:13px 10px}
+}
+@media(max-width:420px){
+ .layout{grid-template-columns:126px minmax(0,1fr)}
+ .sidebar{padding:15px 7px;gap:13px}
+ .sidebar .brand{font-size:14px}
+ .sidebar .brand i{font-size:15px}
+ .nav button,.nav button:hover:not([aria-current=page]){font-size:9px;padding:9px 6px}
+ .workspace{padding:16px 8px 35px}
+ .topbar h1{font-size:30px}
+ .metric{padding:10px 7px}
+ .metric strong{font-size:25px}
+ .metric span{font-size:7px}
+ .panel-head h2{font-size:19px}
+}
+
 </style>
 </head>
 <body>
@@ -215,13 +266,15 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 </section>
 <section id="page-analytics" hidden>
 <div class="metrics">
-<div class="metric"><strong id="analytics-opens">—</strong><span>APP OPENS · 30 DAYS</span></div>
+<div class="metric"><strong id="analytics-landing">—</strong><span>LANDING PAGE VIEWS · 30 DAYS</span></div>
+<div class="metric"><strong id="analytics-opens">—</strong><span>FREE APP OPENS</span></div>
+<div class="metric"><strong id="analytics-coach">—</strong><span>COACHING PANEL VIEWS</span></div>
 <div class="metric"><strong id="analytics-starts">—</strong><span>WORKOUTS STARTED</span></div>
 <div class="metric"><strong id="analytics-completes">—</strong><span>WORKOUTS COMPLETED</span></div>
 <div class="metric"><strong id="analytics-rate">—</strong><span>COMPLETION RATE</span></div>
 </div>
-<div class="panel"><div class="panel-head"><h2>Activity · last 30 days</h2><small id="analytics-updated">Live from app events</small></div><div id="analytics-chart" class="detail"><p class="mini-note">Loading activity…</p></div></div>
-<div class="tip">Analytics are based on recorded Free Workout App events. No visits or conversions are invented; empty data is shown as zero.</div>
+<div class="panel"><div class="panel-head"><h2>Surface activity · last 30 days</h2><small id="analytics-updated">Live from recorded events</small></div><div id="analytics-chart" class="detail"><p class="mini-note">Loading activity…</p></div></div>
+<div class="tip">Landing Page and Coaching Panel page views are recorded separately. Free App opens and workout activity use the workout app's recorded events. New tracking starts after this update; earlier missing activity is not backfilled.</div>
 </section>
 <section id="page-freebies" hidden>
 <div class="metrics">
@@ -361,22 +414,43 @@ async function loadAnalytics(){
  $("analytics-updated").textContent="Loading…";
  try{
   const since=new Date(Date.now()-30*86400000).toISOString();
-  const {data,error}=await client.from("slg_usage_events").select("event_type,workout_id,created_at").gte("created_at",since).order("created_at",{ascending:false}).limit(5000);
+  const {data,error}=await client.from("slg_usage_events").select("event_type,surface,workout_id,created_at").gte("created_at",since).order("created_at",{ascending:false}).limit(10000);
   if(error)throw error;
-  const events=data||[],opens=events.filter(x=>x.event_type==="app_open").length,starts=events.filter(x=>x.event_type==="workout_start").length,done=events.filter(x=>x.event_type==="workout_complete").length;
-  $("analytics-opens").textContent=opens;$("analytics-starts").textContent=starts;$("analytics-completes").textContent=done;$("analytics-rate").textContent=starts?Math.round(done/starts*100)+"%":"—";
+  const events=data||[];
+  const landing=events.filter(x=>x.surface==="landing"&&x.event_type==="page_view").length;
+  const coach=events.filter(x=>x.surface==="coach_panel"&&x.event_type==="page_view").length;
+  const opens=events.filter(x=>x.surface==="free_app"&&x.event_type==="app_open").length;
+  const starts=events.filter(x=>x.surface==="free_app"&&x.event_type==="workout_start").length;
+  const done=events.filter(x=>x.surface==="free_app"&&x.event_type==="workout_complete").length;
+  $("analytics-landing").textContent=landing;
+  $("analytics-opens").textContent=opens;
+  $("analytics-coach").textContent=coach;
+  $("analytics-starts").textContent=starts;
+  $("analytics-completes").textContent=done;
+  $("analytics-rate").textContent=starts?Math.round(done/starts*100)+"%":"—";
   const target=$("analytics-chart");target.replaceChildren();
-  const byDay=new Map();for(let i=29;i>=0;i--){const d=new Date(Date.now()-i*86400000);byDay.set(d.toISOString().slice(0,10),{opens:0,starts:0,done:0})}
-  for(const e of events){const d=String(e.created_at).slice(0,10),v=byDay.get(d);if(v){if(e.event_type==="app_open")v.opens++;if(e.event_type==="workout_start")v.starts++;if(e.event_type==="workout_complete")v.done++}}
-  const max=Math.max(1,...Array.from(byDay.values()).map(v=>Math.max(v.opens,v.starts,v.done)));
-  const wrap=make("div","",);wrap.style.cssText="display:grid;gap:10px";
-  for(const [day,v] of byDay){const row=make("div","");row.style.cssText="display:grid;grid-template-columns:82px 1fr 95px;gap:10px;align-items:center;font-size:11px";
+  const byDay=new Map();
+  for(let i=29;i>=0;i--){const d=new Date(Date.now()-i*86400000);byDay.set(d.toISOString().slice(0,10),{landing:0,free:0,coach:0})}
+  for(const e of events){
+   const d=String(e.created_at).slice(0,10),v=byDay.get(d);if(!v)continue;
+   if(e.surface==="landing"&&e.event_type==="page_view")v.landing++;
+   if(e.surface==="free_app"&&e.event_type==="app_open")v.free++;
+   if(e.surface==="coach_panel"&&e.event_type==="page_view")v.coach++;
+  }
+  const max=Math.max(1,...Array.from(byDay.values()).map(v=>Math.max(v.landing,v.free,v.coach)));
+  const wrap=make("div","");wrap.style.cssText="display:grid;gap:10px";
+  for(const [day,v] of byDay){
+   const row=make("div","");row.style.cssText="display:grid;grid-template-columns:76px minmax(0,1fr) 92px;gap:8px;align-items:center;font-size:11px";
    row.append(make("span","mini-note",new Date(day+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})));
    const bars=make("div","");bars.style.cssText="display:grid;gap:3px";
-   for(const [label,n,color] of [["Opens",v.opens,"#d6487a"],["Started",v.starts,"#9d5c77"],["Completed",v.done,"#20171d"]]){const line=make("div","");line.style.cssText="height:5px;background:#f1e8eb;border-radius:9px;overflow:hidden";const fill=make("div","");fill.style.cssText="height:100%;width:"+(n/max*100)+"%;background:"+color+";border-radius:9px";line.append(fill);bars.append(line)}
-   row.append(bars,make("span","mini-note",v.opens+" / "+v.starts+" / "+v.done));wrap.append(row)
+   for(const [n,color] of [[v.landing,"#d6487a"],[v.free,"#9d5c77"],[v.coach,"#20171d"]]){
+    const line=make("div","");line.style.cssText="height:5px;background:#f1e8eb;border-radius:9px;overflow:hidden";
+    const fill=make("div","");fill.style.cssText="height:100%;width:"+(n/max*100)+"%;background:"+color+";border-radius:9px";line.append(fill);bars.append(line);
+   }
+   row.append(bars,make("span","mini-note",v.landing+" / "+v.free+" / "+v.coach));wrap.append(row);
   }
-  target.append(wrap);const legend=make("p","mini-note","Daily totals: app opens / workouts started / workouts completed.");legend.style.marginTop="16px";target.append(legend);
+  target.append(wrap);
+  const legend=make("p","mini-note","Daily totals: Landing Page views / Free App opens / Coaching Panel views.");legend.style.marginTop="16px";target.append(legend);
   $("analytics-updated").textContent="Updated "+new Date().toLocaleTimeString();
  }catch(e){$("analytics-chart").textContent="Analytics are temporarily unavailable. "+(e.message||"");$("analytics-updated").textContent="Could not load"}
 }
