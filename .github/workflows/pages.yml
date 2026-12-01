@@ -1,10 +1,19 @@
-name: Deploy website to GitHub Pages
-# deployment refresh 2026-10-07
+name: Deploy Pop & Peel Studio to GitHub Pages
 
 on:
   push:
     branches:
       - main
+    paths:
+      - "public/pop-and-peel/**"
+      - "public/pop-peel-studio/**"
+      - "public/play/**"
+      - "public/digital-stickers/**"
+      - "scripts/build-pop-peel-collections.mjs"
+      - "scripts/prepare-pop-peel-seo.mjs"
+      - "scripts/build-card-envelope-catalog.mjs"
+      - "scripts/qa-private-christmas-games.mjs"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -13,329 +22,64 @@ permissions:
   id-token: write
 
 concurrency:
-  group: github-pages
-  # Allow the running deployment to finish so frequent demo commits cannot cancel every Pages release.
-  # GitHub keeps only the newest pending run; each build still has a 30-minute timeout.
+  group: pop-peel-github-pages
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
-      - name: Checkout
+      - name: Checkout Pop & Peel source
         uses: actions/checkout@v4
 
-      - name: Restore package download caches
-        uses: actions/cache@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
-          path: |
-            ~/.bun/install/cache
-            ~/.npm
-            ~/.cache/pip
-          key: ${{ runner.os }}-pages-packages-v1-${{ hashFiles('**/bun.lock', '**/bun.lockb', '**/package-lock.json', '**/package.json', '.github/workflows/pages.yml') }}
-          restore-keys: |
-            ${{ runner.os }}-pages-packages-v1-
+          node-version: 22
 
-      - name: Build self-hosted cleaning-service photo thumbnails
-        run: |
-          python -m pip install --quiet pillow
-          python scripts/build_demo_photo_assets.py
-          python scripts/build_mobile_flow_assets.py
-          test -s public/assets/bundle-landing/optimized/booking-thumb.webp
-          test -s public/assets/bundle-landing/optimized/command-thumb.webp
-          test -s public/assets/bundle-landing/optimized/hero-thumb.webp
-          test -s public/assets/demo-services/regular.webp
-          test -s public/assets/demo-services/deep.webp
-          test -s public/assets/demo-services/move.webp
-          test -s public/assets/demo-services/office.webp
-          test -s public/assets/demo-services/retail.webp
-          test -s public/assets/demo-services/medical.webp
-          test -s public/assets/demo-services/floor.webp
-
-      - name: Prepare Self Love Gym editorial images before static link validation
+      - name: Build isolated Pop & Peel Pages artifact
         shell: bash
         run: |
           set -euo pipefail
-          python - <<'PY'
-          from pathlib import Path
-          from PIL import Image, ImageOps
-          folder=Path("public/self-love-gym/photos")
-          for name in ("hero","workouts","coach","how","contact"):
-              src=folder/(name+".png")
-              dst=folder/(name+".webp")
-              if not src.is_file():
-                  raise RuntimeError(f"Missing Self Love Gym image: {src}")
-              with Image.open(src) as original:
-                  im=ImageOps.exif_transpose(original)
-                  im.thumbnail((1500,1100),Image.Resampling.LANCZOS)
-                  im=im.convert("RGB")
-                  im.save(dst,format="WEBP",quality=74,method=6)
-              if dst.stat().st_size > src.stat().st_size * .8:
-                  raise RuntimeError(f"Image optimization unexpectedly large: {name}")
-              print(f"Self Love Gym {name}: {src.stat().st_size} -> {dst.stat().st_size}")
-          PY
-
-      - name: Protect approved hero and independent bilingual website photos
-        run: |
-          node scripts/qa-website-photo-placement.mjs
-          node scripts/qa-website-checkout-flow.mjs
-          node scripts/qa-website-outcome-journey.mjs
-          node --check scripts/prepare-homepage-seo.mjs
-          node scripts/prepare-homepage-seo.mjs --check
-          node --check public/assets/tle-outcome-journey-20261109.js
-          node --check public/assets/tle-website-intake.js
-          node --check public/assets/tle-custom-app-request.js
-
-      - name: Block release if routes, buttons or static assets are broken
-        run: |
-          node --check scripts/qa-route-integrity.mjs
-          node scripts/qa-route-integrity.mjs --static
-          node scripts/qa-private-christmas-games.mjs
-          node scripts/qa-booking-demo-funnel-gate.mjs
-          node --check scripts/qa-public-demo-integrity.mjs
-          node scripts/qa-public-demo-integrity.mjs
-          node scripts/qa-services-color-shift.mjs
-          node scripts/qa-booking-hero-floating-chips.mjs
-          node scripts/qa-public-booking-conversion.mjs
-          node scripts/qa-sample-cleaning-public.mjs
-          node scripts/qa-footer-theme-sweep.mjs
-          node scripts/qa-booking-scrollytelling.mjs
-          node scripts/qa-home-booking-tones.mjs
-          node --check scripts/qa-no-weekend-cutoffs.mjs
-          node scripts/qa-no-weekend-cutoffs.mjs
-          node scripts/qa-faq-topic-tabs.mjs
-          node --check public/command-center/assets/command-center-app.js
-          node scripts/qa-owner-internal-incidents.mjs
-          node scripts/qa-ai-team.mjs
-          node scripts/qa-ai-team-commands.mjs
-          node scripts/qa-ai-team-gateway.mjs
-          node scripts/qa-ai-team-ai-provider.mjs
-
-      - name: Enforce client delivery copy, branding and legal guard
-        run: node scripts/qa-client-release.mjs
-
-      - name: Verify Jessy appears on all public pages and answers in context
-        run: node scripts/qa-jessy-coverage.mjs
-
-      - name: Verify Jessie answers broad help questions with real services in EN and ES
-        run: node scripts/qa-jessie-capabilities.mjs
-
-      - name: Verify private owner Jessy access and read-only scope
-        run: node scripts/qa-jessy-owner.mjs
-
-      - name: Check owner and client notification preferences and iOS push consent
-        run: node scripts/qa-notification-preferences.mjs
-
-      - name: Guard iOS Command Center layout, floating controls and phone preview
-        run: node scripts/qa-mobile-command-center.mjs
-
-      - name: Guard exit from owner and client demo previews on iPhone
-        run: node scripts/qa-owner-preview-exit.mjs
-
-      - name: Guard all future client password recovery links
-        run: node scripts/qa-auth-recovery.mjs
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Install dependencies
-        run: bun install
-
-      - name: Verify optional statistics consent and withdrawal
-        run: node scripts/qa-privacy-choice.mjs
-
-      - name: Test Jessy's private FAQ, reasoning, contextual prices and anti-repetition
-        run: bun scripts/qa-jessy-reasoning.ts
-
-      - name: Render-test public Cleaning App demo in English and Spanish
-        run: node scripts/qa-public-demo-browser.mjs
-
-      - name: Build website
-        run: bun run build
-
-      - name: Build the Mina landing
-        run: |
-          npm ci --prefer-offline --no-audit --no-fund --prefix vault-landing
-          VAULT_OUT_DIR=../.output/public/guias/mina-assets npm run build --prefix vault-landing
-          test -s .output/public/guias/mina-assets/landing.js
-          test -s .output/public/guias/mina-assets/living-portrait.js
-
-      - name: Build Brand Board Studio on The Launch Era domain
-        run: |
-          set -euo pipefail
-          test -s brand-board-studio/src/main.ts
-          cd brand-board-studio
-          bun install
-          APPDEPLOY_VITE_OUT_DIR=../.output/public/brand-board bun run build
-          test -s ../.output/public/brand-board/index.html
-          test -d ../.output/public/brand-board/assets
-
-      - name: Build branded freebie PDFs
-        run: |
-          python -m pip install --quiet pymupdf reportlab
-          python scripts/build_freebies.py
-
-      - name: Optimize published demo photographs for iPhone
-        run: |
-          python scripts/optimize_demo_photos.py --root .output/public
-          python scripts/qa_demo_photo_performance.py --root .output/public
-
-      - name: Verify email demo landing pages and secure recovery routes
-        run: |
-          test -s .output/public/lead-private-preview.html
-          test -s .output/public/lead-demo-tracker.html
-          test -s .output/public/client-start-guide.html
-          test -s .output/public/auth-recovery.html
-          test -s .output/public/auth-recovery/index.html
-          test -s .output/public/command-center/index.html
-          grep -q 'PASSWORD_RECOVERY' .output/public/auth-recovery.html
-          grep -q '/auth-recovery.html' .output/public/command-center/assets/command-center-app.js
-          node scripts/qa-auth-recovery.mjs --built
-
-      - name: Verify website routes and publish Pop & Peel Studio at the home routes
-        shell: bash
-        run: |
-          set -euo pipefail
-          for file in \
-            .output/public/website-for-your-business/index.html \
-            .output/public/es/website-for-your-business/index.html \
-            .output/public/intake/website/index.html \
-             .output/public/intake/website-plus/index.html \
-            .output/public/intake/website-ai-crm/index.html \
-            .output/public/website-checkout/index.html \
-            .output/public/website-payment-success/index.html \
-            .output/public/custom-app/index.html \
-            .output/public/assets/tle-custom-app-request.js \
-            .output/public/assets/tle-website-official.css \
-            .output/public/assets/tle-website-intake.js \
-            .output/public/assets/website-packages-20261105/hero-jaramillo.svg; do
-            test -s "$file"
-          done
-          grep -q 'href="/website-checkout/?offer=website-basic&lang=en"' .output/public/website-for-your-business/index.html
-          grep -q 'href="/website-checkout/?offer=website-plus&lang=es"' .output/public/es/website-for-your-business/index.html
-          grep -q 'href="/website-checkout/?offer=website-plus&lang=en"' .output/public/website-for-your-business/index.html
-          grep -q 'Website' .output/public/website-for-your-business/index.html
-          test -s .output/public/pop-and-peel/index.html
-          test -s .output/public/pop-and-peel/assets/logo.svg
-          python -c "import fitz; from pathlib import Path; p=Path('.output/public/pop-and-peel/assets/logo.svg'); d=fitz.open('svg',p.read_bytes()); d[0].get_pixmap(alpha=True).save(str(p.with_name('checkout-logo.png')))"
-          test -s .output/public/pop-and-peel/assets/checkout-logo.png
-          test -s .output/public/pop-and-peel/assets/favicon.svg
-          cp .output/public/pop-and-peel/index.html .output/public/index.html
+          rm -rf .output/public
           mkdir -p .output/public/es
-          cp .output/public/pop-and-peel/index.html .output/public/es/index.html
+          cp -a public/pop-and-peel .output/public/pop-and-peel
+          cp -a public/pop-peel-studio .output/public/pop-peel-studio
+          cp -a public/play .output/public/play
+          if [ -d public/digital-stickers ]; then
+            cp -a public/digital-stickers .output/public/digital-stickers
+          fi
+          cp public/pop-and-peel/index.html .output/public/index.html
+          cp public/sitemap.xml .output/public/sitemap.xml
+          cp public/robots.txt .output/public/robots.txt
           node scripts/prepare-pop-peel-seo.mjs .output/public
           node scripts/build-pop-peel-collections.mjs .output/public
-          echo "Pop & Peel Studio: root, Spanish root and existing direct routes prepared."
+          node scripts/build-card-envelope-catalog.mjs .output/public
+          echo "Pop & Peel-only artifact assembled."
 
-      - name: Create GitHub Pages route fallbacks
+      - name: Verify Pop & Peel storefront, Studio and private game routes
         run: |
-          for route in booking-lead-automation cleaning-web-app website-automation virtual-assistant help how-it-works solutions free-cleaning-lead-guide 5-signs-cleaning-business es es/booking-lead-automation es/cleaning-web-app es/website-automation es/virtual-assistant es/free-cleaning-lead-guide es/5-signs-cleaning-business; do
-            mkdir -p ".output/public/$route"
-            if [ ! -f ".output/public/$route/index.html" ]; then
-              cp .output/public/index.html ".output/public/$route/index.html"
-            fi
-          done
-          test -s .output/public/404.html # keep the intentional, helpful 404 page
-
-      - name: Add brand-tinted iOS language switches to bilingual demos and landings
-        run: |
-          node --check public/assets/tle-ios-language-switch-20261111.js
-          node --check scripts/install-ios-language-switch-20261111.mjs
-          node scripts/install-ios-language-switch-20261111.mjs --root .output/public
-          node scripts/qa-ios-language-settings-20261111.mjs --built
-          test -s .output/public/assets/tle-ios-language-switch-20261111.css
-          test -s .output/public/assets/tle-ios-language-switch-20261111.js
-          grep -q 'tle-ios-language-switch-20261111.js' .output/public/demos/la-vie-in-pink/index.html
-          grep -q 'tle-ios-language-switch-20261111.js' .output/public/website-for-your-business/index.html
+          set -euo pipefail
+          node scripts/qa-private-christmas-games.mjs
+          test -s .output/public/index.html
+          test -s .output/public/es/index.html
+          test -s .output/public/pop-peel-studio/index.html
+          test -s .output/public/play/missing-christmas-star/index.html
+          test -s .output/public/play/great-christmas-game/index.html
+          test -s .output/public/pop-and-peel/analytics.js
+          test -s .output/public/sitemap.xml
+          ! find .output/public -iname '*self-love-gym*' -o -iname '*cleaning*' | grep -q .
+          ! find .output/public -path '*/demos/*' | grep -q .
+          echo "Only Pop & Peel routes and assets are included."
 
       - name: Preserve custom domain
         run: |
-          mkdir -p .output/public
           echo "thelaunchera.com" > .output/public/CNAME
+          touch .output/public/.nojekyll
 
-      - name: Setup Pages
+      - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-
-      - name: Publish and validate isolated Knockout Deli concept
-        shell: bash
-        run: |
-          set -euo pipefail
-          destination=".output/public/demos/knockout-deli"
-          mkdir -p "$destination"
-          unzip -q demo-source/knockout-deli/Knockout-Deli-website-bundle.zip             index.html styles.css visual-polish.css digital-menu.css app.js window-order.js window-order.css 'assets/*.webp' -d "$destination"
-          node scripts/build-knockout-deli-public.mjs "$destination"
-          node scripts/qa-knockout-deli-preview.mjs "$destination"
-          node scripts/qa-knockout-menu-redesign.mjs "$destination"
-          node scripts/qa-knockout-pickup-review.mjs "$destination"
-          echo "Knockout Deli preview packaged: /demos/knockout-deli/"
-
-      - name: Include private Self Love Gym in actual Pages artifact
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd apps-source/self-love-gym
-          npm install --prefer-offline --no-audit --no-fund
-          npm run build
-          cd ../..
-          mkdir -p .output/public/apps/self-love-gym
-          cp -a apps-source/self-love-gym/dist/. .output/public/apps/self-love-gym/
-          test -s .output/public/apps/self-love-gym/index.html
-          test -s .output/public/apps/self-love-gym/manifest.json
-          test -d .output/public/apps/self-love-gym/assets
-          echo "Private Self Love Gym included in GitHub Pages artifact."
-
-      - name: Optimize original Self Love Gym editorial photography
-        shell: bash
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          from pathlib import Path
-          from PIL import Image, ImageOps
-          folder=Path(".output/public/self-love-gym/photos")
-          for name in ("hero","workouts","coach","how","contact"):
-              src=folder/(name+".png")
-              dst=folder/(name+".webp")
-              if not src.is_file():
-                  raise RuntimeError(f"Missing Self Love Gym editorial source: {src}")
-              with Image.open(src) as original:
-                  im=ImageOps.exif_transpose(original)
-                  im.thumbnail((1500,1100),Image.Resampling.LANCZOS)
-                  im=im.convert("RGB")
-                  im.save(dst,format="WEBP",quality=74,method=6)
-                  if not dst.is_file() or dst.stat().st_size>src.stat().st_size*.8:
-                      raise RuntimeError(f"Image optimization failed: {name}")
-                  print(f"{name}: {src.stat().st_size} -> {dst.stat().st_size} bytes")
-              src.unlink()
-          html=Path(".output/public/self-love-gym/index.html").read_text(encoding="utf-8")
-          # The streamlined landing has four photo-led sections; the optional how photo is kept in the asset archive.
-          for name in ("hero","workouts","coach","contact"):
-              if f"/self-love-gym/photos/{name}.webp" not in html:
-                  raise RuntimeError(f"Editorial photo not referenced on landing: {name}")
-          PY
-
-      - name: Keep retired Pop & Peel preview bundles out of the public artifact
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Originals and legacy assets remain in their source locations; the public shop uses protected server previews.
-          rm -rf -- .output/public/digital-stickers/assets/data
-          test ! -e .output/public/digital-stickers/assets/data
-
-      - name: Generate complete Card Club envelope catalog
-        run: node scripts/build-card-envelope-catalog.mjs .output/public
-
-      - name: Verify branded Pop & Peel game routes
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s .output/public/play/missing-christmas-star/index.html
-          test -s .output/public/play/great-christmas-game/index.html
-          grep -q 'The Missing Christmas Star' .output/public/play/missing-christmas-star/index.html
-          grep -q 'The Great Christmas Game' .output/public/play/great-christmas-game/index.html
-          echo "Both branded game preview routes are present in the Pages artifact."
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
@@ -349,12 +93,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     steps:
-      - name: Deploy to GitHub Pages
+      - name: Deploy Pop & Peel Studio
         id: deployment
         uses: actions/deploy-pages@v4
 
-      - name: Record successful GitHub Pages delivery
-        shell: bash
-        run: |
-          echo "GitHub Pages deployed the official bilingual website and existing asset routes."
-          echo "Custom-domain DNS must route to GitHub Pages; Cloudflare and Netlify are not required for this workflow."
+      - name: Confirm isolated publication
+        run: echo "GitHub Pages publishes Pop & Peel Studio only. Legacy projects remain archived on their separate branch."
