@@ -59,7 +59,7 @@ Deno.serve(async req => {
       return json({ error: "Expected exactly 20 approved Wedding stickers", sticker_count: Array.isArray(stickers) ? stickers.length : 0 }, 409, origin);
     }
     const ids = stickers.map((s:any) => s.slug);
-    const catRes = await fetch(project + "/rest/v1/shop_catalog?public_id=in.(" + ids.map(encodeURIComponent).join(",") + ")&select=public_id,storage_path,original_verified,published,sale_enabled", { headers: auth });
+    const catRes = await fetch(project + "/rest/v1/shop_catalog?public_id=in.(" + ids.map(encodeURIComponent).join(",") + ")&select=public_id,title,storage_path,original_verified,published,sale_enabled", { headers: auth });
     if (!catRes.ok) return json({ error: "Wedding sticker storefront catalog unavailable" }, 502, origin);
     const catalog = await catRes.json();
     if (catalog.length !== 20 || catalog.some((s:any) => !s.original_verified || !s.published || !s.sale_enabled)) {
@@ -145,14 +145,18 @@ Deno.serve(async req => {
       if (!customerId) return json({ error: "Studio test customer is unavailable." }, 502, origin);
       const post = async (table: string, rows: unknown) => {
         const result = await fetch(project + "/rest/v1/" + table, { method: "POST", headers: { ...auth, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(rows) });
-        if (!result.ok) throw Error("Could not register private test order component: " + table);
+        if (!result.ok) throw Error("Could not register private test order component: " + table + " (" + result.status + "): " + (await result.text()).slice(0,500));
       };
       await post("orders", { id: orderId, customer_id: customerId, status: "fulfilled", currency: "USD", total_cents: 799, is_test: true });
       await post("shop_checkout_attempts", { order_id: orderId, checkout_request_id: requestId, expected_total_cents: 799, currency: "usd", checkout_email: email, payment_confirmed_at: now, access_token_hash: await shaText(token), delivery_locale: "en" });
+      testStage = "registering 20 sticker assets";
       await post("shop_order_assets", catalog.map((s:any) => ({ order_id: orderId, public_id: s.public_id, title: s.title, storage_path: s.storage_path, quantity: 1 })));
+      testStage = "registering Wedding planner";
       await post("shop_order_planners", { order_id: orderId, edition: "wedding-party-planner", format: "pdf", is_gift: false });
+      testStage = "registering Wedding Guest Quest";
       await post("shop_order_games", { order_id: orderId, game_slug: "game-wedding-guest-quest", game_title: "The Wedding Guest Quest", price_cents: 799 });
 
+      testStage = "registering bundle order item";
       await post("order_items", { order_id: orderId, product_name: "The Wedding & Party Collection (TEST)", quantity: 1, unit_price_cents: 799 });
 
       const commerce = project + "/functions/v1/pop-peel-commerce/download";
