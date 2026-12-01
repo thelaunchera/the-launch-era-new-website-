@@ -13,6 +13,7 @@ const manager=read('public/pop-peel-studio/games-manager.js');
 const analytics=read('public/pop-and-peel/analytics.js');
 const escapePreview=read('public/play/escape-the-room/index.html');
 const stickerChallenge=read('private-games/sticker-quest/index.html');
+const weddingQuest=read('public/play/wedding-guest-quest-preview/index.html');
 const stickerRoute=read('public/play/sticker-studio-challenge/index.html');
 const checks=[
   ['games section appears after Freebies',shop.indexOf('id="games"')>shop.indexOf('id="pp-freebies"')],
@@ -60,6 +61,10 @@ const checks=[
   ['The Sticker Quest restores a completed twelve-stop save after reload',stickerChallenge.includes('ppStickerQuestProgressV1')&&stickerChallenge.includes('localStorage.setItem')&&stickerChallenge.includes('x.position<=12')&&stickerChallenge.includes('complete=position>=12')],
   ['The Sticker Quest awards the actual matched sticker from its final pair',stickerChallenge.includes('completeStop(matched[matched.length-1])')],
   ['The Sticker Quest includes optional sound and dice-based token rewards',stickerChallenge.includes('sound-btn')&&stickerChallenge.includes('function beep')&&stickerChallenge.includes('pendingTokens=2+die')],
+  ['Wedding Guest Quest initializes answer slots for the first word',weddingQuest.includes('placed=Array(wordData[0].answer.length).fill(null)')],
+  ['Wedding Guest Quest clears the current word without breaking letter placement',weddingQuest.includes("$('clearWord').onclick=()=>{placed=Array(wordData[wordIndex].answer.length).fill(null);")],
+  ['Wedding Guest Quest resets answer slots to the next word length',weddingQuest.includes('placed=wordIndex<wordData.length?Array(wordData[wordIndex].answer.length).fill(null):[]')],
+  ['Wedding Guest Quest resets to a playable first word after replay',weddingQuest.includes('function reset(){round=0;score=0;matched=[];selected=null;wordIndex=0;placed=Array(wordData[0].answer.length).fill(null);')],
 ];
 for(const [name,ok] of checks)console.log((ok?'PASS ':'FAIL ')+name);
 const failures=checks.filter(([,ok])=>!ok).length;
