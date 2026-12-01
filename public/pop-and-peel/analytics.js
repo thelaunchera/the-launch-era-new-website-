@@ -3,7 +3,7 @@ const endpoint="https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-a
 const ownHosts=new Set(["thelaunchera.com","www.thelaunchera.com"]);
 const bot=/bot|crawler|spider|headless|lighthouse|pagespeed|playwright|puppeteer|selenium|webdriver|monitor|uptime|facebookexternalhit|whatsapp|slackbot|discordbot|twitterbot/i;
 const path=location.pathname;
-const gameId=path==="/play/missing-christmas-star/"?"missing-christmas-star":path==="/play/great-christmas-game/"?"great-christmas-game":path==="/play/escape-the-room/"?"escape-the-room":path==="/play/sticker-studio-challenge/"?"sticker-studio-challenge":null;
+const gameId=path==="/play/missing-christmas-star/"?"missing-christmas-star":path==="/play/great-christmas-game/"?"great-christmas-game":path==="/play/sticker-studio-challenge/"?"sticker-studio-challenge":null;
 if(!ownHosts.has(location.hostname.toLowerCase())||(!path.startsWith("/pop-and-peel/")&&!gameId)||path.startsWith("/pop-and-peel/private/"))return;
 try{const ownerMode=new URLSearchParams(location.search).get("pp_owner");if(ownerMode==="1"){localStorage.setItem("ppAnalyticsOptOut","1");return}if(ownerMode==="0")localStorage.removeItem("ppAnalyticsOptOut");if(localStorage.getItem("ppAnalyticsOptOut")==="1")return}catch{return}
 if(navigator.globalPrivacyControl===true||navigator.doNotTrack==="1"||window.doNotTrack==="1"||navigator.webdriver||bot.test(navigator.userAgent||""))return;
