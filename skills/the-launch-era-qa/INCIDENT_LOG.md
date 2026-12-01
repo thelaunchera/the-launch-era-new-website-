@@ -1894,3 +1894,10 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 ## 2026-11-30 — Pop & Peel purchase notice visual refinement (candidate)
 - The existing verified-order toast was visually generic on iPhone. Refined only its presentation: compact ivory surface, subtle pink/yellow top accent, branded bag icon tile, POP & PEEL STUDIO eyebrow, clearer purchase message, verified indicator and larger accessible close target. Preserved the real-order-only endpoint, anonymized category payload, bilingual copy, three-second dismissal, deduplication, cooldown and cart/dialog/hidden suppression. No order, customer, payment, price, catalog or fulfillment data changed.
 - Regression updated for the new DOM structure and cache versions; run targeted purchase notice QA, full static route QA and production Pages verification before marking released. Browser/iPhone Safari acceptance remains separate.
+
+
+## 2026-12-01 — Replace free sticker editor with The Sticker Quest (REVIEW)
+- Owner selected The Sticker Quest as the next Pop & Peel Studio free game and asked to replace the existing sticker game, not add a second entry. The prior free game was a sticker composition/editor challenge, not a complete board game.
+- Implemented a new sequential board adventure at the same canonical `/play/sticker-studio-challenge/` route. It has 12 stops across three worlds, four distinct mini-puzzle types (find, match pairs, pattern completion, sticker selection), a dice roll with bonus-token reward, a 12-piece sticker collection, local progress saving, optional sound, rules and reset confirmation.
+- Updated the existing private Games Manager card and cache-busted its script. Preserved the analytics entity ID `sticker-studio-challenge` and existing authenticated private Studio preview launch; no paid catalog, checkout, pricing, R2 delivery, buyer access or customer records changed.
+- Source changes are on `feat/pop-peel-the-sticker-quest-20261201`. Static source assertions and browser/production QA are still required; this is not yet verified live. No customer-facing messages or emails were sent.

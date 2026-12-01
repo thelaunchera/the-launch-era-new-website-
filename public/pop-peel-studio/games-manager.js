@@ -27,13 +27,13 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  const creative=el('article','item');
  creative.style.cssText='background:linear-gradient(145deg,#fff8fb,#fff);border-color:#efc6d7';
  const creativeTop=el('div','');creativeTop.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:12px';
- const creativeMark=el('div','');creativeMark.textContent='✳';creativeMark.style.cssText='width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:#f8d4e5;color:#e92572;font-size:30px;flex:none';
- const creativeTitle=el('div','');creativeTitle.append(el('span','status','FREE CREATIVE GAME'),el('h2','','Sticker Studio Challenge'));
+ const creativeMark=el('div','');creativeMark.textContent='P&P';creativeMark.style.cssText='width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:#f8d4e5;color:#e92572;font-size:30px;flex:none';
+ const creativeTitle=el('div','');creativeTitle.append(el('span','status','FREE CREATIVE BOARD GAME'),el('h2','','The Sticker Quest'));
  creativeTop.append(creativeMark,creativeTitle);creative.append(creativeTop);
- creative.append(el('p','muted','Pick a mood, decorate a page with original Pop & Peel stickers, move and rotate your pieces, and complete three little creative challenges. No clues, no timers — just make something lovely.'));
- const creativeButton=btn('✳ Open Sticker Studio Challenge',()=>window.location.assign('/play/sticker-studio-challenge/'),true);
+ creative.append(el('p','muted','Roll through three little worlds, solve twelve sticker puzzles, collect keepsakes and fill your sticker book. Find, match, spot patterns and choose the right pieces as you unlock each stop.'));
+ const creativeButton=btn('Play The Sticker Quest',()=>window.location.assign('/play/sticker-studio-challenge/'),true);
  creativeButton.style.cssText='width:100%;margin-top:8px';creative.append(creativeButton);
- creative.append(el('p','muted','Free to play · Mobile-friendly · 3 challenges'));grid.append(creative);
+ creative.append(el('p','muted','Free to play · 3 worlds · 12 puzzles · Sticker collection'));grid.append(creative);
  for(const product of cfg.products){
   const card=el('article','item');const top=el('div','');top.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:12px';
   const img=el('img','');img.src="https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug="+(product.id==="missing-christmas-star"?"game-missing-christmas-star":"game-great-christmas-game");img.alt='';img.style.cssText='width:84px;height:84px;object-fit:cover;border-radius:14px;background:#f5eee7';img.onerror=()=>{img.hidden=true};top.append(img);
