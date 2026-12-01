@@ -83,4 +83,11 @@ end;
 $function$;
 
 -- Studio admins only: this is protected by the existing studio_admin_access RLS policy.
-alter publication supabase_realtime add table public.studio_settings;
+do $ begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname='supabase_realtime' and schemaname='public' and tablename='studio_settings'
+  ) then
+    alter publication supabase_realtime add table public.studio_settings;
+  end if;
+end $;
