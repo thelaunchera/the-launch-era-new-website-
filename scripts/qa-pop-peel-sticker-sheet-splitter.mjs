@@ -14,3 +14,8 @@ assert.match(splitter, /collection_id/);
 assert.match(splitter, /category/);
 assert.match(splitter, /items\.filter\(x => x\.selected\)/);
 console.log('Pop & Peel sticker-sheet splitter static checks passed.');
+
+assert.match(splitter, /MAX_SHEET_BYTES = 80 \* 1024 \* 1024/);
+assert.match(splitter, /MAX_BATCH_BYTES = 200 \* 1024 \* 1024/);
+assert.match(splitter, /validSignature/);
+assert.match(splitter, /no son PNG reales/);
