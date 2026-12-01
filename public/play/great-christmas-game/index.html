@@ -22,6 +22,7 @@ main{flex:1;min-height:0;position:relative;background:#f8eef0}
 <body>
 <header><div class="brand">Pop <span>&</span> Peel Studio</div><a href="/pop-peel-studio/">← Back to Studio</a></header>
 <main><div id="state">Preparing your game preview…</div><iframe id="game" title="The Great Christmas Game" allow="fullscreen; autoplay" allowfullscreen hidden></iframe></main>
+<script src="/pop-and-peel/analytics.js?v=20261201-game-analytics1"></script>
 <script>
 (function(){
  const state=document.getElementById('state'),frame=document.getElementById('game');
@@ -30,7 +31,7 @@ main{flex:1;min-height:0;position:relative;background:#f8eef0}
  if(!ticket||ticket.length>1800){state.textContent='This preview link is missing or expired. Return to the Studio and open the game again.';return;}
  const target=new URL('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-launch');
  target.searchParams.set('ticket',ticket);
- frame.addEventListener('load',function(){state.hidden=true;frame.hidden=false;},{once:true});
+ frame.addEventListener('load',function(){state.hidden=true;frame.hidden=false;window.dispatchEvent(new Event('pp-game-opened'));},{once:true});
  frame.src=target.toString();
  setTimeout(function(){if(!frame.contentWindow||state.hidden)return;state.textContent='The game is taking longer than expected. Please return to the Studio and try again.';},15000);
 })();
