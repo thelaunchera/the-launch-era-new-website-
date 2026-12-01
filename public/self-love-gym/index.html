@@ -489,7 +489,7 @@ contactForm.addEventListener("submit",async e=>{
    const out=await res.json().catch(()=>null);
    if(!res.ok||!out?.ok)throw new Error(res.status===429?"rate_limit":"delivery_failed");
    contactForm.reset();
-   feedback.textContent=lang==="es"?"Tu consulta llegó a nuestro Studio. Te responderemos por correo.":"Your inquiry reached our Studio. We'll reply by email.";
+   feedback.textContent=lang==="es"?"Recibimos tu consulta. Revisa tu correo; vamos a revisar tu mensaje y te responderemos por email.":"We received your inquiry. Please check your email — we’ll review your message and reply there.";
  }catch(err){
    feedback.textContent=err.message==="rate_limit"?
      (lang==="es"?"Ya recibimos varias consultas de este correo. Intenta de nuevo más tarde.":"Several inquiries were received from this email. Please try again later."):
