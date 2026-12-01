@@ -151,6 +151,9 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 <button type="button" data-page="overview" aria-current="page">Overview</button>
 <button type="button" data-page="inquiries">Inquiries <span id="inquiry-unread" hidden>0</span></button>
 <button type="button" data-page="products">Products & links</button>
+<button type="button" data-page="analytics">Analytics</button>
+<button type="button" data-page="freebies">Freebie orders</button>
+<button type="button" data-page="notifications">Notifications <span id="notification-unread" hidden>0</span></button>
 </nav>
 <div class="side-bottom"><span class="eyebrow">PRIVATE ACCESS</span><small id="admin-email"></small><a href="https://thelaunchera.com/self-love-gym/" target="_blank" rel="noopener">Open marketing site</a><button id="signout" type="button">Sign out</button></div>
 </aside>
@@ -187,6 +190,29 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 </div>
 <div class="tip">Your new Studio handles Self Love Gym inquiries. It does not replace the separate Studio used for your other brand projects.</div>
 </section>
+<section id="page-analytics" hidden>
+<div class="metrics">
+<div class="metric"><strong id="analytics-opens">—</strong><span>APP OPENS · 30 DAYS</span></div>
+<div class="metric"><strong id="analytics-starts">—</strong><span>WORKOUTS STARTED</span></div>
+<div class="metric"><strong id="analytics-completes">—</strong><span>WORKOUTS COMPLETED</span></div>
+<div class="metric"><strong id="analytics-rate">—</strong><span>COMPLETION RATE</span></div>
+</div>
+<div class="panel"><div class="panel-head"><h2>Activity · last 30 days</h2><small id="analytics-updated">Live from app events</small></div><div id="analytics-chart" class="detail"><p class="mini-note">Loading activity…</p></div></div>
+<div class="tip">Analytics are based on recorded Free Workout App events. No visits or conversions are invented; empty data is shown as zero.</div>
+</section>
+<section id="page-freebies" hidden>
+<div class="metrics">
+<div class="metric"><strong id="freebie-total">—</strong><span>FREEBIE REQUESTS</span></div>
+<div class="metric"><strong id="freebie-sent">—</strong><span>DELIVERED</span></div>
+<div class="metric"><strong id="freebie-pending">—</strong><span>PENDING / FAILED</span></div>
+<div class="metric"><strong id="freebie-rate">—</strong><span>DELIVERY RATE</span></div>
+</div>
+<div class="panel"><div class="panel-head"><h2>Free Workout App requests</h2><small id="freebie-count">—</small></div><div class="toolbar"><input id="freebie-search" type="search" placeholder="Search email or name" aria-label="Search freebie orders"><select id="freebie-status" aria-label="Filter delivery status"><option value="all">All deliveries</option><option value="sent">Sent</option><option value="pending">Pending</option><option value="failed">Failed</option></select></div><div id="freebie-list" class="list"></div></div>
+</section>
+<section id="page-notifications" hidden>
+<div class="panel"><div class="panel-head"><h2>Studio notifications</h2><button type="button" class="btn small ghost" id="mark-notifications-read">Mark all read</button></div><div id="notifications-list" class="list"></div></div>
+<div class="tip">New freebie requests and delivery problems appear here automatically.</div>
+</section>
 <div class="private">Private workspace · Self Love Gym · Powered by The Launch Era</div>
 </main></div></div>
 <script type="module">
@@ -201,10 +227,10 @@ const statusLabels={new:"New",contacted:"Contacted",in_progress:"In progress",re
 const topicLabels={general:"General question",free_workout:"Free workouts",coach_desk:"Coach Desk",billing:"Billing",other:"Other"};
 function setError(id,text){$(id).textContent=text||""}
 function setBusy(b){loading=b;$("refresh").disabled=b;$("refresh").textContent=b?"Refreshing…":"Refresh"}
-function setPage(page){currentPage=page;for(const p of ["overview","inquiries","products"])$("page-"+p).hidden=p!==page;
+function setPage(page){currentPage=page;for(const p of ["overview","inquiries","products","analytics","freebies","notifications"])$("page-"+p).hidden=p!==page;
  document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",b.dataset.page===page?"page":"false"));
- const headings={overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>"};
- $("page-title").innerHTML=headings[page];if(page==="inquiries")renderList();
+ const headings={overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>",analytics:"Your <em>analytics.</em>",freebies:"Freebie <em>orders.</em>",notifications:"Your <em>notifications.</em>"};
+ $("page-title").innerHTML=headings[page];if(page==="inquiries")renderList();if(page==="analytics")loadAnalytics();if(page==="freebies")loadFreebies();if(page==="notifications")loadNotifications();
 }
 function labels(v){return topicLabels[v]||"General"}
 function make(tag,cl,txt){const el=document.createElement(tag);if(cl)el.className=cl;if(txt!==undefined)el.textContent=txt;return el}
@@ -299,6 +325,56 @@ $("signout").addEventListener("click",signOut);$("mobile-logout").addEventListen
 $("refresh").addEventListener("click",refresh);$("view-all").addEventListener("click",()=>setPage("inquiries"));
 $("filter-search").addEventListener("input",renderList);$("filter-status").addEventListener("change",renderList);
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
+
+// Owner-only business analytics and freebie CRM.
+let freebieRows=[],notificationRows=[];
+const safeText=(tag,cls,txt)=>make(tag,cls,txt);
+async function loadAnalytics(){
+ $("analytics-updated").textContent="Loading…";
+ try{
+  const since=new Date(Date.now()-30*86400000).toISOString();
+  const {data,error}=await client.from("slg_usage_events").select("event_type,workout_id,created_at").gte("created_at",since).order("created_at",{ascending:false}).limit(5000);
+  if(error)throw error;
+  const events=data||[],opens=events.filter(x=>x.event_type==="app_open").length,starts=events.filter(x=>x.event_type==="workout_start").length,done=events.filter(x=>x.event_type==="workout_complete").length;
+  $("analytics-opens").textContent=opens;$("analytics-starts").textContent=starts;$("analytics-completes").textContent=done;$("analytics-rate").textContent=starts?Math.round(done/starts*100)+"%":"—";
+  const target=$("analytics-chart");target.replaceChildren();
+  const byDay=new Map();for(let i=29;i>=0;i--){const d=new Date(Date.now()-i*86400000);byDay.set(d.toISOString().slice(0,10),{opens:0,starts:0,done:0})}
+  for(const e of events){const d=String(e.created_at).slice(0,10),v=byDay.get(d);if(v){if(e.event_type==="app_open")v.opens++;if(e.event_type==="workout_start")v.starts++;if(e.event_type==="workout_complete")v.done++}}
+  const max=Math.max(1,...Array.from(byDay.values()).map(v=>Math.max(v.opens,v.starts,v.done)));
+  const wrap=make("div","",);wrap.style.cssText="display:grid;gap:10px";
+  for(const [day,v] of byDay){const row=make("div","");row.style.cssText="display:grid;grid-template-columns:82px 1fr 95px;gap:10px;align-items:center;font-size:11px";
+   row.append(make("span","mini-note",new Date(day+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})));
+   const bars=make("div","");bars.style.cssText="display:grid;gap:3px";
+   for(const [label,n,color] of [["Opens",v.opens,"#d6487a"],["Started",v.starts,"#9d5c77"],["Completed",v.done,"#20171d"]]){const line=make("div","");line.style.cssText="height:5px;background:#f1e8eb;border-radius:9px;overflow:hidden";const fill=make("div","");fill.style.cssText="height:100%;width:"+(n/max*100)+"%;background:"+color+";border-radius:9px";line.append(fill);bars.append(line)}
+   row.append(bars,make("span","mini-note",v.opens+" / "+v.starts+" / "+v.done));wrap.append(row)
+  }
+  target.append(wrap);const legend=make("p","mini-note","Daily totals: app opens / workouts started / workouts completed.");legend.style.marginTop="16px";target.append(legend);
+  $("analytics-updated").textContent="Updated "+new Date().toLocaleTimeString();
+ }catch(e){$("analytics-chart").textContent="Analytics are temporarily unavailable. "+(e.message||"");$("analytics-updated").textContent="Could not load"}
+}
+function renderFreebies(){
+ const q=$("freebie-search").value.trim().toLowerCase(),s=$("freebie-status").value;
+ const rows=freebieRows.filter(r=>(s==="all"||r.delivery_status===s)&&[r.email,r.full_name].join(" ").toLowerCase().includes(q));
+ const target=$("freebie-list");target.replaceChildren();$("freebie-count").textContent=rows.length+" requests";
+ if(!rows.length){showEmpty(target,"No freebie requests match this view.");return}
+ for(const r of rows){const item=make("div","inquiry");const avatar=make("span","avatar",(r.full_name||r.email||"?").slice(0,1).toUpperCase());const wrap=make("span","");wrap.append(make("strong","",r.full_name||"Free Workout App"),make("span","sub",r.email),make("span","under"));const under=wrap.lastChild;under.append(make("time","",formatDate(r.created_at)));const tag=make("span","tag",r.delivery_status);tag.dataset.status=r.delivery_status==="sent"?"resolved":r.delivery_status==="pending"?"contacted":"in_progress";under.append(tag);item.append(avatar,wrap);target.append(item)}
+}
+async function loadFreebies(){
+ try{const {data,error}=await client.from("slg_freebie_orders").select("id,email,full_name,locale,delivery_status,created_at,delivered_at").order("created_at",{ascending:false}).limit(500);if(error)throw error;freebieRows=data||[];
+  const sent=freebieRows.filter(r=>r.delivery_status==="sent").length,pending=freebieRows.length-sent;
+  $("freebie-total").textContent=freebieRows.length;$("freebie-sent").textContent=sent;$("freebie-pending").textContent=pending;$("freebie-rate").textContent=freebieRows.length?Math.round(sent/freebieRows.length*100)+"%":"—";renderFreebies();
+ }catch(e){$("freebie-list").textContent="Could not load freebie requests. "+(e.message||"")}
+}
+async function loadNotifications(){
+ try{const {data,error}=await client.from("slg_studio_notifications").select("id,kind,title,body,read_at,created_at").order("created_at",{ascending:false}).limit(100);if(error)throw error;notificationRows=data||[];
+  const unread=notificationRows.filter(n=>!n.read_at).length;$("notification-unread").hidden=!unread;$("notification-unread").textContent=unread;
+  const target=$("notifications-list");target.replaceChildren();if(!notificationRows.length){showEmpty(target,"You are all caught up.");return}
+  for(const n of notificationRows){const item=make("div","inquiry");const avatar=make("span","avatar",n.kind==="freebie_order"?"✦":n.kind==="delivery_failed"?"!":"•");const wrap=make("span","");wrap.append(make("strong","",n.title),make("span","sub",n.body),make("span","under",formatDate(n.created_at)+(n.read_at?" · Read":" · New")));item.append(avatar,wrap);if(!n.read_at){item.style.background="#fff3f7";item.addEventListener("click",async()=>{await client.from("slg_studio_notifications").update({read_at:new Date().toISOString()}).eq("id",n.id);loadNotifications()})}target.append(item)}
+ }catch(e){$("notifications-list").textContent="Could not load notifications. "+(e.message||"")}
+}
+$("freebie-search").addEventListener("input",renderFreebies);$("freebie-status").addEventListener("change",renderFreebies);
+$("mark-notifications-read").addEventListener("click",async()=>{const unread=notificationRows.filter(n=>!n.read_at).map(n=>n.id);if(unread.length){await client.from("slg_studio_notifications").update({read_at:new Date().toISOString()}).in("id",unread);await loadNotifications()}});
+
 window.addEventListener("focus",()=>{if(ownerReady)refresh()});
 setInterval(()=>{if(ownerReady&&document.visibilityState==="visible")refresh()},45000);
 if(innerWidth<=750)$("mobile-logout").style.display="inline-flex";
