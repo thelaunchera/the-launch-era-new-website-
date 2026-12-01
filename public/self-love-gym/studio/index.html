@@ -181,7 +181,7 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 </aside>
 <main class="workspace">
 <div class="topbar"><div><div class="eyebrow" style="color:#a05b76">SELF LOVE GYM / ADMIN</div><h1 id="page-title">Your <em>overview.</em></h1></div>
-<div class="top-actions"><span class="date" id="current-date"></span><button type="button" class="btn small ghost" id="refresh">Refresh</button><button type="button" class="btn small ghost" id="mobile-logout" style="display:none">Exit</button></div></div>
+<div class="top-actions"><span class="date" id="current-date"></span><button type="button" class="btn small ghost" id="refresh" aria-label="Refresh Studio data"><span aria-hidden="true">↻</span> Refresh</button><button type="button" class="btn small ghost" id="mobile-logout" style="display:none">Exit</button></div></div>
 <div id="workspace-alert" class="status" role="alert"></div>
 <section id="page-overview">
 <div class="metrics">
@@ -319,6 +319,11 @@ async function refresh(){
    if(error)throw error;
    rows=data||[];if(selected&&!rows.some(r=>r.id===selected))selected=null;
    renderList();renderDetail();
+   // Refresh the currently open Studio section as well as the inbox.
+   if(currentPage==="analytics")await loadAnalytics();
+   if(currentPage==="freebies")await loadFreebies();
+   if(currentPage==="notifications")await loadNotifications();
+   $("current-date").textContent="Updated "+new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"}).format(new Date());
  }catch(e){setError("workspace-alert","Could not load inquiries. "+(e.message||"Please try refreshing."))}
  finally{setBusy(false)}
 }
