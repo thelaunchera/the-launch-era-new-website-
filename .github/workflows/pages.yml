@@ -62,6 +62,22 @@ jobs:
           if [ -d self-love-gym-published/apps/self-love-gym ]; then
             mkdir -p .output/public/apps/self-love-gym
             cp -a self-love-gym-published/apps/self-love-gym/. .output/public/apps/self-love-gym/
+            # Keep the legacy public URL working as a redirect to the canonical app route.
+            mkdir -p .output/public/self-love-gym
+            cat > .output/public/self-love-gym/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1">
+            <meta http-equiv="refresh" content="0;url=/apps/self-love-gym/">
+            <link rel="canonical" href="/apps/self-love-gym/">
+            <title>Opening Self Love Gym…</title>
+            <script>location.replace("/apps/self-love-gym/" + location.search + location.hash);</script>
+          </head>
+          <body><p>Opening <a href="/apps/self-love-gym/">Self Love Gym Coach Desk</a>…</p></body>
+          </html>
+          HTML
           fi
           if [ -d public/digital-stickers ]; then
             cp -a public/digital-stickers .output/public/digital-stickers
@@ -81,6 +97,8 @@ jobs:
           test -s .output/public/index.html
           test -s .output/public/es/index.html
           test -s .output/public/pop-peel-studio/index.html
+          test -s .output/public/apps/self-love-gym/index.html
+          test -s .output/public/self-love-gym/index.html
           test -s .output/public/play/missing-christmas-star/index.html
           test -s .output/public/play/great-christmas-game/index.html
           test -s .output/public/play/sticker-studio-challenge/index.html
