@@ -32,6 +32,49 @@
 .pp-games-section-title{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:22px 0 12px}.pp-games-section-title h2{font:600 25px "Playfair Display",Georgia,serif;margin:0}.pp-games-section-title p{font-size:12px;color:#746d72;margin:0}
 @media(max-width:760px){.pp-games-hero{padding:23px 19px;border-radius:22px}.pp-games-hero:after{right:0;bottom:7%;font-size:28px;letter-spacing:6px}.pp-game-library-grid{grid-template-columns:1fr;gap:13px}.pp-game-tile,.pp-sticker-feature{border-radius:21px!important;padding:14px!important}.pp-game-tile img{width:104px!important;height:104px!important}.pp-sticker-feature .pp-sticker-mark{width:64px!important;height:64px!important}.pp-games-section-title h2{font-size:22px}}
 
+
+/* Permanent lateral sidebar on desktop, tablet and phone */
+.shell{display:grid!important;grid-template-columns:245px minmax(0,1fr);min-height:100dvh}
+.side{position:sticky!important;inset:auto!important;top:0!important;width:auto!important;height:100dvh!important;min-height:100dvh;transform:none!important;visibility:visible!important;transition:none!important;z-index:5!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}
+.side nav{display:grid!important;overflow:visible!important;gap:5px}
+.side nav button{width:100%;min-width:0;white-space:normal!important;text-align:left;overflow-wrap:anywhere}
+.side .foot{display:block!important}
+.menu-toggle,.menu-close,.nav-shade{display:none!important}
+.main{min-width:0}
+@media(max-width:760px){
+ .shell{display:grid!important;grid-template-columns:154px minmax(0,1fr);min-height:100dvh}
+ .side{position:sticky!important;top:0!important;align-self:start;height:100dvh!important;min-height:100dvh;padding:calc(15px + env(safe-area-inset-top)) 9px calc(15px + env(safe-area-inset-bottom));border-right:1px solid var(--line)!important;border-bottom:0!important;box-shadow:2px 0 14px #2421240c;z-index:8!important}
+ .side-head{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-bottom:16px}
+ .side .logo{width:100%;max-width:130px;margin:0}
+ .side nav{display:grid!important;overflow:visible!important;gap:5px}
+ .side nav button{width:100%;padding:10px 7px;font-size:11px;line-height:1.35;white-space:normal!important;overflow-wrap:anywhere}
+ .side .foot{display:block!important;margin-top:auto;padding:12px 5px;font-size:10px;line-height:1.5}
+ .main{padding:calc(14px + env(safe-area-inset-top)) 10px 35px}
+ .top{position:relative;top:auto;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:17px}
+ .top .identity{min-width:0}
+ .top .identity .eyebrow{font-size:8px}
+ .top #account{font-size:10px;overflow-wrap:anywhere}
+ .top .right{flex-wrap:wrap;gap:5px}
+ .top .right button{font-size:10px;padding:8px}
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .metric{min-width:0;padding:12px}
+ .metric strong{font-size:24px}
+ .hero{padding:17px;gap:8px}
+ .bar{gap:7px}
+ .bar input{max-width:100%;min-width:0}
+}
+@media(max-width:420px){
+ .shell{grid-template-columns:126px minmax(0,1fr)}
+ .side{padding-left:7px;padding-right:7px}
+ .side .logo{max-width:112px}
+ .side nav button{font-size:9px;padding:9px 6px}
+ .side .foot{font-size:9px}
+ .main{padding-left:8px;padding-right:8px}
+ .top .right button{font-size:9px;padding:7px 6px}
+ .metric{padding:10px 7px}
+ .metric strong{font-size:21px}
+}
+
 </style><link rel="icon" type="image/svg+xml" href="/pop-and-peel/assets/studio-favicon.svg?v=20261130-unified">
 </head><body><main id="login" class="login"><img class="logo" src="/pop-and-peel/assets/logo.svg?v=20261128hd" alt="Pop &amp; Peel"><div class="eyebrow">Private studio</div><h1>Tu negocio, en un solo lugar.</h1><p class="muted">Acceso exclusivo para administradores autorizados.</p><form id="loginform"><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="username" required><label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password" required minlength="6"><button id="loginbtn" class="primary" type="submit">Entrar al Studio</button><button id="register" type="button">Crear mi cuenta</button></form><p class="muted" style="font-size:12px;margin-top:14px">Crear una cuenta no concede acceso. Tu cuenta debe ser confirmada y autorizada por la administradora.</p><div id="loginmsg" role="status"></div><a href="/">Volver a la tienda</a></main><div id="app" class="shell" hidden><button class="nav-shade" id="navshade" aria-label="Cerrar menú" tabindex="-1"></button><aside class="side" id="sidebar"><div class="side-head"><img class="logo" src="/pop-and-peel/assets/logo.svg?v=20261128hd" alt="Pop &amp; Peel"><button class="menu-close" id="menuclose" aria-label="Cerrar menú">×</button></div><nav id="nav" aria-label="Studio"></nav><div class="foot">Pop &amp; Peel Studio<br>Powered by The Launch Era</div></aside><main class="main"><header class="top"><button class="menu-toggle" id="menutoggle" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false">☰</button><div class="identity"><span class="eyebrow">Private Studio / Admin</span><div class="muted" id="account"></div></div><div class="right"><button id="refresh">Actualizar</button><button id="logout">Salir</button></div></header><div id="notice" role="status"></div><section id="view"></section></main></div><dialog id="editor"><form id="editform"><h2 id="editheading"></h2><div id="fields"></div><div id="editmsg" role="status"></div><div class="dialogbuttons"><button type="button" id="cancel">Cancelar</button><button class="primary" type="submit" id="save">Guardar</button></div></form></dialog>
 <script src="/pop-peel-studio/jszip.min.js?v=3.10.2"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script><script src="/pop-peel-studio/creative-freebies.js?v=20261129-2"></script><script src="/pop-peel-studio/business-tools.js?v=20261128-product-links5"></script><script src="/pop-peel-studio/games-manager.js?v=20261201-premium-sticker-scope2"></script><script src="/pop-and-peel/cards/paper-catalog.js?v=20261128papers1"></script><script>
