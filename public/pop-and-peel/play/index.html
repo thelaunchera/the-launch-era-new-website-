@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#faf8f3">
+<title>Your game is ready | Pop &amp; Peel Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 15% 5%,#f9dce9 0,transparent 42%),radial-gradient(ellipse at 90% 90%,#f4e6c9 0,transparent 38%),#faf8f3;color:#242021;font:16px/1.5 Nunito,system-ui,-apple-system,sans-serif}.card{width:min(100%,520px);padding:clamp(24px,6vw,42px);border:1px solid #ead3df;border-radius:28px;background:#fffdfa;box-shadow:0 18px 60px #4a26301a;text-align:center}.brand{font-size:11px;letter-spacing:.19em;font-weight:900;color:#874d68}.sparkle{font-size:44px;margin:18px 0 8px}h1{font-size:clamp(30px,8vw,42px);line-height:1.05;letter-spacing:-.045em;margin:0 0 14px}p{color:#715e65;margin:0 auto 22px;max-width:38ch}.status{min-height:24px;font-size:14px;color:#874d68}.actions{display:grid;gap:10px;margin-top:18px}a,button{min-height:48px;display:flex;align-items:center;justify-content:center;border:1px solid #242021;border-radius:999px;padding:12px 18px;font:800 14px/1.3 inherit;text-decoration:none;cursor:pointer}.primary{background:#ef8cb3;color:#242021;box-shadow:0 3px 0 #242021}.secondary{background:#fff;color:#603d4e}a:focus-visible,button:focus-visible{outline:3px solid #a54572;outline-offset:3px}.foot{margin-top:22px;font-size:12px;color:#927e85}.foot a{display:inline;border:0;padding:0;min-height:0;text-decoration:underline;font:inherit;color:inherit}
+</style>
+</head>
+<body>
+<main class="card">
+<div class="brand">POP &amp; PEEL STUDIO</div>
+<div class="sparkle" aria-hidden="true">✦</div>
+<h1 id="title">Your game is ready.</h1>
+<p id="intro">We’re securely checking your purchase and opening your game.</p>
+<div class="status" id="status" role="status" aria-live="polite">One little moment…</div>
+<div class="actions" id="actions" hidden>
+<a class="primary" id="order" href="/pop-and-peel/download/">Open my private order</a>
+</div>
+<div class="foot">Need a hand? <a href="mailto:hello@thelaunchera.com">Contact support</a></div>
+</main>
+<script>
+(()=>{const api='https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-access';const hash=location.hash.slice(1).split('.');const token=hash[0]||'',slug=hash[1]||'';const valid=/^[A-Za-z0-9_-]{43}$/.test(token)&&['game-missing-christmas-star','game-great-christmas-game'].includes(slug);const es=new URLSearchParams(location.search).get('lang')==='es'||(new URLSearchParams(location.search).get('lang')!=='en'&&(navigator.language||'').startsWith('es'));const $=id=>document.getElementById(id);if(es){document.documentElement.lang='es';$('title').textContent='Tu juego está listo.';$('intro').textContent='Estamos verificando tu compra de forma segura para abrir el juego.';$('status').textContent='Un momentito…';$('order').textContent='Abrir mi pedido privado';document.querySelector('.foot').innerHTML='¿Necesitas ayuda? <a href="mailto:hello@thelaunchera.com">Contacta con soporte</a>';}if(!valid){fail();return;}fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,slug}),cache:'no-store',referrerPolicy:'no-referrer'}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok||typeof d.url!=='string')throw Error('Access unavailable');const u=new URL(d.url);if(u.origin!=='https://ulmjngflopipcradglno.supabase.co'||u.pathname!=='/functions/v1/pop-peel-commerce/game-launch'||!u.searchParams.get('ticket'))throw Error('Invalid game link');$('status').textContent=es?'¡Listo! Abriendo tu juego…':'Ready! Opening your game…';location.replace(u.href);}).catch(fail);function fail(){$('title').textContent=es?'No pudimos abrir tu juego todavía.':'We couldn’t open your game just yet.';$('intro').textContent=es?'Comprueba que estás usando el enlace del correo de compra. También puedes abrir tu pedido privado.':'Please make sure you’re using the link from your purchase email. You can also open your private order.';$('status').textContent=es?'Tu compra y acceso privado no se han modificado.':'Your purchase and private access have not been changed.';$('actions').hidden=false;}})();
+</script>
+</body>
+</html>
