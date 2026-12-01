@@ -104,7 +104,6 @@ jobs:
           test -s .output/public/play/sticker-studio-challenge/index.html
           test -s .output/public/pop-and-peel/analytics.js
           test -s .output/public/sitemap.xml
-          test -s .output/public/apps/self-love-gym/index.html
           ! find .output/public -iname '*cleaning*' | grep -q .
           ! find .output/public -path '*/demos/*' | grep -q .
           echo "Only Pop & Peel routes and assets are included."
