@@ -415,7 +415,7 @@ Deno.serve(async(req:Request)=>{
       const bundlePrice=Number.isSafeInteger(bundle?.bundle_price_cents)&&bundle.bundle_price_cents>=50&&bundle.bundle_price_cents<=999999?bundle.bundle_price_cents:null;
       const weddingSwitch=(await api("studio_settings?key=eq.pop_peel_wedding_bundle_sales_enabled&select=value"))?.[0]?.value===true;
       const weddingState=(await api("studio_settings?key=eq.pop_peel_wedding_bundle_asset_verification&select=value"))?.[0]?.value;
-      const weddingBundleEnabled=weddingSwitch&&weddingState?.bundle_components_verified===true&&weddingState?.status==="verified";
+      const weddingBundleEnabled=ready&&weddingSwitch&&weddingState?.bundle_components_verified===true&&weddingState?.status==="verified";
       return response({currency:"usd",products:ready?safe:[],checkout_enabled:ready,bundle_price_cents:bundlePrice,wedding_bundle_enabled:weddingBundleEnabled});
     }
     if(req.method==="GET"&&route==="planner-prices"){
@@ -424,7 +424,15 @@ Deno.serve(async(req:Request)=>{
       const prices:Record<string,number>={};const eds=["everyday","wellness","creative","money"];
       for(const ed of eds){const v=cfg?.products?.find((x:any)=>x.id===ed);for(const [fmt,field] of [["pdf","pdf_cents"],["full","full_cents"]]){const n=v?.[field];if(!Number.isSafeInteger(n)||n<50||n>999999)return response({error:"Planner prices unavailable"},503);prices[ed+"-"+fmt]=n}}
       if(!Number.isSafeInteger(cfg?.bundle_cents)||cfg.bundle_cents<50||cfg.bundle_cents>999999)return response({error:"Planner prices unavailable"},503);prices.collection=cfg.bundle_cents;
-      const gifts=ready&&Array.isArray(cfg.gifts)?cfg.gifts.filter((v:any)=>slug.test(v.pack_slug||"")&&eds.includes(v.planner_id)&&["pdf","full"].includes(v.format)).map((v:any)=>({pack_slug:v.pack_slug,planner_id:v.planner_id,format:v.format})):[];return response({currency:"usd",prices,gifts,checkout_enabled:ready===true&&await enabled()});
+      const gameCatalog=(await api("studio_settings?key=eq.pop_peel_games_catalog&select=value"))?.[0]?.value;
+      const weddingProduct=gameCatalog?.products?.find((p:any)=>p?.sku==="game-wedding-guest-quest"&&p?.bundle_only===true);
+      const weddingPrice=weddingProduct?.bundle_price_cents;
+      if(!Number.isSafeInteger(weddingPrice)||weddingPrice<50||weddingPrice>999999)return response({error:"Wedding bundle price unavailable"},503);
+      prices["wedding-party-bundle"]=weddingPrice;
+      const weddingSwitch=(await api("studio_settings?key=eq.pop_peel_wedding_bundle_sales_enabled&select=value"))?.[0]?.value===true;
+      const weddingState=(await api("studio_settings?key=eq.pop_peel_wedding_bundle_asset_verification&select=value"))?.[0]?.value;
+      const weddingBundleEnabled=weddingSwitch&&weddingState?.status==="verified"&&weddingState?.bundle_components_verified===true&&await enabled();
+      const gifts=ready&&Array.isArray(cfg.gifts)?cfg.gifts.filter((v:any)=>slug.test(v.pack_slug||"")&&eds.includes(v.planner_id)&&["pdf","full"].includes(v.format)).map((v:any)=>({pack_slug:v.pack_slug,planner_id:v.planner_id,format:v.format})):[];return response({currency:"usd",prices,gifts,checkout_enabled:ready===true&&await enabled(),wedding_bundle_enabled:weddingBundleEnabled===true});
     }
     if(req.method==="GET"&&route==="card-prices"){const rows=await api("studio_settings?key=eq.pop_peel_card_pricing&select=value"),v=rows?.[0]?.value;const prices:Record<string,number>={};for(const f of ["digital","print","animated"]){const n=v?.prices?.[f];if(!Number.isSafeInteger(n)||n<1||n>1000000)return response({error:"Card prices unavailable"},503);prices[f]=n;}const vintageReady=await rpc("shop_vintage_card_assets_ready",{});let new_cards_ready=[];try{const rows=await rpc("shop_card_club_new_ready",{});if(Array.isArray(rows))new_cards_ready=rows}catch{}return response({currency:"usd",prices,checkout_enabled:v.checkout_enabled===true&&await enabled(),vintage_ready:vintageReady===true,new_cards_ready});}
     if(req.method==="GET"&&route==="auto-gift-status"){try{const cfg=await api("shop_card_auto_gift_config?id=eq.true&select=enabled");return response({enabled:cfg?.[0]?.enabled===true,email:true,sms:false})}catch{return response({enabled:false,email:false,sms:false})}}
@@ -480,7 +488,7 @@ Deno.serve(async(req:Request)=>{
         if(gifts.length){try{if(await rpc("shop_stage_auto_gift",{p_request:d.request_id,p_gifts:gifts})!==true)return response({error:"Automatic gift delivery unavailable"},503)}catch{return response({error:"Automatic gift delivery unavailable"},503)}}
       }
       const bridge=await bridgeConfig();if(bridge){const r=await fetch(bridge.endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:checkoutLang==="es"?"checkout_es":checkoutLang==="en"?"checkout_en":"checkout",selection_json:JSON.stringify(selection)}),signal:AbortSignal.timeout(30000)});if(!r.ok)return response({error:"Checkout unavailable"},503);const b=await r.json();if(typeof b.url!=="string"||!/^https:\/\/checkout\.stripe\.com\//.test(b.url))return response({error:"Selection or pricing not available"},409);let return_ready=false;try{return_ready=await bindReturn()}catch{}return response({url:b.url,return_ready})}
-      let order;try{order=await rpc("shop_prepare_mixed_checkout",selection)}catch{return response({error:"Selection or pricing not available. Review your pack."},409)}
+      let order;try{order=planners.includes("wedding-party-bundle")?await rpc("shop_prepare_wedding_bundle_checkout",{...selection,p_expected_total:d.expected_total}):await rpc("shop_prepare_mixed_checkout",selection)}catch{return response({error:"Selection or pricing not available. Review your pack."},409)}
       const form=new URLSearchParams({mode:"payment",success_url:origin+"/pop-and-peel/thank-you/"+(checkoutLang==="auto"?"":"?lang="+checkoutLang),cancel_url:origin+"/#all",locale:checkoutLang==="es"?"es-419":checkoutLang,"branding_settings[display_name]":"Pop & Peel Studio","branding_settings[background_color]":"#FFF8EF","branding_settings[button_color]":"#79425C","branding_settings[border_style]":"rounded","branding_settings[logo][type]":"url","branding_settings[logo][url]":origin+"/pop-and-peel/assets/checkout-logo.png",client_reference_id:order.order_id,"metadata[store]":"pop-peel","metadata[order_id]":order.order_id,"payment_intent_data[metadata][store]":"pop-peel","payment_intent_data[metadata][order_id]":order.order_id,"adaptive_pricing[enabled]":"false"});
       order.lines.forEach((line:any,i:number)=>{const k="line_items["+i+"]";form.set(k+"[quantity]","1");form.set(k+"[price_data][currency]","usd");form.set(k+"[price_data][unit_amount]",String(line.amount));form.set(k+"[price_data][product_data][name]",line.name)});
       const session=await stripe("checkout/sessions","POST",form,"pop-peel-"+order.order_id);
@@ -544,6 +552,14 @@ Deno.serve(async(req:Request)=>{
       const editions:Record<string,string>={everyday:"My Everyday Planner",wellness:"The Wellness Club",creative:"The Creative Planner",money:"Money & Goals"};
       if(d.planner_file!==undefined){
         if(typeof d.planner_file!=="string")return response({error:"Not purchased"},404);
+        if(["wedding-party-planner-digital.pdf","wedding-party-planner-printable.pdf"].includes(d.planner_file)){
+          if(!ent.some((x:any)=>x.edition==="wedding-party-planner"&&x.format==="pdf"))return response({error:"Not purchased"},404);
+          const objectPath="wedding-party-planner/v1/"+d.planner_file;
+          const inventory=await api("pop_peel_r2_objects?bucket_id=eq.pop-peel-planner-delivery&status=eq.verified&object_path=eq."+param(objectPath)+"&select=r2_key");
+          const item=inventory?.find((x:any)=>typeof x.r2_key==="string"&&x.r2_key==="planner-delivery/"+objectPath);
+          if(!item)return response({error:"Planner download unavailable"},503);
+          return response({url:await issueR2Download(req,"pop-peel-planner-delivery",item.r2_key,d.planner_file)});
+        }
         const m=d.planner_file.match(/^(everyday|wellness|creative|money)_(planner|stickers)_(en|es)\.(pdf|png)$/);
         if(!m||((m[2]==="planner")!==(m[4]==="pdf"))||!ent.some((x:any)=>x.edition===m[1]&&(m[2]==="planner"||x.format==="full")))return response({error:"Not purchased"},404);
         const objectPath=(m[2]==="planner"?"v2/":"v1/")+d.planner_file;const inventory=await api("pop_peel_r2_objects?bucket_id=eq.pop-peel-planner-delivery&status=eq.verified&object_path=eq."+param(objectPath)+"&select=r2_key");const item=inventory?.find((x:any)=>typeof x.r2_key==="string"&&x.r2_key==="planner-delivery/"+objectPath);if(!item)return response({error:"Planner download unavailable"},503);return response({url:await issueR2Download(req,"pop-peel-planner-delivery",item.r2_key,d.planner_file)});
