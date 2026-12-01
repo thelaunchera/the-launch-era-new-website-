@@ -89,6 +89,7 @@ Deno.serve(async(req:Request)=>{
      const next={
        stripe_subscription_id:id,stripe_customer_id:customer,
        email,price_id:EXPECTED_PRICE,checkout_verified:true,
+        checkout_completed_at:old?.checkout_completed_at??new Date((created||Number(obj.created)||Math.floor(Date.now()/1000))*1000).toISOString(),
        status:old?.status==="canceled"?"canceled":old?.status==="past_due"?"past_due":"active",
        current_period_end:old?.current_period_end ?? monthFrom(obj.created||created),
        last_stripe_event_created:Math.max(created,old?.last_stripe_event_created??0),
