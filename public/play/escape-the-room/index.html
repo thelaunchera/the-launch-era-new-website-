@@ -164,6 +164,6 @@ function applyLang(){document.documentElement.lang=lang;document.querySelectorAl
 $('startBtn').addEventListener('click',start);$('beginBtn').addEventListener('click',()=>{$('instructions').hidden=true;document.dispatchEvent(new Event('pp-game-opened'));});$('laterBtn').addEventListener('click',()=>{$('instructions').hidden=true;$('game').hidden=true;$('welcome').hidden=false});$('unlockBtn').addEventListener('click',unlock);$('answer').addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});$('hintBtn').addEventListener('click',()=>{const keys=['hintText','hintText2','hintText3'];if(hintStep>=3)return;message(tr('hintShown')+' '+(hintStep+1)+'/3: '+tr(keys[hintStep]));hintStep++;$('hintBtn').querySelector('span').textContent=tr('hint')+' ('+hintStep+'/3)';if(hintStep>=3)$('hintBtn').disabled=true});$('exitBtn').addEventListener('click',()=>{$('game').hidden=true;$('welcome').hidden=false});$('againBtn').addEventListener('click',start);$('langBtn').addEventListener('click',()=>{lang=lang==='en'?'es':'en';applyLang()});applyLang();
 })();
 </script>
-<script defer src="https://thelaunchera.com/pop-and-peel/assets/game-feedback.js?v=20261201-1"></script>
+<script defer src="https://thelaunchera.com/pop-and-peel/assets/game-feedback.js?v=20261201-2"></script>
 </body>
 </html>
