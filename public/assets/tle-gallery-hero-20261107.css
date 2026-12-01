@@ -425,3 +425,8 @@
  .tle-universal .hero-gallery-card[data-demo="sneekiefs"]:hover .hero-gallery-hit>img,
  .tle-universal .hero-gallery-card[data-demo="freska"]:hover .hero-gallery-hit>img{transform:none!important}
 }
+
+
+/* First-paint priority: hero photos are visible immediately, without staggered fade-in. */
+.tle-universal .hero-gallery-card,
+.tle-universal .hero-gallery-card:nth-child(n){animation:none!important;animation-delay:0s!important;opacity:1!important;}
