@@ -260,7 +260,7 @@ Deno.serve(async(req:Request)=>{
     }
     if(req.method==="GET"&&route==="game-prices"){
       const cfg=(await api("studio_settings?key=eq.pop_peel_games_catalog&select=value"))?.[0]?.value;
-      const safe=Array.isArray(cfg?.products)?cfg.products.filter((p:any)=>p&&p.published===true&&p.sale_enabled===true&&p.access_mode==="protected"&&Number.isSafeInteger(p.price_cents)&&p.price_cents>=50&&typeof p.sku==="string"&&/^game-[a-z0-9][a-z0-9_-]{0,100}$/.test(p.sku)).map((p:any)=>({sku:p.sku,id:p.id,name_en:p.name_en,name_es:p.name_es,description_en:p.description_en,description_es:p.description_es,price_cents:p.price_cents,cover_url:origin+"/functions/v1/pop-peel-commerce/game-cover?slug="+(p.id==="missing-christmas-star"?"game-missing-christmas-star":"game-great-christmas-game")+"&v=20261201-1"})):[];
+      const safe=Array.isArray(cfg?.products)?cfg.products.filter((p:any)=>p&&p.published===true&&p.sale_enabled===true&&p.access_mode==="protected"&&Number.isSafeInteger(p.price_cents)&&p.price_cents>=50&&typeof p.sku==="string"&&/^game-[a-z0-9][a-z0-9_-]{0,100}$/.test(p.sku)).map((p:any)=>({sku:p.sku,id:p.id,name_en:p.name_en,name_es:p.name_es,description_en:p.description_en,description_es:p.description_es,price_cents:p.price_cents,cover_url:project+"/functions/v1/pop-peel-commerce/game-cover?slug="+(p.id==="missing-christmas-star"?"game-missing-christmas-star":"game-great-christmas-game")+"&v=20261201-1"})):[];
       const ready=cfg?.access_ready===true&&cfg?.sales_locked===false&&cfg?.checkout_enabled===true&&safe.length>0&&await enabled();
       return response({currency:"usd",products:ready?safe:[],checkout_enabled:ready});
     }
