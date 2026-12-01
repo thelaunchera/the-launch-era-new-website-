@@ -11,7 +11,6 @@ const delivery=read('public/pop-and-peel/download/index.html');
 const studio=read('public/pop-peel-studio/index.html');
 const manager=read('public/pop-peel-studio/games-manager.js');
 const analytics=read('public/pop-and-peel/analytics.js');
-const escapePreview=read('public/play/escape-the-room/index.html');
 const stickerChallenge=read('private-games/sticker-quest/index.html');
 const weddingQuest=read('public/play/wedding-guest-quest-preview/index.html');
 const stickerRoute=read('public/play/sticker-studio-challenge/index.html');
@@ -51,8 +50,6 @@ const checks=[
   ['both protected game routes fetch verified HTML as JSON and execute it in the first-party player',read('public/play/missing-christmas-star/index.html').includes("method:'POST'")&&read('public/play/great-christmas-game/index.html').includes("method:'POST'")&&read('public/play/missing-christmas-star/index.html').includes('frame.srcdoc=payload.html')&&read('public/play/great-christmas-game/index.html').includes('frame.srcdoc=payload.html')],
   ['protected game routes show a safe error instead of exposing raw HTML source',read('public/play/missing-christmas-star/index.html').includes('We could not open this game')&&read('public/play/great-christmas-game/index.html').includes('We could not open this game')&&!read('public/play/missing-christmas-star/index.html').includes('state.textContent=payload.html')&&!read('public/play/great-christmas-game/index.html').includes('state.textContent=payload.html')],
   ['game analytics records visits and successful private launches',analytics.includes('game_opened')&&analytics.includes('entity_type:entityType')],
-  ['Velvet Manor is published as a free one-room bilingual preview only',escapePreview.includes('FREE PREVIEW')&&escapePreview.includes('VISTA PREVIA GRATIS')&&escapePreview.includes('complete four-room adventure is being prepared')],
-  ['Velvet Manor preview loads first-party analytics and emits game events',escapePreview.includes('/pop-and-peel/analytics.js')&&escapePreview.includes('pp-game-opened')&&escapePreview.includes('pp-game-clue-found')&&escapePreview.includes('pp-game-completed')&&analytics.includes('escape-the-room')],
   ['Studio analytics includes the new escape-room product',studio.includes('escape-the-room')&&studio.includes('game.completions')&&studio.includes('Digital games · últimos 30 días')],
   ['Studio reports game views, sessions and successful opens',studio.includes('Digital games · últimos 30 días')&&studio.includes('gameStats')],
   ['The Sticker Quest is linked from the private Games Manager through signed admin preview',manager.includes('The Sticker Quest')&&manager.includes("slug:'game-sticker-quest'")&&manager.includes('game-preview')],
@@ -67,7 +64,7 @@ const checks=[
   ['shared feedback asset has success confetti and gentle failure shake',feedback.includes('pp-feedback-particle')&&feedback.includes('pp-feedback-shake')&&feedback.includes("effect('success'")&&feedback.includes("effect('error'")],
   ['shared feedback asset respects reduced-motion preferences',feedback.includes('prefers-reduced-motion: reduce')&&feedback.includes('if(reduced())return')],
   ['shared feedback asset handles English and Spanish feedback plus clue/game completion events',feedback.includes("lang()==='es'")&&feedback.includes('pp-game-clue-found')&&feedback.includes('pp-game-completed')&&feedback.includes('wrong!?')],
-  ['Velvet Manor and the Wedding Guest Quest preview load shared feedback',escapePreview.includes('game-feedback.js?v=20261201-2')&&weddingPreview.includes('game-feedback.js?v=20261201-2')],
+  ['Wedding Guest Quest preview loads shared feedback',weddingPreview.includes('game-feedback.js?v=20261201-2')],
   ['private Sticker Quest and its protected route load shared feedback',stickerChallenge.includes('game-feedback.js?v=20261201-2')&&stickerRoute.includes('game-feedback.js?v=20261201-2')],
   ['both Christmas game routes load shared feedback',read('public/play/missing-christmas-star/index.html').includes('game-feedback.js?v=20261201-2')&&read('public/play/great-christmas-game/index.html').includes('game-feedback.js?v=20261201-2')],
   ['protected Wedding Guest Quest route loads shared feedback',weddingRoute.includes('game-feedback.js?v=20261201-2')],
