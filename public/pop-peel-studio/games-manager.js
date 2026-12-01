@@ -23,8 +23,8 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  status.append(el('strong','',salesReady?'✓ LISTOS PARA VENTA · CHECKOUT ACTIVO':'VENTAS BLOQUEADAS · REVISAR CONFIGURACIÓN'),el('p','muted',salesReady?'Los dos juegos están publicados, con entrega protegida en R2 verificada y checkout activo. Puedes abrir cada juego desde aquí para jugarlo, revisarlo y preparar mejoras sin exponer los archivos originales.':'El catálogo está configurado, pero falta completar la verificación de publicación y entrega privada antes de habilitar compras.'));
  const connections=el('div','bar');const stripe=document.createElement('a');stripe.href='https://dashboard.stripe.com/';stripe.target='_blank';stripe.rel='noopener noreferrer';stripe.textContent='Abrir Stripe ↗';const make=document.createElement('a');make.href='https://us2.make.com/';make.target='_blank';make.rel='noopener noreferrer';make.textContent='Abrir Make ↗';connections.append(stripe,make);status.append(connections);view.append(status);
  const metrics=el('div','metrics');for(const [n,label] of [['2','Juegos listos'],['USD 2.99','Precio de cada juego'],[salesReady?'ACTIVO':'PAUSADO','Estado de venta'],['R2 privado','Archivos protegidos']]){const m=el('div','metric');m.append(el('strong','',n),el('small','',label));metrics.append(m)}view.append(metrics);
- const grid=el('div','grid'),inputs=new Map();
- const creative=el('article','item');
+ const grid=el('div','grid'),inputs=new Map();grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;align-items:stretch';
+ const creative=el('article','item');creative.style.cssText='padding:18px;border-radius:24px;box-shadow:0 12px 34px rgba(61,37,49,.07);display:flex;flex-direction:column;gap:8px;min-width:0';
  creative.style.cssText='background:linear-gradient(145deg,#fff8fb,#fff);border-color:#efc6d7';
  const creativeTop=el('div','');creativeTop.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:12px';
  const creativeMark=el('div','');creativeMark.textContent='P&P';creativeMark.style.cssText='width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:#f8d4e5;color:#e92572;font-size:30px;flex:none';
@@ -35,9 +35,9 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  creativeButton.style.cssText='width:100%;margin-top:8px';creative.append(creativeButton);
  creative.append(el('p','muted','Free to play · 3 worlds · 12 puzzles · Sticker collection'));grid.append(creative);
  for(const product of cfg.products){
-  const card=el('article','item');const top=el('div','');top.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:12px';
-  const img=el('img','');img.src="https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug="+(product.id==="missing-christmas-star"?"game-missing-christmas-star":"game-great-christmas-game");img.alt='';img.style.cssText='width:84px;height:84px;object-fit:cover;border-radius:14px;background:#f5eee7';img.onerror=()=>{img.hidden=true};top.append(img);
-  const title=el('div','');title.append(el('span','status','DIGITAL GAME'),el('h2','',product.name_en));top.append(title);card.append(top);
+  const card=el('article','item');card.style.cssText='padding:18px;border-radius:24px;box-shadow:0 12px 34px rgba(61,37,49,.07);display:flex;flex-direction:column;gap:8px;min-width:0';const top=el('div','');top.style.cssText='display:flex;align-items:center;gap:14px;margin-bottom:10px';
+  const img=el('img','');img.src="https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug="+(product.id==="missing-christmas-star"?"game-missing-christmas-star":"game-great-christmas-game");img.alt='';img.style.cssText='width:112px;height:112px;object-fit:cover;object-position:center;border-radius:18px;background:#f5eee7;box-shadow:0 8px 20px rgba(0,0,0,.08);flex:none';img.onerror=()=>{img.hidden=true};top.append(img);
+  const title=el('div','');title.append(el('span','status','DIGITAL GAME'),el('h2','',product.name_en));title.querySelector('h2').style.cssText='font-size:clamp(19px,2vw,25px);line-height:1.12;margin:4px 0 0';top.append(title);card.append(top);
   const f={};
   for(const [k,label] of [['name_en','Nombre · English'],['name_es','Nombre · Español'],['description_en','Descripción · English'],['description_es','Descripción · Español']]){f[k]=field(label,product[k]);if(k.startsWith('description'))f[k].input.style.minHeight='64px';card.append(f[k].wrap)}
   f.price=field('Precio · USD',((Number(product.price_cents)||299)/100).toFixed(2),'number');card.append(f.price.wrap);
@@ -68,10 +68,16 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
     window.location.assign(launchUrl.toString());
    }catch(error){previewNotice.textContent=error.message||'No se pudo abrir el juego.';previewNotice.className='error';previewBtn.disabled=false;previewBtn.textContent='▶ Jugar y probar'}
   },true);
-  previewActions.append(previewBtn,previewNotice);card.append(previewActions);
+  previewBtn.style.cssText='min-height:48px;padding:13px 20px;border-radius:999px;font-weight:750';previewActions.append(previewBtn,previewNotice);card.append(previewActions);
   inputs.set(product.id,f);grid.append(card);
  }
  view.append(grid);
+const installGuide=el('section','panel');installGuide.style.cssText='margin-top:22px;padding:clamp(18px,3vw,26px);border-radius:22px;background:#fff;border:1px solid #e8e1dc';
+installGuide.append(el('div','eyebrow','TAKE THE GAME WITH YOU'),el('h2','','Add a game to your Home Screen'),el('p','muted','Open the game first, then follow the steps for your device. This creates a shortcut so you can return to the game like an app.'));
+const installGrid=el('div','grid');installGrid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px';
+const ios=el('div','');ios.style.cssText='padding:16px;border-radius:18px;background:#f8f3ef';ios.append(el('strong','','iPhone or iPad · Safari'),el('p','muted','1. Open the game in Safari. 2. Tap Share (square with an arrow). 3. Scroll and choose “Add to Home Screen”. 4. Tap Add.'));
+const android=el('div','');android.style.cssText='padding:16px;border-radius:18px;background:#f0f5f2';android.append(el('strong','','Android · Chrome'),el('p','muted','1. Open the game in Chrome. 2. Tap the three dots. 3. Choose “Add to Home screen” or “Install app”. 4. Confirm.'));
+installGrid.append(ios,android);installGuide.append(installGrid,el('p','muted','The shortcut opens the online game, so an internet connection is still needed.'));view.append(installGuide);
  const save=btn('Guardar catálogo y precios',async()=>{
   save.disabled=true;try{
    const products=cfg.products.map(p=>{const f=inputs.get(p.id),price=Number(f.price.input.value);if(!Number.isFinite(price)||price<0.5||price>999.99)throw Error('Cada precio debe estar entre $0.50 y $999.99.');return {...p,name_en:f.name_en.input.value.trim(),name_es:f.name_es.input.value.trim(),description_en:f.description_en.input.value.trim(),description_es:f.description_es.input.value.trim(),price_cents:Math.round(price*100),published:f.published.input.checked,sale_enabled:cfg.access_ready===true?f.sale.input.checked:false,access_mode:cfg.access_ready===true?'protected':'protected_pending'}});
