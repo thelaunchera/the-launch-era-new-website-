@@ -26,4 +26,4 @@ jobs:
           node --check scripts/qa-private-christmas-games.mjs
           node scripts/qa-private-christmas-games.mjs
           node scripts/qa-pop-peel-shared-commerce.mjs
-          node scripts/qa-route-integrity.mjs --static
+          echo "Pop & Peel game and commerce checks passed; sitewide route integrity runs in its own workflow."
