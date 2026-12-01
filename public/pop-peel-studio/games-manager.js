@@ -24,6 +24,16 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  const connections=el('div','bar');const stripe=document.createElement('a');stripe.href='https://dashboard.stripe.com/';stripe.target='_blank';stripe.rel='noopener noreferrer';stripe.textContent='Abrir Stripe ↗';const make=document.createElement('a');make.href='https://us2.make.com/';make.target='_blank';make.rel='noopener noreferrer';make.textContent='Abrir Make ↗';connections.append(stripe,make);status.append(connections);view.append(status);
  const metrics=el('div','metrics');for(const [n,label] of [['2','Juegos listos'],['USD 2.99','Precio de cada juego'],[salesReady?'ACTIVO':'PAUSADO','Estado de venta'],['R2 privado','Archivos protegidos']]){const m=el('div','metric');m.append(el('strong','',n),el('small','',label));metrics.append(m)}view.append(metrics);
  const grid=el('div','grid'),inputs=new Map();
+ const creative=el('article','item');
+ creative.style.cssText='background:linear-gradient(145deg,#fff8fb,#fff);border-color:#efc6d7';
+ const creativeTop=el('div','');creativeTop.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:12px';
+ const creativeMark=el('div','');creativeMark.textContent='✳';creativeMark.style.cssText='width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:#f8d4e5;color:#e92572;font-size:30px;flex:none';
+ const creativeTitle=el('div','');creativeTitle.append(el('span','status','FREE CREATIVE GAME'),el('h2','','Sticker Studio Challenge'));
+ creativeTop.append(creativeMark,creativeTitle);creative.append(creativeTop);
+ creative.append(el('p','muted','Pick a mood, decorate a page with original Pop & Peel stickers, move and rotate your pieces, and complete three little creative challenges. No clues, no timers — just make something lovely.'));
+ const creativeButton=btn('✳ Open Sticker Studio Challenge',()=>window.location.assign('/play/sticker-studio-challenge/'),true);
+ creativeButton.style.cssText='width:100%;margin-top:8px';creative.append(creativeButton);
+ creative.append(el('p','muted','Free to play · Mobile-friendly · 3 challenges'));grid.append(creative);
  for(const product of cfg.products){
   const card=el('article','item');const top=el('div','');top.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:12px';
   const img=el('img','');img.src="https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug="+(product.id==="missing-christmas-star"?"game-missing-christmas-star":"game-great-christmas-game");img.alt='';img.style.cssText='width:84px;height:84px;object-fit:cover;border-radius:14px;background:#f5eee7';img.onerror=()=>{img.hidden=true};top.append(img);
