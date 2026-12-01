@@ -4,6 +4,9 @@ on:
     branches: [archive/self-love-gym]
     paths:
       - 'apps-source/self-love-gym/**'
+      - 'public/self-love-gym/**'
+      - 'public/apps/self-love-gym/**'
+      - 'public/demos/self-love-gym-coach-desk/**'
       - '.github/workflows/self-love-gym-pages.yml'
   workflow_dispatch:
 permissions:
