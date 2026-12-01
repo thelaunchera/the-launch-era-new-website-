@@ -3,7 +3,8 @@ const endpoint="https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-a
 const ownHosts=new Set(["thelaunchera.com","www.thelaunchera.com"]);
 const bot=/bot|crawler|spider|headless|lighthouse|pagespeed|playwright|puppeteer|selenium|webdriver|monitor|uptime|facebookexternalhit|whatsapp|slackbot|discordbot|twitterbot/i;
 const path=location.pathname;
-if(!ownHosts.has(location.hostname.toLowerCase())||!path.startsWith("/pop-and-peel/")||path.startsWith("/pop-and-peel/private/"))return;
+const gameId=path==="/play/missing-christmas-star/"?"missing-christmas-star":path==="/play/great-christmas-game/"?"great-christmas-game":null;
+if(!ownHosts.has(location.hostname.toLowerCase())||(!path.startsWith("/pop-and-peel/")&&!gameId)||path.startsWith("/pop-and-peel/private/"))return;
 try{const ownerMode=new URLSearchParams(location.search).get("pp_owner");if(ownerMode==="1"){localStorage.setItem("ppAnalyticsOptOut","1");return}if(ownerMode==="0")localStorage.removeItem("ppAnalyticsOptOut");if(localStorage.getItem("ppAnalyticsOptOut")==="1")return}catch{return}
 if(navigator.globalPrivacyControl===true||navigator.doNotTrack==="1"||window.doNotTrack==="1"||navigator.webdriver||bot.test(navigator.userAgent||""))return;
 if(new URLSearchParams(location.search).get("pp_test")==="1")return;
@@ -29,7 +30,8 @@ function track(eventName,entityType=null,entityId=null){
  device_category:device,language,entity_type:entityType,entity_id:clean(entityId,160)
  })}).catch(()=>{})}catch{}
 }
-track("page_view");
+track("page_view",gameId?"game":null,gameId);
+if(gameId)document.addEventListener("pp-game-opened",()=>track("game_opened","game",gameId),{once:true});
 document.addEventListener("click",event=>{
  const target=event.target instanceof Element?event.target:null;if(!target)return;
  const addSticker=target.closest("[data-add-sticker]");if(addSticker){track("add_to_cart","sticker",addSticker.dataset.addSticker);return}
