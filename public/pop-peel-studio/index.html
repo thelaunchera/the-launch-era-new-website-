@@ -86,6 +86,56 @@ const zipButton=button('Importar stickers',async()=>{if(!zipFile.files?.[0]||!zi
 zipFile.type='file';zipFile.accept='.zip,application/zip';zipFile.setAttribute('aria-label','Archivo ZIP de stickers');zipFile.addEventListener('change',async()=>{zipEntries=[];zipPreview.replaceChildren();zipProgress.textContent='';zipProgress.className='muted';delete zipProgress.dataset.firstError;const file=zipFile.files?.[0];if(!file)return;if(file.size>100*1024*1024){zipProgress.textContent='El ZIP supera el límite de 100 MB.';zipFile.value='';return}try{if(!window.JSZip)throw Error('Lector ZIP no disponible');const archive=await window.JSZip.loadAsync(file);zipEntries=Object.values(archive.files).filter(x=>!x.dir&&/\.png$/i.test(x.name)&&!x.name.split('/').some(part=>part==='__MACOSX'||part.startsWith('.')));if(zipEntries.length>250){zipEntries=[];throw Error('El ZIP contiene más de 250 PNG. Divide la colección en varios ZIP.')}const names=zipEntries.slice(0,8).map(x=>x.name.split('/').pop());zipPreview.textContent=zipEntries.length?zipEntries.length+' PNG encontrados'+(zipEntries.length>8?' · '+names.join(', ')+'…':' · '+names.join(', ')):'No se encontraron PNG dentro del ZIP.';zipButton.disabled=!zipEntries.length}catch(e){zipProgress.textContent=e.message||'No se pudo leer el ZIP.';zipEntries=[]}});
 
 const collectionLabel=el('label','','Colección'),categoryLabel=el('label','','Categoría'),zipLabel=el('label','','Archivo ZIP');for(const c of collections){const o=el('option','',c.name_es);o.value=c.id;zipCollection.append(o)}const noCollection=el('option','','Sin colección');noCollection.value='';zipCollection.prepend(noCollection);zipCollection.value=state.collection&&byId.has(state.collection)?state.collection:'';for(const c of categories){const o=el('option','',c.name_es||c.slug);o.value=c.slug;zipCategory.append(o)}if(!zipCategory.options.length){const o=el('option','','Stickers');o.value='stickers';zipCategory.append(o)}collectionLabel.append(zipCollection);categoryLabel.append(zipCategory);zipLabel.append(zipFile);zipForm.append(collectionLabel,categoryLabel,zipLabel,zipPreview,zipProgress,zipButton);zipPanel.append(zipForm);
+
+// Individual and multi-select PNG import. Files are uploaded byte-for-byte;
+// object URLs are used only for local previews and never re-encode the artwork.
+const pngPanel=section('Añadir PNG desde tu dispositivo');
+pngPanel.append(el('p','muted','Selecciona uno o varios archivos PNG desde Fotos o Archívos. Revisa cada vista previa y después impórtalos a esta biblioteca privada. También puedes seguir usando ZIP arriba.'));
+const pngGrid=el('div','zip-import-grid'),pngFile=el('input'),pngPreview=el('div','zip-import-preview'),pngProgress=el('p','muted','');
+pngFile.type='file';pngFile.accept='image/png,.png';pngFile.multiple=true;pngFile.setAttribute('aria-label','Seleccionar uno o varios stickers PNG');
+let selectedPngFiles=[],pngObjectUrls=[];
+const clearPngPreviews=()=>{pngObjectUrls.forEach(url=>URL.revokeObjectURL(url));pngObjectUrls=[];pngPreview.replaceChildren()};
+const pngButton=button('Importar PNG seleccionados',async()=>{
+ if(!selectedPngFiles.length){pngProgress.textContent='Selecciona al menos un archivo PNG.';return}
+ const {data,error}=await sb.auth.getSession();if(error||!data.session){pngProgress.textContent='Tu sesión expiró. Entra de nuevo.';return}
+ pngButton.disabled=true;pngFile.disabled=true;zipCollection.disabled=true;zipCategory.disabled=true;
+ let imported=0,skipped=0,failed=0;delete pngProgress.dataset.firstError;
+ for(let i=0;i<selectedPngFiles.length;i++){
+  const file=selectedPngFiles[i];pngProgress.textContent='Importando '+(i+1)+' de '+selectedPngFiles.length+' · '+file.name;
+  try{
+   if(!/\.png$/i.test(file.name)||file.size<33||file.size>6000000){skipped++;continue}
+   const title=file.name.replace(/\.png$/i,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim().slice(0,180)||'Sticker';
+   const slug=normalize(file.name.replace(/\.png$/i,'')).replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,140);
+   if(!slug){skipped++;continue}
+   const form=new FormData();form.append('file',file,file.name);form.append('title',title);form.append('slug',slug);form.append('category',zipCategory.value);form.append('collection_id',zipCollection.value);
+   const response=await fetch(URL_API+'/functions/v1/pop-peel-sticker-import',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+data.session.access_token},body:form});
+   const result=await response.json().catch(()=>({}));
+   if(response.ok&&result.ok)imported++;else if(response.status===409&&/already exists/i.test(result.error||''))skipped++;else{failed++;if(failed===1)pngProgress.dataset.firstError=(result.error||'Error al importar')+(result.detail?' · '+result.detail:'')}
+  }catch(e){failed++;if(failed===1)pngProgress.dataset.firstError=e.message||'Error al leer el PNG'}
+ }
+ pngProgress.textContent='Importación terminada: '+imported+' añadidos · '+skipped+' omitidos · '+failed+' con error.'+(pngProgress.dataset.firstError?' Primer error: '+pngProgress.dataset.firstError:'');
+ pngProgress.className=failed?'error':'ok';pngButton.disabled=false;pngFile.disabled=false;zipCollection.disabled=false;zipCategory.disabled=false;
+ if(imported){selectedPngFiles=[];pngFile.value='';clearPngPreviews();await load();message('#notice',imported+' stickers PNG añadidos a la biblioteca privada · '+skipped+' omitidos · '+failed+' con error.','ok');$('#notice').append(button('Revisar y publicar →',()=>goStudio('quality'),true))}
+});
+pngFile.addEventListener('change',()=>{
+ clearPngPreviews();pngProgress.textContent='';pngProgress.className='muted';
+ const picked=Array.from(pngFile.files||[]);selectedPngFiles=picked.filter(file=>/\.png$/i.test(file.name));
+ const rejected=picked.length-selectedPngFiles.length;
+ if(!selectedPngFiles.length){pngProgress.textContent=picked.length?'Solo se aceptan archivos PNG.':'Selecciona uno o varios PNG.';pngButton.disabled=true;return}
+ const grid=el('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px;width:100%';
+ selectedPngFiles.forEach(file=>{
+  const card=el('div');card.style.cssText='min-width:0;border:1px solid #e5e0d9;border-radius:12px;overflow:hidden;background:white';
+  const art=el('div');art.style.cssText='height:112px;display:grid;place-items:center;background-color:#f5f0eb;background-image:linear-gradient(45deg,#fff7 25%,transparent 25%),linear-gradient(-45deg,#fff7 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#fff7 75%),linear-gradient(-45deg,transparent 75%,#fff7 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0';
+  const img=el('img');const url=URL.createObjectURL(file);pngObjectUrls.push(url);img.src=url;img.alt=file.name;img.style.cssText='width:100%;height:100%;object-fit:contain';art.append(img);
+  const name=el('div');name.textContent=file.name;name.title=file.name;name.style.cssText='padding:7px;font-size:11px;line-height:1.3;overflow-wrap:anywhere';
+  const size=el('small','',Math.ceil(file.size/1024)+' KB');size.style.cssText='display:block;padding:0 7px 7px;color:#746d72';
+  card.append(art,name,size);grid.append(card);
+ });
+ pngPreview.append(grid);pngProgress.textContent=selectedPngFiles.length+' PNG seleccionados · '+(rejected?rejected+' archivo(s) no PNG ignorados · ':'')+'máximo 6 MB y 1024–4096 px por archivo.';pngButton.disabled=false;
+});
+pngButton.disabled=true;
+const pngLabel=el('label','','Archivos PNG (puedes seleccionar varios)');
+pngLabel.append(pngFile);pngGrid.append(pngLabel,pngPreview,pngProgress,pngButton);pngPanel.append(pngGrid);
 const body=el('div');view.append(body);
 function openSticker(row){const fields=[F('slug','Identificador'),F('title','Nombre'),F('collection_id','Colección','select',[{value:'',label:'Sin colección'},...collections.map(c=>({value:c.id,label:c.name_es+(c.drive_folder_url?' · Originales':' · Catálogo')}))]),F('drive_file_url','Enlace privado del archivo','url'),F('status','Estado','select',['draft','ready','archived'])];openEdit('stickers',row,fields,{collection_id:row?.collection_id??(byId.has(state.collection)?state.collection:null)})}
 function matchesScope(r){if(state.scope==='originals')return !!r.drive_file_url||!!labSource(r)||!!recoveredPath(r);if(state.scope==='lab')return !!labSource(r)||!!recoveredPath(r);if(state.scope==='public')return !!publicMeta(r);if(state.scope==='review')return allCatalogBySticker.get(r.id)?.review_state==='pending';if(state.scope==='unlisted')return !allCatalogBySticker.has(r.id);return true}
