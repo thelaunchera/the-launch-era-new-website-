@@ -267,18 +267,22 @@
         progress.textContent = tooLarge.map(file => file.name + ' (' + (file.size / 1024 / 1024).toFixed(1) + ' MB)').join(', ') + '. El máximo por hoja es 80 MB.';
         progress.className = 'error'; return;
       }
-      const invalidFiles = [];\n      const formats = new Map();
+      const invalidFiles = [];
+      const formats = new Map();
       for (const file of files) {
         const signature = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-        const validSignature = signature.length === 8 && signature[0] === 137 && signature[1] === 80 && signature[2] === 78 && signature[3] === 71 && signature[4] === 13 && signature[5] === 10 && signature[6] === 26 && signature[7] === 10;
-        if (!validSignature) notPng.push(file.name + (file.type ? ' (' + file.type + ')' : ''));
+        const validPng = signature.length === 8 && signature[0] === 137 && signature[1] === 80 && signature[2] === 78 && signature[3] === 71 && signature[4] === 13 && signature[5] === 10 && signature[6] === 26 && signature[7] === 10;
+        const validJpeg = isJpegSignature(signature);
+        if (!validPng && !validJpeg) invalidFiles.push(file.name + (file.type ? ' (' + file.type + ')' : ''));
+        else formats.set(file, validPng ? 'png' : 'jpeg');
       }
-      if (notPng.length) {
-        progress.textContent = 'Estos archivos no son PNG reales: ' + notPng.join(', ') + '. En iPhone, selecciona el archivo PNG original desde Archivos para conservar la transparencia.';
+      if (invalidFiles.length) {
+        progress.textContent = 'Estos archivos no son PNG ni JPG válidos: ' + invalidFiles.join(', ') + '. Selecciona el archivo de imagen original desde Archivos.';
         progress.className = 'error'; return;
       }
-      sheets = files.map((file, index) => ({ file, name: file.name.replace(/\.png$/i,'') || ('sticker-sheet-' + (index + 1)), index, url: URL.createObjectURL(file), image: null, boxes: [], width: 0, height: 0, scaleX: 1, scaleY: 1 }));
-      progress.textContent = files.length + ' hoja(s) PNG listas (' + (totalBytes / 1024 / 1024).toFixed(1) + ' MB en total). Pulsa “Detectar stickers”.';
+      sheets = files.map((file, index) => ({ file, format: formats.get(file), name: file.name.replace(/\.(png|jpe?g)$/i,'') || ('sticker-sheet-' + (index + 1)), index, url: URL.createObjectURL(file), image: null, boxes: [], width: 0, height: 0, scaleX: 1, scaleY: 1 }));
+      const jpgCount = sheets.filter(sheet => sheet.format === 'jpeg').length;
+      progress.textContent = files.length + ' hoja(s) listas (' + sheets.filter(sheet=>sheet.format==='png').length + ' PNG · ' + jpgCount + ' JPG; ' + (totalBytes / 1024 / 1024).toFixed(1) + ' MB). ' + (jpgCount ? 'Los JPG se procesarán para quitar el fondo claro conectado a los bordes. ' : '') + 'Pulsa “Detectar stickers”.';
       progress.className = 'muted';
     });
     detect.addEventListener('click', async () => {
@@ -286,10 +290,18 @@
       busy = true; detect.disabled = true; importButton.disabled = true; items = [];
       try {
         for (const sheet of sheets) {
-          const image = new Image();
+          let image = new Image();
           image.src = sheet.url;
           await image.decode();
           if (image.naturalWidth < 1024 || image.naturalHeight < 1024 || image.naturalWidth > 12000 || image.naturalHeight > 12000) throw new Error('Cada hoja debe medir entre 1024 y 12000 px por lado.');
+          if (sheet.format === 'jpeg') {
+            progress.textContent = 'Quitando el fondo del JPG: ' + sheet.name + '…';
+            const processed = await removeJpegBackground(image);
+            URL.revokeObjectURL(sheet.url);
+            sheet.url = processed.url;
+            image = processed.image;
+            sheet.backgroundRemoved = true;
+          }
           sheet.image = image;
           const result = detectComponents(image, Number(merge.value));
           sheet.width = result.width; sheet.height = result.height; sheet.scaleX = result.scaleX; sheet.scaleY = result.scaleY; sheet.boxes = result.boxes;
