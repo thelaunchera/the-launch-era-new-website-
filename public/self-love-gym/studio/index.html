@@ -537,7 +537,7 @@ const KEY="sb_publishable_1gFrwfVfMlw1JkA1DRGb6g_eSLokc7H";
 const client=createClient(URL,KEY,{auth:{storageKey:"slg-studio-owner-v1",persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const $=id=>document.getElementById(id);
 let rows=[],selected=null,currentPage="overview",loading=false,ownerReady=false,activeUser=null;
-let studioLang=(()=>{try{return localStorage.getItem("slg-studio-language")==="es"?"es":"en"}catch{return "en"}})();
+let studioLang=(()=>{try{const saved=localStorage.getItem("slg-studio-language");return (saved===null?localStorage.getItem("slg-site-lang"):saved)==="es"?"es":"en"}catch{return "en"}})();
 const studioDictionary={
  "Overview":"Resumen","Inquiries":"Consultas","Products & links":"Productos y enlaces","Analytics":"Estadísticas","Freebie orders":"Solicitudes gratuitas","Notifications":"Notificaciones",
  "PRIVATE ACCESS":"ACCESO PRIVADO","Open marketing site":"Abrir sitio web","Sign out":"Cerrar sesión","SELF LOVE GYM / ADMIN":"SELF LOVE GYM / ADMINISTRACIÓN",
