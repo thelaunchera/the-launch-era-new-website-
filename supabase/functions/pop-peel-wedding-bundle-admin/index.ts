@@ -151,7 +151,7 @@ Deno.serve(async req => {
       await post("shop_order_assets", catalog.map((s:any) => ({ order_id: orderId, public_id: s.public_id, title: s.title, storage_path: s.storage_path, quantity: 1 })));
       await post("shop_order_planners", { order_id: orderId, edition: "wedding-party-planner", format: "pdf", is_gift: false });
       await post("shop_order_games", { order_id: orderId, game_slug: "game-wedding-guest-quest", game_title: "The Wedding Guest Quest", price_cents: 799 });
-      await post("shop_order_planners", { order_id: orderId, edition: "wedding-party-planner", format: "pdf", is_gift: false });
+
       await post("order_items", { order_id: orderId, product_name: "The Wedding & Party Collection (TEST)", quantity: 1, unit_price_cents: 799 });
 
       const commerce = project + "/functions/v1/pop-peel-commerce/download";
