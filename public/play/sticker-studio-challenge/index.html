@@ -72,7 +72,7 @@ $('#clear-btn').addEventListener('click',()=>{placed=[];selected=null;render();s
 document.querySelectorAll('.theme-btn').forEach(b=>b.addEventListener('click',()=>{level=Number(b.dataset.level);placed=[];selected=null;$('#complete').classList.remove('show');render()}));
 $('#finish-btn').addEventListener('click',()=>{const l=levels[level],done=l.goals.filter(id=>placed.some(p=>p.id===id)).length;if(done<l.goals.length){say('Add '+(l.goals.length-done)+' more checklist sticker'+(l.goals.length-done===1?'':'s')+' to complete this challenge.');return}$('#complete-title').textContent=['That's lovely.','A little birthday magic.','A fresh little start.'][level];$('#complete-copy').textContent='You added all '+l.goals.length+' challenge details and made the page your own. Your design has its own little personality.';$('#complete').classList.add('show');document.dispatchEvent(new Event('pp-game-completed'))});
 $('#next-btn').addEventListener('click',()=>{level=(level+1)%levels.length;placed=[];selected=null;$('#complete').classList.remove('show');render()});$('#close-complete').addEventListener('click',()=>$('#complete').classList.remove('show'));
-render();
+render();document.dispatchEvent(new Event('pp-game-opened'));
 })();
 </script>
 </body></html>
