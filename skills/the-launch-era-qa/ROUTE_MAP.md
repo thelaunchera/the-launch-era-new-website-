@@ -1,3 +1,9 @@
+## 2026-12-01 — General interactive-games FAQ and home-screen shortcut guidance
+- Replaced the wedding-specific storefront FAQ with general Pop & Peel coverage for all interactive browser games and digital sticker products, in English and Spanish; aligned FAQ structured data and broadened storefront metadata.
+- Clarified that buyers may use a browser-provided Add to Home Screen / Install option to create a device icon or shortcut when supported. Explicitly states this remains a browser-based web game, is not an app-store download, and still requires internet. No claim of native app, offline mode, or universal install support.
+- Generalized interactive-game license and added a dedicated game-installation policy section; updated refund scope and legal/store descriptions to include games. No game title-specific restrictions, pricing, checkout, private link or game code changes.
+- Routes: /pop-and-peel/#faq and /pop-and-peel/legal/#game-installation, /pop-and-peel/legal/#game-license. Static source verification only; production deployment and real-device browser behavior require separate confirmation.
+
 ## 2026-12-01 — Wedding Guest Quest storefront FAQ and game terms
 - Updated the existing Pop & Peel storefront FAQ in English and Spanish with game-specific details grounded in the playable preview: three rounds (wedding-moment matching, wedding-word scramble, keepsake finding), private post-payment access, browser/device requirements, non-shareable personal license, support and refund-policy routing. Updated FAQ structured data to match.
 - Updated /pop-and-peel/legal/ terms, interactive game license, refund context and digital delivery language to cover The Wedding Guest Quest and future interactive games without describing the catalog as sticker-only. No new promises about group play, offline use, unlimited access or automatic refunds.
