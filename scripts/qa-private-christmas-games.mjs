@@ -8,6 +8,7 @@ const root=new URL('../',import.meta.url);
 const read=path=>readFileSync(fileURLToPath(new URL(path,root)),'utf8');
 const shop=read('public/pop-and-peel/index.html');
 const delivery=read('public/pop-and-peel/download/index.html');
+const planners=read('public/pop-and-peel/planners/index.html');
 const studio=read('public/pop-peel-studio/index.html');
 const manager=read('public/pop-peel-studio/games-manager.js');
 const analytics=read('public/pop-and-peel/analytics.js');
@@ -19,6 +20,12 @@ const weddingPreview=read('public/play/wedding-guest-quest-preview/index.html');
 const weddingRoute=read('public/play/wedding-guest-quest/index.html');
 const commerce=read('supabase/functions/pop-peel-commerce/index.ts');
 const checks=[
+  ['Wedding & Party bundle is listed in the unified planner collection',planners.includes("tr('The Wedding & Party Collection','La colección Wedding & Party')")&&planners.includes("$('products').append(wedding)")],
+  ['Wedding & Party bundle keeps its configured $7.99 total in English and Spanish',planners.includes("tr('Bundle price · $7.99 total','Precio del bundle · $7.99 total')")],
+  ['Wedding & Party bundle clearly states that planner files and private delivery are not ready yet',planners.includes('private delivery are verified')&&planners.includes('la entrega privada estén verificados')&&planners.includes("tr('In preparation','En preparación')")],
+  ['Wedding & Party bundle cannot be purchased before delivery verification',planners.includes("el('button','coming-soon',tr('In preparation','En preparación'))")&&planners.includes('wbody.lastChild.disabled=true;')&&!planners.includes("el('button','coming-soon',tr('Coming soon','Próximamente'))")],
+  ['Wedding & Party bundle lists only the planner, 20 stickers and Wedding Guest Quest',planners.includes('28-page wedding planner · digital + printable')&&planners.includes('20 matching digital stickers')&&planners.includes('Wedding Guest Quest game')&&!planners.includes('Wedding games & guest cards')],
+
   ['games section appears after Freebies',shop.indexOf('id="games"')>shop.indexOf('id="pp-freebies"')],
   ['side drawer links to Games in both languages',shop.includes('data-menu-target="games"')&&shop.includes("games:['Games','Juegos']")],
   ['desktop navigation links to the same Games section in both languages',shop.includes('href="#games" data-pp-en="Games" data-pp-es="Juegos"')],
