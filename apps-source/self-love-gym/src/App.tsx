@@ -284,7 +284,7 @@ function CoachDeskSplash({ language }: { language: Language }) {
     <main className="coach-splash" role="status" aria-live="polite" aria-busy="true" aria-label={language === 'es' ? 'Cargando Coach Desk' : 'Loading Coach Desk'}>
       <div className="coach-splash-inner">
         <div className="coach-splash-mark" aria-hidden="true">
-          <img src="/apps/self-love-gym/favicon.svg" alt="" />
+          <img src="./favicon.svg" alt="" />
         </div>
         <div className="coach-splash-name">SELF LOVE GYM</div>
         <div className="coach-splash-label">COACH DESK</div>
