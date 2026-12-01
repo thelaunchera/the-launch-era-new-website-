@@ -52,25 +52,8 @@ Deno.serve(async (req) => {
     const width = view.getUint32(16), height = view.getUint32(20);
     if (!width || !height) return reply({ error: "PNG dimensions are invalid" }, 422);
 
-    // Keep the private originals bucket aligned with the Free project's maximum supported upload size.
-    // The project-wide Storage limit remains authoritative; this only removes the bucket's lower 20 MB cap.
-    const bucketUrl = project + "/storage/v1/bucket/pop-peel-originals";
-    const bucketRes = await fetch(bucketUrl, { headers: auth });
-    if (!bucketRes.ok) return reply({ error: "Could not verify private sticker storage settings" }, 503);
-    const bucket = await bucketRes.json();
-    const freePlanMaxBytes = 50 * 1024 * 1024;
-    if (Number(bucket.file_size_limit || 0) > 0 && Number(bucket.file_size_limit) < freePlanMaxBytes) {
-      const updateBucket = await fetch(bucketUrl, {
-        method: "PUT",
-        headers: auth,
-        body: JSON.stringify({ fileSizeLimit: freePlanMaxBytes }),
-      });
-      if (!updateBucket.ok) {
-        const detail = await updateBucket.text();
-        return reply({ error: "The private storage bucket could not be raised to the project's 50 MB maximum", detail: detail.slice(0, 180) }, 422);
-      }
-      await updateBucket.body?.cancel();
-    }
+    // Bucket limits are managed by the project administrator, not during user uploads.
+    // The private bucket was configured to the current plan's 50 MB per-file maximum.
 
     const path = "catalog/" + id + ".png";
     const storageUrl = project + "/storage/v1/object/pop-peel-originals/" + path.split("/").map(encodeURIComponent).join("/");
