@@ -9,23 +9,29 @@
 :root{color-scheme:light;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#fff8ef;color:#282328}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
 body{display:flex;flex-direction:column;min-height:100dvh}
-header{height:64px;flex:0 0 64px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #eadfe2;background:#fffaf5}
+header{height:46px;flex:0 0 46px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 clamp(9px,2vw,20px);border-bottom:1px solid #eadfe2;background:rgba(255,250,245,.96);backdrop-filter:blur(14px);z-index:2}.brand{display:flex;align-items:center;gap:4px;font-weight:850;letter-spacing:-.04em;font-size:14px;white-space:nowrap}.brand span{color:#a45e79}.brand small{font-size:9px;letter-spacing:.14em;color:#967e88;margin-left:4px}.player-actions{display:flex;align-items:center;gap:6px}.player-actions button,.player-actions a{border:0;background:#f2e9e9;border-radius:999px;padding:7px 10px;font:650 11px/1.1 Inter,-apple-system,sans-serif;color:#654052;white-space:nowrap}.player-actions a{background:transparent}#help-panel{position:fixed;z-index:10;inset:0;background:#19151b77;display:grid;place-items:center;padding:18px}#help-panel[hidden]{display:none}#help-panel>section{width:min(100%,520px);max-height:90dvh;overflow:auto;background:#fffaf5;border-radius:24px;padding:24px;box-shadow:0 24px 70px #1b101e35}#help-panel h2{font-size:23px;margin:0 0 10px}#help-panel p{font-size:14px;line-height:1.6;color:#675b63}#help-panel button{border:0;border-radius:999px;background:#282328;color:white;padding:12px 18px;font-weight:700}
 .brand{font-weight:850;letter-spacing:-.04em;font-size:17px}.brand span{color:#a45e79}
 a{color:#654052;text-decoration:none;font-size:13px;font-weight:700}
-main{flex:1;min-height:0;position:relative;background:#f8eef0}
+main{flex:1;min-height:0;position:relative;background:#f8eef0}#game{width:100%;height:100%;min-height:0}@media(max-width:600px){header{height:42px;flex-basis:42px;padding:0 7px}.brand{font-size:12px}.brand small{display:none}.player-actions{gap:3px}.player-actions button,.player-actions a{font-size:10px;padding:7px 8px}}
 #game{display:block;border:0;width:100%;height:100%;background:#fff}
 #state{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#654052;font-size:14px;background:#fff8ef}
 #state[hidden]{display:none}
 @media(max-width:600px){header{height:56px;flex-basis:56px;padding:0 14px}.brand{font-size:15px}}
-</style>
+header{height:46px!important;flex-basis:46px!important;padding:0 clamp(8px,2vw,18px)!important}.brand{font-size:14px!important}.player-actions{gap:6px!important}.player-actions button,.player-actions a{font-size:11px!important;padding:7px 10px!important}@media(max-width:600px){header{height:42px!important;flex-basis:42px!important;padding:0 7px!important}.brand{font-size:12px!important}.brand small{display:none!important}.player-actions{gap:3px!important}.player-actions button,.player-actions a{font-size:10px!important;padding:7px 8px!important}}</style>
 </head>
 <body>
-<header><div class="brand">Pop <span>&</span> Peel Studio</div><a href="/pop-peel-studio/">← Back to Studio</a></header>
+<header><div class="brand">Pop <span>&</span> Peel <small>STUDIO</small></div><nav class="player-actions"><button id="help" type="button">Device help</button><button id="fullscreen" type="button">⛶</button><a href="/pop-peel-studio/">← Studio</a></nav></header>
 <main><div id="state">Preparing your game preview…</div><iframe id="game" title="The Great Christmas Game" allow="fullscreen; autoplay" allowfullscreen hidden></iframe></main>
+<div id="help-panel" hidden><section role="dialog" aria-modal="true" aria-labelledby="help-title"><h2 id="help-title">Keep this game close ✨</h2><p><strong>iPhone or iPad:</strong> Open this page in Safari, tap Share, scroll down, choose “Add to Home Screen”, then tap Add.</p><p><strong>Android:</strong> Open this page in Chrome, tap ⋮, choose “Add to Home screen” or “Install app”, then confirm.</p><p><strong>To play:</strong> choose your language on the game opening screen, read the instructions, and use Settings for sound or player options.</p><p>This shortcut opens the online game, so an internet connection is required.</p><button id="close-help" type="button">Got it</button></section></div>
 <script src="/pop-and-peel/analytics.js?v=20261201-game-analytics1"></script>
 <script>
 (function(){
  const state=document.getElementById('state'),frame=document.getElementById('game');
+ const help=document.getElementById('help-panel');
+ document.getElementById('help').addEventListener('click',()=>help.hidden=false);
+ document.getElementById('close-help').addEventListener('click',()=>help.hidden=true);
+ help.addEventListener('click',e=>{if(e.target===help)help.hidden=true});
+ document.getElementById('fullscreen').addEventListener('click',async()=>{try{if(frame.requestFullscreen)await frame.requestFullscreen();else if(frame.webkitEnterFullscreen)frame.webkitEnterFullscreen()}catch{}});
  const params=new URLSearchParams(location.hash.slice(1)),ticket=params.get('ticket');
  history.replaceState(null,'',location.pathname+location.search);
  if(!ticket||ticket.length>1800){state.textContent='This preview link is missing or expired. Return to the Studio and open the game again.';return;}
