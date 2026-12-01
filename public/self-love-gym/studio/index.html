@@ -479,6 +479,49 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
  #app:not([hidden]) .sidebar{width:142px!important;padding-left:7px!important;padding-right:7px!important}
 }
 
+ 
+/* Responsive navigation aligned with Pop & Peel Studio */
+#app:not([hidden])>.layout{display:grid!important;grid-template-columns:245px minmax(0,1fr)!important;min-height:100dvh}
+#app:not([hidden]) .sidebar{position:sticky!important;inset:auto!important;top:0!important;width:auto!important;height:100dvh!important;min-height:100dvh!important;overflow-y:auto!important;overflow-x:hidden!important;z-index:10!important;transform:none!important;visibility:visible!important}
+#app:not([hidden]) .sidebar-head{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:8px!important}
+#app:not([hidden]) .sidebar-head .menu-close{display:none}
+#app:not([hidden]) .topbar{display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px!important;justify-content:space-between!important;position:sticky;top:0;z-index:8;background:var(--paper);padding:10px 0}
+#app:not([hidden]) .topbar-heading{flex:1;min-width:0}
+#app:not([hidden]) .topbar h1{margin-bottom:0}
+#app:not([hidden]) .top-actions{width:auto;flex-wrap:nowrap!important;align-items:center}
+#app:not([hidden]) .menu-toggle,#app:not([hidden]) .menu-close,#app:not([hidden]) .nav-shade{display:none}
+@media(max-width:900px){#app:not([hidden])>.layout{grid-template-columns:205px minmax(0,1fr)!important}}
+@media(max-width:750px){
+ #app:not([hidden])>.layout{display:block!important;min-height:100dvh}
+ #app:not([hidden]) .sidebar{position:fixed!important;inset:0 auto 0 0!important;width:min(310px,86vw)!important;height:100dvh!important;min-height:100dvh!important;z-index:30!important;overflow-y:auto!important;overscroll-behavior:contain;padding:calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))!important;border:0!important;box-shadow:12px 0 40px #24212420!important;transform:translateX(-110%)!important;visibility:hidden!important;transition:transform .23s ease,visibility .23s!important;background:#fff!important}
+ #app:not([hidden]) .layout.menu-open .sidebar{transform:translateX(0)!important;visibility:visible!important}
+ #app:not([hidden]) .sidebar-head{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin-bottom:24px}
+ #app:not([hidden]) .sidebar .brand{font-size:20px!important;white-space:nowrap}
+ #app:not([hidden]) .sidebar-desc{display:block!important;font-size:9px!important;line-height:1.4;margin-top:6px!important}
+ #app:not([hidden]) .sidebar-head>.eyebrow{font-size:9px!important}
+ #app:not([hidden]) .sidebar-head .menu-close{display:inline-flex!important;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:8px;font-size:25px;line-height:1}
+ #app:not([hidden]) .nav{display:grid!important;grid-template-columns:1fr!important;overflow:visible!important;gap:6px!important}
+ #app:not([hidden]) .nav button{display:flex!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;min-width:0!important;white-space:normal!important;text-align:left!important;padding:13px 12px!important;gap:10px!important;font-size:14px!important;line-height:1.35!important}
+ #app:not([hidden]) .side-bottom{display:grid!important;gap:8px!important;margin-top:28px!important;padding:14px 2px 0!important}
+ #app:not([hidden]) .side-bottom .eyebrow{font-size:9px!important}
+ #app:not([hidden]) .side-bottom small{font-size:11px!important}
+ #app:not([hidden]) .side-bottom a{font-size:12px!important}
+ #app:not([hidden]) .side-bottom button{font-size:12px!important;min-height:42px!important;padding:10px!important}
+ #app:not([hidden]) .menu-toggle{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:8px;font-size:22px;background:#fff;border:1px solid var(--border);border-radius:12px}
+ #app:not([hidden]) .nav-shade{display:none;position:fixed;inset:0;background:#24212466;z-index:29;border:0;border-radius:0;width:100%;height:100%;padding:0}
+ #app:not([hidden]) .layout.menu-open .nav-shade{display:block}
+ #app:not([hidden]) .topbar{position:sticky!important;top:0!important;z-index:8!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px!important;padding:10px 0!important;margin-bottom:16px!important;background:var(--paper)!important}
+ #app:not([hidden]) .topbar-heading{flex:1;min-width:0}
+ #app:not([hidden]) .topbar-heading h1{font-size:clamp(25px,6vw,34px)!important;line-height:1.1;overflow-wrap:anywhere}
+ #app:not([hidden]) .topbar-heading .eyebrow{font-size:8px!important;letter-spacing:1px}
+ #app:not([hidden]) .top-actions{display:flex!important;flex-wrap:nowrap!important;gap:5px!important;width:auto!important}
+ #app:not([hidden]) .top-actions .date{display:none!important}
+ #app:not([hidden]) .top-actions .btn{font-size:11px!important;padding:8px!important;min-height:38px!important}
+ #app:not([hidden]) .workspace{min-width:0!important;padding:8px 12px 36px!important}
+ body:has(#app .layout.menu-open){overflow:hidden}
+}
+@media(prefers-reduced-motion:reduce){#app:not([hidden]) .sidebar{transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -499,7 +542,8 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 </section>
 <div id="app" hidden>
 <div class="layout">
-<aside class="sidebar"><div class="sidebar-head"><div><div class="brand">SELF LOVE <i>GYM</i></div><p class="sidebar-desc">THE LAUNCH ERA / PRIVATE STUDIO</p></div><span class="eyebrow" style="color:#dca9ba">ADMIN</span><button type="button" id="sidebar-toggle" aria-expanded="false" aria-label="Expand sidebar" title="Expand sidebar">›</button></div>
+<button class="nav-shade" id="nav-shade" type="button" aria-label="Close navigation" tabindex="-1"></button>
+<aside class="sidebar" id="sidebar"><div class="sidebar-head"><div><div class="brand">SELF LOVE <i>GYM</i></div><p class="sidebar-desc">THE LAUNCH ERA / PRIVATE STUDIO</p></div><span class="eyebrow" style="color:#dca9ba">ADMIN</span><button class="menu-close" id="menu-close" type="button" aria-label="Close menu">×</button></div>
 <nav class="nav" aria-label="Studio sections">
 <button type="button" data-icon="⌂" aria-label="overview" title="overview" data-page="overview" aria-current="page">Overview</button>
 <button type="button" data-icon="✉" aria-label="inquiries" title="inquiries" data-page="inquiries">Inquiries <span id="inquiry-unread" hidden>0</span></button>
@@ -512,7 +556,7 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 <div class="side-bottom"><span class="eyebrow">PRIVATE ACCESS</span><small id="admin-email"></small><a href="https://thelaunchera.com/self-love-gym/" target="_blank" rel="noopener">Open marketing site</a><button id="signout" type="button">Sign out</button></div>
 </aside>
 <main class="workspace">
-<div class="topbar"><div><div class="eyebrow" style="color:#a05b76">SELF LOVE GYM / ADMIN</div><h1 id="page-title">Your <em>overview.</em></h1></div>
+<div class="topbar"><button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">☰</button><div class="topbar-heading"><div class="eyebrow" style="color:#a05b76">SELF LOVE GYM / ADMIN</div><h1 id="page-title">Your <em>overview.</em></h1></div>
 <div class="top-actions"><span class="date" id="current-date"></span><div class="studio-language" role="group" aria-label="Language"><button type="button" data-studio-language="en" aria-pressed="true">EN</button><button type="button" data-studio-language="es" aria-pressed="false">ES</button></div><button type="button" class="btn small ghost" id="refresh" aria-label="Refresh Studio data"><span aria-hidden="true">↻</span> Refresh</button><button type="button" class="btn small ghost" id="mobile-logout" style="display:none">Exit</button></div></div>
 <div id="workspace-alert" class="status" role="alert"></div>
 <section id="page-overview">
@@ -838,12 +882,13 @@ $("refresh").addEventListener("click",refresh);$("view-all").addEventListener("c
 $("filter-search").addEventListener("input",renderList);$("filter-status").addEventListener("change",renderList);
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
 document.querySelectorAll("[data-studio-language]").forEach(b=>b.addEventListener("click",()=>setStudioLanguage(b.dataset.studioLanguage)));
-const studioLayout=document.querySelector(".layout"),sidebarToggle=$("sidebar-toggle");
-function setSidebarCollapsed(collapsed){studioLayout.classList.toggle("sidebar-collapsed",collapsed);sidebarToggle.setAttribute("aria-expanded",String(!collapsed));sidebarToggle.setAttribute("aria-label",collapsed?"Expand sidebar":"Collapse sidebar");sidebarToggle.title=collapsed?"Expand sidebar":"Collapse sidebar";sidebarToggle.textContent=collapsed?"›":"‹";try{localStorage.setItem("slg-studio-sidebar-collapsed",String(collapsed))}catch{}}
-const isPhone=matchMedia("(max-width:750px)").matches;
-let initialCollapsed=true;try{const saved=localStorage.getItem("slg-studio-sidebar-collapsed");if(saved!==null)initialCollapsed=saved==="true";else initialCollapsed=isPhone}catch{}
-setSidebarCollapsed(isPhone?initialCollapsed:false);
-sidebarToggle.addEventListener("click",()=>setSidebarCollapsed(!studioLayout.classList.contains("sidebar-collapsed")));
+const studioLayout=document.querySelector(".layout"),menuToggle=$("menu-toggle"),menuClose=$("menu-close"),navShade=$("nav-shade");
+function setMenuOpen(open){studioLayout.classList.toggle("menu-open",open);menuToggle.setAttribute("aria-expanded",String(open));menuToggle.setAttribute("aria-label",open?"Close menu":"Open menu");}
+menuToggle.addEventListener("click",()=>setMenuOpen(!studioLayout.classList.contains("menu-open")));
+menuClose.addEventListener("click",()=>setMenuOpen(false));
+navShade.addEventListener("click",()=>setMenuOpen(false));
+document.addEventListener("keydown",e=>{if(e.key==="Escape")setMenuOpen(false)});
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>setMenuOpen(false)));
 $("analytics-range").addEventListener("change",e=>{analyticsDays=Number(e.target.value)||30;loadAnalytics()});
 applyStudioLanguage();
 const languageObserver=new MutationObserver(records=>{if(records.some(r=>r.addedNodes.length||r.type==="characterData"))applyStudioLanguage()});
