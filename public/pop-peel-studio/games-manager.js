@@ -32,7 +32,19 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  const creativeTitle=el('div','');creativeTitle.append(el('span','status','FREE CREATIVE BOARD GAME'),el('h2','','The Sticker Quest'));
  creativeTop.append(creativeMark,creativeTitle);creative.append(creativeTop);
  creative.append(el('p','muted','Roll through three little worlds, solve twelve sticker puzzles, collect keepsakes and fill your sticker book. Find, match, spot patterns and choose the right pieces as you unlock each stop.'));const tags=el('div','pp-sticker-tags');for(const t of ['✦ 3 little worlds','♡ 12 mini puzzles','✿ Collectible stickers'])tags.append(el('span','',t));creative.append(tags);
- const creativeButton=btn('Play The Sticker Quest',()=>window.location.assign('/play/sticker-studio-challenge/'),true);
+ const creativeButton=btn('Play The Sticker Quest',async()=>{
+  creativeButton.disabled=true;creativeButton.textContent='Preparing preview…';
+  try{
+   const sessionResult=await sb.auth.getSession();const session=sessionResult?.data?.session;
+   if(sessionResult?.error||!session?.access_token)throw Error('Your Studio session expired. Sign in again.');
+   const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-preview',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({slug:'game-sticker-quest'}),cache:'no-store'});
+   const result=await response.json().catch(()=>({}));if(!response.ok||(!result.url&&!result.ticket))throw Error(result.error||('Could not prepare the game (HTTP '+response.status+').'));
+   const previewUrl=typeof result.url==='string'?result.url:'';let ticket=typeof result.ticket==='string'?result.ticket:'';
+   if(!ticket&&previewUrl){try{ticket=new URL(previewUrl,'https://ulmjngflopipcradglno.supabase.co').searchParams.get('ticket')||''}catch{}}
+   if(!/^[A-Za-z0-9_-]{20,1200}\\.[A-Za-z0-9_-]{20,100}$/.test(ticket))throw Error('Secure preview access was not returned. Try again.');
+   const launchUrl=new URL('/functions/v1/pop-peel-commerce/game-launch','https://ulmjngflopipcradglno.supabase.co');launchUrl.searchParams.set('ticket',ticket);window.location.assign(launchUrl.toString());
+  }catch(error){previewNotice.textContent=error.message||'Could not open the game.';previewNotice.className='error';creativeButton.disabled=false;creativeButton.textContent='Play The Sticker Quest'}
+ },true);
  creativeButton.style.cssText='width:100%;margin-top:8px';creative.append(creativeButton);
  creative.append(el('p','muted','Free to play · 3 worlds · 12 puzzles · Sticker collection'));grid.append(creative);
  for(const product of cfg.products){
