@@ -82,6 +82,30 @@ async function issueGameTicket(req:Request,orderId:string,gameSlug:string){
   const signature=b64url(new Uint8Array(await crypto.subtle.sign("HMAC",await hkey(await accessSecret()),enc.encode(payload))));
   return payload+"."+signature;
 }
+async function issuePrivateLibraryToken(orderId:string){
+  const payload=b64url(enc.encode(JSON.stringify({aud:"pop-peel-private-library",order_id:orderId})));
+  const signature=b64url(new Uint8Array(await crypto.subtle.sign("HMAC",await hkey(await accessSecret()),enc.encode(payload))));
+  return payload+"."+signature;
+}
+async function resolvePrivateLibraryOrder(token:string){
+  if(tokenPattern.test(token)){
+    const rows=await api("shop_checkout_attempts?access_token_hash=eq."+await sha(token)+"&access_revoked_at=is.null&payment_confirmed_at=not.is.null&select=order_id");
+    return rows?.[0]?.order_id||null;
+  }
+  const [payload,signature,...extra]=token.split(".");
+  if(!payload||!signature||extra.length||payload.length>1200||signature.length>100)return null;
+  try{
+    const valid=await crypto.subtle.verify("HMAC",await hkey(await accessSecret()),decodeB64url(signature),enc.encode(payload));
+    if(!valid)return null;
+    const data=JSON.parse(new TextDecoder().decode(decodeB64url(payload)));
+    if(data?.aud!=="pop-peel-private-library"||!uuid.test(data.order_id||""))return null;
+    const [paid,access]=await Promise.all([
+      api("orders?id=eq."+param(data.order_id)+"&status=in.(paid,fulfilled)&select=id"),
+      api("shop_checkout_attempts?order_id=eq."+param(data.order_id)+"&access_revoked_at=is.null&payment_confirmed_at=not.is.null&select=order_id")
+    ]);
+    return paid?.some((row:any)=>row.id===data.order_id)&&access?.length?data.order_id:null;
+  }catch{return null;}
+}
 async function issueAdminGamePreview(userId:string,gameSlug:string){
   const exp=Math.floor(Date.now()/1000)+1800;
   const payload=b64url(enc.encode(JSON.stringify({aud:"pop-peel-admin-game-preview",user_id:userId,slug:gameSlug,exp})));
@@ -267,7 +291,7 @@ async function serveGameLaunch(req:Request){
     html=html.slice(0,headEnd+1)+security+html.slice(headEnd+1);
   }
   if(data.slug==="game-sticker-quest"){
-    const bootstrap='<script>window.PP_STICKER_QUEST_TICKET='+JSON.stringify(ticket)+'</script>';
+    const libraryToken=data.aud==="pop-peel-private-game"&&uuid.test(data.order_id||"")?await issuePrivateLibraryToken(data.order_id):"";const libraryUrl=libraryToken?(()=>{const u=new URL("/pop-and-peel/download/",origin);u.hash=libraryToken;return u.toString()})():"";const bootstrap='<script>window.PP_STICKER_QUEST_TICKET='+JSON.stringify(ticket)+';window.PP_STICKER_QUEST_LIBRARY_URL='+JSON.stringify(libraryUrl)+'</script>';
     html=html.replace("</head>",bootstrap+"</head>");
   }
   if(data.slug!=="game-wedding-guest-quest"&&data.slug!=="game-sticker-quest")html=html.replace("</head>",premiumGameExperience(data.slug,ticket)+"</head>");
@@ -638,10 +662,8 @@ Deno.serve(async(req:Request)=>{
     if(route==="download"){
       if(!key)return response({error:"Downloads unavailable"},503);
       const raw=await req.text();if(raw.length>3000)return response({error:"Invalid access"},400);
-      const d=JSON.parse(raw);if(typeof d.token!=="string"||!tokenPattern.test(d.token))return response({error:"Invalid access"},404);
-      const rows=await api("shop_checkout_attempts?access_token_hash=eq."+await sha(d.token)+"&access_revoked_at=is.null&payment_confirmed_at=not.is.null&select=order_id");
-      const id=rows?.[0]?.order_id;if(!id)return response({error:"Invalid access"},404);
-      const paid=await api("orders?id=eq."+param(id)+"&status=in.(paid,fulfilled)&select=id");if(!paid?.length)return response({error:"Invalid access"},404);
+      const d=JSON.parse(raw);if(typeof d.token!=="string"||(!tokenPattern.test(d.token)&&d.token.length>1400))return response({error:"Invalid access"},404);
+      const id=await resolvePrivateLibraryOrder(d.token);if(!id)return response({error:"Invalid access"},404);
       const assets=await api("shop_order_assets?order_id=eq."+param(id)+"&select=public_id,title,storage_path&order=title.asc");
       const ent=await api("shop_order_planners?order_id=eq."+param(id)+"&select=edition,format,is_gift");
       const editions:Record<string,string>={everyday:"My Everyday Planner",wellness:"The Wellness Club",creative:"The Creative Planner",money:"Money & Goals"};
@@ -660,11 +682,12 @@ Deno.serve(async(req:Request)=>{
         const objectPath=(m[2]==="planner"?"v2/":"v1/")+d.planner_file;const inventory=await api("pop_peel_r2_objects?bucket_id=eq.pop-peel-planner-delivery&status=eq.verified&object_path=eq."+param(objectPath)+"&select=r2_key");const item=inventory?.find((x:any)=>typeof x.r2_key==="string"&&x.r2_key==="planner-delivery/"+objectPath);if(!item)return response({error:"Planner download unavailable"},503);return response({url:await issueR2Download(req,"pop-peel-planner-delivery",item.r2_key,d.planner_file)});
       }
       if(d.card_key!==undefined){if(typeof d.card_key!=="string"||!/^[a-zA-Z0-9-]{1,80}$/.test(d.card_key))return response({error:"Card unavailable"},404);const rows=await api("shop_order_cards?order_id=eq."+param(id)+"&card_key=eq."+param(d.card_key)+"&select=card_key,extras_ref,design_id,format,language,background_id,recipient,sender,message,share_id"),a=rows?.[0];if(!a)return response({error:"Card not purchased"},404);return response({card:{key:a.card_key,id:a.design_id,format:a.format,lang:a.language,bg:a.background_id,to:a.recipient,from:a.sender,message:a.message,...(a.design_id==="vintage-new-personal-cover"?{}:await paidArtwork(a.design_id,a.language)),...await paidExtras(a.extras_ref,a.card_key,a.design_id==="vintage-new-personal-cover"),...(a.format==="animated"?{share_id:a.share_id}:{})}});}
-      if(!d.sticker_id){const [cards,bonus,games]=await Promise.all([api("shop_order_cards?order_id=eq."+param(id)+"&select=card_key,design_id,format,language,recipient&order=created_at.asc"),rpc("pp_assign_purchase_bonus",{p_order:id}),api("shop_order_games?order_id=eq."+param(id)+"&select=game_slug,game_title&order=created_at.asc")]);const gameItems=(games||[]).filter((g:any)=>["game-missing-christmas-star","game-great-christmas-game","game-wedding-guest-quest","game-sticker-quest"].includes(g.game_slug)).map((g:any)=>({slug:g.game_slug,title:g.game_title,launch_url:issueGameTicket(req,id,g.game_slug).then((ticket:string)=>"https://"+new URL(req.url).host+"/functions/v1/pop-peel-commerce/game-launch?ticket="+encodeURIComponent(ticket))}));const resolvedGames=await Promise.all(gameItems.map(async(g:any)=>({...g,launch_url:await g.launch_url})));return response({stickers:assets.map((a:any)=>({id:a.public_id,title:a.title})),cards:cards.map((a:any)=>({key:a.card_key,id:a.design_id,format:a.format,lang:a.language,to:a.recipient})),planners:ent.filter((v:any)=>v.edition!=="wedding-party-planner").map((v:any)=>({edition:v.edition,title:editions[v.edition],format:v.format,is_gift:v.is_gift})),wedding_bundle:ent.some((v:any)=>v.edition==="wedding-party-planner"&&v.format==="pdf"),games:resolvedGames,bonus:bonus?{resource_key:bonus.resource_key,title:bonus.title,delivery_url:bonus.delivery_url}:null});}
-      const asset=assets.find((a:any)=>a.public_id===d.sticker_id);if(!asset)return response({error:"Sticker not purchased"},404);
-      const objectKey="originals/"+asset.storage_path;
-      await verifiedR2Object("pop-peel-originals",objectKey);
-      return response({url:await issueR2Download(req,"pop-peel-originals",objectKey,asset.public_id+".png")});
+      if(!d.sticker_id){const [cards,bonus,games]=await Promise.all([api("shop_order_cards?order_id=eq."+param(id)+"&select=card_key,design_id,format,language,recipient&order=created_at.asc"),rpc("pp_assign_purchase_bonus",{p_order:id}),api("shop_order_games?order_id=eq."+param(id)+"&select=game_slug,game_title&order=created_at.asc")]);const gameItems=(games||[]).filter((g:any)=>["game-missing-christmas-star","game-great-christmas-game","game-wedding-guest-quest","game-sticker-quest"].includes(g.game_slug)).map((g:any)=>({slug:g.game_slug,title:g.game_title,launch_url:issueGameTicket(req,id,g.game_slug).then((ticket:string)=>"https://"+new URL(req.url).host+"/functions/v1/pop-peel-commerce/game-launch?ticket="+encodeURIComponent(ticket))}));const resolvedGames=await Promise.all(gameItems.map(async(g:any)=>({...g,launch_url:await g.launch_url})));const questRewards=(games||[]).some((g:any)=>g.game_slug==="game-sticker-quest")?(await loadStickerQuestCatalog()).map(({row}:any)=>({id:row.public_id,title:row.title})):[];const stickerItems=[...assets.map((a:any)=>({id:a.public_id,title:a.title})),...questRewards.filter((a:any)=>!assets.some((p:any)=>p.public_id===a.id))];return response({stickers:stickerItems,cards:cards.map((a:any)=>({key:a.card_key,id:a.design_id,format:a.format,lang:a.language,to:a.recipient})),planners:ent.filter((v:any)=>v.edition!=="wedding-party-planner").map((v:any)=>({edition:v.edition,title:editions[v.edition],format:v.format,is_gift:v.is_gift})),wedding_bundle:ent.some((v:any)=>v.edition==="wedding-party-planner"&&v.format==="pdf"),games:resolvedGames,bonus:bonus?{resource_key:bonus.resource_key,title:bonus.title,delivery_url:bonus.delivery_url}:null});}
+      const asset=assets.find((a:any)=>a.public_id===d.sticker_id);if(asset){const objectKey="originals/"+asset.storage_path;await verifiedR2Object("pop-peel-originals",objectKey);return response({url:await issueR2Download(req,"pop-peel-originals",objectKey,asset.public_id+".png")});}
+      if(!stickerQuestRewardIds.includes(d.sticker_id))return response({error:"Sticker not purchased"},404);
+      const questOwned=await api("shop_order_games?order_id=eq."+param(id)+"&game_slug=eq.game-sticker-quest&select=game_slug");if(!questOwned?.length)return response({error:"Sticker not unlocked"},404);
+      const catalog=await loadStickerQuestCatalog(),reward=catalog.find(({row}:any)=>row.public_id===d.sticker_id);if(!reward)return response({error:"Sticker unavailable"},404);
+      const objectKey="originals/"+reward.row.storage_path;return response({url:await issueR2Download(req,"pop-peel-originals",objectKey,d.sticker_id+".png")});
     }
     if(route==="retry-delivery"){
       const secret=ENV("POP_PEEL_RETRY_SECRET");if(secret.length<32||req.headers.get("Authorization")!=="Bearer "+secret)return response({error:"Unauthorized"},401);
