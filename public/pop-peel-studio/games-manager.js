@@ -43,8 +43,16 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
     if(sessionResult?.error||!session?.access_token)throw Error('Tu sesión del Studio expiró. Vuelve a iniciar sesión.');
     const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-preview',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({slug:product.sku}),cache:'no-store'});
     const result=await response.json().catch(()=>({}));if(!response.ok||!result.url)throw Error(result.error||('No se pudo preparar el juego (HTTP '+response.status+').'));
-    const launchUrl=new URL(result.url);
-    if(launchUrl.origin!=='https://ulmjngflopipcradglno.supabase.co'||launchUrl.pathname!=='/functions/v1/pop-peel-commerce/game-launch'||!launchUrl.searchParams.has('ticket'))throw Error('El servidor devolvió una ruta de juego inválida. Vuelve a intentarlo.');
+    // Only trust the signed ticket returned by the authenticated preview endpoint.
+    // Rebuild the destination on our fixed Supabase origin so URL formatting/host
+    // differences in the Edge response cannot block a valid preview on iOS Safari.
+    const previewUrl=typeof result.url==='string'?result.url:'';
+    let ticket=typeof result.ticket==='string'?result.ticket:'';
+    if(!ticket&&previewUrl){try{ticket=new URL(previewUrl,'https://ulmjngflopipcradglno.supabase.co').searchParams.get('ticket')||''}catch{}}
+    const ticketPattern=/^[A-Za-z0-9_-]{20,1200}\\.[A-Za-z0-9_-]{20,100}$/;
+    if(!ticketPattern.test(ticket))throw Error(result.error||'No se recibió un acceso seguro para abrir el juego. Vuelve a intentarlo.');
+    const launchUrl=new URL('/functions/v1/pop-peel-commerce/game-launch','https://ulmjngflopipcradglno.supabase.co');
+    launchUrl.searchParams.set('ticket',ticket);
     previewNotice.textContent='Abriendo el juego…';previewNotice.className='studio-mini';
     // Navigate directly from the user-initiated action. Avoid iOS popup and nested dialog/iframe failures.
     window.location.assign(launchUrl.toString());
