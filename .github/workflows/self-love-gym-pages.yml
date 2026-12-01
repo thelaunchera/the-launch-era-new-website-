@@ -21,22 +21,22 @@ jobs:
         run: npm install --no-audit --no-fund && npm run build
       - name: Stage standalone GitHub Pages route
         run: |
-          rm -rf self-love-gym
-          mkdir -p self-love-gym
-          cp -R apps-source/self-love-gym/dist/. self-love-gym/
+          rm -rf apps/self-love-gym
+          mkdir -p apps/self-love-gym
+          cp -R apps-source/self-love-gym/dist/. apps/self-love-gym/
       - name: Publish compiled route to isolated branch
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           mkdir -p /tmp/self-love-gym-deploy
-          cp -R self-love-gym/. /tmp/self-love-gym-deploy/
+          cp -R apps/self-love-gym/. /tmp/self-love-gym-deploy/
           for attempt in 1 2 3 4 5; do
             git fetch origin archive/self-love-gym
             git reset --hard origin/archive/self-love-gym
-            rm -rf self-love-gym
+            rm -rf apps/self-love-gym
             mkdir -p self-love-gym
             cp -R /tmp/self-love-gym-deploy/. self-love-gym/
-            git add self-love-gym
+            git add apps/self-love-gym
             if git diff --cached --quiet; then
               echo "Self Love Gym Pages output already up to date"
               exit 0
