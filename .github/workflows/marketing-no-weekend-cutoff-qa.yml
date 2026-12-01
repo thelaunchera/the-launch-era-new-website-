@@ -11,13 +11,19 @@ on:
       - '!public/play/**'
       - '!public/digital-stickers/**'
       - 'scripts/qa-no-weekend-cutoffs.mjs'
+      - '.github/workflows/marketing-no-weekend-cutoff-qa.yml'
   push:
     branches: [main]
     paths:
       - 'src/routes/**'
       - 'src/components/**'
       - 'public/**/*.html'
+      - '!public/pop-and-peel/**'
+      - '!public/pop-peel-studio/**'
+      - '!public/play/**'
+      - '!public/digital-stickers/**'
       - 'scripts/qa-no-weekend-cutoffs.mjs'
+      - '.github/workflows/marketing-no-weekend-cutoff-qa.yml'
   workflow_dispatch:
 permissions:
   contents: read
