@@ -67,6 +67,7 @@ jobs:
           test -s .output/public/pop-peel-studio/index.html
           test -s .output/public/play/missing-christmas-star/index.html
           test -s .output/public/play/great-christmas-game/index.html
+          test -s .output/public/play/sticker-studio-challenge/index.html
           test -s .output/public/pop-and-peel/analytics.js
           test -s .output/public/sitemap.xml
           ! find .output/public -iname '*self-love-gym*' -o -iname '*cleaning*' | grep -q .
