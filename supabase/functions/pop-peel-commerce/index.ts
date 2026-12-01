@@ -307,6 +307,42 @@ Deno.serve(async(req:Request)=>{
     // Handle this before pathname routing so gateway path normalization cannot turn it into a 404.
     if(req.method==="GET"&&new URL(req.url).searchParams.has("download"))return await serveR2Download(req);
     if(req.method==="GET"&&route==="download")return await serveR2Download(req);
+    if(req.method==="POST"&&route==="admin-retry-delivery"){
+      if(req.headers.get("origin")!==origin)return response({error:"Invalid origin"},403);
+      const authorization=req.headers.get("authorization")||"";
+      const bearer=authorization.match(/^Bearer\\s+(.+)$/i)?.[1]||"";
+      const apikey=req.headers.get("apikey")||"";
+      if(!bearer||bearer.length>4096||!apikey)return response({error:"Studio sign-in required"},401);
+      const identity=await fetch(project+"/auth/v1/user",{headers:{apikey,Authorization:"Bearer "+bearer}});
+      if(!identity.ok)return response({error:"Studio sign-in expired"},401);
+      const person=await identity.json();
+      if(!uuid.test(person?.id||""))return response({error:"Studio sign-in required"},401);
+      const admins=await api("studio_admins?user_id=eq."+param(person.id)+"&select=user_id");
+      if(!admins?.some((x:any)=>x.user_id===person.id))return response({error:"Studio admin access required"},403);
+      const body=await req.json().catch(()=>null);
+      const id=body?.order_id;
+      if(!uuid.test(id||""))return response({error:"Invalid order"},400);
+      const [orders,attempts,jobs]=await Promise.all([
+        api("orders?id=eq."+param(id)+"&status=in.(paid,fulfilled)&select=id,status"),
+        api("shop_checkout_attempts?order_id=eq."+param(id)+"&payment_confirmed_at=not.is.null&access_revoked_at=is.null&select=checkout_email,access_token_hash"),
+        api("shop_delivery_jobs?order_id=eq."+param(id)+"&select=status,last_attempt_at,provider_message_id")
+      ]);
+      if(!orders?.length||!attempts?.length||!attempts[0].checkout_email||!attempts[0].access_token_hash)return response({error:"Order is not eligible for private delivery"},409);
+      const existing=jobs?.[0];
+      if(existing?.status==="sent")return response({error:"This order already has a confirmed email. No duplicate was sent.",already_sent:true,provider_message_id:existing.provider_message_id},409);
+      if(existing?.status==="processing"&&existing.last_attempt_at&&Date.now()-Date.parse(existing.last_attempt_at)<5*60*1000)return response({error:"A delivery attempt is already running. Try again in a few minutes."},409);
+      if(!existing){
+        const created=await fetch(project+"/rest/v1/shop_delivery_jobs?on_conflict=order_id",{method:"POST",headers:{...headers,"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({order_id:id,status:"failed",attempts:0})});
+        if(!created.ok)return response({error:"Could not prepare the delivery retry"},502);
+      }else if(existing.status==="processing"){
+        await api("shop_delivery_jobs?order_id=eq."+param(id),"PATCH",{status:"failed"});
+      }
+      await dispatch(id);
+      const after=await api("shop_delivery_jobs?order_id=eq."+param(id)+"&select=status,provider_message_id,attempts,sent_at");
+      const result=after?.[0];
+      if(result?.status!=="sent"||!result?.provider_message_id)return response({error:"The delivery workflow did not confirm the email. The order remains available for another manual retry.",delivery_status:result?.status||"unknown",attempts:result?.attempts||0},502);
+      return response({ok:true,delivery_status:"sent",provider_message_id:result.provider_message_id,attempts:result.attempts,sent_at:result.sent_at});
+    }
     if(req.method==="POST"&&route==="game-preview"){
       if(req.headers.get("origin")!==origin)return response({error:"Invalid origin"},403);
       const authorization=req.headers.get("authorization")||"";
