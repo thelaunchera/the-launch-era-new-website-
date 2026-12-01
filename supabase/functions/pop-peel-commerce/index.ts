@@ -51,7 +51,7 @@ async function issueR2Download(req:Request,bucket:string,key:string,filename:str
   const exp=Math.floor(Date.now()/1000)+180;
   const payload=b64url(enc.encode(JSON.stringify({aud:"pop-peel-commerce-download",bucket,key,filename,exp})));
   const signature=b64url(new Uint8Array(await crypto.subtle.sign("HMAC",await hkey(await accessSecret()),enc.encode(payload))));
-  const url=new URL(req.url);url.search="";url.searchParams.set("download",payload+"."+signature);
+  const url=new URL(project+"/functions/v1/pop-peel-commerce/");url.searchParams.set("download",payload+"."+signature);
   return url.toString();
 }
 async function serveR2Download(req:Request){
@@ -303,6 +303,10 @@ Deno.serve(async(req:Request)=>{
   const route=new URL(req.url).pathname.split("/").filter(Boolean).at(-1);
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
   try{
+    // Signed private downloads use the function root plus a signed query token.
+    // Handle this before pathname routing so gateway path normalization cannot turn it into a 404.
+    if(req.method==="GET"&&new URL(req.url).searchParams.has("download"))return await serveR2Download(req);
+    if(req.method==="GET"&&route==="download")return await serveR2Download(req);
     if(req.method==="POST"&&route==="game-preview"){
       if(req.headers.get("origin")!==origin)return response({error:"Invalid origin"},403);
       const authorization=req.headers.get("authorization")||"";
