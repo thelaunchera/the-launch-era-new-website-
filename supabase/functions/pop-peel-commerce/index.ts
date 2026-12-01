@@ -415,8 +415,9 @@ Deno.serve(async(req:Request)=>{
       const bundlePrice=Number.isSafeInteger(bundle?.bundle_price_cents)&&bundle.bundle_price_cents>=50&&bundle.bundle_price_cents<=999999?bundle.bundle_price_cents:null;
       const weddingSwitch=(await api("studio_settings?key=eq.pop_peel_wedding_bundle_sales_enabled&select=value"))?.[0]?.value===true;
       const weddingState=(await api("studio_settings?key=eq.pop_peel_wedding_bundle_asset_verification&select=value"))?.[0]?.value;
-      const weddingBundleEnabled=ready&&weddingSwitch&&weddingState?.bundle_components_verified===true&&weddingState?.status==="verified";
-      return response({currency:"usd",products:ready?safe:[],checkout_enabled:ready,bundle_price_cents:bundlePrice,wedding_bundle_enabled:weddingBundleEnabled});
+      const weddingBundleAssetsVerified=weddingSwitch&&weddingState?.bundle_components_verified===true&&weddingState?.status==="verified";
+      const weddingBundleEnabled=weddingBundleAssetsVerified&&await enabled();
+      return response({currency:"usd",products:ready?safe:[],checkout_enabled:ready,bundle_price_cents:bundlePrice,wedding_bundle_enabled:weddingBundleEnabled,wedding_bundle_checkout_enabled:weddingBundleEnabled});
     }
     if(req.method==="GET"&&route==="planner-prices"){
       const cfg=(await api("studio_settings?key=eq.pop_peel_planner_commerce_draft&select=value"))?.[0]?.value;
@@ -432,7 +433,7 @@ Deno.serve(async(req:Request)=>{
       const weddingSwitch=(await api("studio_settings?key=eq.pop_peel_wedding_bundle_sales_enabled&select=value"))?.[0]?.value===true;
       const weddingState=(await api("studio_settings?key=eq.pop_peel_wedding_bundle_asset_verification&select=value"))?.[0]?.value;
       const weddingBundleEnabled=weddingSwitch&&weddingState?.status==="verified"&&weddingState?.bundle_components_verified===true&&await enabled();
-      const gifts=ready&&Array.isArray(cfg.gifts)?cfg.gifts.filter((v:any)=>slug.test(v.pack_slug||"")&&eds.includes(v.planner_id)&&["pdf","full"].includes(v.format)).map((v:any)=>({pack_slug:v.pack_slug,planner_id:v.planner_id,format:v.format})):[];return response({currency:"usd",prices,gifts,checkout_enabled:ready===true&&await enabled(),wedding_bundle_enabled:weddingBundleEnabled===true});
+      const gifts=ready&&Array.isArray(cfg.gifts)?cfg.gifts.filter((v:any)=>slug.test(v.pack_slug||"")&&eds.includes(v.planner_id)&&["pdf","full"].includes(v.format)).map((v:any)=>({pack_slug:v.pack_slug,planner_id:v.planner_id,format:v.format})):[];return response({currency:"usd",prices,gifts,checkout_enabled:ready===true&&await enabled(),wedding_bundle_enabled:weddingBundleEnabled===true,wedding_bundle_checkout_enabled:weddingBundleEnabled===true});
     }
     if(req.method==="GET"&&route==="card-prices"){const rows=await api("studio_settings?key=eq.pop_peel_card_pricing&select=value"),v=rows?.[0]?.value;const prices:Record<string,number>={};for(const f of ["digital","print","animated"]){const n=v?.prices?.[f];if(!Number.isSafeInteger(n)||n<1||n>1000000)return response({error:"Card prices unavailable"},503);prices[f]=n;}const vintageReady=await rpc("shop_vintage_card_assets_ready",{});let new_cards_ready=[];try{const rows=await rpc("shop_card_club_new_ready",{});if(Array.isArray(rows))new_cards_ready=rows}catch{}return response({currency:"usd",prices,checkout_enabled:v.checkout_enabled===true&&await enabled(),vintage_ready:vintageReady===true,new_cards_ready});}
     if(req.method==="GET"&&route==="auto-gift-status"){try{const cfg=await api("shop_card_auto_gift_config?id=eq.true&select=enabled");return response({enabled:cfg?.[0]?.enabled===true,email:true,sms:false})}catch{return response({enabled:false,email:false,sms:false})}}
