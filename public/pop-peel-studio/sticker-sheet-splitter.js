@@ -4,7 +4,6 @@
   const MAX_SHEET_BYTES = 80 * 1024 * 1024;
   const MAX_BATCH_BYTES = 200 * 1024 * 1024;
   const MAX_COMPONENTS = 250;
-  const MAX_OUTPUT_BYTES = 6 * 1024 * 1024;
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -184,7 +183,7 @@
     input.accept = 'image/png,.png,image/jpeg,.jpg,.jpeg';
     input.multiple = true;
     input.setAttribute('aria-label', 'Seleccionar hojas de stickers PNG o JPG');
-    const label = el('label', '', 'Hojas PNG o JPG (hasta 10)');
+    const label = el('label', '', 'Hojas PNG o JPG (selección múltiple)');
     label.append(input);
     panel.append(label);
     const controls = el('div');
@@ -279,18 +278,9 @@
     input.addEventListener('change', async () => {
       const files = Array.from(input.files || []);
       reset();
-      if (files.length > MAX_SHEETS) { progress.textContent = 'Puedes procesar hasta 10 hojas a la vez. Seleccionaste ' + files.length + '.'; progress.className = 'error'; return; }
+      if (files.length > MAX_SHEETS) { progress.textContent = 'Para evitar agotar la memoria del navegador, procesa hasta ' + MAX_SHEETS + ' hojas por tanda.'; progress.className = 'error'; return; }
       if (!files.length) return;
       const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
-      if (totalBytes > MAX_BATCH_BYTES) {
-        progress.textContent = 'La selección completa pesa ' + (totalBytes / 1024 / 1024).toFixed(1) + ' MB. Selecciona menos hojas por lote (máximo 200 MB en total).';
-        progress.className = 'error'; return;
-      }
-      const tooLarge = files.filter(file => file.size > MAX_SHEET_BYTES);
-      if (tooLarge.length) {
-        progress.textContent = tooLarge.map(file => file.name + ' (' + (file.size / 1024 / 1024).toFixed(1) + ' MB)').join(', ') + '. El máximo por hoja es 80 MB.';
-        progress.className = 'error'; return;
-      }
       const invalidFiles = [];
       const formats = new Map();
       for (const file of files) {
@@ -306,7 +296,7 @@
       }
       sheets = files.map((file, index) => ({ file, format: formats.get(file), name: file.name.replace(/\.(png|jpe?g)$/i,'') || ('sticker-sheet-' + (index + 1)), index, url: URL.createObjectURL(file), image: null, boxes: [], width: 0, height: 0, scaleX: 1, scaleY: 1 }));
       const jpgCount = sheets.filter(sheet => sheet.format === 'jpeg').length;
-      progress.textContent = files.length + ' hoja(s) listas (' + sheets.filter(sheet=>sheet.format==='png').length + ' PNG · ' + jpgCount + ' JPG; ' + (totalBytes / 1024 / 1024).toFixed(1) + ' MB). ' + (jpgCount ? 'Los JPG se procesarán para quitar el fondo claro conectado a los bordes. ' : '') + 'Pulsa “Detectar stickers”.';
+      progress.textContent = files.length + ' hoja(s) listas (' + sheets.filter(sheet=>sheet.format==='png').length + ' PNG · ' + jpgCount + ' JPG; ' + (totalBytes / 1024 / 1024).toFixed(1) + ' MB). ' + (jpgCount ? 'Los JPG se procesarán para quitar el fondo claro conectado a los bordes. ' : '') + 'No hay un límite fijo de dimensiones o peso en el splitter; el navegador puede depender de la memoria disponible. Pulsa “Detectar stickers”.';
       progress.className = 'muted';
     });
     detect.addEventListener('click', async () => {
@@ -364,13 +354,13 @@
           const right = Math.min(sheet.width, Math.ceil((item.box.right + 1) * sheet.scaleX + pad));
           const bottom = Math.min(sheet.height, Math.ceil((item.box.bottom + 1) * sheet.scaleY + pad));
           const w = right - x, h = bottom - y;
-          if (w < 1 || h < 1 || w > 4096 || h > 4096 || w * h > 12000000) throw new Error('El recorte supera el tamaño admitido.');
+          if (w < 1 || h < 1) throw new Error('El recorte no tiene dimensiones válidas.');
           const outW = Math.max(1024, w), outH = Math.max(1024, h);
           const canvas = document.createElement('canvas'); canvas.width = outW; canvas.height = outH;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(sheet.image, x, y, w, h, Math.floor((outW-w)/2), Math.floor((outH-h)/2), w, h);
           const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-          if (!blob || blob.size < 33 || blob.size > MAX_OUTPUT_BYTES) throw new Error('El PNG resultante supera 6 MB o no pudo generarse.');
+          if (!blob || blob.size < 33) throw new Error('No se pudo generar el PNG.');
           const baseName = slugify(item.name);
           if (!baseName) throw new Error('Añade un nombre válido al sticker.');
           const form = new FormData();
