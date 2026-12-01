@@ -7,7 +7,7 @@ const path=location.pathname;
 if(path.startsWith("/self-love-gym/studio/"))return;
 const bot=/bot|crawler|spider|headless|lighthouse|pagespeed|playwright|puppeteer|selenium|webdriver|monitor|uptime|facebookexternalhit|whatsapp|slackbot|discordbot|twitterbot/i;
 if(navigator.webdriver||bot.test(navigator.userAgent||"")||navigator.doNotTrack==="1"||window.doNotTrack==="1"||navigator.globalPrivacyControl===true)return;
-let visitorId,sessionId;
+let visitorId,sessionId,newSession=false;
 try{
  if(new URLSearchParams(location.search).get("slg_owner")==="1")localStorage.setItem("slgAnalyticsOptOut","1");
  if(new URLSearchParams(location.search).get("slg_owner")==="0")localStorage.removeItem("slgAnalyticsOptOut");
@@ -15,7 +15,7 @@ try{
  visitorId=localStorage.getItem("slg-analytics-visitor-v2");
  if(!visitorId){visitorId=crypto.randomUUID();localStorage.setItem("slg-analytics-visitor-v2",visitorId)}
  sessionId=sessionStorage.getItem("slg-analytics-session-v2");
- if(!sessionId){sessionId=crypto.randomUUID();sessionStorage.setItem("slg-analytics-session-v2",sessionId)}
+ if(!sessionId){sessionId=crypto.randomUUID();sessionStorage.setItem("slg-analytics-session-v2",sessionId);newSession=true}
 }catch{return}
 const params=new URLSearchParams(location.search);
 const clean=(v,n=160)=>typeof v==="string"?v.trim().replace(/[\r\n\u0000-\u001f<>]/g,"").slice(0,n)||null:null;
@@ -33,7 +33,7 @@ function track(eventType,meta={}){
   }).catch(()=>{});
  }catch{}
 }
-track("session_start",{entry_path:path});
+if(newSession)track("session_start",{entry_path:path});
 track("page_view",{title:clean(document.title,180)});
 if(surface==="free_app"||surface==="coach_panel")track("app_open",{app:surface});
 document.addEventListener("click",e=>{
