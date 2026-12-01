@@ -313,7 +313,7 @@ body{background:var(--canvas);color:var(--ink)}
 .contact-modal-head h2{font-size:48px}
 .contact-form-actions{display:grid}.contact-form-actions .btn{width:100%}
 }
-</style>
+.slg-freebie-box input:focus{outline:2px solid #d6487a;outline-offset:2px}.slg-freebie-box .btn{width:100%;background:#751d42;color:#fff}.slg-freebie-box .btn:disabled{opacity:.6;cursor:wait}@media(max-width:720px){.slg-freebie-box{padding:16px!important;margin-top:18px!important}}</style>
 </head>
 <body>
 <a class="skip" href="#main" data-en="Skip to content" data-es="Ir al contenido">Skip to content</a>
@@ -342,6 +342,18 @@ body{background:var(--canvas);color:var(--ink)}
 <h2 data-en="MOVE FOR <i>YOU.</i>" data-es="MUÉVETE <i>POR TI.</i>">MOVE FOR <i>YOU.</i></h2>
 <p class="summary" data-en="Beginner-friendly routines, simple exercise guidance and progress saved on your device. Train at home, at your pace." data-es="Rutinas para principiantes, instrucciones sencillas y progreso guardado en tu dispositivo. Entrena desde casa y a tu ritmo.">Beginner-friendly routines, simple exercise guidance and progress saved on your device. Train at home, at your pace.</p>
 <a class="btn" href="https://app.thelaunchera.com/self-love-gym/" target="_blank" rel="noopener" data-en="OPEN FREE WORKOUT APP" data-es="ABRIR APP GRATIS">OPEN FREE WORKOUT APP</a>
+<div class="slg-freebie-box" style="margin-top:22px;padding:20px;background:#fff;border:1px solid #ead7df;border-radius:14px;max-width:490px">
+ <div class="kicker label" data-en="GET THE FREE ACCESS LINK BY EMAIL" data-es="RECIBE EL ACCESO GRATIS POR CORREO">GET THE FREE ACCESS LINK BY EMAIL</div>
+ <p style="font-size:13px;margin:8px 0 13px" data-en="Want the link in your inbox? We’ll send your Free Workout App access directly to you." data-es="¿Quieres recibir el enlace en tu correo? Te enviaremos directamente el acceso a Free Workout App.">Want the link in your inbox? We’ll send your Free Workout App access directly to you.</p>
+ <form id="slg-freebie-form" style="display:grid;gap:9px">
+  <label style="display:grid;gap:5px;font-size:11px;font-weight:800"><span data-en="Your name (optional)" data-es="Tu nombre (opcional)">Your name (optional)</span><input name="name" maxlength="120" autocomplete="name" style="min-height:44px;border:1px solid #d8c7ce;border-radius:8px;padding:10px 12px"></label>
+  <label style="display:grid;gap:5px;font-size:11px;font-weight:800"><span data-en="Email address" data-es="Correo electrónico">Email address</span><input name="email" type="email" required maxlength="180" autocomplete="email" placeholder="you@example.com" style="min-height:44px;border:1px solid #d8c7ce;border-radius:8px;padding:10px 12px"></label>
+  <label style="display:flex;gap:9px;align-items:flex-start;font-size:11px;line-height:1.5"><input name="consent" type="checkbox" required style="margin-top:2px"><span data-en="Email me the free app link and occasional Self Love Gym updates. I can unsubscribe anytime." data-es="Envíenme el enlace de la app gratis y novedades ocasionales de Self Love Gym. Puedo cancelar cuando quiera.">Email me the free app link and occasional Self Love Gym updates. I can unsubscribe anytime.</span></label>
+  <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px">
+  <button class="btn" type="submit" id="slg-freebie-submit" style="border:0" data-en="EMAIL ME THE FREE ACCESS" data-es="ENVIARME EL ACCESO GRATIS">EMAIL ME THE FREE ACCESS</button>
+  <p id="slg-freebie-feedback" role="status" aria-live="polite" style="font-size:12px;margin:0;color:#751d42"></p>
+ </form>
+</div>
 </div>
 <img class="feature-image" src="/self-love-gym/photos/workouts.png" alt="Woman doing gentle movement on a workout mat" loading="lazy" decoding="async">
 </div></section>
@@ -428,6 +440,24 @@ document.querySelectorAll("[data-open-contact]").forEach(b=>b.addEventListener("
 document.getElementById("close-contact").addEventListener("click",()=>contactDialog.close());
 contactDialog.addEventListener("click",e=>{if(e.target===contactDialog)contactDialog.close()});
 contactDialog.addEventListener("close",()=>contactTrigger?.focus());
+
+// Optional email delivery for the free app. The app remains publicly accessible without signup.
+const freebieForm=document.getElementById("slg-freebie-form");
+const freebieFeedback=document.getElementById("slg-freebie-feedback");
+freebieForm.addEventListener("submit",async e=>{
+ e.preventDefault();if(!freebieForm.reportValidity())return;
+ const button=document.getElementById("slg-freebie-submit");button.disabled=true;
+ freebieFeedback.textContent=lang==="es"?"Enviando tu acceso…":"Sending your access link…";
+ const data=new FormData(freebieForm);
+ try{
+  const response=await fetch("https://atrkarecooxkzmpkxrdu.supabase.co/functions/v1/slg-freebie-delivery",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:String(data.get("name")||"").trim(),email:String(data.get("email")||"").trim(),consent:data.get("consent")==="on",website:String(data.get("website")||""),locale:lang})});
+  const out=await response.json().catch(()=>null);
+  if(!response.ok||!out?.ok)throw new Error(out?.error||"delivery_failed");
+  freebieForm.reset();freebieFeedback.textContent=out.message||(lang==="es"?"Revisa tu correo.":"Check your inbox.");
+ }catch(err){freebieFeedback.textContent=lang==="es"?"No pudimos enviar el acceso. Intenta de nuevo en unos minutos.":"We couldn't send the access link. Please try again in a few minutes."}
+ finally{button.disabled=false}
+});
+
 contactForm.addEventListener("submit",async e=>{
  e.preventDefault();
  if(!contactForm.reportValidity())return;
