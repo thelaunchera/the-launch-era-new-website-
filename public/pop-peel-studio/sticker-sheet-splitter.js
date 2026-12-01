@@ -1,8 +1,6 @@
 (function () {
   'use strict';
   const MAX_SHEETS = 10;
-  const MAX_SHEET_BYTES = 80 * 1024 * 1024;
-  const MAX_BATCH_BYTES = 200 * 1024 * 1024;
   const MAX_COMPONENTS = 250;
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
