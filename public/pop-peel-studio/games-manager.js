@@ -44,11 +44,20 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
     const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-preview',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({slug:product.sku})});
     const result=await response.json().catch(()=>({}));if(!response.ok||!result.url)throw Error(result.error||('No se pudo abrir el juego (HTTP '+response.status+').'));
     const launchUrl=new URL(result.url);if(launchUrl.origin!=='https://ulmjngflopipcradglno.supabase.co'||!launchUrl.pathname.endsWith('/pop-peel-commerce/game-launch')||!launchUrl.searchParams.has('ticket'))throw Error('El servidor devolvió un enlace de juego inválido. Vuelve a intentarlo.');
-    const ticket=launchUrl.searchParams.get('ticket');
-    const gamePath=product.sku==='game-missing-christmas-star'?'missing-christmas-star':'great-christmas-game';
-    const brandedUrl=new URL('/play/'+gamePath+'/',window.location.origin);brandedUrl.hash='ticket='+encodeURIComponent(ticket);
-    previewNotice.textContent='Abriendo la vista previa…';previewNotice.className='studio-mini';
-    window.location.assign(brandedUrl.toString());
+    previewNotice.textContent='Abriendo la vista previa dentro del Studio…';previewNotice.className='studio-mini';
+    const dialog=el('dialog','');
+    dialog.style.cssText='width:min(1200px,calc(100vw - 20px));height:min(92dvh,900px);max-width:none;max-height:none;padding:0;border:1px solid #e5e0d9;border-radius:22px;background:#fff;box-shadow:0 24px 80px #19191935;overflow:hidden';
+    const bar=el('div','');bar.style.cssText='height:54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px 8px 18px;background:#faf8f3;border-bottom:1px solid #e5e0d9';
+    const heading=el('strong','',product.name_en);heading.style.cssText='font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    const close=btn('Cerrar vista previa',()=>dialog.close());close.style.cssText='flex:none;padding:8px 12px';
+    bar.append(heading,close);
+    const frame=el('iframe','');frame.title=product.name_en;frame.src=launchUrl.toString();frame.allow='fullscreen; autoplay';frame.allowFullscreen=true;frame.style.cssText='display:block;width:100%;height:calc(100% - 54px);border:0;background:#fff';
+    dialog.append(bar,frame);
+    dialog.addEventListener('close',()=>{frame.src='about:blank';dialog.remove();});
+    dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
+    document.body.append(dialog);
+    if(typeof dialog.showModal==='function')dialog.showModal();else{dialog.setAttribute('open','');dialog.style.position='fixed';dialog.style.inset='4vh 10px';dialog.style.zIndex='99999';}
+    previewNotice.textContent='Vista previa abierta. Puedes jugar aquí sin salir del Studio.';previewNotice.className='ok';
    }catch(error){previewNotice.textContent=error.message||'No se pudo abrir el juego.';previewNotice.className='error';}
    finally{previewBtn.disabled=false;previewBtn.textContent='▶ Jugar y probar'}
   },true);
