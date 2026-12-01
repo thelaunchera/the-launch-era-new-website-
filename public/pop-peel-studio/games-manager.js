@@ -73,7 +73,10 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
   const title=el('div','');title.append(el('span','status','DIGITAL GAME'),el('h2','',product.name_en));title.querySelector('h2').style.cssText='font-size:clamp(19px,2vw,25px);line-height:1.12;margin:4px 0 0';top.append(title);card.append(top);
   const f={};
   for(const [k,label] of [['name_en','Nombre · English'],['name_es','Nombre · Español'],['description_en','Descripción · English'],['description_es','Descripción · Español']]){f[k]=field(label,product[k]);if(k.startsWith('description'))f[k].input.style.minHeight='64px';card.append(f[k].wrap)}
-  if(product.bundle_only===true){card.append(el('p','muted','INCLUDED IN THE WEDDING & PARTY COLLECTION · $7.99 TOTAL. This game is not sold separately.'));}
+  if(product.bundle_only===true){
+   f.bundlePrice=field('Bundle price · USD',((Number(product.bundle_price_cents)||799)/100).toFixed(2),'number');card.append(f.bundlePrice.wrap);
+   card.append(el('p','muted','INCLUDED IN THE WEDDING & PARTY COLLECTION. This game is not sold separately.'));
+  }
   else{
    f.price=field('Precio · USD',((Number(product.price_cents)||299)/100).toFixed(2),'number');card.append(f.price.wrap);
    f.published=toggle('Mostrar en la sección Games del website',product.published!==false);card.append(f.published.wrap);
@@ -116,7 +119,7 @@ const android=el('div','');android.style.cssText='padding:16px;border-radius:18p
 installGrid.append(ios,android);installGuide.append(installGrid,el('p','muted','The shortcut opens the online game, so an internet connection is still needed.'));view.append(installGuide);
  const save=btn('Guardar catálogo y precios',async()=>{
   save.disabled=true;try{
-   const products=cfg.products.map(p=>{const f=inputs.get(p.id),bundleOnly=p.bundle_only===true,price=bundleOnly?0:Number(f.price.input.value);if(!bundleOnly&&(!Number.isFinite(price)||price<0.5||price>999.99))throw Error('Cada precio debe estar entre $0.50 y $999.99.');return {...p,name_en:f.name_en.input.value.trim(),name_es:f.name_es.input.value.trim(),description_en:f.description_en.input.value.trim(),description_es:f.description_es.input.value.trim(),price_cents:bundleOnly?0:Math.round(price*100),published:bundleOnly?false:f.published.input.checked,sale_enabled:bundleOnly?false:cfg.access_ready===true?f.sale.input.checked:false,access_mode:cfg.access_ready===true?'protected':'protected_pending'}});
+   const products=cfg.products.map(p=>{const f=inputs.get(p.id),bundleOnly=p.bundle_only===true,price=bundleOnly?0:Number(f.price?.input.value),bundlePrice=bundleOnly?Number(f.bundlePrice.input.value):null;if(!bundleOnly&&(!Number.isFinite(price)||price<0.5||price>999.99))throw Error('Cada precio debe estar entre $0.50 y $999.99.');if(bundleOnly&&(!Number.isFinite(bundlePrice)||bundlePrice<0.5||bundlePrice>999.99))throw Error('El precio del bundle debe estar entre $0.50 y $999.99.');return {...p,name_en:f.name_en.input.value.trim(),name_es:f.name_es.input.value.trim(),description_en:f.description_en.input.value.trim(),description_es:f.description_es.input.value.trim(),price_cents:bundleOnly?0:Math.round(price*100),bundle_price_cents:bundleOnly?Math.round(bundlePrice*100):p.bundle_price_cents,published:bundleOnly?false:f.published.input.checked,sale_enabled:bundleOnly?false:cfg.access_ready===true?f.sale.input.checked:false,access_mode:cfg.access_ready===true?'protected':'protected_pending'}});
    if(products.some(p=>!p.name_en||!p.name_es||!p.description_en||!p.description_es))throw Error('Completa los nombres y descripciones en ambos idiomas.');
    const live=cfg.access_ready===true&&products.some(p=>p.sale_enabled);const value={...cfg,version:1,currency:'USD',sales_locked:!live,access_ready:cfg.access_ready===true,checkout_enabled:live,products,updated_at:new Date().toISOString()};
    const {error}=await sb.from('studio_settings').upsert({key:KEY,value},{onConflict:'key'});if(error)throw error;
