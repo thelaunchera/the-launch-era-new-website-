@@ -198,6 +198,78 @@ body{background:#f7f4ef}
  .choice svg,.match-card svg{width:51px;height:51px}
 }
 
+
+/* Final typography and layout refinement — clear, warm, mobile-first */
+:root{
+ --type-display:"Playfair Display",Georgia,serif;
+ --type-body:"DM Sans",system-ui,sans-serif;
+}
+body{font-family:var(--type-body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.top{min-height:68px}
+.brand{font-size:17px;letter-spacing:-.035em;line-height:1.05}
+.brand small{font-size:9px;letter-spacing:.16em;line-height:1.4}
+.top-links a{font-size:12px;font-weight:700;letter-spacing:.01em}
+.wrap{padding-bottom:56px}
+.intro{gap:24px;align-items:center}
+.eyebrow{font-size:10px;line-height:1.5;letter-spacing:.16em}
+.intro h1{font-family:var(--type-display);font-weight:600;line-height:1.04;letter-spacing:-.04em;margin:9px 0 12px}
+.intro h1 em{font-style:italic;white-space:normal}
+.intro p{font-size:14px;line-height:1.75;letter-spacing:.002em}
+.edition{font-size:10px;letter-spacing:.055em;line-height:1.45}
+.board-head small{font-size:10px;letter-spacing:.13em;line-height:1.5}
+.board-head h2{font-family:var(--type-display);font-size:clamp(22px,2.2vw,27px);line-height:1.12;letter-spacing:-.025em}
+.world-pill{font-size:10px;letter-spacing:.045em;line-height:1.35}
+.board-center strong{font-family:var(--type-display);font-size:clamp(18px,2vw,22px);line-height:1.15;letter-spacing:-.025em}
+.board-center span{font-size:10px;line-height:1.4;letter-spacing:.045em}
+.board-footer{font-size:10px;line-height:1.3}
+.stat strong{font-size:22px;font-weight:700;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.stat small{font-size:9px;letter-spacing:.11em;line-height:1.4}
+.quest-kicker,.challenge .tag{font-size:10px;letter-spacing:.15em;line-height:1.5}
+.quest-card h3{font-family:var(--type-display);font-size:clamp(24px,2.4vw,29px);line-height:1.13;letter-spacing:-.03em}
+.quest-copy{font-size:13px;line-height:1.75;letter-spacing:0}
+.quest-action{font-size:13px;font-weight:800;letter-spacing:.005em;line-height:1.3}
+.secondary-action{font-size:11px;letter-spacing:.01em;line-height:1.35}
+.progress-row{font-size:10px;letter-spacing:.045em;line-height:1.4}
+.mini-panel h4{font-family:var(--type-display);font-size:18px;line-height:1.2;letter-spacing:-.015em}
+.mini-panel p{font-size:11px;line-height:1.65}
+.challenge .tag{display:inline-block}
+.challenge h4{font-family:var(--type-display);font-size:22px;line-height:1.16;letter-spacing:-.02em}
+.challenge p{font-size:12px;line-height:1.7}
+.choice{font-size:12px;line-height:1.35;letter-spacing:0}
+.choice span{font-size:11px;line-height:1.3}
+.modal-box h2{font-family:var(--type-display);font-size:clamp(30px,5vw,36px);line-height:1.12;letter-spacing:-.03em}
+.modal-box p{font-size:13px;line-height:1.75}
+.toast{font-size:11px;letter-spacing:.01em;line-height:1.4}
+@media(max-width:860px){
+ .intro{align-items:flex-start}
+ .intro h1{font-size:clamp(40px,7vw,56px)}
+}
+@media(max-width:520px){
+ .top{min-height:58px}
+ .brand{font-size:16px}
+ .brand small{font-size:8px}
+ .top-links a{font-size:11px}
+ .wrap{padding-bottom:38px}
+ .intro{gap:13px}
+ .eyebrow{font-size:9px;letter-spacing:.14em}
+ .intro h1{font-size:clamp(37px,10vw,45px);line-height:1.06;margin:8px 0 10px}
+ .intro p{font-size:12.5px;line-height:1.7}
+ .edition{font-size:9px;white-space:normal}
+ .board-head small{font-size:9px}
+ .board-head h2{font-size:21px}
+ .world-pill{font-size:9px;padding:7px 9px}
+ .board-center strong{font-size:17px}
+ .board-center span{font-size:9px}
+ .quest-card h3{font-size:24px}
+ .quest-copy{font-size:12.5px}
+ .stat strong{font-size:20px}
+ .stat small{font-size:8px}
+ .mini-panel h4{font-size:17px}
+ .challenge h4{font-size:20px}
+ .modal-box h2{font-size:30px}
+ .modal-box p{font-size:12px}
+}
+
 </style>
 </head>
 <body>
