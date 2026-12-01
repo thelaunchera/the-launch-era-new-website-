@@ -70,6 +70,94 @@
 @media(max-width:860px){.intro{padding:24px 20px}.layout{gap:14px}.board{min-height:490px}.quest-card{padding:17px}}
 @media(max-width:520px){.top{height:58px}.brand{font-size:16px}.wrap{padding-top:18px}.intro{border-radius:21px;padding:21px 17px;margin-bottom:15px}.intro h1{font-size:43px}.intro p{font-size:12px;max-width:95%}.intro:after{right:0;bottom:5%;font-size:24px;letter-spacing:5px}.edition{font-size:8px}.board-card,.quest-card{border-radius:20px}.board-head{padding:15px 14px 11px}.board-head h2{font-size:22px}.board{min-height:375px;border-radius:17px}.quest-card{padding:15px}.quest-card h3{font-size:24px}.stats{gap:7px}.stat{padding:10px 4px}.stat strong{font-size:19px}.mini-panel{padding:13px}.collect-chip{width:41px;height:41px}}
 
+
+/* Owner-requested finish: tactile controls, transparent sticker artwork */
+button{touch-action:manipulation}
+.quest-action{
+  min-height:54px;
+  border:1px solid #2b2029;
+  border-radius:16px;
+  background:linear-gradient(180deg,#5b4558 0%,#302431 100%);
+  color:#fff;
+  box-shadow:0 5px 0 #211923,0 9px 18px #39263a25,inset 0 1px 0 #ffffff35;
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
+}
+.quest-action:not(:disabled):hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 6px 0 #211923,0 12px 20px #39263a2c,inset 0 1px 0 #ffffff40}
+.quest-action:not(:disabled):active{transform:translateY(3px);box-shadow:0 2px 0 #211923,0 4px 9px #39263a20}
+.quest-action:disabled{border-color:#b8aeb5;background:#d8cfd5;color:#756b73;box-shadow:none;opacity:1}
+.secondary-action{
+  min-height:48px;
+  border:1px solid #dfb9ca;
+  border-radius:14px;
+  color:#69445a;
+  background:linear-gradient(180deg,#fffafd 0%,#f8e7ef 100%);
+  box-shadow:0 3px 0 #e7c8d6,0 6px 12px #78506412,inset 0 1px 0 #fff;
+  font-size:11px;
+  font-weight:800;
+  transition:transform .15s ease,box-shadow .15s ease,background .15s ease;
+}
+.secondary-action:hover{background:linear-gradient(180deg,#fff 0%,#f4dce8 100%);transform:translateY(-1px);box-shadow:0 4px 0 #e7c8d6,0 8px 14px #78506418}
+.secondary-action:active{transform:translateY(2px);box-shadow:0 1px 0 #e7c8d6,0 2px 5px #78506412}
+.quest-buttons{gap:9px}
+.quest-buttons .secondary-action{flex:1 1 0;padding:10px 8px}
+.choice{
+  min-height:66px;
+  border:1.5px solid #dfb6c9;
+  border-radius:15px;
+  background:linear-gradient(145deg,#fbeaf1 0%,#f2edf9 100%);
+  color:#59434f;
+  box-shadow:0 4px 0 #e4c9d7,0 7px 13px #79536512,inset 0 1px 0 #fff9;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  padding:7px;
+  transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;
+}
+.choice svg{background:transparent;display:block;flex:none}
+.choice span{font-size:10px;line-height:1.2}
+.choice:hover{transform:translateY(-2px);border-color:#cf85a5;box-shadow:0 6px 0 #e4c9d7,0 10px 16px #79536518}
+.choice:active{transform:translateY(2px);box-shadow:0 1px 0 #e4c9d7,0 3px 6px #79536510}
+.choice.correct{background:linear-gradient(145deg,#e8f5e9,#f4f8ed);border-color:#86b895;box-shadow:0 3px 0 #c6dfcb}
+.choice.wrong{background:linear-gradient(145deg,#fff0f1,#fae6eb);border-color:#db9baa}
+.match-card{
+  border:1.5px solid #e2bfd0;
+  border-radius:14px;
+  background:linear-gradient(145deg,#f7dce8,#f1e8f7);
+  color:#8b5670;
+  box-shadow:0 4px 0 #e5cbd8,0 7px 12px #79536510;
+  font-weight:800;
+  transition:transform .15s ease,background .15s ease,box-shadow .15s ease;
+}
+.match-card:active{transform:translateY(2px);box-shadow:0 1px 0 #e5cbd8}
+.match-card.revealed,.match-card.matched{
+  background:transparent;
+  border-color:transparent;
+  box-shadow:none;
+}
+.match-card.matched{outline:1px dashed #a9cdb0;outline-offset:-3px}
+.tile{background:transparent;border:1px dashed #e8cbd8;box-shadow:none}
+.tile:nth-child(3n),.tile:nth-child(3n+1){background:transparent}
+.tile.current{background:#fce8f1a8;border:2px solid #df719b;box-shadow:0 0 0 4px #f7c8dc55}
+.tile.done{background:#eaf5e9a8;border:1px solid #cce4ce}
+.collect-chip{
+  background:transparent;
+  border:1px dashed #e5cbd7;
+  box-shadow:none;
+}
+.collect-chip.empty{background:transparent;border-style:dashed}
+.collect-chip svg{display:block;background:transparent}
+.modal-actions .secondary-action{flex:1}
+@media(max-width:520px){
+  .quest-buttons{gap:7px}
+  .quest-buttons .secondary-action{font-size:10px;min-height:48px;padding:9px 5px}
+  .choice{min-height:64px}
+}
+@media(prefers-reduced-motion:reduce){
+  .quest-action,.secondary-action,.choice,.match-card{transition:none}
+}
+
 </style>
 </head>
 <body>
