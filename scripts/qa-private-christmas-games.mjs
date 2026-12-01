@@ -25,13 +25,16 @@ const checks=[
   ['paid game HTML is not present in public/games',!existsSync(fileURLToPath(new URL('public/games/missing-christmas-star/index.html',root)))&&!existsSync(fileURLToPath(new URL('public/games/navidad/index.html',root)))],
   ['storefront does not link directly to public paid game source',!shop.includes('src="/games/')&&!shop.includes('href="/games/')],
   ['Studio marks both configured games as ready for sale',manager.includes('LISTOS PARA VENTA')&&manager.includes('salesReady')&&manager.includes('R2 privado')],
-  ['Studio creates authenticated private game preview links',manager.includes('game-preview')&&manager.includes('sb.auth.getSession')&&manager.includes('Abrir juego')],
+  ['Studio creates authenticated private game preview links',manager.includes('game-preview')&&manager.includes('sb.auth.getSession')&&manager.includes('Jugar y probar')],
   ['Studio previews use the real game cover endpoint',manager.includes('game-cover?slug=')],
   ['Storefront game cards render the real cover URLs',shop.includes('pp-game-cover-img')&&shop.includes('p.cover_url')],
   ['Owner opt-out prevents this device from adding traffic',analytics.includes('ppAnalyticsOptOut')&&analytics.includes('pp_owner')],
   ['Studio admin login automatically excludes owner traffic',studio.includes("user=u;try{localStorage.setItem('ppAnalyticsOptOut','1')}catch{}")],
   ['Studio shows today-only traffic and a dated daily archive',studio.includes('pp_analytics_daily_archive')&&studio.includes('Visitas hoy · ET')&&studio.includes('Historial archivado por fecha')],
-  ['Studio loads the updated Games Manager script',studio.includes('games-manager.js?v=20261130-real-covers-fix-preview3')],
+  ['Studio loads the updated Games Manager script',studio.includes('games-manager.js?v=20261201-branded-play-route1')],
+  ['both branded game routes load first-party analytics',read('public/play/missing-christmas-star/index.html').includes('analytics.js')&&read('public/play/great-christmas-game/index.html').includes('analytics.js')],
+  ['game analytics records visits and successful private launches',analytics.includes('game_opened')&&analytics.includes('entity_type:entityType')],
+  ['Studio reports game views, sessions and successful opens',studio.includes('Christmas games · últimos 30 días')&&studio.includes('gameStats')],
 ];
 for(const [name,ok] of checks)console.log((ok?'PASS ':'FAIL ')+name);
 const failures=checks.filter(([,ok])=>!ok).length;
