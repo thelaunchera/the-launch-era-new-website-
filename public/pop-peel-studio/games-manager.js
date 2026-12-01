@@ -39,15 +39,17 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
   const previewNotice=el('span','studio-mini');
   const previewBtn=btn('▶ Jugar y probar',async()=>{
    previewBtn.disabled=true;previewBtn.textContent='Preparando juego…';
-   let popup=null;try{
-    popup=window.open('about:blank','_blank');if(popup)popup.opener=null;
+   try{
     const sessionResult=await sb.auth.getSession();const session=sessionResult?.data?.session;
     if(sessionResult?.error||!session?.access_token)throw Error('Tu sesión del Studio expiró. Vuelve a iniciar sesión.');
     const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-preview',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({slug:product.sku})});
     const result=await response.json().catch(()=>({}));if(!response.ok||!result.url)throw Error(result.error||('No se pudo abrir el juego (HTTP '+response.status+').'));
-    previewLink.href=result.url;previewLink.hidden=false;previewLink.textContent='Abrir juego ↗ · enlace válido 30 min';
-    if(popup)popup.location.replace(result.url);else window.alert('El enlace privado ya está listo. Toca Abrir juego para entrar.');
-   }catch(error){if(popup)popup.close();previewNotice.textContent=error.message||'No se pudo abrir el juego.';previewNotice.className='error';}
+    const launchUrl=new URL(result.url);if(launchUrl.origin!=='https://ulmjngflopipcradglno.supabase.co'||!launchUrl.pathname.endsWith('/pop-peel-commerce/game-launch')||!launchUrl.searchParams.has('ticket'))throw Error('El servidor devolvió un enlace de juego inválido. Vuelve a intentarlo.');
+    previewLink.href=launchUrl.toString();previewLink.hidden=false;previewLink.textContent='Abrir juego ↗ · enlace válido 30 min';
+    previewNotice.textContent='Abriendo el juego…';previewNotice.className='studio-mini';
+    // Navigate in the current tab: iOS Safari can reject or misroute a popup opened after an awaited fetch.
+    window.location.assign(launchUrl.toString());
+   }catch(error){previewNotice.textContent=error.message||'No se pudo abrir el juego.';previewNotice.className='error';}
    finally{previewBtn.disabled=false;previewBtn.textContent='▶ Jugar y probar'}
   },true);
   previewActions.append(previewBtn,previewLink,previewNotice);card.append(previewActions);
