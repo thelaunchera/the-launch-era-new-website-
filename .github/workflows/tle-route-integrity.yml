@@ -17,6 +17,10 @@ on:
     branches: [main]
     paths:
       - 'public/**'
+      - '!public/pop-and-peel/**'
+      - '!public/pop-peel-studio/**'
+      - '!public/play/**'
+      - '!public/digital-stickers/**'
       - 'src/routes/**'
       - 'src/components/site-shell.tsx'
       - 'src/components/service-sales.tsx'
