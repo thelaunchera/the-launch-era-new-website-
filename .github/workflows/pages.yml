@@ -9,6 +9,7 @@ on:
       - "public/self-love-gym/**"
       - "public/pop-peel-studio/**"
       - "public/play/**"
+      - "private-games/**"
       - "public/digital-stickers/**"
       - "scripts/build-pop-peel-collections.mjs"
       - "scripts/prepare-pop-peel-seo.mjs"

@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'public/pop-and-peel/**'
+      - 'private-games/**'
+      - 'supabase/functions/pop-peel-commerce/**'
       - 'scripts/qa-private-christmas-games.mjs'
       - 'scripts/qa-pop-peel-shared-commerce.mjs'
       - '.github/workflows/qa-christmas-game-bilingual.yml'
