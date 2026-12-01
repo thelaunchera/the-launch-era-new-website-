@@ -42,7 +42,23 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
   }catch(error){weddingVerifyNotice.className='error';weddingVerifyNotice.textContent=error.message||'Could not verify Wedding files.';weddingVerifyButton.disabled=false;weddingVerifyButton.textContent='Retry Wedding Bundle verification'}
  },true);
  weddingVerifyButton.style.cssText='min-height:48px;padding:13px 20px;border-radius:999px;font-weight:750';
- weddingVerifyPanel.append(weddingVerifyButton,weddingVerifyNotice);view.append(weddingVerifyPanel);
+ const weddingTestButton=btn('Create no-charge Wedding bundle test order',async()=>{
+  weddingTestButton.disabled=true;weddingTestButton.textContent='Creating private test order…';weddingVerifyNotice.className='muted';weddingVerifyNotice.textContent='Creating a test-only order and checking private library access, both PDFs, all 20 stickers and the game. No payment will be taken.';
+  try{
+   const sessionResult=await sb.auth.getSession(),session=sessionResult?.data?.session;
+   if(sessionResult?.error||!session?.access_token)throw Error('Tu sesión del Studio expiró. Vuelve a iniciar sesión.');
+   const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-wedding-bundle-admin',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'create-test-order'}),cache:'no-store'});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok||result.ok!==true||result.test_only!==true||result.charged!==false||typeof result.library_url!=='string'||!result.library_url.startsWith('https://thelaunchera.com/pop-and-peel/download/#'))throw Error(result.error||'The private test order did not pass.');
+   const link=el('a','button','Open private test library · 20 stickers · 2 PDFs · game');link.href=result.library_url;link.target='_blank';link.rel='noopener noreferrer';link.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:13px 20px;border-radius:999px;font-weight:750;text-decoration:none;background:#f2d85b;color:#191919;border:1px solid #191919';
+   const prior=weddingVerifyPanel.querySelector('[data-wedding-test-link]');prior?.remove();link.dataset.weddingTestLink='true';weddingVerifyPanel.append(link);
+   weddingVerifyNotice.className='ok';weddingVerifyNotice.textContent='TEST PASSED · No charge · '+result.sticker_count+' stickers · '+result.planner_files.map(x=>x.edition+' '+x.pages+' pages').join(' · ')+' · Wedding Guest Quest launch verified. Open the private library link to inspect it on your iPhone.';
+   weddingTestButton.textContent='Create another test order';
+  }catch(error){weddingVerifyNotice.className='error';weddingVerifyNotice.textContent=error.message||'Could not complete the Wedding bundle test.';weddingTestButton.textContent='Retry no-charge test order'}
+  finally{weddingTestButton.disabled=false}
+ },true);
+ weddingTestButton.style.cssText='min-height:48px;padding:13px 20px;border-radius:999px;font-weight:750;margin-top:8px';
+ weddingVerifyPanel.append(weddingVerifyButton,weddingTestButton,weddingVerifyNotice);view.append(weddingVerifyPanel);
  const metrics=el('div','metrics');const activeCount=cfg.products.filter(p=>p.published&&p.sale_enabled&&p.access_mode==='protected').length;const minPrice=cfg.products.filter(p=>p.published&&p.sale_enabled).reduce((m,p)=>Math.min(m,p.price_cents),Infinity);for(const [n,label] of [[String(activeCount),'Juegos listos'],[Number.isFinite(minPrice)?'USD '+(minPrice/100).toFixed(2):'—','Precio más bajo'],[salesReady?'ACTIVO':'PAUSADO','Estado de venta'],['R2 privado','Archivos protegidos']]){const m=el('div','metric');m.append(el('strong','',n),el('small','',label));metrics.append(m)}view.append(metrics);
  const grid=el('div','pp-game-library-grid'),inputs=new Map();grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;align-items:stretch';
  const creative=el('article','item');creative.style.cssText='padding:18px;border-radius:24px;box-shadow:0 12px 34px rgba(61,37,49,.07);display:flex;flex-direction:column;gap:8px;min-width:0';
