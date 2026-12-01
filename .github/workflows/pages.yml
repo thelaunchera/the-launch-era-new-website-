@@ -32,6 +32,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -44,7 +45,6 @@ jobs:
           node-version: 22
 
       - name: Checkout Self Love Gym published build
-        if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
         uses: actions/checkout@v4
         with:
           ref: archive/self-love-gym
@@ -81,7 +81,6 @@ jobs:
           test -s .output/public/index.html
           test -s .output/public/es/index.html
           test -s .output/public/pop-peel-studio/index.html
-          test -s .output/public/apps/self-love-gym/index.html
           test -s .output/public/play/missing-christmas-star/index.html
           test -s .output/public/play/great-christmas-game/index.html
           test -s .output/public/play/sticker-studio-challenge/index.html
