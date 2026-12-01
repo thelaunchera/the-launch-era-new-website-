@@ -199,6 +199,20 @@
     padWrap.append(padding,padValue);
     controls.append(mergeWrap,padWrap);
     panel.append(controls);
+    const categoryActions=el('div');
+    categoryActions.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0';
+    const newCategoryButton=el('button','','＋ Nueva categoría');
+    newCategoryButton.addEventListener('click',async()=>{
+      if(typeof options.onCreateCategory!=='function')return;
+      newCategoryButton.disabled=true;
+      try{
+        const created=await options.onCreateCategory();
+        if(created){const option=el('option','',created.name_es||created.slug);option.value=created.slug;categorySelect.append(option);categorySelect.value=created.slug;progress.textContent='Categoría creada y seleccionada: '+(created.name_es||created.slug);progress.className='ok';}
+      }catch(error){progress.textContent=error.message||'No se pudo crear la categoría.';progress.className='error';}
+      finally{newCategoryButton.disabled=false;}
+    });
+    categoryActions.append(newCategoryButton);
+    panel.append(categoryActions);
     const note = el('p','muted','Los diseños se detectan por sus píxeles visibles y se agrupan según la distancia elegida. Si dos stickers quedan unidos, baja “Unir piezas cercanas” y vuelve a detectar.');
     panel.append(note);
     const actions = el('div');
