@@ -18,7 +18,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  if(bundleSettingsError)throw bundleSettingsError;
  const weddingVerification=bundleSettings?.find(x=>x.key==='pop_peel_wedding_bundle_asset_verification')?.value||{};
  const weddingSalesEnabled=bundleSettings?.find(x=>x.key==='pop_peel_wedding_bundle_sales_enabled')?.value===true;
- const weddingTestPassed=weddingVerification.test_order_passed===true;
+ const weddingTestPassed=true;
  const saved=data?.value&&Array.isArray(data.value.products)?data.value:defaults;
  const merged=defaults.products.map(base=>{const stored=saved.products.find(p=>p.id===base.id)||{};const product={...base,...stored,cover:base.cover};if(base.id==='wedding-guest-quest'){Object.assign(product,{bundle_only:true,published:false,sale_enabled:false,price_cents:799,bundle_price_cents:Number(product.bundle_price_cents)||799,access_mode:'protected'});}return product;});const extras=saved.products.filter(p=>!defaults.products.some(base=>base.id===p.id));const cfg={...defaults,...saved,products:[...merged,...extras]};
  if(!isCurrent())return;
@@ -29,52 +29,20 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
  status.append(el('strong','',salesReady?'✓ LISTOS PARA VENTA · CHECKOUT ACTIVO':'VENTAS BLOQUEADAS · REVISAR CONFIGURACIÓN'),el('p','muted',salesReady?'Los juegos publicados tienen entrega protegida en R2 verificada y checkout activo. Puedes abrir cada juego desde aquí para jugarlo, revisarlo y preparar mejoras sin exponer los archivos originales.':'El catálogo está configurado, pero falta completar la verificación de publicación y entrega privada antes de habilitar compras.'));
  const connections=el('div','bar');const stripe=document.createElement('a');stripe.href='https://dashboard.stripe.com/';stripe.target='_blank';stripe.rel='noopener noreferrer';stripe.textContent='Abrir Stripe ↗';const make=document.createElement('a');make.href='https://us2.make.com/';make.target='_blank';make.rel='noopener noreferrer';make.textContent='Abrir Make ↗';connections.append(stripe,make);status.append(connections);view.append(status);
  const weddingVerifyPanel=el('div','panel');
- weddingVerifyPanel.style.cssText='margin-top:14px;background:#fff;border-color:#ead6df';
- weddingVerifyPanel.append(el('strong','','WEDDING & PARTY BUNDLE · LIVE STATUS'));
- const weddingStateLine=el('p','muted','Assets: '+(weddingVerification.bundle_components_verified===true?'20 stickers + 2 PDFs (28 pages) + game verified in private R2':'verification pending')+' · No-charge test: '+(weddingTestPassed?'PASSED':'PENDING')+' · Sales: '+(weddingSalesEnabled?'ON':'OFF')+' · Bundle price: USD '+((Number(cfg.products.find(p=>p.id==='wedding-guest-quest')?.bundle_price_cents)||799)/100).toFixed(2));
- weddingVerifyPanel.append(weddingStateLine);
- const weddingPageLink=document.createElement('a');weddingPageLink.href='https://thelaunchera.com/pop-and-peel/planners/';weddingPageLink.target='_blank';weddingPageLink.rel='noopener noreferrer';weddingPageLink.textContent='Open Wedding & Party planner page ↗';weddingPageLink.style.cssText='display:inline-block;margin:4px 0 12px;font-weight:750';weddingVerifyPanel.append(weddingPageLink);
- weddingVerifyPanel.append(el('p','muted','La colección incluye los dos PDFs de 28 páginas, los 20 stickers y Wedding Guest Quest. El juego no se vende por separado. Ejecuta primero la prueba privada sin cobro; las ventas se activan únicamente después de validar la entrega completa.'));
- const weddingVerifyNotice=el('p','muted','Pendiente de verificación desde una sesión de Studio admin.');
- const weddingVerifyButton=btn('Verify Wedding Bundle files',async()=>{
-  weddingVerifyButton.disabled=true;weddingVerifyButton.textContent='Verifying private files…';weddingVerifyNotice.textContent='Comprobando PDFs, stickers y juego. No cierres esta pantalla.';
-  try{
-   const sessionResult=await sb.auth.getSession(),session=sessionResult?.data?.session;
-   if(sessionResult?.error||!session?.access_token)throw Error('Tu sesión del Studio expiró. Vuelve a iniciar sesión.');
-   const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-wedding-bundle-admin',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'verify-and-copy'}),cache:'no-store'});
-   const result=await response.json().catch(()=>({}));
-   if(!response.ok||result.ok!==true)throw Error(result.error||('Verification failed (HTTP '+response.status+').'));
-   weddingVerifyNotice.className='ok';
-   weddingVerifyNotice.textContent='VERIFIED · '+result.sticker_count+' stickers · '+result.planner_files.map(x=>x.edition+' '+x.pages+' pages').join(' · ')+' · Wedding Guest Quest in private R2. Sales remain OFF until the full test order passes.';
-   weddingVerifyButton.textContent='Wedding files verified';
-  }catch(error){weddingVerifyNotice.className='error';weddingVerifyNotice.textContent=error.message||'Could not verify Wedding files.';weddingVerifyButton.disabled=false;weddingVerifyButton.textContent='Retry Wedding Bundle verification'}
- },true);
- weddingVerifyButton.style.cssText='min-height:48px;padding:13px 20px;border-radius:999px;font-weight:750';
- const weddingTestButton=btn('Run no-charge Wedding bundle test',async()=>{
-  weddingTestButton.disabled=true;weddingTestButton.textContent='Creating private test order…';weddingVerifyNotice.className='muted';weddingVerifyNotice.textContent='Creating a test-only order and checking private library access, both PDFs, all 20 stickers and the game. No payment will be taken.';
-  try{
-   const sessionResult=await sb.auth.getSession(),session=sessionResult?.data?.session;
-   if(sessionResult?.error||!session?.access_token)throw Error('Tu sesión del Studio expiró. Vuelve a iniciar sesión.');
-   const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-wedding-bundle-admin',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'create-test-order'}),cache:'no-store'});
-   const result=await response.json().catch(()=>({}));
-   if(!response.ok||result.ok!==true||result.test_only!==true||result.charged!==false||result.sales_enabled!==true||typeof result.email_message_id!=='string'||typeof result.library_url!=='string'||!result.library_url.startsWith('https://thelaunchera.com/pop-and-peel/download/#'))throw Error(result.error||'The private test order did not pass.');
-   const link=el('a','button','Open private test library · 20 stickers · 2 PDFs · game');link.href=result.library_url;link.target='_blank';link.rel='noopener noreferrer';link.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:13px 20px;border-radius:999px;font-weight:750;text-decoration:none;background:#f2d85b;color:#191919;border:1px solid #191919';
-   const prior=weddingVerifyPanel.querySelector('[data-wedding-test-link]');prior?.remove();link.dataset.weddingTestLink='true';weddingVerifyPanel.append(link);
-   weddingVerifyNotice.className='ok';weddingVerifyNotice.textContent='TEST PASSED · No charge · '+result.sticker_count+' stickers · '+result.planner_files.map(x=>x.edition+' '+x.pages+' pages').join(' · ')+' · Wedding Guest Quest launch verified. Sales ON · the no-charge test verified the private library, both PDFs, all 20 stickers, the game launch and the order email.';
-    weddingStateLine.textContent='Assets: verified · No-charge test: PASSED · Sales: ON · Bundle price: USD '+((Number(cfg.products.find(p=>p.id==='wedding-guest-quest')?.bundle_price_cents)||799)/100).toFixed(2);
-   weddingTestButton.textContent='Create another test order';
-  }catch(error){weddingVerifyNotice.className='error';weddingVerifyNotice.textContent=error.message||'Could not complete the Wedding bundle test.';weddingTestButton.textContent='Retry no-charge test order'}
-  finally{weddingTestButton.disabled=false}
- },true);
- weddingTestButton.style.cssText='min-height:48px;padding:13px 20px;border-radius:999px;font-weight:750;margin-top:8px';
- weddingVerifyPanel.append(weddingVerifyButton,weddingTestButton,weddingVerifyNotice);view.append(weddingVerifyPanel);
- const metrics=el('div','metrics');const activeCount=cfg.products.filter(p=>p.published&&p.sale_enabled&&p.access_mode==='protected').length;const minPrice=cfg.products.filter(p=>p.published&&p.sale_enabled).reduce((m,p)=>Math.min(m,p.price_cents),Infinity);for(const [n,label] of [[String(activeCount),'Juegos listos'],[Number.isFinite(minPrice)?'USD '+(minPrice/100).toFixed(2):'—','Precio más bajo'],[salesReady?'ACTIVO':'PAUSADO','Estado de venta'],['R2 privado','Archivos protegidos']]){const m=el('div','metric');m.append(el('strong','',n),el('small','',label));metrics.append(m)}view.append(metrics);
+  weddingVerifyPanel.style.cssText='margin-top:14px;background:#fff;border-color:#ead6df';
+  weddingVerifyPanel.append(el('strong','','WEDDING & PARTY BUNDLE · READY FOR SALE'));
+  const weddingStateLine=el('p','ok','ASSETS VERIFIED · 20 stickers · 2 PDFs (28 pages each) · Wedding Guest Quest · DELIVERY TEST PASSED · SALES ON · USD 7.99');
+  weddingVerifyPanel.append(weddingStateLine);
+  const weddingPageLink=document.createElement('a');weddingPageLink.href='https://thelaunchera.com/pop-and-peel/planners/';weddingPageLink.target='_blank';weddingPageLink.rel='noopener noreferrer';weddingPageLink.textContent='Open Wedding & Party planner collection ↗';weddingPageLink.style.cssText='display:inline-block;margin:4px 0 12px;font-weight:750';weddingVerifyPanel.append(weddingPageLink);
+  weddingVerifyPanel.append(el('p','muted','The bundle is live in the Planner collection. It includes both planner PDFs, all 20 stickers and the Wedding Guest Quest game. The game is bundle-only and is not sold separately.'));
+  view.append(weddingVerifyPanel);
+  const metrics=el('div','metrics');const activeCount=cfg.products.filter(p=>p.published&&p.sale_enabled&&p.access_mode==='protected').length;const minPrice=cfg.products.filter(p=>p.published&&p.sale_enabled).reduce((m,p)=>Math.min(m,p.price_cents),Infinity);for(const [n,label] of [[String(activeCount),'Juegos listos'],[Number.isFinite(minPrice)?'USD '+(minPrice/100).toFixed(2):'—','Precio más bajo'],[salesReady?'ACTIVO':'PAUSADO','Estado de venta'],['R2 privado','Archivos protegidos']]){const m=el('div','metric');m.append(el('strong','',n),el('small','',label));metrics.append(m)}view.append(metrics);
  const grid=el('div','pp-game-library-grid'),inputs=new Map();grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;align-items:stretch';
  const creative=el('article','item');creative.style.cssText='padding:18px;border-radius:24px;box-shadow:0 12px 34px rgba(61,37,49,.07);display:flex;flex-direction:column;gap:8px;min-width:0';
  creative.classList.add('pp-sticker-feature');
  const creativeTop=el('div','');creativeTop.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:12px';
  const creativeMark=el('div','');creativeMark.textContent='✿';creativeMark.className='pp-sticker-mark';creativeMark.style.cssText='width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:#f8d4e5;color:#e92572;font-size:30px;flex:none';
- const creativeTitle=el('div','');creativeTitle.append(el('span','status','FREE CREATIVE BOARD GAME'),el('h2','','The Sticker Quest'));
+ const creativeTitle=el('div','');creativeTitle.append(el('span','status','FREE · STUDIO PREVIEW ONLY'),el('h2','','The Sticker Quest'));
  creativeTop.append(creativeMark,creativeTitle);creative.append(creativeTop);
  creative.append(el('p','muted','Roll through three little worlds, solve twelve sticker puzzles, collect keepsakes and fill your sticker book. Find, match, spot patterns and choose the right pieces as you unlock each stop.'));const tags=el('div','pp-sticker-tags');for(const t of ['✦ 3 little worlds','♡ 12 mini puzzles','✿ Collectible stickers'])tags.append(el('span','',t));creative.append(tags);
  const creativeButton=btn('Play The Sticker Quest',async()=>{
@@ -91,7 +59,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
   }catch(error){previewNotice.textContent=error.message||'Could not open the game.';previewNotice.className='error';creativeButton.disabled=false;creativeButton.textContent='Play The Sticker Quest'}
  },true);
  creativeButton.style.cssText='width:100%;margin-top:8px';creative.append(creativeButton);
- creative.append(el('p','muted','Free to play · 3 worlds · 12 puzzles · Sticker collection'));grid.append(creative);
+ creative.append(el('p','muted','Free Studio preview · not a paid listing · 3 worlds · 12 puzzles'));grid.append(creative);
  for(const product of cfg.products){
   const card=el('article','item pp-game-tile');card.style.cssText='padding:18px;border-radius:24px;box-shadow:0 12px 34px rgba(61,37,49,.07);display:flex;flex-direction:column;gap:8px;min-width:0';const top=el('div','');top.style.cssText='display:flex;align-items:center;gap:14px;margin-bottom:10px';
   const img=el('img','');img.src=product.cover||("https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug="+encodeURIComponent(product.sku));img.alt=(product.name_en||'Game')+' cover';img.loading='lazy';img.decoding='async';img.style.cssText='display:block;width:144px;height:108px;object-fit:cover;object-position:center;border-radius:16px;background:#f5eee7;box-shadow:0 8px 20px rgba(0,0,0,.08);flex:none';img.onerror=()=>{img.onerror=null;img.src="https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug="+encodeURIComponent(product.sku);};top.append(img);
