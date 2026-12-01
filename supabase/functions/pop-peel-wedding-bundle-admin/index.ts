@@ -25,6 +25,7 @@ Deno.serve(async req => {
     "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin"
   }});
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
+  let testStage = "request setup";
   try {
     const bearer = req.headers.get("authorization") || "";
     if (!bearer.startsWith("Bearer ") || !project || !service || !anon) return json({ error: "Studio sign-in required" }, 401, origin);
@@ -159,7 +160,7 @@ Deno.serve(async req => {
       const library = await libraryRes.json().catch(() => ({}));
       if (!libraryRes.ok || library.wedding_bundle !== true || !Array.isArray(library.stickers) || library.stickers.length !== 20 || !Array.isArray(library.games) || !library.games.some((g:any) => g.slug === "game-wedding-guest-quest")) throw Error("Private library did not return the complete Wedding bundle");
 
-      let testStage = "initializing";
+      testStage = "initializing";
       const stickerChecks = [];
       for (const sticker of library.stickers) {
         testStage = "authorizing sticker " + (stickerChecks.length + 1) + " of " + library.stickers.length;
@@ -242,7 +243,7 @@ Deno.serve(async req => {
       game: { verified: true, sha256: gameRows[0].sha256, bytes: gameRows[0].source_bytes },
       note: "All three component groups are verified in private delivery storage. Checkout remains disabled for this bundle until the full order-delivery test passes." }, 200, origin);
   } catch (e) {
-    console.error("Wedding bundle verification failed", e instanceof Error ? e.message : "unknown");
-    return json({ error: e instanceof Error ? e.message : "Wedding bundle verification failed" }, 500);
+    console.error("Wedding bundle verification failed", testStage, e instanceof Error ? e.message : "unknown");
+    return json({ error: (e instanceof Error ? e.message : "Wedding bundle verification failed") + " [stage: " + testStage + "]" }, 500);
   }
 });
