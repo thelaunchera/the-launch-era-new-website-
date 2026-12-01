@@ -607,7 +607,7 @@ const studioDictionary={
  "Could not flag inquiry.":"No se pudo marcar la consulta para seguimiento.","Could not update inquiry.":"No se pudo actualizar la consulta.",
  "This inquiry permanently?":"¿Eliminar esta consulta de forma permanente?"
 ,
- "Your":"Tu","overview.":"resumen.","Your inbox":"Tu bandeja de consultas",
+ "YOUR SPACE.":"TU ESPACIO.","Private workspace · Self Love Gym · Powered by The Launch Era":"Espacio privado · Self Love Gym · Con tecnología de The Launch Era","Self Love Gym Studio — Private":"Self Love Gym Studio — Privado","Your":"Tu","overview.":"resumen.","Your inbox":"Tu bandeja de consultas",
  "Beginner-friendly workout app. This is the actual app link, separate from the marketing landing page.":"App de ejercicios para principiantes. Este enlace abre la aplicación y es independiente de la página principal.",
  "Private coaching workspace, billed through Stripe plus applicable taxes.":"Espacio privado para entrenadores, con cobro mediante Stripe más los impuestos aplicables.",
  "Mark all read":"Marcar todas como leídas","Private workspace · Self Love Gym · Powered by The Launch Era.":"Espacio privado · Self Love Gym · Con tecnología de The Launch Era.",
@@ -630,7 +630,7 @@ function translateStudioValue(value){
  return mapped?value.replace(trimmed,mapped):value;
 }
 function applyStudioLanguage(root=document.body){
- document.documentElement.lang=studioLang==="es"?"es-419":"en";
+ document.documentElement.lang=studioLang==="es"?"es-419":"en";document.title=studioLang==="es"?"Self Love Gym Studio — Privado":"Self Love Gym Studio — Private";
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
  while((node=walker.nextNode())){const parent=node.parentElement;if(!parent||["SCRIPT","STYLE","TEXTAREA"].includes(parent.tagName))continue;const next=translateStudioValue(node.textContent||"");if(next!==(node.textContent||""))node.textContent=next}
  root.querySelectorAll?.("[placeholder],[aria-label],[title]").forEach(el=>{for(const attr of ["placeholder","aria-label","title"]){const value=el.getAttribute(attr);if(value){const next=translateStudioValue(value);if(next!==value)el.setAttribute(attr,next)}}});
