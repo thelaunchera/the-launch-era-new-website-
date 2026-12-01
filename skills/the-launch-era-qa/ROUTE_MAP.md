@@ -1,3 +1,9 @@
+## 2026-12-01 — Pop & Peel Studio transparent sticker-sheet splitter (FEATURE BRANCH)
+- Existing private route: `/pop-peel-studio/` → Store → Sticker Library. No new public route or storefront listing.
+- Added a browser-local splitter for one or more transparent PNG sheets (up to 10 sheets / 250 detected stickers per run). Alpha-based connected-component detection, adjustable nearby-piece merge distance and crop padding, per-sticker preview/name editing, select/deselect/remove controls, and explicit approval before import.
+- Crops are drawn from original-resolution pixels onto transparent PNG canvases without scaling the sticker artwork. Crops receive transparent padding to meet the existing private importer’s 1024px minimum; import still uses the authenticated `pop-peel-sticker-import` endpoint and existing collection/category selectors. Items remain unpublished and pending catalog review.
+- Existing ZIP import and individual/multi-PNG import remain unchanged. Source commit is on `feature/pop-peel-sticker-sheet-splitter-20261201`; preview/deployment and iPhone Safari verification pending.
+
 ## 2026-12-01 — Pop & Peel SEO title QA alignment (NO ROUTE CHANGE)
 - Public storefront destinations remain unchanged: root storefront `/`, collection route `/pop-and-peel/`, and the existing Spanish route `/es/`. Root canonical and sitemap entries are unchanged.
 - Static route QA now expects the current Pop & Peel SEO title, “Pop & Peel Studio | Digital Games & Creative Products | The Launch Era”. No URL, CTA, tenant, authentication, cart, or delivery destination changed.
