@@ -11,6 +11,7 @@ const delivery=read('public/pop-and-peel/download/index.html');
 const studio=read('public/pop-peel-studio/index.html');
 const manager=read('public/pop-peel-studio/games-manager.js');
 const analytics=read('public/pop-and-peel/analytics.js');
+const escapePreview=read('public/play/escape-the-room/index.html');
 const checks=[
   ['games section appears after Freebies',shop.indexOf('id="games"')>shop.indexOf('id="pp-freebies"')],
   ['side drawer links to Christmas games',shop.includes('data-menu-target="games"')&&shop.includes("games:['Christmas games','Juegos de Navidad']")],
@@ -36,6 +37,9 @@ const checks=[
   ['Studio loads the updated Games Manager script',studio.includes('games-manager.js?v=20261201-studio-modal-preview2')],
   ['both branded game routes load first-party analytics',read('public/play/missing-christmas-star/index.html').includes('analytics.js')&&read('public/play/great-christmas-game/index.html').includes('analytics.js')],
   ['game analytics records visits and successful private launches',analytics.includes('game_opened')&&analytics.includes('entity_type:entityType')],
+  ['Velvet Manor is published as a free one-room bilingual preview only',escapePreview.includes('FREE PREVIEW')&&escapePreview.includes('VISTA PREVIA GRATIS')&&escapePreview.includes('complete four-room adventure is being prepared')],
+  ['Velvet Manor preview loads first-party analytics and emits game events',escapePreview.includes('/pop-and-peel/analytics.js')&&escapePreview.includes('pp-game-opened')&&escapePreview.includes('pp-game-clue-found')&&escapePreview.includes('pp-game-completed')&&analytics.includes('escape-the-room')],
+  ['Studio analytics includes the new escape-room product',s.includes('escape-the-room')&&s.includes('game.completions')&&s.includes('Digital games · últimos 30 días')],
   ['Studio reports game views, sessions and successful opens',studio.includes('Christmas games · últimos 30 días')&&studio.includes('gameStats')],
 ];
 for(const [name,ok] of checks)console.log((ok?'PASS ':'FAIL ')+name);
