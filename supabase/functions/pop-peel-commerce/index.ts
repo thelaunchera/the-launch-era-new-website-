@@ -312,7 +312,7 @@ async function serveGameStickers(req:Request){
     const asset=await r2Object(key);
     if(!asset.ok){await asset.body?.cancel();return response({error:"Sticker unavailable"},503);}
     const filename=id+".png";
-    return new Response(asset.body,{status:200,headers:{...cors,"Content-Type":"image/png","Content-Length":String(inventory.source_bytes),"Content-Disposition":(download?"attachment":"inline")+"; filename*=UTF-8''"+encodeURIComponent(filename),"Cache-Control":"private, no-store, max-age=0","X-Content-Type-Options":"nosniff","X-Asset-Source":"R2","Referrer-Policy":"no-referrer"}});
+    return new Response(asset.body,{status:200,headers:{...cors,"Content-Type":"image/png","Content-Length":String(inventory.source_bytes),"Content-Disposition":(download?"attachment":"inline")+"; filename*=UTF-8''"+encodeURIComponent(filename),"Cache-Control":"private, max-age=3600","X-Content-Type-Options":"nosniff","X-Asset-Source":"R2","Referrer-Policy":"no-referrer"}});
   }catch(e){console.error("Sticker Quest asset request failed",e instanceof Error?e.message:"unknown");return response({error:"Sticker unavailable"},503);}
 }
 async function serveGameFile(req:Request){
