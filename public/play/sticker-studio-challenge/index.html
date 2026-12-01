@@ -22,14 +22,14 @@
 <body>
 <header class="top"><a class="brand" href="/pop-and-peel/" aria-label="Pop and Peel home"><span class="brand-mark">P&amp;P</span><span>pop &amp; peel<small>creative play studio</small></span></a><nav class="top-links"><a href="/pop-peel-studio/">Studio</a><a href="/pop-and-peel/">Shop</a></nav></header>
 <main class="wrap">
-<section class="intro"><div><div class="eyebrow">A playful board adventure · Pop &amp; Peel</div><h1>Welcome to <em>The Sticker Quest.</em></h1><p>Roll your way through three little worlds. Solve playful sticker puzzles, collect keepsakes and fill your sticker book as you go.</p></div><div class="edition">12 STOPS · 4 PUZZLE TYPES · 1 STICKER BOOK</div></section>
+<section class="intro"><div><div class="eyebrow">A playful board adventure · Pop &amp; Peel</div><h1>Welcome to <em>The Sticker Quest.</em></h1><p>Roll to unlock each stop across three little worlds. Solve playful sticker puzzles, collect keepsakes and fill your sticker book as you go.</p></div><div class="edition">12 STOPS · 4 PUZZLE TYPES · 1 STICKER BOOK</div></section>
 <section class="layout" aria-label="The Sticker Quest game">
 <div class="board-card"><div class="board-head"><div><small id="world-label">WORLD 01 · STICKER GARDEN</small><h2 id="board-title">The little adventure trail</h2></div><span class="world-pill" id="board-status">READY TO ROLL</span></div>
-<div class="board" id="board"><div class="world-art"></div><div class="path" id="path"></div><div class="board-center"><div class="center-art"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12 61 38 89 40 68 59 74 87 50 72 26 87 32 59 11 40 39 38Z" fill="#f5d56b" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><circle cx="43" cy="45" r="3" fill="#8c6c49"/><circle cx="58" cy="45" r="3" fill="#8c6c49"/><path d="M42 55q8 9 16 0" fill="none" stroke="#8c6c49" stroke-width="3" stroke-linecap="round"/></svg></div><strong id="center-title">Sticker Garden</strong><span id="center-subtitle">little things grow here</span></div><div class="board-footer"><span id="board-hint">Roll the dice to begin</span><span id="tile-count">0 / 12 stops</span></div></div></div>
+<div class="board" id="board"><div class="world-art"></div><div class="path" id="path"></div><div class="board-center"><div class="center-art"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12 61 38 89 40 68 59 74 87 50 72 26 87 32 59 11 40 39 38Z" fill="#f5d56b" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><circle cx="43" cy="45" r="3" fill="#8c6c49"/><circle cx="58" cy="45" r="3" fill="#8c6c49"/><path d="M42 55q8 9 16 0" fill="none" stroke="#8c6c49" stroke-width="3" stroke-linecap="round"/></svg></div><strong id="center-title">Sticker Garden</strong><span id="center-subtitle">little things grow here</span></div><div class="board-footer"><span id="board-hint">Roll to unlock stop one</span><span id="tile-count">0 / 12 stops</span></div></div></div>
 <aside class="quest-card">
 <div class="stats"><div class="stat"><strong id="stat-stars">0</strong><small>Stars</small></div><div class="stat"><strong id="stat-coins">0</strong><small>Tokens</small></div><div class="stat"><strong id="stat-stickers">0</strong><small>Stickers</small></div></div>
-<div class="quest-kicker" id="quest-kicker">YOUR NEXT MOVE</div><h3 id="quest-title">Ready, little explorer?</h3><p class="quest-copy" id="quest-copy">Tap roll to move your pawn along the trail. Every stop has a different mini-puzzle. Complete it to earn a sticker for your collection.</p>
-<button class="quest-action" id="roll-btn">Roll the dice</button>
+<div class="quest-kicker" id="quest-kicker">YOUR NEXT MOVE</div><h3 id="quest-title">Ready, little explorer?</h3><p class="quest-copy" id="quest-copy">Tap roll to unlock the next stop. Every stop has a different mini-puzzle. Complete it to earn a sticker for your collection.</p>
+<button class="quest-action" id="roll-btn">Roll to unlock next stop</button>
 <div class="quest-buttons"><button class="secondary-action" id="sound-btn" aria-pressed="false">Sound: off</button><button class="secondary-action" id="rules-btn">How to play</button><button class="secondary-action" id="reset-btn">Reset game</button></div>
 <div class="progress-row"><span>ADVENTURE PROGRESS</span><span id="progress-label">0%</span></div><div class="progress"><i id="progress-fill"></i></div>
 <section class="challenge" id="challenge" aria-live="polite"><span class="tag" id="challenge-tag">MINI PUZZLE</span><h4 id="challenge-title">Find the bow</h4><p id="challenge-copy">Choose the sticker that matches the clue.</p><div id="challenge-body"></div></section>
@@ -37,7 +37,7 @@
 </aside></section>
 <p class="sr-only" id="live-status" aria-live="polite"></p>
 </main>
-<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-box"><div class="quest-kicker" id="modal-kicker">THE STICKER QUEST</div><h2 id="modal-title">A little adventure awaits.</h2><p id="modal-copy">Roll the dice, move along the path and solve the puzzle at each stop. Find, match, spot the pattern or place the right sticker. Collect all twelve keepsakes to finish your quest.</p><div class="modal-actions"><button class="quest-action" id="modal-primary">Let's play</button><button class="secondary-action" id="modal-secondary">Not now</button></div></div></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-box"><div class="quest-kicker" id="modal-kicker">THE STICKER QUEST</div><h2 id="modal-title">A little adventure awaits.</h2><p id="modal-copy">Roll the dice to unlock a stop, then solve its puzzle. Find, match, spot the pattern or choose the right sticker. Collect all twelve keepsakes to finish your quest.</p><div class="modal-actions"><button class="quest-action" id="modal-primary">Let's play</button><button class="secondary-action" id="modal-secondary">Not now</button></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/pop-and-peel/analytics.js?v=20261201"></script>
 <script>
@@ -70,7 +70,7 @@ const levels=[
 {type:'place',world:2,title:'Complete your keepsake page',copy:'One last detail for your sticker book. Choose the little plant.',target:'plant',options:['heart','plant','cup']}
 ];
 const path=$('path'),challenge=$('challenge'),body=$('challenge-body');
-let position=0,stars=0,tokens=0,stickerBook=[],selected=[],matched=[],rollBusy=false,complete=false,sound=false,audio=null,moveTimer=null;
+let position=0,stars=0,tokens=0,stickerBook=[],selected=[],matched=[],rollBusy=false,complete=false,sound=false,audio=null,moveTimer=null,pendingTokens=5;
 const storeKey='ppStickerQuestProgressV1';
 function save(){try{localStorage.setItem(storeKey,JSON.stringify({position,stars,tokens,stickerBook}))}catch{}}
 function load(){try{const x=JSON.parse(localStorage.getItem(storeKey)||'null');if(x&&Number.isInteger(x.position)&&x.position>=0&&x.position<=11){position=x.position;stars=Number(x.stars)||0;tokens=Number(x.tokens)||0;stickerBook=Array.isArray(x.stickerBook)?x.stickerBook.filter(k=>icons[k]).slice(0,12):[]}}catch{}}
@@ -79,7 +79,7 @@ function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');
 function worldName(n){return ['Sticker Garden','Confetti Town','Dreamland'][n]}
 function renderBoard(){
 path.replaceChildren();
-const tileIcons=['🌷','♡','☁','✿','♧','♥','✦','▧','☼','♡','❀','☁'];
+const tileIcons=['🌷','♡','☁','✿','♧','♥','◇','▧','☼','♡','❀','☁'];
 for(let i=0;i<12;i++){const t=document.createElement('div');t.className='tile'+(i<position?' done':'')+(i===position?' current':'');t.setAttribute('aria-label','Stop '+(i+1)+(i<position?', completed':i===position?', current':''));
 const num=document.createElement('span');num.className='tile-num';num.textContent=String(i+1).padStart(2,'0');const ic=document.createElement('span');ic.className='tile-icon';ic.textContent=tileIcons[i];t.append(num,ic);
 if(i===position){const pawn=document.createElement('span');pawn.className='pawn';pawn.textContent='P';t.append(pawn)}else if(i<position){const pawn=document.createElement('span');pawn.className='pawn';pawn.textContent='✓';t.append(pawn)}
@@ -92,8 +92,8 @@ function setQuest(k,t,c){$('quest-kicker').textContent=k;$('quest-title').textCo
 function modal(show,title,copy,primary='Continue',secondary='Not now',onPrimary=()=>{}){$('modal-title').textContent=title;$('modal-copy').textContent=copy;$('modal-primary').textContent=primary;$('modal-secondary').textContent=secondary;$('modal').classList.toggle('show',show);$('modal-primary').onclick=()=>{if(!show)return;$('modal').classList.remove('show');onPrimary()};$('modal-secondary').onclick=()=>{if(show)$('modal').classList.remove('show')}}
 function roll(){
 if(rollBusy||complete||challenge.classList.contains('show'))return;rollBusy=true;$('roll-btn').disabled=true;$('roll-btn').textContent='Rolling…';beep(390,.1);
-const die=1+Math.floor(Math.random()*3);toast('You rolled '+die+' '+(die===1?'step':'steps'));
-let n=0;const from=position,target=Math.min(11,position+die);const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;const advance=()=>{position=Math.min(target,from+n);renderBoard();n++;if(position<target){moveTimer=setTimeout(advance,reduced?1:190)}else{rollBusy=false;$('roll-btn').disabled=false;$('roll-btn').textContent='Roll again';beep(680,.1);openChallenge()}};advance();
+const die=1+Math.floor(Math.random()*6);pendingTokens=2+die;toast('You rolled '+die+' — solve the puzzle for '+pendingTokens+' bonus tokens.');
+const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;const finishRoll=()=>{rollBusy=false;$('roll-btn').disabled=false;$('roll-btn').textContent='Solve this stop';beep(680,.1);openChallenge()};moveTimer=setTimeout(finishRoll,reduced?1:420);
 }
 function makeChoice(label,key,onClick){const b=document.createElement('button');b.className='choice';b.type='button';b.setAttribute('aria-label',label);b.innerHTML=icons[key]+'<span>'+label+'</span>';b.addEventListener('click',onClick);return b}
 function openChallenge(){
@@ -106,14 +106,14 @@ if(level.type==='match'){const grid=document.createElement('div');grid.className
 }
 function flipCard(button,key,index){if(button.classList.contains('matched')||button.classList.contains('revealed')||selected.length===2)return;button.classList.add('revealed');button.innerHTML=icons[key];selected.push({button,key,index});beep(470);if(selected.length===2){if(selected[0].key===selected[1].key){selected.forEach(x=>{x.button.classList.add('matched');x.button.classList.remove('revealed')});matched.push(selected[0].key);selected=[];if(matched.length===2){beep(820);completeStop('flower')}}else{const pair=[...selected];setTimeout(()=>pair.forEach(x=>{x.button.classList.remove('revealed');x.button.textContent='?'}),650);selected=[];toast('Those two are different. Try again.')}}}
 function completeStop(reward){
-challenge.classList.remove('show');body.replaceChildren();stars+=1;tokens+=5;stickerBook.push(reward);position=Math.min(12,position+1);save();renderBoard();beep(880,.13);setQuest('KEEPSAKE FOUND',stickerNames[reward]+' added to your book.','You solved the puzzle and earned one star plus five tokens. Roll again when you are ready.');
+challenge.classList.remove('show');body.replaceChildren();stars+=1;tokens+=pendingTokens;stickerBook.push(reward);position=Math.min(12,position+1);save();renderBoard();beep(880,.13);setQuest('KEEPSAKE FOUND',stickerNames[reward]+' added to your book.','You solved the puzzle and earned one star plus bonus tokens. Roll again when you are ready.');
 if(position>=12){finishGame();return}
 $('roll-btn').disabled=false;$('roll-btn').textContent='Roll the dice';$('live-status').textContent='Puzzle solved. '+stickerNames[reward]+' added to your sticker book.';toast('Keepsake collected: '+stickerNames[reward]);
 }
 function finishGame(){complete=true;challenge.classList.remove('show');$('roll-btn').disabled=true;$('roll-btn').textContent='Quest complete';$('board-status').textContent='QUEST COMPLETE';setQuest('YOU DID IT','The Sticker Quest is complete.','You explored all three worlds, solved twelve little puzzles and collected a full sticker book. Your progress is saved on this device.');renderBoard();save();document.dispatchEvent(new CustomEvent('pp-game-completed'));modal(true,'You completed The Sticker Quest.','Twelve puzzles solved. Twelve keepsakes collected. Your little sticker book is full. You earned '+stars+' stars and '+tokens+' tokens.','Play again','Close',()=>reset(true));}
 function reset(silent=false){clearTimeout(moveTimer);position=0;stars=0;tokens=0;stickerBook=[];selected=[];matched=[];complete=false;rollBusy=false;challenge.classList.remove('show');body.replaceChildren();save();renderBoard();setQuest('YOUR NEXT MOVE','Ready, little explorer?','Tap roll to move your pawn along the trail. Every stop has a different mini-puzzle. Complete it to earn a sticker for your collection.');$('roll-btn').disabled=false;$('roll-btn').textContent='Roll the dice';if(!silent)toast('Your adventure has a fresh start.')}
 $('roll-btn').addEventListener('click',roll);
-$('rules-btn').addEventListener('click',()=>modal(true,'How to play','Roll the dice to move 1–3 spaces. Each stop brings a different mini-puzzle: find a sticker, match two pairs, finish a pattern or choose the right piece. Solve it to collect a keepsake, one star and five tokens. Your progress is saved on this device.','Got it','Close',()=>{}));
+$('rules-btn').addEventListener('click',()=>modal(true,'How to play','Roll the dice to unlock the next stop. Each stop brings a different mini-puzzle: find a sticker, match two pairs, finish a pattern or choose the right piece. Solve it to collect a keepsake, one star and bonus tokens based on your roll. Your progress is saved on this device.','Got it','Close',()=>{}));
 $('reset-btn').addEventListener('click',()=>modal(true,'Start a fresh adventure?','This clears your current board progress and sticker book on this device. This cannot be undone.','Reset game','Keep playing',()=>reset()));
 $('sound-btn').addEventListener('click',()=>{sound=!sound;$('sound-btn').textContent='Sound: '+(sound?'on':'off');$('sound-btn').setAttribute('aria-pressed',String(sound));if(sound)beep(650)});
 load();renderBoard();
