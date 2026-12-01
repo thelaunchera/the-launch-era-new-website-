@@ -38,28 +38,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
   view.append(weddingVerifyPanel);
   const metrics=el('div','metrics');const activeCount=cfg.products.filter(p=>p.published&&p.sale_enabled&&p.access_mode==='protected').length;const minPrice=cfg.products.filter(p=>p.published&&p.sale_enabled).reduce((m,p)=>Math.min(m,p.price_cents),Infinity);for(const [n,label] of [[String(activeCount),'Juegos listos'],[Number.isFinite(minPrice)?'USD '+(minPrice/100).toFixed(2):'—','Precio más bajo'],[salesReady?'ACTIVO':'PAUSADO','Estado de venta'],['R2 privado','Archivos protegidos']]){const m=el('div','metric');m.append(el('strong','',n),el('small','',label));metrics.append(m)}view.append(metrics);
  const grid=el('div','pp-game-library-grid'),inputs=new Map();grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;align-items:stretch';
- const creative=el('article','item');creative.style.cssText='padding:18px;border-radius:24px;box-shadow:0 12px 34px rgba(61,37,49,.07);display:flex;flex-direction:column;gap:8px;min-width:0';
- creative.classList.add('pp-sticker-feature');
- const creativeTop=el('div','');creativeTop.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:12px';
- const creativeMark=el('div','');creativeMark.textContent='✿';creativeMark.className='pp-sticker-mark';creativeMark.style.cssText='width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:#f8d4e5;color:#e92572;font-size:30px;flex:none';
- const creativeTitle=el('div','');creativeTitle.append(el('span','status','FREE · STUDIO PREVIEW ONLY'),el('h2','','The Sticker Quest'));
- creativeTop.append(creativeMark,creativeTitle);creative.append(creativeTop);
- creative.append(el('p','muted','Roll through three little worlds, solve twelve sticker puzzles, collect keepsakes and fill your sticker book. Find, match, spot patterns and choose the right pieces as you unlock each stop.'));const tags=el('div','pp-sticker-tags');for(const t of ['✦ 3 little worlds','♡ 12 mini puzzles','✿ Collectible stickers'])tags.append(el('span','',t));creative.append(tags);
- const creativeButton=btn('Play The Sticker Quest',async()=>{
-  creativeButton.disabled=true;creativeButton.textContent='Preparing preview…';
-  try{
-   const sessionResult=await sb.auth.getSession();const session=sessionResult?.data?.session;
-   if(sessionResult?.error||!session?.access_token)throw Error('Your Studio session expired. Sign in again.');
-   const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-preview',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({slug:'game-sticker-quest'}),cache:'no-store'});
-   const result=await response.json().catch(()=>({}));if(!response.ok||(!result.url&&!result.ticket))throw Error(result.error||('Could not prepare the game (HTTP '+response.status+').'));
-   const previewUrl=typeof result.url==='string'?result.url:'';let ticket=typeof result.ticket==='string'?result.ticket:'';
-   if(!ticket&&previewUrl){try{ticket=new URL(previewUrl,'https://ulmjngflopipcradglno.supabase.co').searchParams.get('ticket')||''}catch{}}
-   if(!/^[A-Za-z0-9_-]{20,1200}\.[A-Za-z0-9_-]{20,100}$/.test(ticket))throw Error('Secure preview access was not returned. Try again.');
-   const launchUrl=new URL('/functions/v1/pop-peel-commerce/game-launch','https://ulmjngflopipcradglno.supabase.co');launchUrl.searchParams.set('ticket',ticket);window.location.assign(launchUrl.toString());
-  }catch(error){previewNotice.textContent=error.message||'Could not open the game.';previewNotice.className='error';creativeButton.disabled=false;creativeButton.textContent='Play The Sticker Quest'}
- },true);
- creativeButton.style.cssText='width:100%;margin-top:8px';creative.append(creativeButton);
- creative.append(el('p','muted','Free Studio preview · not a paid listing · 3 worlds · 12 puzzles'));grid.append(creative);
+ // The Sticker Quest is listed only once below as the paid product; no duplicate free preview card.
  for(const product of cfg.products){
   const card=el('article','item pp-game-tile');card.style.cssText='padding:18px;border-radius:24px;box-shadow:0 12px 34px rgba(61,37,49,.07);display:flex;flex-direction:column;gap:8px;min-width:0';const top=el('div','');top.style.cssText='display:flex;align-items:center;gap:14px;margin-bottom:10px';
   const img=el('img','');img.src=product.cover||("https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug="+encodeURIComponent(product.sku));img.alt=(product.name_en||'Game')+' cover';img.loading='lazy';img.decoding='async';img.style.cssText='display:block;width:144px;height:108px;object-fit:cover;object-position:center;border-radius:16px;background:#f5eee7;box-shadow:0 8px 20px rgba(0,0,0,.08);flex:none';img.onerror=()=>{img.onerror=null;img.src="https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug="+encodeURIComponent(product.sku);};top.append(img);
