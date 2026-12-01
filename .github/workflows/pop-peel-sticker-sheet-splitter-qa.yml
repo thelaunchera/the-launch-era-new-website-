@@ -5,6 +5,7 @@ on:
     paths:
       - 'public/pop-peel-studio/**'
       - 'scripts/qa-pop-peel-sticker-sheet-splitter.mjs'
+      - 'supabase/functions/pop-peel-sticker-import/**'
       - '.github/workflows/pop-peel-sticker-sheet-splitter-qa.yml'
   push:
     branches: [main]
