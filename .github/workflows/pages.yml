@@ -327,6 +327,16 @@ jobs:
       - name: Generate complete Card Club envelope catalog
         run: node scripts/build-card-envelope-catalog.mjs .output/public
 
+      - name: Verify branded Pop & Peel game routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s .output/public/play/missing-christmas-star/index.html
+          test -s .output/public/play/great-christmas-game/index.html
+          grep -q 'The Missing Christmas Star' .output/public/play/missing-christmas-star/index.html
+          grep -q 'The Great Christmas Game' .output/public/play/great-christmas-game/index.html
+          echo "Both branded game preview routes are present in the Pages artifact."
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
