@@ -23,22 +23,26 @@
   }
   async function removeJpegBackground(image) {
     const width = image.naturalWidth, height = image.naturalHeight;
-    const total = width * height;
-    if (total > 12000000) throw new Error('Esta hoja JPG tiene demasiados píxeles para quitar el fondo con seguridad en este dispositivo. Exporta una versión de hasta 12 megapíxeles o usa PNG transparente.');
-    const canvas = document.createElement('canvas');
-    canvas.width = width; canvas.height = height;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(image, 0, 0);
-    const frame = ctx.getImageData(0, 0, width, height);
+    const maxSide = 2400;
+    const scale = Math.min(1, maxSide / Math.max(width, height));
+    const analysisWidth = Math.max(1, Math.round(width * scale));
+    const analysisHeight = Math.max(1, Math.round(height * scale));
+    const analysisCanvas = document.createElement('canvas');
+    analysisCanvas.width = analysisWidth; analysisCanvas.height = analysisHeight;
+    const analysisCtx = analysisCanvas.getContext('2d', { willReadFrequently: true });
+    if (!analysisCtx) throw new Error('El navegador no pudo preparar la hoja JPG. Intenta cerrar otras pestañas y vuelve a procesarla.');
+    analysisCtx.drawImage(image, 0, 0, analysisWidth, analysisHeight);
+    const frame = analysisCtx.getImageData(0, 0, analysisWidth, analysisHeight);
     const pixels = frame.data;
     const sample = (x, y) => {
-      const p = (y * width + x) * 4;
+      const p = (y * analysisWidth + x) * 4;
       return [pixels[p], pixels[p + 1], pixels[p + 2]];
     };
-    const corners = [sample(0,0), sample(width-1,0), sample(0,height-1), sample(width-1,height-1)];
+    const corners = [sample(0,0), sample(analysisWidth-1,0), sample(0,analysisHeight-1), sample(analysisWidth-1,analysisHeight-1)];
     const bg = [0,1,2].map(k => Math.round(corners.reduce((sum,c) => sum+c[k],0)/4));
     const cornerSpread = Math.max(...corners.map(c => Math.max(...c.map((v,k)=>Math.abs(v-bg[k])))));
-    if (Math.min(...bg) < 190 || cornerSpread > 42) throw new Error('El JPG no parece tener un fondo claro y uniforme en las esquinas. No lo procesé para evitar borrar partes de tus stickers. Usa PNG transparente o una hoja JPG con fondo blanco uniforme.');
+    if (Math.min(...bg) < 190 || cornerSpread > 42) throw new Error('El JPG no parece tener un fondo claro y uniforme en las esquinas. No lo procesé para evitar borrar partes de tus stickers.');
+    const total = analysisWidth * analysisHeight;
     const seen = new Uint8Array(total);
     const queue = new Int32Array(total);
     const eligible = pos => {
@@ -47,23 +51,42 @@
     };
     let head = 0, tail = 0;
     const add = pos => { if (!seen[pos] && eligible(pos)) { seen[pos]=1; queue[tail++]=pos; } };
-    for (let x=0;x<width;x++) { add(x); add((height-1)*width+x); }
-    for (let y=1;y<height-1;y++) { add(y*width); add(y*width+width-1); }
+    for (let x=0;x<analysisWidth;x++) { add(x); add((analysisHeight-1)*analysisWidth+x); }
+    for (let y=1;y<analysisHeight-1;y++) { add(y*analysisWidth); add(y*analysisWidth+analysisWidth-1); }
     while (head < tail) {
-      const pos=queue[head++], x=pos%width, y=(pos/width)|0;
+      const pos=queue[head++], x=pos%analysisWidth, y=(pos/analysisWidth)|0;
       if (x>0) add(pos-1);
-      if (x<width-1) add(pos+1);
-      if (y>0) add(pos-width);
-      if (y<height-1) add(pos+width);
+      if (x<analysisWidth-1) add(pos+1);
+      if (y>0) add(pos-analysisWidth);
+      if (y<analysisHeight-1) add(pos+analysisWidth);
     }
     if (tail < total * 0.005) throw new Error('No se pudo confirmar un fondo claro conectado a los bordes. No se modificó la hoja.');
+    const mask = analysisCtx.createImageData(analysisWidth, analysisHeight);
     for (let i=0;i<tail;i++) {
-      const p=queue[i]*4, distance=Math.max(Math.abs(pixels[p]-bg[0]),Math.abs(pixels[p+1]-bg[1]),Math.abs(pixels[p+2]-bg[2]));
-      pixels[p+3] = distance <= 34 ? 0 : Math.round(255 * Math.min(1,(distance-34)/38));
+      const pos=queue[i], p=pos*4;
+      const distance=Math.max(Math.abs(pixels[p]-bg[0]),Math.abs(pixels[p+1]-bg[1]),Math.abs(pixels[p+2]-bg[2]));
+      mask.data[p]=255; mask.data[p+1]=255; mask.data[p+2]=255;
+      mask.data[p+3]=Math.round(255 * (1 - Math.min(1, Math.max(0, distance-34)/38)));
     }
-    ctx.putImageData(frame,0,0);
-    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-    if (!blob) throw new Error('No se pudo crear la versión PNG transparente del JPG.');
+    const maskCanvas=document.createElement('canvas');
+    maskCanvas.width=analysisWidth; maskCanvas.height=analysisHeight;
+    const maskCtx=maskCanvas.getContext('2d');
+    if (!maskCtx) throw new Error('El navegador no pudo preparar la máscara de transparencia.');
+    maskCtx.putImageData(mask,0,0);
+    const outputCanvas=document.createElement('canvas');
+    outputCanvas.width=width; outputCanvas.height=height;
+    const outputCtx=outputCanvas.getContext('2d');
+    if (!outputCtx) throw new Error('El navegador no pudo crear el PNG transparente. Cierra otras pestañas e inténtalo de nuevo.');
+    try {
+      outputCtx.drawImage(image,0,0);
+      outputCtx.globalCompositeOperation='destination-out';
+      outputCtx.drawImage(maskCanvas,0,0,width,height);
+      outputCtx.globalCompositeOperation='source-over';
+    } catch (error) {
+      throw new Error('El navegador no pudo procesar esta resolución en este momento. No hay un límite fijo de dimensiones: libera memoria o procesa la hoja cuando el dispositivo tenga más recursos.');
+    }
+    const blob=await new Promise(resolve=>outputCanvas.toBlob(resolve,'image/png'));
+    if (!blob) throw new Error('El navegador no pudo exportar el JPG como PNG transparente. Inténtalo de nuevo con más memoria disponible.');
     const url=URL.createObjectURL(blob), processed=new Image();
     processed.src=url;
     await processed.decode();
@@ -294,7 +317,6 @@
           let image = new Image();
           image.src = sheet.url;
           await image.decode();
-          if (image.naturalWidth < 1024 || image.naturalHeight < 1024 || image.naturalWidth > 12000 || image.naturalHeight > 12000) throw new Error('Cada hoja debe medir entre 1024 y 12000 px por lado.');
           if (sheet.format === 'jpeg') {
             progress.textContent = 'Quitando el fondo del JPG: ' + sheet.name + '…';
             const processed = await removeJpegBackground(image);
