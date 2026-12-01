@@ -44,12 +44,12 @@ const checks=[
   ['Velvet Manor preview loads first-party analytics and emits game events',escapePreview.includes('/pop-and-peel/analytics.js')&&escapePreview.includes('pp-game-opened')&&escapePreview.includes('pp-game-clue-found')&&escapePreview.includes('pp-game-completed')&&analytics.includes('escape-the-room')],
   ['Studio analytics includes the new escape-room product',studio.includes('escape-the-room')&&studio.includes('game.completions')&&studio.includes('Digital games · últimos 30 días')],
   ['Studio reports game views, sessions and successful opens',studio.includes('Digital games · últimos 30 días')&&studio.includes('gameStats')],
-  ['Sticker Studio Challenge is linked from the private Games Manager',manager.includes('Sticker Studio Challenge')&&manager.includes('/play/sticker-studio-challenge/')],
+  ['The Sticker Quest is linked from the private Games Manager',manager.includes('The Sticker Quest')&&manager.includes('/play/sticker-studio-challenge/')],
   ['The Sticker Quest contains twelve sequential stops across three themed worlds',stickerChallenge.includes('const levels=[')&&stickerChallenge.includes("world:0")&&stickerChallenge.includes("world:1")&&stickerChallenge.includes("world:2")&&stickerChallenge.includes('position>=12')],
   ['The Sticker Quest has four playable puzzle mechanics: find, match, pattern and place',stickerChallenge.includes("type:'find'")&&stickerChallenge.includes("type:'match'")&&stickerChallenge.includes("type:'pattern'")&&stickerChallenge.includes("type:'place'")&&stickerChallenge.includes('function flipCard')],
   ['The Sticker Quest rewards solved puzzles and completes only after all twelve keepsakes',stickerChallenge.includes('function completeStop')&&stickerChallenge.includes('stickerBook.push(reward)')&&stickerChallenge.includes('stickerBook.length')&&stickerChallenge.includes('function finishGame')],
-  ['Sticker Studio Challenge loads first-party analytics and emits game events',stickerChallenge.includes('/pop-and-peel/analytics.js')&&stickerChallenge.includes('pp-game-opened')&&stickerChallenge.includes('pp-game-completed')&&analytics.includes('sticker-studio-challenge')],
-  ['Sticker Studio Challenge is responsive and includes touch-friendly sticker placement',stickerChallenge.includes('@media(max-width:520px)')&&stickerChallenge.includes('touch-action:none')&&stickerChallenge.includes('Tap to add · drag to move')],
+  ['The Sticker Quest loads first-party analytics and emits game events',stickerChallenge.includes('/pop-and-peel/analytics.js')&&stickerChallenge.includes("new CustomEvent('pp-game-opened')")&&stickerChallenge.includes("new CustomEvent('pp-game-completed')")&&analytics.includes('sticker-studio-challenge')],
+  ['The Sticker Quest is responsive and supports reduced motion on small screens',stickerChallenge.includes('@media(max-width:520px)')&&stickerChallenge.includes('prefers-reduced-motion:reduce')&&stickerChallenge.includes('aria-live')],
 ];
 for(const [name,ok] of checks)console.log((ok?'PASS ':'FAIL ')+name);
 const failures=checks.filter(([,ok])=>!ok).length;
