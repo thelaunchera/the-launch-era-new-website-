@@ -53,6 +53,18 @@
   <link rel="stylesheet" crossorigin href="./assets/index-ChXU_Ldi.css">
 </head>
 <body>
+  <script>
+function trackSurface(surface){
+ try{
+  const key="slg-analytics-visitor-v1";
+  let visitor=localStorage.getItem(key);
+  if(!visitor){visitor=crypto.randomUUID();localStorage.setItem(key,visitor);}
+  const url="https://atrkarecooxkzmpkxrdu.supabase.co/rest/v1/slg_usage_events";
+  fetch(url,{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_1gFrwfVfMlw1JkA1DRGb6g_eSLokc7H","Authorization":"Bearer sb_publishable_1gFrwfVfMlw1JkA1DRGb6g_eSLokc7H","Prefer":"return=minimal"},body:JSON.stringify({visitor_id:visitor,event_type:"page_view",surface,created_at:new Date().toISOString()})}).catch(()=>{});
+ }catch(_){}
+}
+trackSurface("coach_panel");
+  </script>
   <div id="root">
     <main class="coach-splash" role="status" aria-live="polite" aria-label="Loading Coach Desk">
       <div class="coach-splash-inner">
