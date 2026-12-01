@@ -1838,7 +1838,7 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 
 ## 2026-12-01 — The Sticker Quest production release verified
-- Published in place at `https://thelaunchera.com/play/sticker-studio-challenge/`; the canonical path is unchanged. GitHub Pages workflow run `46622566148` completed successfully, including isolated artifact build, private-game regression checks, Pages upload and deployment. A follow-up cache-version deployment run `46622662814` also passed build and all route checks; its deploy step was still running at the time this note was written.
+- Published in place at `https://thelaunchera.com/play/sticker-studio-challenge/`; the canonical path is unchanged. GitHub Pages workflow run `46622566148` completed successfully, including isolated artifact build, private-game regression checks, Pages upload and deployment. The follow-up cache-version deployment run `46622662814` also completed successfully, including build, route checks and deployment.
 - Production page fetch confirms the title/description and H1 now identify **The Sticker Quest**. The public Games Manager script fetch confirms the free-game card is titled **The Sticker Quest** and links to the same canonical route. The Studio shell remains private and requires authorized admin login.
 - `qa-private-christmas-games.mjs`: 38/38 passed. Game inline JavaScript syntax and 10 source-level checks passed. Interactive iPhone/browser click-through remains unverified; no customer data, checkout, email or payment actions were used.
 - Separate global TLE route-integrity workflow still reports five existing missing Self Love Gym photo assets; no changes were made to that separate brand or its files.
