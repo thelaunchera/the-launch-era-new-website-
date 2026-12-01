@@ -1908,3 +1908,9 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Pop & Peel GitHub Pages workflow run `46622566148` completed successfully. The artifact included `/play/sticker-studio-challenge/`, the private Studio and existing Pop & Peel assets. Production fetch confirms the new **The Sticker Quest** page is live at the original route; the Games Manager script is also live with the new title and link.
 - The private-game QA suite passed 38/38. The follow-up Pages run `46622662814` also completed successfully, including build, route checks and deployment. Source-level game syntax/feature checks passed. Interactive click-through in a real browser and authenticated private Studio visual verification remain pending.
 - The unrelated TLE-wide route-integrity workflow still flags five missing Self Love Gym photo assets. Those were not changed as part of this Pop & Peel release.
+
+
+## 2026-12-01 — The Sticker Quest completion did not restore after reload (FIX IN REVIEW)
+- Source review found `load()` accepted saved positions only through 11, although the final puzzle stores position 12 and `finishGame()` derives completion from that value. A completed sticker book therefore could not be restored after refresh.
+- Updated the save validator to accept positions 0–12. Also corrected the Match puzzle reward to award the actual sticker in the final matched pair rather than always awarding the flower.
+- Added regression assertions for completed-position restore and the matched-pair reward. No route, analytics ID, paid games, checkout, R2 access, or other Pop & Peel products changed. Awaiting CI and deployment verification.
