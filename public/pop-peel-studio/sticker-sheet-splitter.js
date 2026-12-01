@@ -1,6 +1,8 @@
 (function () {
   'use strict';
   const MAX_SHEETS = 10;
+  const MAX_SHEET_BYTES = 80 * 1024 * 1024;
+  const MAX_BATCH_BYTES = 200 * 1024 * 1024;
   const MAX_COMPONENTS = 250;
   const MAX_OUTPUT_BYTES = 6 * 1024 * 1024;
   const el = (tag, cls, text) => {
@@ -198,14 +200,33 @@
       selectAll.textContent = chosen === items.length && items.length ? 'Deseleccionar todos' : 'Seleccionar todos';
     };
     const reset = () => { revoke(); sheets = []; items = []; input.value = ''; previews.replaceChildren(); summary.textContent = 'Todavía no hay hojas seleccionadas.'; progress.textContent = ''; importButton.disabled = true; };
-    input.addEventListener('change', () => {
+    input.addEventListener('change', async () => {
       const files = Array.from(input.files || []);
       reset();
-      if (files.length > MAX_SHEETS) { progress.textContent = 'Puedes procesar hasta 10 hojas a la vez.'; progress.className = 'error'; return; }
-      const invalid = files.filter(f => !/\.png$/i.test(f.name) || f.size > 40 * 1024 * 1024);
-      if (invalid.length) { progress.textContent = 'Solo se aceptan PNG de hasta 40 MB por hoja.'; progress.className = 'error'; return; }
-      sheets = files.map((file, index) => ({ file, name: file.name.replace(/\.png$/i,''), index, url: URL.createObjectURL(file), image: null, boxes: [], width: 0, height: 0, scaleX: 1, scaleY: 1 }));
-      progress.textContent = files.length + ' hoja(s) listas. Pulsa “Detectar stickers”.';
+      if (files.length > MAX_SHEETS) { progress.textContent = 'Puedes procesar hasta 10 hojas a la vez. Seleccionaste ' + files.length + '.'; progress.className = 'error'; return; }
+      if (!files.length) return;
+      const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+      if (totalBytes > MAX_BATCH_BYTES) {
+        progress.textContent = 'La selección completa pesa ' + (totalBytes / 1024 / 1024).toFixed(1) + ' MB. Selecciona menos hojas por lote (máximo 200 MB en total).';
+        progress.className = 'error'; return;
+      }
+      const tooLarge = files.filter(file => file.size > MAX_SHEET_BYTES);
+      if (tooLarge.length) {
+        progress.textContent = tooLarge.map(file => file.name + ' (' + (file.size / 1024 / 1024).toFixed(1) + ' MB)').join(', ') + '. El máximo por hoja es 80 MB.';
+        progress.className = 'error'; return;
+      }
+      const notPng = [];
+      for (const file of files) {
+        const signature = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+        const validSignature = signature.length === 8 && signature[0] === 137 && signature[1] === 80 && signature[2] === 78 && signature[3] === 71 && signature[4] === 13 && signature[5] === 10 && signature[6] === 26 && signature[7] === 10;
+        if (!validSignature) notPng.push(file.name + (file.type ? ' (' + file.type + ')' : ''));
+      }
+      if (notPng.length) {
+        progress.textContent = 'Estos archivos no son PNG reales: ' + notPng.join(', ') + '. En iPhone, selecciona el archivo PNG original desde Archivos para conservar la transparencia.';
+        progress.className = 'error'; return;
+      }
+      sheets = files.map((file, index) => ({ file, name: file.name.replace(/\.png$/i,'') || ('sticker-sheet-' + (index + 1)), index, url: URL.createObjectURL(file), image: null, boxes: [], width: 0, height: 0, scaleX: 1, scaleY: 1 }));
+      progress.textContent = files.length + ' hoja(s) PNG listas (' + (totalBytes / 1024 / 1024).toFixed(1) + ' MB en total). Pulsa “Detectar stickers”.';
       progress.className = 'muted';
     });
     detect.addEventListener('click', async () => {
