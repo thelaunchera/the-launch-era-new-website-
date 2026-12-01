@@ -41,7 +41,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent})=>{
    const result=await response.json().catch(()=>({}));if(!response.ok||(!result.url&&!result.ticket))throw Error(result.error||('Could not prepare the game (HTTP '+response.status+').'));
    const previewUrl=typeof result.url==='string'?result.url:'';let ticket=typeof result.ticket==='string'?result.ticket:'';
    if(!ticket&&previewUrl){try{ticket=new URL(previewUrl,'https://ulmjngflopipcradglno.supabase.co').searchParams.get('ticket')||''}catch{}}
-   if(!/^[A-Za-z0-9_-]{20,1200}\\.[A-Za-z0-9_-]{20,100}$/.test(ticket))throw Error('Secure preview access was not returned. Try again.');
+   if(!/^[A-Za-z0-9_-]{20,1200}\.[A-Za-z0-9_-]{20,100}$/.test(ticket))throw Error('Secure preview access was not returned. Try again.');
    const launchUrl=new URL('/functions/v1/pop-peel-commerce/game-launch','https://ulmjngflopipcradglno.supabase.co');launchUrl.searchParams.set('ticket',ticket);window.location.assign(launchUrl.toString());
   }catch(error){previewNotice.textContent=error.message||'Could not open the game.';previewNotice.className='error';creativeButton.disabled=false;creativeButton.textContent='Play The Sticker Quest'}
  },true);
