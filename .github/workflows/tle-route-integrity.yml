@@ -7,9 +7,12 @@ on:
     branches: [main]
     paths:
       - 'public/**'
+      - '!public/pop-and-peel/**'
+      - '!public/pop-peel-studio/**'
+      - '!public/play/**'
+      - '!public/digital-stickers/**'
       - 'scripts/qa-route-integrity.mjs'
       - 'skills/the-launch-era-qa/**'
-      - '.github/workflows/tle-route-integrity.yml'
   push:
     branches: [main]
     paths:
@@ -19,7 +22,6 @@ on:
       - 'src/components/service-sales.tsx'
       - 'scripts/qa-route-integrity.mjs'
       - 'skills/the-launch-era-qa/**'
-      - '.github/workflows/tle-route-integrity.yml'
 permissions:
   contents: read
 concurrency:
