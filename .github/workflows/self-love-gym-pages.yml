@@ -34,8 +34,8 @@ jobs:
             git fetch origin archive/self-love-gym
             git reset --hard origin/archive/self-love-gym
             rm -rf apps/self-love-gym
-            mkdir -p self-love-gym
-            cp -R /tmp/self-love-gym-deploy/. self-love-gym/
+            mkdir -p apps/self-love-gym
+            cp -R /tmp/self-love-gym-deploy/. apps/self-love-gym/
             git add apps/self-love-gym
             if git diff --cached --quiet; then
               echo "Self Love Gym Pages output already up to date"
