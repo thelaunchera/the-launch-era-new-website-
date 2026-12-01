@@ -17,6 +17,59 @@
     const dy = Math.max(0, a.top - b.bottom, b.top - a.bottom);
     return Math.hypot(dx, dy);
   };
+
+  function isJpegSignature(bytes) {
+    return bytes.length >= 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+  }
+  async function removeJpegBackground(image) {
+    const width = image.naturalWidth, height = image.naturalHeight;
+    const total = width * height;
+    if (total > 12000000) throw new Error('Esta hoja JPG tiene demasiados píxeles para quitar el fondo con seguridad en este dispositivo. Exporta una versión de hasta 12 megapíxeles o usa PNG transparente.');
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0);
+    const frame = ctx.getImageData(0, 0, width, height);
+    const pixels = frame.data;
+    const sample = (x, y) => {
+      const p = (y * width + x) * 4;
+      return [pixels[p], pixels[p + 1], pixels[p + 2]];
+    };
+    const corners = [sample(0,0), sample(width-1,0), sample(0,height-1), sample(width-1,height-1)];
+    const bg = [0,1,2].map(k => Math.round(corners.reduce((sum,c) => sum+c[k],0)/4));
+    const cornerSpread = Math.max(...corners.map(c => Math.max(...c.map((v,k)=>Math.abs(v-bg[k])))));
+    if (Math.min(...bg) < 190 || cornerSpread > 42) throw new Error('El JPG no parece tener un fondo claro y uniforme en las esquinas. No lo procesé para evitar borrar partes de tus stickers. Usa PNG transparente o una hoja JPG con fondo blanco uniforme.');
+    const seen = new Uint8Array(total);
+    const queue = new Int32Array(total);
+    const eligible = pos => {
+      const p = pos * 4, r = pixels[p], g = pixels[p+1], b = pixels[p+2];
+      return Math.min(r,g,b) >= 178 && Math.max(Math.abs(r-bg[0]),Math.abs(g-bg[1]),Math.abs(b-bg[2])) <= 72;
+    };
+    let head = 0, tail = 0;
+    const add = pos => { if (!seen[pos] && eligible(pos)) { seen[pos]=1; queue[tail++]=pos; } };
+    for (let x=0;x<width;x++) { add(x); add((height-1)*width+x); }
+    for (let y=1;y<height-1;y++) { add(y*width); add(y*width+width-1); }
+    while (head < tail) {
+      const pos=queue[head++], x=pos%width, y=(pos/width)|0;
+      if (x>0) add(pos-1);
+      if (x<width-1) add(pos+1);
+      if (y>0) add(pos-width);
+      if (y<height-1) add(pos+width);
+    }
+    if (tail < total * 0.005) throw new Error('No se pudo confirmar un fondo claro conectado a los bordes. No se modificó la hoja.');
+    for (let i=0;i<tail;i++) {
+      const p=queue[i]*4, distance=Math.max(Math.abs(pixels[p]-bg[0]),Math.abs(pixels[p+1]-bg[1]),Math.abs(pixels[p+2]-bg[2]));
+      pixels[p+3] = distance <= 34 ? 0 : Math.round(255 * Math.min(1,(distance-34)/38));
+    }
+    ctx.putImageData(frame,0,0);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    if (!blob) throw new Error('No se pudo crear la versión PNG transparente del JPG.');
+    const url=URL.createObjectURL(blob), processed=new Image();
+    processed.src=url;
+    await processed.decode();
+    return {url,image:processed};
+  }
+
   function detectComponents(image, mergeGap) {
     const maxSide = 1600;
     const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
@@ -102,13 +155,13 @@
     panel.className = 'panel';
     panel.style.cssText = 'padding:18px;border-radius:20px;border:1px solid #e5e0d9;background:#fff';
     panel.append(el('div', 'eyebrow', 'NEW · AUTOMATIC CUTTING'), el('h2', '', 'Sticker Sheet Splitter'));
-    panel.append(el('p', 'muted', 'Sube una o varias hojas PNG transparentes. Detectamos cada diseño, lo recortamos sin redimensionar el arte y te dejamos aprobar los resultados antes de guardarlos en la biblioteca privada.'));
+    panel.append(el('p', 'muted', 'Sube hojas PNG transparentes o JPG con fondo blanco uniforme. Los JPG se convierten a PNG transparente antes de detectar y separar los diseños. Revisa siempre los recortes antes de guardarlos en la biblioteca privada.'));
     const input = el('input');
     input.type = 'file';
-    input.accept = 'image/png,.png';
+    input.accept = 'image/png,.png,image/jpeg,.jpg,.jpeg';
     input.multiple = true;
-    input.setAttribute('aria-label', 'Seleccionar hojas de stickers PNG');
-    const label = el('label', '', 'Hojas PNG (hasta 10)');
+    input.setAttribute('aria-label', 'Seleccionar hojas de stickers PNG o JPG');
+    const label = el('label', '', 'Hojas PNG o JPG (hasta 10)');
     label.append(input);
     panel.append(label);
     const controls = el('div');
@@ -215,18 +268,22 @@
         progress.textContent = tooLarge.map(file => file.name + ' (' + (file.size / 1024 / 1024).toFixed(1) + ' MB)').join(', ') + '. El máximo por hoja es 80 MB.';
         progress.className = 'error'; return;
       }
-      const notPng = [];
+      const invalidFiles = [];
+      const formats = new Map();
       for (const file of files) {
         const signature = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-        const validSignature = signature.length === 8 && signature[0] === 137 && signature[1] === 80 && signature[2] === 78 && signature[3] === 71 && signature[4] === 13 && signature[5] === 10 && signature[6] === 26 && signature[7] === 10;
-        if (!validSignature) notPng.push(file.name + (file.type ? ' (' + file.type + ')' : ''));
+        const validPng = signature.length === 8 && signature[0] === 137 && signature[1] === 80 && signature[2] === 78 && signature[3] === 71 && signature[4] === 13 && signature[5] === 10 && signature[6] === 26 && signature[7] === 10;
+        const validJpeg = isJpegSignature(signature);
+        if (!validPng && !validJpeg) invalidFiles.push(file.name + (file.type ? ' (' + file.type + ')' : ''));
+        else formats.set(file, validPng ? 'png' : 'jpeg');
       }
-      if (notPng.length) {
-        progress.textContent = 'Estos archivos no son PNG reales: ' + notPng.join(', ') + '. En iPhone, selecciona el archivo PNG original desde Archivos para conservar la transparencia.';
+      if (invalidFiles.length) {
+        progress.textContent = 'Estos archivos no son PNG ni JPG válidos: ' + invalidFiles.join(', ') + '. Selecciona el archivo de imagen original desde Archivos.';
         progress.className = 'error'; return;
       }
-      sheets = files.map((file, index) => ({ file, name: file.name.replace(/\.png$/i,'') || ('sticker-sheet-' + (index + 1)), index, url: URL.createObjectURL(file), image: null, boxes: [], width: 0, height: 0, scaleX: 1, scaleY: 1 }));
-      progress.textContent = files.length + ' hoja(s) PNG listas (' + (totalBytes / 1024 / 1024).toFixed(1) + ' MB en total). Pulsa “Detectar stickers”.';
+      sheets = files.map((file, index) => ({ file, format: formats.get(file), name: file.name.replace(/\.(png|jpe?g)$/i,'') || ('sticker-sheet-' + (index + 1)), index, url: URL.createObjectURL(file), image: null, boxes: [], width: 0, height: 0, scaleX: 1, scaleY: 1 }));
+      const jpgCount = sheets.filter(sheet => sheet.format === 'jpeg').length;
+      progress.textContent = files.length + ' hoja(s) listas (' + sheets.filter(sheet=>sheet.format==='png').length + ' PNG · ' + jpgCount + ' JPG; ' + (totalBytes / 1024 / 1024).toFixed(1) + ' MB). ' + (jpgCount ? 'Los JPG se procesarán para quitar el fondo claro conectado a los bordes. ' : '') + 'Pulsa “Detectar stickers”.';
       progress.className = 'muted';
     });
     detect.addEventListener('click', async () => {
@@ -234,18 +291,26 @@
       busy = true; detect.disabled = true; importButton.disabled = true; items = [];
       try {
         for (const sheet of sheets) {
-          const image = new Image();
+          let image = new Image();
           image.src = sheet.url;
           await image.decode();
           if (image.naturalWidth < 1024 || image.naturalHeight < 1024 || image.naturalWidth > 12000 || image.naturalHeight > 12000) throw new Error('Cada hoja debe medir entre 1024 y 12000 px por lado.');
+          if (sheet.format === 'jpeg') {
+            progress.textContent = 'Quitando el fondo del JPG: ' + sheet.name + '…';
+            const processed = await removeJpegBackground(image);
+            URL.revokeObjectURL(sheet.url);
+            sheet.url = processed.url;
+            image = processed.image;
+            sheet.backgroundRemoved = true;
+          }
           sheet.image = image;
           const result = detectComponents(image, Number(merge.value));
           sheet.width = result.width; sheet.height = result.height; sheet.scaleX = result.scaleX; sheet.scaleY = result.scaleY; sheet.boxes = result.boxes;
           result.boxes.forEach((box, i) => items.push({ sheetIndex: sheet.index, box, name: sheet.name.replace(/[_-]+/g,' ') + ' ' + String(i + 1).padStart(2,'0'), selected: true }));
         }
-        if (!items.length) throw new Error('No se encontraron stickers visibles. Comprueba que la hoja tenga transparencia real.');
+        if (!items.length) throw new Error('No se encontraron stickers visibles. Comprueba que la hoja tenga transparencia real o que el JPG tenga fondo blanco uniforme.');
         if (items.length > 250) throw new Error('Se detectaron más de 250 recortes. Divide la colección en varias hojas.');
-        progress.textContent = 'Detección terminada. Revisa los nombres, desmarca o quita los recortes incorrectos y ajusta el margen si hace falta.';
+        progress.textContent = 'Detección terminada. ' + (sheets.some(sheet=>sheet.backgroundRemoved) ? 'El fondo de los JPG se eliminó de forma automática. ' : '') + 'Revisa los nombres, desmarca o quita los recortes incorrectos y ajusta el margen si hace falta.';
         progress.className = 'ok';
         refresh();
       } catch (error) {
