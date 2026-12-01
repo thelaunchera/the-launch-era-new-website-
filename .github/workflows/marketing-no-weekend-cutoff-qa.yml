@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/routes/**'
       - 'src/components/**'
+      - 'public/**/*.html'
       - '!public/pop-and-peel/**'
       - '!public/pop-peel-studio/**'
       - '!public/play/**'
@@ -14,6 +15,11 @@ on:
   push:
     branches: [main]
     paths:
+      - 'public/**/*.html'
+      - '!public/pop-and-peel/**'
+      - '!public/pop-peel-studio/**'
+      - '!public/play/**'
+      - '!public/digital-stickers/**'
       - 'src/routes/**'
       - 'src/components/**'
       - 'public/**/*.html'
