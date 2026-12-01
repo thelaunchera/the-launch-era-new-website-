@@ -159,12 +159,16 @@ Deno.serve(async req => {
       const library = await libraryRes.json().catch(() => ({}));
       if (!libraryRes.ok || library.wedding_bundle !== true || !Array.isArray(library.stickers) || library.stickers.length !== 20 || !Array.isArray(library.games) || !library.games.some((g:any) => g.slug === "game-wedding-guest-quest")) throw Error("Private library did not return the complete Wedding bundle");
 
+      let testStage = "initializing";
       const stickerChecks = [];
       for (const sticker of library.stickers) {
+        testStage = "authorizing sticker " + (stickerChecks.length + 1) + " of " + library.stickers.length;
         const grant = await fetch(commerce, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, sticker_id: sticker.id }), signal: AbortSignal.timeout(15000) });
         const signed = await grant.json().catch(() => ({}));
         if (!grant.ok || typeof signed.url !== "string") throw Error("A Wedding sticker download could not be authorized");
-        const file = await fetch(signed.url, { signal: AbortSignal.timeout(20000), redirect: "error" });
+        testStage = "downloading sticker " + (stickerChecks.length + 1) + " of " + library.stickers.length;
+        const file = await fetch(signed.url, { signal: AbortSignal.timeout(20000), redirect: "follow" });
+        if (new URL(file.url).origin !== new URL(project).origin) throw Error("Sticker download left the trusted commerce origin");
         if (!file.ok || !file.headers.get("content-type")?.includes("image/png")) throw Error("A Wedding sticker failed its private download check");
         const bytes = new Uint8Array(await file.arrayBuffer());
         if (bytes.length < 1000 || bytes[0] !== 137 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71) throw Error("A Wedding sticker file is invalid");
@@ -173,11 +177,14 @@ Deno.serve(async req => {
 
       const pdfChecks = [];
       for (const edition of ["digital","printable"]) {
+        testStage = "authorizing " + edition + " planner PDF";
         const filename = "wedding-party-planner-" + edition + ".pdf";
         const grant = await fetch(commerce, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, planner_file: filename }), signal: AbortSignal.timeout(15000) });
         const signed = await grant.json().catch(() => ({}));
         if (!grant.ok || typeof signed.url !== "string") throw Error("A Wedding planner PDF download could not be authorized");
-        const file = await fetch(signed.url, { signal: AbortSignal.timeout(30000), redirect: "error" });
+        testStage = "downloading " + edition + " planner PDF";
+        const file = await fetch(signed.url, { signal: AbortSignal.timeout(30000), redirect: "follow" });
+        if (new URL(file.url).origin !== new URL(project).origin) throw Error("Planner download left the trusted commerce origin");
         if (!file.ok) throw Error("A Wedding planner PDF could not be downloaded");
         const bytes = new Uint8Array(await file.arrayBuffer());
         if (new TextDecoder().decode(bytes.slice(0,5)) !== "%PDF-") throw Error("A Wedding planner PDF is invalid");
@@ -186,6 +193,7 @@ Deno.serve(async req => {
         pdfChecks.push({ edition, pages, bytes: bytes.length, sha256: await sha(bytes) });
       }
 
+      testStage = "verifying Wedding Guest Quest launch";
       const exp = Math.floor(Date.now()/1000) + 3600;
       const gamePayload = b64url(encText.encode(JSON.stringify({ aud: "pop-peel-private-game", order_id: orderId, slug: "game-wedding-guest-quest", exp })));
       const gameSignature = b64url(new Uint8Array(await crypto.subtle.sign("HMAC", signingKey, encText.encode(gamePayload))));
@@ -198,6 +206,7 @@ Deno.serve(async req => {
       const gameHtml = await gameResponse.json().catch(() => ({}));
       if (!gameResponse.ok || typeof gameHtml.html !== "string" || !gameHtml.html.includes('id="welcome"')) throw Error("Wedding Guest Quest content did not open");
 
+      testStage = "sending private order email";
       const makeToken = clean(Deno.env.get("MAKE_API_TOKEN") || "");
       if (makeToken.length < 20) throw Error("Make delivery authorization is unavailable; sales remain OFF.");
       const deliveryResponse = await fetch("https://us2.make.com/api/v2/scenarios/7218707/run", {
