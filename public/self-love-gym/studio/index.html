@@ -564,7 +564,7 @@ const studioDictionary={
  "Traffic over time":"Tráfico a lo largo del tiempo","Most visited pages":"Páginas más visitadas","Where visitors come from":"Origen de las visitas","Devices":"Dispositivos","Language preference":"Idioma","Recorded activity":"Actividad registrada",
  "Analytics count recorded, privacy-aware visits. Historical activity that was never collected cannot be reconstructed.":"Las estadísticas cuentan las visitas registradas respetando la privacidad. No es posible recuperar datos históricos que nunca se recopilaron.",
  "Live data":"Datos en vivo","Live from recorded events":"Datos de eventos registrados","Loading live data…":"Cargando datos en vivo…","No visits have been recorded in this period yet.":"Todavía no hay visitas registradas en este período.",
- "Visitors · all time":"Visitantes · histórico","Visitors · 7 days":"Visitantes · 7 días","Unique visitors · selected period":"Visitantes únicos · período seleccionado","Page views":"Páginas vistas","Sessions":"Sesiones",
+ "Active Coach Desk subscriptions":"Suscripciones activas de Coach Desk","Coach Desk invitations":"Invitaciones de Coach Desk","Subscription records":"Registros de suscripción","Visitors · all time":"Visitantes · histórico","Visitors · 7 days":"Visitantes · 7 días","Unique visitors · selected period":"Visitantes únicos · período seleccionado","Page views":"Páginas vistas","Sessions":"Sesiones",
  "Inquiries received":"Consultas recibidas","Free App access requests":"Solicitudes de acceso a la app","Website visits":"Visitas al sitio","Free App opens":"Aperturas de la app gratuita","Coach Desk visits":"Visitas a Coach Desk",
  "Workouts started":"Entrenamientos iniciados","Workouts completed":"Entrenamientos completados","Updated ":"Actualizado ","Could not load":"No se pudo cargar",
  "Mobile":"Móvil","Tablet":"Tableta","Desktop":"Computadora","Unknown":"Sin identificar","Direct":"Directo","No":"No",
@@ -827,6 +827,9 @@ async function loadAnalytics(){
    [t.landing_views,tr("Website visits","Visitas al sitio")],
    [t.free_app_opens,tr("Free App opens","Aperturas de la app gratuita")],
    [t.coach_panel_views,tr("Coach Desk visits","Visitas a Coach Desk")],
+   [t.active_subscriptions,tr("Active Coach Desk subscriptions","Suscripciones activas de Coach Desk")],
+   [t.invites_period,tr("Coach Desk invitations","Invitaciones de Coach Desk")],
+   [t.subscription_records,tr("Subscription records","Registros de suscripción")],
    [t.workouts_started,tr("Workouts started","Entrenamientos iniciados")],
    [t.workouts_completed,tr("Workouts completed","Entrenamientos completados")]
   ];
