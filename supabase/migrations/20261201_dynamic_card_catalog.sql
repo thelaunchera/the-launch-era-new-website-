@@ -45,6 +45,8 @@ ready_dynamic as (
  and o.metadata->>'mimetype' in ('image/jpeg','image/png')
  and exists(select 1 from storage.buckets where id='pop-peel-card-delivery' and public=false)
  and exists(select 1 from storage.objects p where p.bucket_id='pop-peel-previews' and p.name=case a.language when 'en' then c.preview_path_en else c.preview_path_es end and p.metadata->>'mimetype'='image/jpeg')
+ and exists(select 1 from storage.buckets b where b.id='pop-peel-card-delivery' and b.public=false)
+ and exists(select 1 from storage.buckets b where b.id='pop-peel-previews' and b.public=false)
 )
 select coalesce(jsonb_agg(jsonb_build_object('id',id,'lang',lang) order by id,lang),'[]'::jsonb) from (select * from ready_static union select * from ready_dynamic) q;
 $function$;
@@ -59,7 +61,9 @@ begin
  where a.design_id=p_design_id and a.language in ('en','es') and a.verified_at is not null and a.verified_sha256 ~ '^[a-f0-9]{64}$' and a.expected_bytes between 10000 and 20971520 and o.metadata->>'size'=a.expected_bytes::text and o.metadata->>'mimetype' in ('image/jpeg','image/png');
  if v_count<>2 then raise exception 'Both language artworks must be verified'; end if;
  if not exists(select 1 from public.shop_card_design_catalog c join storage.objects p on p.bucket_id='pop-peel-previews' and p.name=c.preview_path_en and p.metadata->>'mimetype'='image/jpeg' where c.design_id=p_design_id)
- or not exists(select 1 from public.shop_card_design_catalog c join storage.objects p on p.bucket_id='pop-peel-previews' and p.name=c.preview_path_es and p.metadata->>'mimetype'='image/jpeg' where c.design_id=p_design_id) then raise exception 'Both language previews must be present'; end if;
+ or not exists(select 1 from public.shop_card_design_catalog c join storage.objects p on p.bucket_id='pop-peel-previews' and p.name=c.preview_path_es and p.metadata->>'mimetype'='image/jpeg' where c.design_id=p_design_id)
+ or not exists(select 1 from storage.buckets b where b.id='pop-peel-card-delivery' and b.public=false)
+ or not exists(select 1 from storage.buckets b where b.id='pop-peel-previews' and b.public=false) then raise exception 'Both language previews must be present in private buckets'; end if;
  update public.shop_card_design_catalog set status='published',updated_at=now() where design_id=p_design_id;
  if not found then raise exception 'Card not found'; end if;
  return jsonb_build_object('design_id',p_design_id,'status','published');
