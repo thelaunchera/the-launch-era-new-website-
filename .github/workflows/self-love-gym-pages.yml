@@ -5,6 +5,7 @@ on:
     paths:
       - 'apps-source/self-love-gym/**'
       - 'public/self-love-gym/**'
+      - 'public/eating/**'
       - 'public/apps/self-love-gym/**'
       - 'public/demos/self-love-gym-coach-desk/**'
       - '.github/workflows/self-love-gym-pages.yml'
