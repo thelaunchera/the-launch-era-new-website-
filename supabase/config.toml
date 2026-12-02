@@ -1,0 +1,2 @@
+[functions.coach-stripe-webhook]
+verify_jwt = false
