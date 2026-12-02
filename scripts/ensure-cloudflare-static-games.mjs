@@ -20,7 +20,6 @@ const outputRoots = [
 ];
 
 const staticAppAssets = [
-  { source: resolve(root, "public/apps/self-love-gym-coaching"), target: "apps/self-love-gym-coaching" },
   { source: resolve(root, "public/shared"), target: "shared" },
   { source: resolve(root, "public/email-preferences"), target: "email-preferences" },
   { source: resolve(root, "public/eating"), target: "eating" },
@@ -50,9 +49,6 @@ for (const outputRoot of outputRoots) {
   ]);
 
   for (const relativePath of [
-    "apps/self-love-gym-coaching/index.html",
-    "apps/self-love-gym-coaching/coach-desk.js",
-    "apps/self-love-gym-coaching/coach-desk.css",
     "shared/slg-free-app-auth.js",
     "email-preferences/index.html",
     "eating/index.html",
