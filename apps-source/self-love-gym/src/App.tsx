@@ -385,6 +385,7 @@ function App() {
         if (owner) setInvites(await ownerAccess.listInvites());
         setWorkspace(withDefaults(result.data as Workspace));
         setMode('account');
+        try { setStripeStatus(await coachStripe.status()); } catch { setStripeStatus(null); }
         try { setVisitStatuses(await visitConfirmation.list()); } catch { setVisitStatuses([]); }
       } else {
         setAccount(null);
@@ -452,6 +453,40 @@ function App() {
       await save(next);
     } catch (cause) { setErrorMessage(cause instanceof Error ? cause.message : 'Could not sync the Stripe price.'); }
     finally { setCheckoutBusy(null); }
+  }
+
+  function addClientPaymentOffer(interval: 'One-time' | 'Monthly') {
+    if (!selectedClient) return;
+    openModal('membership', undefined, selectedClient.id);
+    setForm(current => ({
+      ...current,
+      name: interval === 'One-time' ? 'One-time coaching session' : 'Monthly coaching membership',
+      interval,
+      status: 'Active',
+      nextDue: today(),
+      paymentLink: '',
+    }));
+  }
+
+  async function copyClientPaymentLink(item: Membership) {
+    if (!item.paymentLink) return;
+    try {
+      await navigator.clipboard.writeText(item.paymentLink);
+      setCopiedPaymentLink(item.id);
+    } catch {
+      setErrorMessage(language === 'es' ? 'No se pudo copiar el enlace. Ábrelo y cópialo desde Stripe.' : 'Could not copy the link. Open it and copy it from Stripe.');
+    }
+  }
+
+  function sendClientPaymentLink(item: Membership, channel: 'email' | 'sms') {
+    const client = workspace.clients.find(row => row.id === item.clientId);
+    if (!client || !item.paymentLink) return;
+    const isOneTime = item.interval === 'One-time';
+    const label = isOneTime ? (language === 'es' ? 'pago único' : 'one-time payment') : (language === 'es' ? 'membresía' : 'membership');
+    const message = language === 'es'
+      ? `Hola ${client.name.split(' ')[0]}! Aquí tienes el enlace seguro para pagar tu ${label}: ${item.paymentLink}`
+      : `Hi ${client.name.split(' ')[0]}! Here is your secure link for the ${label}: ${item.paymentLink}`;
+    compose(client, message, isOneTime ? 'Your coaching payment link' : 'Your coaching membership link', channel);
   }
 
   async function loadVisitStatuses() {
@@ -1385,6 +1420,12 @@ function App() {
                   onEdit={() => openModal('client', selectedClient)}
                   onNewSession={() => openModal('session', undefined, selectedClient.id)}
                   onOpenCalendar={date => { setCalendarFocusDate(date); navigate('Calendar'); }}
+                  stripeReady={Boolean(mode === 'account' && stripeStatus?.chargesEnabled && stripeStatus?.payoutsEnabled)}
+                  onAddOffer={interval => addClientPaymentOffer(interval)}
+                  onEditOffer={item => openModal('membership', item as Membership)}
+                  onCreatePaymentLink={item => void createCheckoutForMembership(item as Membership)}
+                  onCopyPaymentLink={item => void copyClientPaymentLink(item as Membership)}
+                  onSendPaymentLink={(item, channel) => sendClientPaymentLink(item as Membership, channel)}
                 />
               ) : (
                 <section className="panel list-panel">
