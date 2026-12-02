@@ -80,7 +80,7 @@ export default function CoachEmailPanel({ language, onPreferencesChange }: Props
     <h2>{es?'Correo central de Self Love Gym':'Self Love Gym central email'}</h2>
     <p>{es?'Los correos salen desde la dirección oficial de Self Love Gym. Cada coach conserva sus propios clientes, preferencias y conversaciones en Coach Desk.':'Emails are sent from the official Self Love Gym address. Each coach keeps their own clients, preferences and conversations in Coach Desk.'}</p>
     <div className="coach-email-connection">
-      <div><strong>{status.sender || 'Self Love Gym <hello@thelaunchera.com>'}</strong><small>{status.provider || 'Resend'} · {es?'Bandeja de respuestas':'Reply inbox'}: {status.replyInbox || 'coaching@thelaunchera.com'}</small></div>
+      <div><strong>{status.sender || 'Self Love Gym <coaching@thelaunchera.com>'}</strong><small>{status.provider || 'Resend'} · {es?'Bandeja de respuestas':'Reply inbox'}: {status.replyInbox || 'coaching@thelaunchera.com'}</small></div>
       <span className="coach-email-status">{status.connected ? (es?'Envío conectado':'Sending connected') : (es?'No conectado':'Not connected')}</span>
     </div>
     {!status.inboundReady && <div className="coach-email-forwarding" role="note">
