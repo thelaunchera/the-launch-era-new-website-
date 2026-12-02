@@ -7,7 +7,7 @@ const MICROSOFT_CLIENT_ID = Deno.env.get("MICROSOFT_CLIENT_ID") ?? "";
 const MICROSOFT_CLIENT_SECRET = Deno.env.get("MICROSOFT_CLIENT_SECRET") ?? "";
 type Provider = "google" | "microsoft";
 type Account = { coach_id:string; provider:Provider; email:string; refresh_token_encrypted:string; grant_status:string };
-type QueueItem = { id:string; coach_id:string; recipient:string; subject:string; body:string; locale:string; event_key:string; event_type:string; attempt_count:number };
+type QueueItem = { id:string; coach_id:string; recipient:string; subject:string; body:string; locale:string; event_key:string; event_type:string; attempt_count:number; approved_at:string|null };
 const headers = { apikey:SERVICE_KEY, Authorization:"Bearer "+SERVICE_KEY, "Content-Type":"application/json" };
 const enc = (bytes:Uint8Array) => btoa(String.fromCharCode(...bytes));
 const dec = (value:string) => Uint8Array.from(atob(value), c=>c.charCodeAt(0));
@@ -226,6 +226,11 @@ async function processQueue() {
   if(!target){await db("coach_email_queue?id=eq."+encodeURIComponent(item.id),{method:"PATCH",body:JSON.stringify({status:"cancelled",last_error:"Coach mailbox is no longer connected.",locked_at:null})});continue;}
   const recipient=String(item.recipient).trim().toLowerCase();
   if(recipient===target.account.email.toLowerCase()||recipient===target.coachUserEmail){await db("coach_email_queue?id=eq."+encodeURIComponent(item.id),{method:"PATCH",body:JSON.stringify({status:"cancelled",last_error:"Self-recipient protection.",locked_at:null})});continue;}
+  if(!item.approved_at) {
+   await db("coach_email_queue?id=eq."+encodeURIComponent(item.id),{method:"PATCH",body:JSON.stringify({status:"needs_review",locked_at:null,last_error:"Coach review and explicit approval are required before delivery."})});
+   needsReview++;
+   continue;
+  }
   try {
    const token=await accessToken(target.account);
    if(!(await stillEligible(item,target,token))){await db("coach_email_queue?id=eq."+encodeURIComponent(item.id),{method:"PATCH",body:JSON.stringify({status:"cancelled",last_error:"The event is no longer eligible, a reply was received, or its preference was turned off.",locked_at:null})});continue;}
