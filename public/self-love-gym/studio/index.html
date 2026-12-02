@@ -781,7 +781,7 @@ function setStudioLanguage(language){
  if(currentPage==="analytics")loadAnalytics();
  if(currentPage==="freebies")loadFreebies();
  if(currentPage==="notifications")loadNotifications();
- if(currentPage==="pricing")loadBilling();
+ if(currentPage==="pricing"||currentPage==="products")loadBilling();
 }
 const formatDate=v=>new Intl.DateTimeFormat(studioLang==="es"?"es-419":"en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}).format(new Date(v));
 const statusLabels={new:"New",contacted:"Contacted",in_progress:"In progress",resolved:"Resolved"};
@@ -791,7 +791,7 @@ function setBusy(b){loading=b;$("refresh").disabled=b;$("refresh").textContent=b
 function setPage(page){currentPage=page;for(const p of ["overview","inquiries","products","pricing","analytics","freebies","notifications"])$("page-"+p).hidden=p!==page;
  document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",b.dataset.page===page?"page":"false"));
  const headings=studioLang==="es"?{overview:"Tu <em>resumen.</em>",inquiries:"Tus <em>consultas.</em>",products:"Productos <em>y enlaces.</em>",pricing:"Precios <em>y ofertas.</em>",analytics:"Tus <em>estadísticas.</em>",freebies:"Solicitudes <em>gratuitas.</em>",notifications:"Tus <em>notificaciones.</em>"}:{overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>",pricing:"Pricing <em>& offers.</em>",analytics:"Your <em>analytics.</em>",freebies:"Freebie <em>orders.</em>",notifications:"Your <em>notifications.</em>"};
- $("page-title").innerHTML=headings[page];if(page==="inquiries")renderList();if(page==="analytics")loadAnalytics();if(page==="freebies")loadFreebies();if(page==="notifications")loadNotifications();if(page==="pricing"){applyStudioLanguage($("page-pricing"));loadBilling();}
+ $("page-title").innerHTML=headings[page];if(page==="inquiries")renderList();if(page==="analytics")loadAnalytics();if(page==="freebies")loadFreebies();if(page==="notifications")loadNotifications();if(page==="pricing"){applyStudioLanguage($("page-pricing"));loadBilling();}if(page==="products")loadBilling();
 }
 function labels(v){return topicLabels[v]||"General"}
 function make(tag,cl,txt){const el=document.createElement(tag);if(cl)el.className=cl;if(txt!==undefined)el.textContent=txt;return el}
@@ -884,7 +884,7 @@ async function refresh(){
    if(currentPage==="analytics")await loadAnalytics();
    if(currentPage==="freebies")await loadFreebies();
    if(currentPage==="notifications")await loadNotifications();
-   if(currentPage==="pricing")await loadBilling();
+   if(currentPage==="pricing"||currentPage==="products")await loadBilling();
    $("current-date").textContent="Updated "+new Intl.DateTimeFormat(studioLang==="es"?"es-419":"en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"}).format(new Date());
  }catch(e){setError("workspace-alert","Could not load inquiries. "+(e.message||"Please try refreshing."))}
  finally{setBusy(false)}
