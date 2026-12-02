@@ -22,8 +22,11 @@ export const auth = {
   },
   async getUser() {
     const { data, error } = await supabase.auth.getUser();
-    // A temporary connection failure must not be interpreted as a signed-out account.
-    if (error) throw error;
+    // An absent/expired local session is a normal signed-out state, not a raw auth error.
+    if (error) {
+      if (error.name === 'AuthSessionMissingError' || /auth session missing|session missing|session_not_found/i.test(error.message)) return null;
+      throw error;
+    }
     if (!data.user) return null;
     const { data: approved, error: approvalError } = await supabase.rpc('coach_is_approved');
     if (approvalError) throw approvalError;
