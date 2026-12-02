@@ -66,9 +66,9 @@ Configure these in the Self Love Gym Supabase project's Edge Function Secrets be
 - `GOOGLE_CLIENT_SECRET`: matching Google OAuth client secret.
 - `MICROSOFT_CLIENT_ID`: application (client) ID from Microsoft Entra.
 - `MICROSOFT_CLIENT_SECRET`: matching client secret.
-- `SLG_EMAIL_TOKEN_ENCRYPTION_KEY`: base64-encoded 32-byte random key used for AES-GCM encryption of per-coach refresh tokens.
+- `SLG_EMAIL_TOKEN_ENCRYPTION_KEY`: high-entropy random secret (at least 32 characters) used to derive the AES-GCM encryption key for per-coach refresh tokens.
 
-Generate the encryption key locally with `openssl rand -base64 32`. Add the resulting value directly to Supabase secrets; never paste it into GitHub, frontend code, or chat.
+Generate a 64-character random password with a password manager and add it directly to Supabase secrets. Never paste it into GitHub, frontend code, or chat.
 
 ### Google setup
 
