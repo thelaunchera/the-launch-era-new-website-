@@ -1,6 +1,6 @@
 const PROJECT = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const ALLOWED = new Set(["https://thelaunchera.com", "https://www.thelaunchera.com", "http://localhost:5173"]);
+const ALLOWED = new Set(["https://thelaunchera.com", "https://www.thelaunchera.com", "http://localhost:5173"]);\nconst allowedOrigin = (origin: string) => ALLOWED.has(origin) || /^https:\\/\\/[a-z0-9-]+\\.the-launch-era-new-website\\.pages\\.dev$/i.test(origin);
 const SENDER = "Self Love Gym <hello@thelaunchera.com>";
 const REPLY_ADDRESS = "coaching@thelaunchera.com";
 const RECEIVING_ADDRESS = "d2021805@nupelke.resend.app";
@@ -8,7 +8,7 @@ const RECEIVING_ADDRESS = "d2021805@nupelke.resend.app";
 const cors = (req: Request) => {
   const origin = req.headers.get("origin") ?? "";
   return {
-    "Access-Control-Allow-Origin": ALLOWED.has(origin) ? origin : "https://thelaunchera.com",
+    "Access-Control-Allow-Origin": allowedOrigin(origin) ? origin : "https://thelaunchera.com",
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin"
@@ -71,7 +71,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   if (req.method !== "POST") return json(req, { error: "Method not allowed" }, 405);
   const origin = req.headers.get("origin") ?? "";
-  if (origin && !ALLOWED.has(origin)) return json(req, { error: "Origin not allowed" }, 403);
+  if (origin && !allowedOrigin(origin)) return json(req, { error: "Origin not allowed" }, 403);
   try {
     const user = await coach(req);
     const body = await req.json();
