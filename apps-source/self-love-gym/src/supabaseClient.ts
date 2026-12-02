@@ -22,8 +22,17 @@ export const auth = {
   },
   async getUser() {
     const { data, error } = await supabase.auth.getUser();
-    // A temporary connection failure must not be interpreted as a signed-out account.
-    if (error) throw error;
+    // Supabase reports a missing session as an AuthSessionMissingError for signed-out visitors.
+    // That is the normal sign-in state, not a workspace failure. Keep real network/auth errors visible.
+    if (error) {
+      const authError = error as { name?: string; code?: string; message?: string };
+      const noSession =
+        authError.name === 'AuthSessionMissingError' ||
+        authError.code === 'session_not_found' ||
+        authError.message === 'Auth session missing!';
+      if (noSession) return null;
+      throw error;
+    }
     if (!data.user) return null;
     const { data: approved, error: approvalError } = await supabase.rpc('coach_is_approved');
     if (approvalError) throw approvalError;
