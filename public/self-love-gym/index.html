@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#191919">
+<meta name="description" content="Self Love Gym offers a free beginner workout app and Coach Desk for fitness coaches at $4.99 USD per month plus applicable tax.">
+<meta property="og:title" content="Self Love Gym — Free Workouts + Coach Desk">
+<meta property="og:description" content="Move on your terms. Coach with clarity. Free workouts and a $4.99/month coaching workspace.">
+<link rel="canonical" href="https://thelaunchera.com/self-love-gym/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Anton&family=Outfit:wght@500;600;700;800;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<title>Self Love Gym | Move & Coach</title>
+<style>
+:root{--ink:#191919;--paper:#faf9f7;--rose:#eec6d4;--line:#dedbd8;--muted:#67625f}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:86px}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.65 "DM Sans",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}button,a{font:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #b76c84;outline-offset:3px}
+.skip{position:absolute;left:8px;top:-100px;z-index:99;background:#fff;padding:12px}
+.skip:focus{top:8px}
+.shell{max-width:1200px;width:calc(100% - 68px);margin:auto}
+.header{position:sticky;top:0;z-index:25;background:rgba(250,249,247,.97);border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+.header-inner{min-height:74px;display:flex;justify-content:space-between;align-items:center;gap:20px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;white-space:nowrap;font:900 17px "Outfit",sans-serif;letter-spacing:-.025em}
+.logo-symbol{width:41px;height:41px;display:grid;place-items:center;border:2px solid var(--ink);border-radius:50%;font:400 italic 25px "Instrument Serif",serif}
+.nav{display:flex;align-items:center;gap:24px}
+.nav>a{text-decoration:none;font-size:12px;font-weight:800}
+.nav>a:hover{text-decoration:underline}
+.lang{display:flex;padding:3px;border:1px solid #bcb8b5}
+.lang button{border:0;background:transparent;padding:7px 11px;font-size:11px;font-weight:800}
+.lang button[aria-pressed=true]{background:var(--ink);color:white}
+.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;min-height:49px;padding:13px 19px;border:1px solid currentColor;background:var(--ink);color:#fff;font-size:12px;font-weight:800;letter-spacing:.04em;line-height:1.4;transition:background .15s}
+.btn:hover{background:#474747}
+.btn.outline{background:transparent;color:var(--ink)}
+.btn.outline:hover{background:#f0ebe9}
+.btn.light{background:#fff;color:var(--ink)}
+.btn.light:hover{background:#f0eae7}
+.btn.outline-light{background:transparent;color:#fff}
+.btn.outline-light:hover{background:#302c30}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.17em;text-transform:uppercase}
+h1,h2,h3,p{margin-top:0}
+.hero{display:grid;grid-template-columns:1.04fr .96fr;min-height:565px;background:var(--ink);color:#fff}
+.hero-content{padding:70px 36px 60px max(34px,calc((100vw - 1200px)/2));display:flex;flex-direction:column;justify-content:center}
+.hero .kicker{color:var(--rose);margin-bottom:22px}
+.hero h1{font:900 clamp(59px,7.3vw,111px)/.92 "Outfit",sans-serif;letter-spacing:-.07em;max-width:670px;margin-bottom:23px}
+.hero h1 i{font:400 italic 1.12em/.8 "Instrument Serif",serif;letter-spacing:-.02em;color:var(--rose);display:block;text-transform:none}
+.hero .intro{color:#ddd8db;max-width:505px;font-size:16px;line-height:1.7;margin-bottom:24px}
+.hero .price-note{font-size:12px;color:#e9c7d2;margin-top:17px;margin-bottom:0}
+.hero-image{position:relative;min-height:565px;overflow:hidden;background:#817a77}
+.hero-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:31% center}
+.section{padding:78px 0;border-bottom:1px solid var(--line)}
+.feature{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center}
+.feature-content{padding:12px 0}
+.feature h2{font:900 clamp(48px,5.4vw,79px)/1 "Outfit",sans-serif;letter-spacing:-.055em;margin:17px 0}
+.feature h2 i{font:400 italic 1.08em "Instrument Serif",serif;letter-spacing:-.02em;color:#ad7489}
+.feature p{max-width:440px;color:#585552;margin-bottom:23px}
+.feature .summary{font-size:14px;line-height:1.8}
+.feature-image{width:100%;height:410px;object-fit:cover;object-position:30% center;background:#d5c8cb}
+.feature-line{padding:13px 0;border-top:1px solid #c8c6c2;font-size:13px;font-weight:700;max-width:435px}
+.feature-line:last-of-type{border-bottom:1px solid #c8c6c2;margin-bottom:24px}
+.label{color:#926b7b}
+.coach{background:#1c1a1b;color:#fff;border:0}
+.coach .feature{grid-template-columns:1fr 1fr}
+.coach .feature-content{order:2}
+.coach .feature-image{order:1;object-position:35% center;min-height:420px}
+.coach h2 i{color:var(--rose)}
+.coach .feature p{color:#d1cbd0}
+.coach .feature-line{border-color:#5b555a}
+.coach .price{font:900 clamp(45px,5.8vw,77px)/1 "Outfit",sans-serif;letter-spacing:-.07em;margin:0 0 16px}
+.coach .price small{font:400 italic 28px "Instrument Serif",serif;letter-spacing:0;color:var(--rose)}
+.coach .micro{font-size:12px;color:#c6bac1;max-width:455px;line-height:1.7;margin:16px 0 0}
+.coach .sign-in{display:inline-block;margin-top:15px;font-size:12px;color:#fff;text-decoration:underline;text-underline-offset:4px}
+.contact{background:#edc9d5;color:var(--ink);padding:0}
+.contact-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+.contact-content{padding:73px 0}
+.contact h2{font:900 clamp(48px,6vw,82px)/.97 "Outfit",sans-serif;letter-spacing:-.06em;margin:17px 0}
+.contact h2 i{font:400 italic 1.05em "Instrument Serif",serif}
+.contact p{max-width:470px;margin-bottom:24px;font-size:14px}
+.contact-image{height:390px;display:block;width:100%;object-fit:cover;object-position:36% center}
+.footer{background:#161616;color:#f3eeee;padding:25px 0}
+.footer-content{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.footer-content span,.footer-content a{font-size:11px;font-weight:700}
+.footer-content a{text-decoration:none;color:#e0d6da;margin-left:16px}
+.footer-content a:hover{text-decoration:underline}
+.demo-dialog{position:fixed;width:min(1180px,96vw);height:min(880px,94dvh);max-width:none;max-height:none;padding:0;border:0;background:#fff;box-shadow:0 25px 90px #0009}
+.demo-dialog::backdrop{background:#080708d9}
+.demo-bar{height:62px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#181818;color:#fff;padding:9px 14px}
+.demo-bar strong{font-size:11px;letter-spacing:.05em}
+.demo-controls{display:flex;align-items:center;gap:16px}
+.demo-controls a{font-size:11px;font-weight:800;text-decoration:none;color:#fff}
+.demo-controls button{border:0;background:#fff;color:#1c1b1c;height:38px;min-width:38px;font-size:16px;font-weight:800}
+.demo-holder{height:calc(100% - 62px)}
+.demo-holder iframe{border:0;width:100%;height:100%;background:#fff}
+@media(max-width:960px){
+.shell{width:calc(100% - 42px)}
+.hero-content{padding-left:28px}
+.hero h1{font-size:clamp(58px,7.1vw,95px)}
+.nav{gap:13px}
+}
+@media(max-width:720px){
+html{scroll-padding-top:69px}
+.shell{width:calc(100% - 36px)}
+.header-inner{min-height:66px}
+.logo{font-size:15px}.logo-symbol{width:37px;height:37px;font-size:23px}
+.nav>a{display:none}.lang button{padding:7px 10px}
+.hero{display:flex;flex-direction:column;min-height:0}
+.hero-content{padding:52px 20px 38px}
+.hero h1{font-size:clamp(57px,14.4vw,80px);margin-bottom:19px}
+.hero .intro{font-size:15px}
+.hero .actions{display:grid;grid-template-columns:1fr}
+.hero-image{min-height:330px;height:330px}
+.hero-image img{object-position:33% center}
+.section{padding:55px 0}
+.feature,.coach .feature{display:flex;flex-direction:column;gap:22px;align-items:stretch}
+.feature-content,.coach .feature-content{order:1;padding:0}
+.feature-image,.coach .feature-image{order:2;width:100%;height:315px;min-height:0}
+.feature h2{font-size:clamp(48px,11vw,67px);margin:11px 0}
+.feature p{margin-bottom:18px}
+.feature-line{padding:10px 0}
+.coach .price{font-size:59px}.coach .price small{font-size:24px}
+.coach .actions{display:grid}
+.coach .actions>*{width:100%}
+.contact-grid{display:flex;flex-direction:column;align-items:stretch;gap:0}
+.contact-content{padding:55px 0 35px}
+.contact h2{font-size:65px;margin:15px 0}
+.contact-image{height:255px}
+.demo-dialog{width:100vw;height:100dvh;margin:0}
+.demo-bar{padding:8px;height:59px}
+.demo-bar strong,.demo-controls a{font-size:9px}
+.demo-holder{height:calc(100% - 59px)}
+}
+@media(max-width:360px){.hero h1{font-size:55px}.logo{font-size:13px}.btn{padding:12px 15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+
+/* PHOTO-FIRST CAMPAIGN: condensed headline typography, airy blocks, clean photography */
+:root{--hot:#ca456e;--canvas:#faf8f4}
+body{background:var(--canvas)}
+.header{background:#191919;color:#fff;border-bottom-color:#343132}
+.logo{font:400 20px "Anton",Impact,sans-serif;letter-spacing:.015em}
+.logo-symbol{border-color:#fff;color:#fff;font:400 italic 25px "Instrument Serif",serif}
+.nav>a{color:#fff;font-weight:700}
+.nav>a:hover{color:#f2b2c5}
+.lang{border-color:#6d6668}
+.lang button{color:#fff}
+.lang button[aria-pressed=true]{background:#e9b5c6;color:#171717}
+.btn{border-radius:12px;letter-spacing:.02em;min-height:52px}
+.btn.light{background:#fff;color:#151515}
+.hero{display:flex;flex-direction:column;background:var(--canvas);color:#191919;min-height:0}
+.hero-image{height:clamp(320px,42vw,550px);width:100%;min-height:0}
+.hero-image img{object-position:center 42%;filter:none}
+.hero-content{position:relative;z-index:2;width:100%;margin:-23px auto 0;padding:42px max(34px,calc((100vw - 1200px)/2)) 65px;background:var(--canvas);border-radius:24px 24px 0 0;display:block}
+.hero .kicker{color:#9e536b;margin-bottom:18px;font-size:10px}
+.hero h1{font:400 clamp(68px,8.7vw,116px)/.98 "Anton",Impact,sans-serif;letter-spacing:-.025em;max-width:1150px;margin:0 0 23px;color:#171717}
+.hero h1 span,.hero h1 strong{display:block;font:inherit;letter-spacing:inherit}
+.hero h1 strong{color:var(--hot)}
+.hero .intro{color:#4e4948;max-width:560px;font-size:15px;line-height:1.75;margin-bottom:24px}
+.hero .price-note{color:#5f5357;margin-top:14px}
+.hero .actions{display:flex;gap:10px;max-width:650px}
+.hero .btn.light{background:var(--hot);border-color:var(--hot);color:#fff}
+.hero .btn.light:hover{background:#aa3459}
+.hero .btn.outline-light{background:transparent;color:#171717;border:1px solid #171717}
+.hero .btn.outline-light:hover{background:#f1e5e8}
+.feature h2,.contact h2{font:400 clamp(50px,6vw,85px)/1.05 "Anton",Impact,sans-serif;letter-spacing:-.015em}
+.feature h2 i,.contact h2 i{font:inherit;font-style:normal;letter-spacing:inherit;color:var(--hot)}
+.coach .feature h2 i{color:#eca4bc}
+.coach .price{font-family:"Anton",Impact,sans-serif;font-weight:400;letter-spacing:-.025em}
+.feature .kicker{letter-spacing:.11em}
+.contact h2{font-size:clamp(52px,6vw,89px)}
+.demo-open{overflow:hidden}
+.demo-dialog{border-radius:14px;overflow:hidden;height:min(900px,94dvh)}
+.demo-bar{height:72px;gap:15px;padding:10px 20px}
+.demo-brand{display:grid;gap:4px}
+.demo-brand strong{font:400 17px "Anton",Impact,sans-serif;letter-spacing:.03em}
+.demo-brand small{font-size:9px;letter-spacing:.09em;color:#eac6d2;font-weight:700}
+.demo-guide{min-height:37px;padding:9px 20px;background:#f4e8ed;color:#624854;font-size:11px;font-weight:600}
+.demo-holder{position:relative;height:calc(100% - 109px)}
+.demo-loading{position:absolute;inset:0;display:grid;place-items:center;background:#faf8f9;color:#705262;font-size:13px;font-weight:800}
+.demo-loading[hidden]{display:none!important}
+.demo-controls a{color:#fff;font-size:11px}
+.demo-controls button{background:#f1cad8;border-radius:9px;cursor:pointer}
+@media(max-width:720px){
+.header-inner{min-height:61px}
+.logo{font-size:17px}.logo-symbol{height:33px;width:33px;font-size:20px}
+.hero-image{height:clamp(245px,70vw,330px);min-height:0}
+.hero-image img{object-position:center 43%}
+.hero-content{margin-top:-19px;border-radius:21px 21px 0 0;padding:29px 19px 39px}
+.hero h1{font:400 clamp(43px,11.3vw,61px)/1.01 "Anton",Impact,sans-serif;letter-spacing:-.017em;margin:0 0 19px}
+.hero .kicker{font-size:9px;margin-bottom:16px}
+.hero .intro{font-size:14px;margin-bottom:20px}
+.hero .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hero .actions .btn{min-height:53px;padding:10px 9px;font-size:10px;border-radius:10px}
+.hero .price-note{font-size:11px}
+.feature h2,.contact h2{font:400 clamp(48px,12vw,67px)/1.05 "Anton",Impact,sans-serif}
+.feature h2 i,.contact h2 i{font:inherit;font-style:normal}
+.coach .price{font-size:66px}
+.demo-dialog{border-radius:0;height:100dvh}
+.demo-bar{height:60px;padding:7px 10px}
+.demo-brand strong{font-size:14px}.demo-brand small{font-size:8px}
+.demo-controls{gap:8px}.demo-controls a{font-size:9px}.demo-controls button{width:35px;min-width:35px;height:35px}
+.demo-guide{min-height:44px;padding:8px 12px;font-size:10px}
+.demo-holder{height:calc(100% - 104px)}
+}
+@media(max-width:365px){.hero h1{font-size:42px}}
+
+
+/* Self Love Gym / Warm analogous pink campaign
+   Reference palette: creamy ivory, blush, cherry pink, citrus orange and sun yellow.
+   Preserves the minimal image-first layout and the separate free/paid funnels. */
+:root{
+  --ink:#191919;
+  --paper:#FAF6EF;
+  --canvas:#FAF6EF;
+  --rose:#F7D8E1;
+  --hot:#DC4178;
+  --blush:#F1C7D4;
+  --berry:#8E123F;
+  --cherry:#D93735;
+  --orange:#EE8C33;
+  --sun:#F3D748;
+  --line:#E7D7D7;
+  --muted:#6E5960;
+}
+body{background:var(--canvas);color:var(--ink)}
+.header{background:rgba(250,246,239,.97);color:var(--ink);border-bottom:1px solid #e9ded7}
+.header:after{content:"";position:absolute;bottom:-3px;left:0;right:0;height:3px;background:linear-gradient(90deg,#F3D748 0 24%,#EE8C33 24% 48%,#D93735 48% 72%,#DC4178 72% 100%)}
+.logo,.nav>a{color:var(--ink)}
+.logo-symbol{border-color:var(--ink);color:var(--ink)}
+.logo em{color:var(--hot);font:inherit;font-style:normal}
+.nav>a:hover{color:var(--berry)}
+.lang{border-color:#d9c5c8;background:#fffaf8}
+.lang button{color:#452a32}
+.lang button[aria-pressed=true]{background:var(--berry);color:#fff}
+.hero{background:var(--canvas)}
+.hero-content{background:var(--canvas)}
+.hero .kicker{color:var(--berry)}
+.hero h1{color:var(--ink)}
+.hero h1 strong{color:var(--hot);background:linear-gradient(104deg,#8E123F 2%,#D93735 44%,#DC4178 84%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hero .intro{color:#594c4b}
+.hero .price-note{color:var(--berry)}
+.hero .btn.light{background:var(--berry);border-color:var(--berry);color:#fff}
+.hero .btn.light:hover{background:#67102e}
+.hero .btn.outline-light{background:#fffaf7;color:var(--berry);border-color:#a66c7e}
+.hero .btn.outline-light:hover{background:#f7d8e1}
+.btn{border-radius:11px}
+.section{border-color:var(--line)}
+#free-app{background:linear-gradient(180deg,#FFF9EE 0%,#FAF6EF 100%);}
+#free-app .label{color:var(--berry)}
+#free-app .feature h2 i{color:var(--hot)}
+#free-app .btn{background:#191919;border-color:#191919;color:#fff}
+#free-app .btn:hover{background:var(--berry);border-color:var(--berry)}
+#free-app .feature-image{background:#F6E9E7}
+.coach{background:#4B122B;color:#fff}
+.coach .kicker{color:#FFD0D9}
+.coach .feature h2 i{color:#F5A3C2}
+.coach .price{color:#fff}
+.coach .price small{color:#F8C6D8}
+.coach .feature p{color:#F6E8EC}
+.coach .micro{color:#E6C9D1}
+.coach .btn.light{background:#EE87AB;border-color:#EE87AB;color:#3A0A21}
+.coach .btn.light:hover{background:#FAC1D5;border-color:#FAC1D5;color:#3A0A21}
+.coach .btn.outline-light{border-color:#F1BACB;color:#fff;background:transparent}
+.coach .btn.outline-light:hover{background:#6B2944}
+.coach .sign-in{color:#fff}
+.contact{background:radial-gradient(circle at 100% 15%,rgba(243,215,72,.28),transparent 30%),linear-gradient(120deg,#F5CAD8 0%,#F9DFE2 65%,#FFE8CC 100%);color:var(--ink)}
+.contact .kicker{color:#8E123F}
+.contact h2{color:var(--ink)}
+.contact h2 i{color:var(--berry)}
+.contact p{color:#5B4148}
+.contact .btn{background:var(--berry);border-color:var(--berry);color:#fff}
+.contact .btn:hover{background:#61102c}
+.footer{background:var(--ink);color:#fff4f4}
+.footer-content a{color:#F9D5E0}
+.demo-bar{background:#4B122B;color:#fff}
+.demo-brand small{color:#FFC3D5}
+.demo-guide{background:#FFF1E8;color:#77354D}
+.demo-controls button{background:#F8C8D8;color:#4B122B}
+.demo-loading{background:#FFF9F7;color:#7A3351}
+@media(max-width:720px){
+.header{background:rgba(250,246,239,.98)}
+.hero .btn.light{background:var(--berry);border-color:var(--berry)}
+.contact{background:linear-gradient(125deg,#F5CBD9,#FFE9D8)}
+}
+
+
+/* Contact inquiries — light modal, opened only when the contact CTA is pressed. */
+.contact-dialog{width:min(650px,calc(100vw - 24px));max-width:none;max-height:min(92dvh,940px);padding:clamp(22px,4vw,43px);overflow:auto;background:#faf6ef;border:1px solid #e4d0d5;border-radius:19px;box-shadow:0 30px 90px #1a0a1450;color:#20171d}
+.contact-dialog::backdrop{background:#1b1117c9;backdrop-filter:blur(4px)}
+.contact-modal-head{display:flex;justify-content:space-between;align-items:start;gap:20px}
+.contact-modal-head h2{font:400 clamp(42px,6vw,63px)/1 "Anton",Impact,sans-serif;letter-spacing:0;margin:10px 0}
+.contact-modal-head h2 i{font:400 italic 1.05em "Instrument Serif",serif;color:#b6376e}
+.contact-modal-head button{width:39px;height:39px;border:1px solid #bdabb1;border-radius:50%;background:white;font-weight:800}
+.contact-form-intro{font-size:13px;color:#6a535d;line-height:1.8;max-width:480px;margin:0 0 25px}
+.contact-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.contact-field{display:grid;gap:8px;margin-bottom:15px}
+.contact-field>span{font-size:10px;letter-spacing:.08em;font-weight:800}
+.contact-field input,.contact-field select,.contact-field textarea{width:100%;background:#fff;border:1px solid #d9cbd0;color:#271e22;border-radius:10px;padding:12px 13px;min-height:46px;font:500 13px "DM Sans",sans-serif;outline:none}
+.contact-field textarea{resize:vertical;min-height:123px}
+.contact-field input:focus,.contact-field select:focus,.contact-field textarea:focus{border-color:#bd3f70;box-shadow:0 0 0 3px #f0d0dc}
+.contact-form-actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.contact-form-actions .btn{background:#8e123f;color:white;border-color:#8e123f}
+.contact-form-help{font-size:11px;color:#7e6e73}
+#contact-feedback{font-size:12px;font-weight:700;min-height:0;margin:13px 0 0;color:#6e2c4c}
+#contact-feedback:empty{display:none}
+.contact-fallback{display:block;margin-top:19px;color:#83717a;font-size:11px}
+.contact-fallback a{color:#84304e;text-underline-offset:3px}
+.contact-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media(max-width:600px){.contact-dialog{width:calc(100vw - 18px);max-height:94dvh;padding:22px 18px;border-radius:15px}
+.contact-two{grid-template-columns:1fr;gap:0}
+.contact-modal-head h2{font-size:48px}
+.contact-form-actions{display:grid}.contact-form-actions .btn{width:100%}
+}
+.slg-freebie-box input:focus{outline:2px solid #d6487a;outline-offset:2px}.slg-freebie-box .btn{width:100%;background:#751d42;color:#fff}.slg-freebie-box .btn:disabled{opacity:.6;cursor:wait}@media(max-width:720px){.slg-freebie-box{padding:16px!important;margin-top:18px!important}}
+.better-eating{background:#f2eee6}.better-eating .feature-image{height:430px;object-position:center 48%;border-radius:18px}.better-eating .feature-content{padding:10px 0}.better-eating .feature-line{border-color:#d7cec2}.better-eating .btn{background:#191919;color:#fff;border-color:#191919}@media(max-width:720px){.better-eating .feature-image{height:270px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" data-en="Skip to content" data-es="Ir al contenido">Skip to content</a>
+<header class="header"><div class="shell header-inner">
+<a class="logo" href="#top" aria-label="Self Love Gym"><span class="logo-symbol">SL</span><span>SELF LOVE <em>GYM</em></span></a>
+<nav class="nav" aria-label="Navigation">
+<a href="#free-app" data-en="Free workouts" data-es="Ejercicios gratis">Free workouts</a>
+<a href="#better-eating" data-en="Better Eating" data-es="Better Eating">Better Eating</a>
+<a href="#coach" data-en="Coach Desk" data-es="Coach Desk">Coach Desk</a>
+<a href="#contact" data-en="Contact" data-es="Contacto">Contact</a>
+<div class="lang" aria-label="Language"><button type="button" data-language="en" aria-pressed="true">EN</button><button type="button" data-language="es" aria-pressed="false">ES</button></div>
+</nav></div></header>
+<main id="main">
+<section class="hero" id="top">
+<div class="hero-image"><img src="/self-love-gym/photos/hero.png" alt="Athlete in a minimalist fitness studio" fetchpriority="high"></div>
+<div class="hero-content">
+<div class="kicker" data-en="FITNESS THAT FITS YOUR LIFE" data-es="FITNESS A TU MANERA">FITNESS THAT FITS YOUR LIFE</div>
+<h1 data-en="MOVE YOUR WAY.<span>FEEL YOUR BEST.</span><strong>SELF LOVE GYM.</strong>" data-es="A TU RITMO.<span>SIÉNTETE BIEN.</span><strong>SELF LOVE GYM.</strong>">MOVE YOUR WAY.<span>FEEL YOUR BEST.</span><strong>SELF LOVE GYM.</strong></h1>
+<p class="intro" data-en="Explore two free tools: beginner-friendly workouts and a simple weekly meal planner. Trainers can organize clients and sessions with Coach Desk for $4.99/month plus applicable tax." data-es="Explora dos herramientas gratuitas: ejercicios para principiantes y un planificador semanal de comidas. Si eres entrenador o entrenadora, organiza clientes y sesiones con Coach Desk por $4.99 al mes, más los impuestos aplicables.">Start with free workouts at your own pace. For trainers, Coach Desk keeps your business organized for $4.99/month plus applicable tax.</p>
+<div class="actions"><a class="btn light" href="#coach" data-en="COACH DESK · $4.99/MONTH" data-es="COACH DESK · $4.99/MES">COACH DESK · $4.99/MONTH</a><a class="btn outline-light" href="#free-app" data-en="FREE WORKOUT APP" data-es="APP GRATUITA DE EJERCICIOS">FREE WORKOUT APP</a><a class="btn outline-light" href="#better-eating" data-en="FREE MEAL PLANNER" data-es="PLANIFICADOR DE COMIDAS GRATIS">FREE MEAL PLANNER</a></div>
+<p class="price-note" data-en="Both apps are free. Email sign-in is required; only Coach Desk requires a paid subscription." data-es="Las dos apps son gratuitas. El acceso requiere iniciar sesión por correo; solo Coach Desk requiere una suscripción de pago.">Only Coach Desk requires a paid subscription.</p>
+</div>
+</section>
+<section class="section" id="free-app"><div class="shell feature">
+<div class="feature-content">
+<div class="kicker label" data-en="01 / FREE WORKOUT APP" data-es="01 / APP GRATUITA DE EJERCICIOS">01 / FREE WORKOUT APP</div>
+<h2 data-en="MOVE FOR <i>YOU.</i>" data-es="MUÉVETE <i>POR TI.</i>">MOVE FOR <i>YOU.</i></h2>
+<p class="summary" data-en="Beginner-friendly routines, simple exercise guidance and progress saved on your device. Train at home, at your pace." data-es="Rutinas para principiantes, instrucciones sencillas y progreso guardado en tu dispositivo. Entrena desde casa y a tu ritmo.">Beginner-friendly routines, simple exercise guidance and progress saved on your device. Train at home, at your pace.</p>
+<a class="btn" href="#slg-freebie-form" data-en="GET FREE APP ACCESS BY EMAIL" data-es="RECIBIR ACCESO GRATUITO POR CORREO">GET FREE APP ACCESS BY EMAIL</a>
+<div class="slg-freebie-box" style="margin-top:22px;padding:20px;background:#fff;border:1px solid #ead7df;border-radius:14px;max-width:490px">
+ <div class="kicker label" data-en="GET THE FREE ACCESS LINK BY EMAIL" data-es="RECIBE ACCESO GRATUITO POR CORREO">GET THE FREE ACCESS LINK BY EMAIL</div>
+ <p style="font-size:13px;margin:8px 0 13px" data-en="Want the link in your inbox? We’ll send your Free Workout App access directly to you." data-es="¿Quieres recibir el enlace en tu correo? Te enviaremos el enlace para acceder a Free Workout App.">Want the link in your inbox? We’ll send your Free Workout App access directly to you.</p>
+ <form id="slg-freebie-form" style="display:grid;gap:9px">
+  <label style="display:grid;gap:5px;font-size:11px;font-weight:800"><span data-en="Your name (optional)" data-es="Tu nombre (opcional)">Your name (optional)</span><input name="name" maxlength="120" autocomplete="name" style="min-height:44px;border:1px solid #d8c7ce;border-radius:8px;padding:10px 12px"></label>
+  <label style="display:grid;gap:5px;font-size:11px;font-weight:800"><span data-en="Email address" data-es="Correo electrónico">Email address</span><input name="email" type="email" required maxlength="180" autocomplete="email" placeholder="you@example.com" style="min-height:44px;border:1px solid #d8c7ce;border-radius:8px;padding:10px 12px"></label>
+  <label style="display:flex;gap:9px;align-items:flex-start;font-size:11px;line-height:1.5"><input name="consent" type="checkbox" required style="margin-top:2px"><span data-en="I agree to receive the requested free app access link by email." data-es="Acepto recibir por correo el enlace de acceso que solicité para la app gratuita.">I agree to receive the requested free app access link by email.</span></label>
+  <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px">
+  <button class="btn" type="submit" id="slg-freebie-submit" style="border:0" data-en="EMAIL ME THE FREE ACCESS" data-es="ENVIARME EL ACCESO GRATUITO">EMAIL ME THE FREE ACCESS</button>
+  <p id="slg-freebie-feedback" role="status" aria-live="polite" style="font-size:12px;margin:0;color:#751d42"></p>
+ </form>
+</div>
+</div>
+<img class="feature-image" src="/self-love-gym/photos/workouts.png" alt="Woman doing gentle movement on a workout mat" loading="lazy" decoding="async">
+</div></section>
+<section class="section better-eating" id="better-eating"><div class="shell feature">
+<div class="feature-content">
+<div class="kicker label" data-en="02 / BETTER EATING · FREE MEAL PREP PLANNER" data-es="02 / BETTER EATING · PLANIFICADOR GRATUITO">02 / BETTER EATING · FREE MEAL PREP PLANNER</div>
+<h2 data-en="EAT WELL. <i>Gently.</i>" data-es="COME MEJOR. <i>A tu ritmo.</i>">EAT WELL. <i>Gently.</i></h2>
+<p class="summary" data-en="A free meal planner to organize your week, save easy recipe ideas and build a grocery list. Sign in with your email to keep your weekly plan saved on your device." data-es="Un planificador gratuito para organizar tus comidas, guardar recetas fáciles y crear tu lista de compras. Accede con tu correo para mantener tu plan semanal guardado en tu dispositivo.">A simple, free meal-planning space to organize your week, save easy recipe ideas, build a grocery list and make a little time for yourself. No account or subscription required.</p>
+<div class="feature-line" data-en="A flexible weekly meal planner" data-es="Planificador semanal flexible">A flexible weekly meal planner</div>
+<div class="feature-line" data-en="Simple recipes and a grocery list" data-es="Recetas sencillas y lista de compras">Simple recipes and a grocery list</div>
+<div class="feature-line" data-en="Your plan stays on your device" data-es="Tu plan se guarda en tu dispositivo">Your plan stays on your device</div>
+<div class="actions"><a class="btn" href="/eating/" target="_blank" rel="noopener" data-en="OPEN BETTER EATING" data-es="ABRIR BETTER EATING">OPEN BETTER EATING</a></div>
+</div>
+<img class="feature-image" src="https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1100&q=85" alt="Fresh, colorful meal ingredients arranged for meal preparation" loading="lazy" decoding="async">
+</div></section>
+<section class="section coach" id="coach"><div class="shell feature">
+<img class="feature-image" src="/self-love-gym/photos/coach.png" alt="Fitness coach planning client sessions at her desk" loading="lazy" decoding="async">
+<div class="feature-content">
+<div class="kicker" data-en="03 / COACH DESK · PAID SUBSCRIPTION" data-es="03 / COACH DESK · SUSCRIPCIÓN DE PAGO">02 / COACH DESK · PAID SUBSCRIPTION</div>
+<h2 data-en="THE COACH <i>DESK.</i>" data-es="TU PANEL <i>PARA ENTRENADORES.</i>">THE COACH <i>DESK.</i></h2>
+<div class="price">$4.99 <small data-en="/ month" data-es="/ mes">/ month</small></div>
+<p class="summary" data-en="Your private coaching workspace for clients, sessions, memberships and manual payment notes. One simple place to stay organized." data-es="Tu espacio privado para clientes, sesiones, membresías y registro manual de pagos. Todo organizado en un solo lugar.">Your private coaching workspace for clients, sessions, memberships and manual payment notes. One simple place to stay organized.</p>
+<div class="actions">
+<a class="btn light" href="#coach" target="_blank" rel="noopener" data-en="SUBSCRIBE FOR $4.99 / MONTH" data-es="SUSCRIBIRME POR $4.99 / MES">SUBSCRIBE FOR $4.99 / MONTH</a>
+<button type="button" class="btn outline-light" data-open-coach-demo data-en="VIEW INTERACTIVE DEMO" data-es="VER DEMO INTERACTIVO">VIEW INTERACTIVE DEMO</button>
+</div>
+<p class="micro" data-en="Applicable sales tax is calculated at checkout. Register using the same email you paid with. An active subscription unlocks access automatically." data-es="Stripe calcula los impuestos aplicables al pagar. Regístrate con el mismo correo de compra. La suscripción activa habilita tu acceso automáticamente.">Applicable sales tax is calculated at checkout. Register using the same email you paid with. An active subscription unlocks access automatically.</p>
+<a class="sign-in" href="https://thelaunchera.com/apps/self-love-gym/" target="_blank" rel="noopener" data-en="Already subscribed? Sign in" data-es="¿Ya te suscribiste? Iniciar sesión">Already subscribed? Sign in</a>
+</div>
+</div></section>
+<section class="contact" id="contact"><div class="shell contact-grid">
+<div class="contact-content">
+<div class="kicker" data-en="QUESTIONS?" data-es="¿PREGUNTAS?">QUESTIONS?</div>
+<h2 data-en="LET'S <i>talk.</i>" data-es="HABLEMOS <i>hoy.</i>">LET'S <i>talk.</i></h2>
+<p data-en="Need help choosing a product, signing in, or managing a subscription? Write to The Launch Era." data-es="¿Necesitas ayuda para elegir una app, entrar a tu cuenta o gestionar tu suscripción? Escríbele a The Launch Era.">Need help choosing a product, signing in, or managing a subscription? Write to The Launch Era.</p>
+<button type="button" class="btn" data-open-contact data-en="CONTACT ME" data-es="CONTÁCTAME">CONTACT ME</button>
+</div>
+<img class="contact-image" src="/self-love-gym/photos/contact.png" alt="Fitness coach portrait in a minimalist studio" loading="lazy" decoding="async">
+</div></section>
+</main>
+<footer class="footer"><div class="shell footer-content"><span>SELF LOVE GYM · POWERED BY THE LAUNCH ERA</span>
+<div><a href="https://thelaunchera.com/apps/self-love-gym/terms.html" target="_blank" rel="noopener" data-en="Terms" data-es="Términos">Terms</a><a href="https://thelaunchera.com/apps/self-love-gym/privacy.html" target="_blank" rel="noopener" data-en="Privacy" data-es="Privacidad">Privacy</a><a href="mailto:hello@thelaunchera.com" data-en="Support" data-es="Ayuda">Support</a></div></div></footer>
+<dialog class="contact-dialog" id="contact-dialog" aria-label="Contact Self Love Gym">
+<div class="contact-modal-head"><div><span class="kicker" data-en="SELF LOVE GYM / CONTACT" data-es="SELF LOVE GYM / CONTACTO">SELF LOVE GYM / CONTACT</span><h2 data-en="LET'S <i>talk.</i>" data-es="HABLEMOS <i>hoy.</i>">LET'S <i>talk.</i></h2></div>
+<button type="button" id="close-contact" aria-label="Close contact form">X</button></div>
+<p class="contact-form-intro" data-en="Questions about the free workouts, Coach Desk or billing? Send us a message. Your inquiry goes to our private Studio." data-es="¿Tienes preguntas sobre los ejercicios gratuitos, Coach Desk o los pagos? Envíanos un mensaje. Tu consulta llega a nuestro Studio privado.">Questions about the free workouts, Coach Desk or billing? Send us a message. Your inquiry goes to our private Studio.</p>
+<form id="slg-contact-form" autocomplete="on">
+<div class="contact-two">
+<label class="contact-field"><span data-en="YOUR NAME" data-es="TU NOMBRE">YOUR NAME</span><input name="name" type="text" maxlength="120" minlength="2" autocomplete="name" required></label>
+<label class="contact-field"><span data-en="EMAIL" data-es="CORREO">EMAIL</span><input name="email" type="email" maxlength="180" autocomplete="email" required></label></div>
+<div class="contact-two">
+<label class="contact-field"><span data-en="PHONE (OPTIONAL)" data-es="TELÉFONO (OPCIONAL)">PHONE (OPTIONAL)</span><input name="phone" type="tel" maxlength="50" autocomplete="tel"></label>
+<label class="contact-field"><span data-en="WHAT CAN WE HELP WITH?" data-es="¿EN QUÉ PODEMOS AYUDARTE?">WHAT CAN WE HELP WITH?</span>
+<select name="topic" required><option value="general" data-en="General question" data-es="Consulta general">General question</option>
+<option value="free_workout" data-en="Free workout app" data-es="App gratuita de ejercicios">Free workout app</option>
+<option value="coach_desk" data-en="Coach Desk" data-es="Coach Desk">Coach Desk</option>
+<option value="billing" data-en="Billing / subscription" data-es="Pagos / suscripción">Billing / subscription</option>
+<option value="other" data-en="Something else" data-es="Otro tema">Something else</option></select></label></div>
+<label class="contact-field"><span data-en="YOUR MESSAGE" data-es="TU MENSAJE">YOUR MESSAGE</span><textarea name="message" rows="4" minlength="10" maxlength="2500" required data-en-placeholder="Tell us how we can help..." data-es-placeholder="Cuéntanos cómo podemos ayudarte..." placeholder="Tell us how we can help..."></textarea></label>
+<div class="contact-trap" aria-hidden="true"><label>Website <input tabindex="-1" autocomplete="off" type="text" name="website"></label></div>
+<div class="contact-form-actions"><button type="submit" class="btn" id="contact-submit" data-en="SEND MY MESSAGE" data-es="ENVIAR MENSAJE">SEND MY MESSAGE</button>
+<span class="contact-form-help" data-en="We'll reply to your email." data-es="Te responderemos por correo.">We'll reply to your email.</span></div>
+<p id="contact-feedback" role="status" aria-live="polite"></p>
+<small class="contact-fallback"><span data-en="Form not working? You can also" data-es="¿No funciona el formulario? También puedes">Form not working? You can also</span> <a href="mailto:hello@thelaunchera.com?subject=Self%20Love%20Gym%20inquiry" data-en="email us directly." data-es="escribirnos por correo.">email us directly.</a></small>
+</form>
+</dialog>
+<dialog class="demo-dialog" id="coach-demo-dialog" aria-label="Coach Desk interactive sample" aria-modal="true">
+<div class="demo-bar"><div class="demo-brand"><strong>SELF LOVE GYM / COACH DESK</strong><small data-en="INTERACTIVE PREVIEW · SAMPLE DATA" data-es="DEMO INTERACTIVO · DATOS FICTICIOS">INTERACTIVE PREVIEW · SAMPLE DATA</small></div><div class="demo-controls">
+<a href="https://thelaunchera.com/apps/self-love-gym/?demo=1" target="_blank" rel="noopener" data-en="FULL SCREEN" data-es="PANTALLA COMPLETA">FULL SCREEN</a>
+<button type="button" data-close-coach-demo aria-label="Close demo">X</button>
+</div></div><div class="demo-guide" data-en="Explore clients, sessions and memberships. No account or payment needed to try the demo." data-es="Explora clientes, sesiones y membresías. No necesitas cuenta ni pagar para probar el demo.">Explore clients, sessions and memberships. No account or payment needed to try the demo.</div><div class="demo-holder" id="coach-demo-holder"><div class="demo-loading" id="coach-demo-loading" role="status" data-en="Opening sample workspace…" data-es="Abriendo el panel de ejemplo…">Opening sample workspace…</div></div></dialog>
+<script src="/self-love-gym/analytics.js?v=20261201-traffic" defer></script>
+<script>
+
+(function(){
+let lang="en";
+function setLanguage(v){lang=v;document.documentElement.lang=v;document.querySelectorAll("[data-en][data-es]").forEach(el=>{el.innerHTML=el.getAttribute("data-"+v)});document.querySelectorAll("[data-language]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.language===v)));document.querySelectorAll("[data-en-placeholder][data-es-placeholder]").forEach(el=>el.setAttribute("placeholder",el.getAttribute("data-"+v+"-placeholder")));if(window.slgCoachBilling)window.slgCoachBilling.applyLanguage(v);try{localStorage.setItem("slg-site-lang",v)}catch(_){}}
+document.querySelectorAll("[data-language]").forEach(b=>b.addEventListener("click",()=>setLanguage(b.dataset.language)));
+
+const coachSubscribe=document.getElementById("coach-desk-subscribe");
+const coachPrice=document.getElementById("coach-desk-price");
+const coachHero=document.getElementById("coach-price-hero");
+const coachHeroCta=document.getElementById("coach-price-hero-cta");
+const coachTaxNote=document.getElementById("coach-desk-tax-note");
+const coachFeedback=document.getElementById("coach-checkout-feedback");
+const BILLING_URL="https://atrkarecooxkzmpkxrdu.supabase.co/functions/v1/slg-coach-desk-checkout";
+const BILLING_KEY="sb_publishable_1gFrwfVfMlw1JkA1DRGb6g_eSLokc7H";
+let coachBillingConfig=null;
+function money(amount,currency){return new Intl.NumberFormat(lang==="es"?"es-US":"en-US",{style:"currency",currency:(currency||"usd").toUpperCase()}).format(amount/100)}
+function applyCoachBillingLanguage(language){
+ if(!coachBillingConfig)return;
+ const amount=money(coachBillingConfig.amount,coachBillingConfig.currency);
+ const period=language==="es"?"/ mes":"/ month";
+ if(coachPrice)coachPrice.innerHTML=amount+' <small>'+period+'</small>';
+ const heroEn="Start with free workouts at your own pace. For trainers, Coach Desk keeps your business organized for "+amount+"/month plus applicable tax.";
+ const heroEs="Empieza con ejercicios gratuitos a tu ritmo. Si eres entrenador o entrenadora, organiza tu negocio con Coach Desk por "+amount+" al mes, más los impuestos aplicables.";
+ if(coachHero){coachHero.dataset.en=heroEn;coachHero.dataset.es=heroEs;coachHero.textContent=language==="es"?heroEs:heroEn;}
+ const ctaEn="COACH DESK · "+amount+"/MONTH",ctaEs="COACH DESK · "+amount+"/MES";
+ if(coachHeroCta){coachHeroCta.dataset.en=ctaEn;coachHeroCta.dataset.es=ctaEs;coachHeroCta.textContent=language==="es"?ctaEs:ctaEn;}
+ const buyEn="SUBSCRIBE FOR "+amount+" / MONTH",buyEs="SUSCRIBIRME POR "+amount+" / MES";
+ if(coachSubscribe){coachSubscribe.dataset.en=buyEn;coachSubscribe.dataset.es=buyEs;coachSubscribe.textContent=language==="es"?buyEs:buyEn;}
+ if(coachTaxNote&&coachBillingConfig.trialPeriodDays>0){coachTaxNote.textContent=language==="es"?"Incluye "+coachBillingConfig.trialPeriodDays+" días gratis. Se requiere un método de pago; después comienza la suscripción mensual más los impuestos aplicables.":"Includes a "+coachBillingConfig.trialPeriodDays+"-day free trial. A payment method is required; the monthly subscription plus applicable tax begins after the trial.";}
+}
+window.slgCoachBilling={applyLanguage:applyCoachBillingLanguage};
+async function loadCoachBilling(){
+ try{
+  const response=await fetch(BILLING_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":BILLING_KEY},body:JSON.stringify({action:"config"})});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data?.ok||!data.checkoutReady)return;
+  coachBillingConfig=data;applyCoachBillingLanguage(lang);
+ }catch(_){/* The existing Stripe Payment Link remains the safe fallback until dynamic billing is ready. */}
+}
+coachSubscribe?.addEventListener("click",async event=>{
+ if(!coachBillingConfig?.checkoutReady){return;}
+ event.preventDefault();coachFeedback.textContent=lang==="es"?"Preparando el pago seguro…":"Preparing secure checkout…";coachSubscribe.setAttribute("aria-disabled","true");coachSubscribe.style.pointerEvents="none";
+ try{
+  const response=await fetch(BILLING_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":BILLING_KEY},body:JSON.stringify({action:"create",requestId:crypto.randomUUID()})});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data?.ok)throw new Error(data?.error||"checkout_failed");
+  window.location.assign(data.url);
+ }catch(_){coachFeedback.textContent=lang==="es"?"No pudimos abrir el pago en este momento. Inténtalo de nuevo en unos minutos.":"Checkout is temporarily unavailable. Please try again in a few minutes.";}
+ finally{coachSubscribe.removeAttribute("aria-disabled");coachSubscribe.style.pointerEvents="";}
+});
+loadCoachBilling();
+
+try{if(localStorage.getItem("slg-site-lang")==="es")setLanguage("es")}catch(_){}
+const dialog=document.getElementById("coach-demo-dialog");
+const holder=document.getElementById("coach-demo-holder");
+let lastDemoTrigger=null;const loading=document.getElementById("coach-demo-loading");
+function openDemo(e){lastDemoTrigger=e&&e.currentTarget?e.currentTarget:null;if(typeof dialog.showModal!=="function"){window.open("https://thelaunchera.com/apps/self-love-gym/?demo=1","_blank","noopener");return}dialog.showModal();document.body.classList.add("demo-open");loading.hidden=false;if(!holder.querySelector("iframe")){const frame=document.createElement("iframe");frame.title="Coach Desk interactive preview with sample data";frame.referrerPolicy="strict-origin-when-cross-origin";frame.addEventListener("load",()=>{loading.hidden=true});frame.src="https://thelaunchera.com/apps/self-love-gym/?demo=1";holder.appendChild(frame)}}
+document.querySelectorAll("[data-open-coach-demo]").forEach(b=>b.addEventListener("click",openDemo));
+document.querySelector("[data-close-coach-demo]").addEventListener("click",()=>dialog.close());
+dialog.addEventListener("close",()=>{holder.querySelector("iframe")?.remove();loading.hidden=false;document.body.classList.remove("demo-open");lastDemoTrigger?.focus()});
+dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});
+
+const contactDialog=document.getElementById("contact-dialog");
+const contactForm=document.getElementById("slg-contact-form");
+const feedback=document.getElementById("contact-feedback");
+let contactTrigger=null;
+function openContact(e){contactTrigger=e.currentTarget;feedback.textContent="";
+ if(typeof contactDialog.showModal==="function")contactDialog.showModal();
+ else{document.getElementById("contact").scrollIntoView({behavior:"smooth"});}
+}
+document.querySelectorAll("[data-open-contact]").forEach(b=>b.addEventListener("click",openContact));
+document.getElementById("close-contact").addEventListener("click",()=>contactDialog.close());
+contactDialog.addEventListener("click",e=>{if(e.target===contactDialog)contactDialog.close()});
+contactDialog.addEventListener("close",()=>contactTrigger?.focus());
+
+// Optional email delivery for the free app. The app remains publicly accessible without signup.
+const freebieForm=document.getElementById("slg-freebie-form");
+const freebieFeedback=document.getElementById("slg-freebie-feedback");
+freebieForm.addEventListener("submit",async e=>{
+ e.preventDefault();if(!freebieForm.reportValidity())return;
+ const button=document.getElementById("slg-freebie-submit");button.disabled=true;
+ freebieFeedback.textContent=lang==="es"?"Enviando tu acceso…":"Sending your access link…";
+ const data=new FormData(freebieForm);
+ try{
+  const response=await fetch("https://atrkarecooxkzmpkxrdu.supabase.co/functions/v1/slg-freebie-delivery",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:String(data.get("name")||"").trim(),email:String(data.get("email")||"").trim(),consent:data.get("consent")==="on",website:String(data.get("website")||""),locale:lang})});
+  const out=await response.json().catch(()=>null);
+  if(!response.ok||!out?.ok)throw new Error(out?.error||"delivery_failed");
+  freebieForm.reset();freebieFeedback.textContent=out.message||(lang==="es"?"Revisa tu correo.":"Check your inbox.");
+ }catch(err){freebieFeedback.textContent=lang==="es"?"No pudimos enviar el acceso. Intenta de nuevo en unos minutos.":"We couldn't send the access link. Please try again in a few minutes."}
+ finally{button.disabled=false}
+});
+
+contactForm.addEventListener("submit",async e=>{
+ e.preventDefault();
+ if(!contactForm.reportValidity())return;
+ const submit=document.getElementById("contact-submit");
+ submit.disabled=true;
+ feedback.textContent=lang==="es"?"Enviando consulta…":"Sending your inquiry…";
+ const data=new FormData(contactForm);
+ const id=crypto.randomUUID();
+ const payload={
+   submission_id:id,name:String(data.get("name")||"").trim(),
+   email:String(data.get("email")||"").trim(),phone:String(data.get("phone")||"").trim(),
+   topic:String(data.get("topic")||"general"),message:String(data.get("message")||"").trim(),
+   website:String(data.get("website")||""),locale:lang
+ };
+ try{
+   const res=await fetch("https://atrkarecooxkzmpkxrdu.supabase.co/functions/v1/slg-studio-inquiry",{
+     method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)
+   });
+   const out=await res.json().catch(()=>null);
+   if(!res.ok||!out?.ok)throw new Error(res.status===429?"rate_limit":"delivery_failed");
+   contactForm.reset();
+   feedback.textContent=lang==="es"?"Recibimos tu consulta. Revisa tu correo; vamos a revisar tu mensaje y te responderemos por email.":"We received your inquiry. Please check your email — we’ll review your message and reply there.";
+ }catch(err){
+   feedback.textContent=err.message==="rate_limit"?
+     (lang==="es"?"Ya recibimos varias consultas de este correo. Intenta de nuevo más tarde.":"Several inquiries were received from this email. Please try again later."):
+     (lang==="es"?"No se pudo enviar. Intenta otra vez o usa el enlace de correo.":"Could not send the message. Please retry or use the email link.");
+ }finally{submit.disabled=false}
+});
+
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+{
+  "schema": "tle.product-showcase.v1",
+  "brand": "Self Love Gym",
+  "updated_at": "2026-12-02",
+  "public_landing": "https://thelaunchera.com/self-love-gym/",
+  "public_demo": "https://thelaunchera.com/apps/self-love-gym/?demo=1",
+  "contact_email": "hello@thelaunchera.com",
+  "language_options": ["en", "es"],
+  "products": [
+    {
+      "id": "self-love-gym-free",
+      "name": "Self Love Gym",
+      "type": "free_web_app",
+      "price_usd": 0,
+      "billing_period": null,
+      "public_app": "https://app.thelaunchera.com/self-love-gym/",
+      "demo": "https://thelaunchera.com/self-love-gym/#preview",
+      "access": "email_required",
+      "status": "published",
+      "access_requires_auth": true
+    },
+    {
+      "id": "better-eating",
+      "name": "Better Eating",
+      "type": "free_web_app",
+      "price_usd": 0,
+      "billing_period": null,
+      "public_app": "https://thelaunchera.com/eating/",
+      "access": "email_required",
+      "status": "published",
+      "brand": "Self Love Gym",
+      "note": "Standalone free meal-prep planner; separate from the workout app.",
+      "access_requires_auth": true
+    },
+    {
+      "id": "self-love-gym-coach-desk",
+      "name": "Coach Desk",
+      "type": "monthly_subscription",
+      "price_usd": 4.99,
+      "billing_period": "month",
+      "public_app": "https://thelaunchera.com/apps/self-love-gym/",
+      "demo": "https://thelaunchera.com/apps/self-love-gym/?demo=1",
+      "billing_status": "stripe_live_dynamic_checkout_configured",
+      "checkout_mode": "server_created_stripe_checkout_session",
+      "purchase_email_matching": "enforced_by_supabase_auth_email_and_subscription",
+      "account_access": "paid_subscription_or_owner",
+      "status": "checkout_live_price_and_webhook_configured_smoke_test_pending",
+      "subscription_price_id": "price_1UiItsCnlGzKRSIMKSW16RXl",
+      "stripe_product_id": "prod_VfarvqZIixQvYy",
+      "stripe_tax_automatic": true,
+      "tax_registration_status": "florida_state_sales_tax_active",
+      "stripe_tax_registration_id": "taxreg_1UiL0ZCnlGzKRSIMus4UKtDn"
+    }
+  ],
+  "studio_note": "Product metadata for Studio; external Studio CRM sync is separate. Coach Desk uses server-created Stripe Checkout Sessions and the active $4.99 monthly Stripe Price. The old $2.99 Payment Link remains inactive and is not the public checkout route. Stripe Tax automatic calculation is enabled and Florida state sales tax registration is active. Product taxability remains determined by its Stripe product tax code and customer location.",
+  "media": {
+    "campaign": "Fitness Editorial",
+    "source_folder": "https://drive.google.com/drive/folders/1wui7lyJM3Ax3ASrlJswJgl_NWjD-Cq21",
+    "public_assets": {
+      "hero": "https://thelaunchera.com/self-love-gym/photos/hero.webp",
+      "workouts": "https://thelaunchera.com/self-love-gym/photos/workouts.webp",
+      "coach": "https://thelaunchera.com/self-love-gym/photos/coach.webp",
+      "how": "https://thelaunchera.com/self-love-gym/photos/how.webp",
+      "contact": "https://thelaunchera.com/self-love-gym/photos/contact.webp"
+    },
+    "images_generated": true
+  }
+}
