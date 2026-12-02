@@ -222,6 +222,36 @@ async function renderPacks(run){
  search.oninput=filter.onchange=()=>{page=1;draw()};draw();
  const history=section('Borradores y colecciones históricas'),details=el('details');details.append(el('summary','','Ver '+old.length+' borradores antiguos (no se venden)'));for(const p of old){const ids=p.product_stickers||[],eligible=ids.filter(x=>{const r=bySticker.get(x.sticker_id);return r&&studioSellable(r)}).length;const c=card(p.name_es,p.name_en+' · '+eligible+' de '+ids.length+' referencias disponibles','Borrador histórico');c.append(el('p','muted','No es un pack comercial ni representa la cantidad total de stickers. Se conserva como referencia.'));details.append(c)}history.append(details);
 }
+async function renderCardCatalogManager(run){
+ const {data,error}=await sb.from('shop_card_design_catalog').select('design_id,title_en,title_es,category,collection,status,created_at').order('created_at',{ascending:false});
+ if(error)throw error;if(run!==epoch||tab!=='card-catalog')return;
+ view.replaceChildren();header('Card Club · Crear tarjetas','Crea diseños nuevos desde cero. Cada tarjeta guarda sus artes originales en privado y previews separados. Queda como borrador hasta que la publiques.');
+ const form=el('form','panel');form.style.cssText='display:grid;gap:12px;max-width:760px';
+ const field=(label,type='text',value='')=>{const wrap=el('label','field');wrap.append(el('span','',label));const input=el('input');input.type=type;input.value=value;input.required=true;wrap.append(input);form.append(wrap);return input};
+ const slug=field('ID de la tarjeta (sin vintage-new-)','text','');
+ const en=field('Nombre en inglés'),es=field('Nombre en español');
+ const categoryWrap=el('label','field');categoryWrap.append(el('span','','Categoría'));const category=el('select');for(const [v,l] of [['birthday','Birthday'],['friendship','Friendship'],['thanks','Thank you'],['love','Love'],['encourage','Encouragement'],['holiday','Holiday'],['baby','Baby'],['graduation','Graduation'],['wedding','Wedding'],['anniversary','Anniversary'],['housewarming','Housewarming'],['invitation','Invitation'],['royal','Royal']]){const o=el('option','',l);o.value=v;category.append(o)}categoryWrap.append(category);form.append(categoryWrap);
+ const collection=field('Colección','text','The Little Things');
+ const bg=field('Color de fondo (HEX)','text','#f2e6dd'),ink=field('Color de texto (HEX)','text','#754358');
+ const uploadField=(label,accept)=>{const wrap=el('label','field');wrap.append(el('span','',label));const input=el('input');input.type='file';input.accept=accept;input.required=true;wrap.append(input);form.append(wrap);return input};
+ const artEn=uploadField('Original EN · JPG o PNG (10 KB–20 MB)','image/jpeg,image/png'),artEs=uploadField('Original ES · JPG o PNG (10 KB–20 MB)','image/jpeg,image/png');
+ const previewEn=uploadField('Preview EN · JPG (10 KB–1 MB)','image/jpeg'),previewEs=uploadField('Preview ES · JPG (10 KB–1 MB)','image/jpeg');
+ const help=el('p','muted','Sube 4 archivos: original EN y ES (entrega privada), más preview EN y ES (también privada). Usa previews optimizadas y sin datos personales. La publicación exige ambas versiones verificadas.');
+ const status=el('p','muted','');const submit=button('Crear tarjeta como borrador',async()=>{
+  const id=slug.value.trim().toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'');
+  if(!id||id.length>80||!en.value.trim()||!es.value.trim()||!/^#[0-9a-fA-F]{6}$/.test(bg.value)||!/^#[0-9a-fA-F]{6}$/.test(ink.value)){status.textContent='Revisa el ID, los nombres y los colores HEX.';return}
+  if(![artEn,artEs,previewEn,previewEs].every(x=>x.files&&x.files[0])){status.textContent='Faltan uno o más archivos.';return}
+  const body=new FormData();for(const [k,v] of Object.entries({design_id:id,title_en:en.value.trim(),title_es:es.value.trim(),category:category.value,collection:collection.value.trim(),bg:bg.value,ink:ink.value,art_en:artEn.files[0],art_es:artEs.files[0],preview_en:previewEn.files[0],preview_es:previewEs.files[0]}))body.append(k,v);
+  submit.disabled=true;status.textContent='Subiendo y verificando archivos privados…';
+  try{const {data,error}=await sb.functions.invoke('pop-peel-card-catalog-admin',{body});if(error)throw error;if(!data?.success||data.verified!==true)throw Error(data?.error||'No se confirmó la verificación.');status.textContent='Tarjeta creada como borrador y los 4 archivos fueron verificados. Revisa la vista previa antes de publicarla.';await renderCardCatalogManager(epoch)}
+  catch(e){status.textContent=e.message||'No se pudo crear la tarjeta.';submit.disabled=false}
+ },true);
+ form.append(help,submit,status);view.append(form);
+ const list=section('Tus tarjetas nuevas');list.append(el('p','muted','Los borradores no aparecen en el website. Publicar habilita el diseño para el catálogo de Card Club cuando las dos versiones están verificadas.'));
+ const grid=el('div','grid');
+ for(const row of data||[]){const c=card(row.title_en,row.title_es+' · '+row.category,row.status==='published'?'Publicada':row.status==='archived'?'Archivada':'Borrador');c.append(el('p','muted',row.design_id+' · '+row.collection));if(row.status==='draft'){const publish=button('Publicar y habilitar compra',async()=>{if(!confirm('¿Publicar esta tarjeta bilingüe en el website de Card Club?'))return;publish.disabled=true;try{const {data,error}=await sb.rpc('studio_publish_card_design',{p_design_id:row.design_id});if(error)throw error;if(data?.status!=='published')throw Error('No se confirmó la publicación.');message('#notice','Tarjeta publicada. Actualiza el Card Club para verla.','ok');await renderCardCatalogManager(epoch)}catch(e){message('#notice',e.message||'No se pudo publicar.');publish.disabled=false}});actions(c,publish)}grid.append(c)}
+ if(!grid.children.length)grid.append(empty('Todavía no has creado tarjetas nuevas.'));list.append(grid);view.append(list);
+}
 async function renderCardDesignManager(run){
  const {data,error}=await sb.from('shop_vintage_card_artwork').select('design_id,language,expected_bytes,object_path,verified_at,verified_sha256').order('design_id').order('language');
  if(error)throw error;if(run!==epoch||tab!=='card-designs')return;
