@@ -34,3 +34,9 @@
 .stripe-online-empty,.stripe-online-error{font-size:12px;padding:10px 0;color:#837989}
 .stripe-online-error{color:#a33e3e}
 @media(max-width:700px){.stripe-connect-card,.stripe-online-payments{padding:17px;border-radius:16px}.stripe-connect-head{gap:10px;flex-wrap:wrap}.stripe-connect-copy{flex:1 1 calc(100% - 58px)}.stripe-connect-pill{margin-left:54px}.stripe-connect-actions{align-items:stretch}.stripe-connect-actions .primary-button,.stripe-connect-actions .secondary-button{justify-content:center}.stripe-online-row{align-items:flex-start}.stripe-online-amount strong{font-size:13px}}
+
+.stripe-subscription-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;padding-top:15px;border-top:1px solid #f0eaf1;color:#4b3d50;font-size:12px}
+.stripe-subscription-heading span{display:grid;place-items:center;min-width:23px;height:23px;padding:0 6px;border-radius:99px;background:#f7edf8;color:#7c3d92;font-weight:800}
+.stripe-payment-status.active,.stripe-payment-status.trialing{color:#28784a}
+.stripe-payment-status.past_due,.stripe-payment-status.incomplete,.stripe-payment-status.paused{color:#9a7b3d}
+.stripe-payment-status.canceled,.stripe-payment-status.unpaid,.stripe-payment-status.incomplete_expired{color:#b04a4a}
