@@ -628,7 +628,7 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
  <label>Offer name<input id="billing-offer-name" type="text" maxlength="80" placeholder="Launch offer" required></label>
  <label>Promo code<input id="billing-offer-code" type="text" maxlength="24" placeholder="WELCOME20" required></label>
  <div class="billing-form-row"><label>Discount type<select id="billing-offer-type"><option value="percent">Percentage</option><option value="amount">Fixed amount (USD)</option></select></label><label>Value<input id="billing-offer-value" type="number" min="0.01" step="0.01" value="20" required></label></div>
- <div class="billing-form-row"><label>Duration<select id="billing-offer-duration"><option value="once">First invoice only</option><option value="repeating">Multiple months</option><option value="forever">For the subscription lifetime</option></select></label><label id="billing-months-wrap">Number of months<input id="billing-offer-months" type="number" min="1" max="24" value="2"></label></div>
+ <div class="billing-form-row"><label>Duration<select id="billing-offer-duration"><option value="once">First invoice only</option><option value="repeating">Multiple months</option><option value="forever">For the subscription lifetime</option></select></label><label id="billing-months-wrap" hidden>Number of months<input id="billing-offer-months" type="number" min="1" max="24" value="2"></label></div>
  <div class="billing-form-row"><label>Maximum uses (optional)<input id="billing-offer-max" type="number" min="1" step="1" placeholder="Unlimited"></label><label>Expires on (optional)<input id="billing-offer-expiry" type="date"></label></div>
  <button class="btn pink" id="billing-offer-submit" type="submit">Create discount code</button></form><p class="billing-footnote">A 100% discount for one invoice gives one free billing period. Use the trial setting for a 30-day free trial.</p></section>
 </div>
@@ -1093,30 +1093,6 @@ $("billing-offer-form").addEventListener("submit",async e=>{
 $("billing-offer-duration").addEventListener("change",()=>{$("billing-months-wrap").hidden=$("billing-offer-duration").value!=="repeating"});
 $("billing-refresh").addEventListener("click",loadBilling);
 $("open-pricing").addEventListener("click",()=>setPage("pricing"));
-
-// Mobile drawer behavior mirrors Pop & Peel Studio: open, dismiss, lock scroll, and restore focus.
-const studioLayout=document.querySelector("#app .layout");
-const studioSidebar=$("sidebar");
-const studioMenuToggle=$("menu-toggle");
-const studioMenuClose=$("menu-close");
-const studioNavShade=$("nav-shade");
-function setStudioMenuOpen(open){
- const isMobile=window.matchMedia("(max-width: 750px)").matches;
- const shouldOpen=Boolean(open)&&isMobile;
- studioLayout?.classList.toggle("menu-open",shouldOpen);
- studioMenuToggle?.setAttribute("aria-expanded",String(shouldOpen));
- studioSidebar?.setAttribute("aria-hidden",String(isMobile&&!shouldOpen));
- if(studioSidebar)studioSidebar.inert=isMobile&&!shouldOpen;
- document.body.classList.toggle("slg-menu-open",shouldOpen);
- if(!shouldOpen&&isMobile)studioMenuToggle?.focus({preventScroll:true});
-}
-studioMenuToggle?.addEventListener("click",()=>setStudioMenuOpen(true));
-studioMenuClose?.addEventListener("click",()=>setStudioMenuOpen(false));
-studioNavShade?.addEventListener("click",()=>setStudioMenuOpen(false));
-document.querySelectorAll("#app [data-page]").forEach(button=>button.addEventListener("click",()=>setStudioMenuOpen(false)));
-document.addEventListener("keydown",event=>{if(event.key==="Escape"&&studioLayout?.classList.contains("menu-open"))setStudioMenuOpen(false)});
-window.addEventListener("resize",()=>{if(!window.matchMedia("(max-width: 750px)").matches)setStudioMenuOpen(false)});
-if(window.matchMedia("(max-width: 750px)").matches){studioSidebar?.setAttribute("aria-hidden","true");if(studioSidebar)studioSidebar.inert=true}
 
 window.addEventListener("focus",()=>{if(ownerReady)refresh()});
 setInterval(()=>{if(ownerReady&&document.visibilityState==="visible")refresh()},45000);
