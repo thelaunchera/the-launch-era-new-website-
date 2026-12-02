@@ -671,6 +671,14 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 <div class="product"><div class="eyebrow">MONTHLY SUBSCRIPTION</div><strong>Coach Desk · $4.99</strong><p>Private coaching workspace, billed through Stripe plus applicable taxes.</p><a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Open Stripe</a></div>
 <div class="product"><div class="eyebrow">INTERACTIVE SAMPLE</div><strong>Coach Desk demo</strong><p>Public demonstration with sample data. No client information.</p><a href="https://thelaunchera.com/apps/self-love-gym/?demo=1" target="_blank" rel="noopener">Open demo</a></div>
 </div>
+<section class="panel slg-pricing-panel" id="slg-coach-desk-pricing" style="margin-top:18px">
+ <div class="panel-head"><div><h2>Coach Desk subscription price</h2><small>Monthly billing · synced directly with Stripe</small></div><small id="coach-desk-price-status" role="status">Loading current price…</small></div>
+ <div class="slg-pricing-fields">
+  <label>Monthly price (USD)<input id="coach-desk-price" type="number" min="0.50" max="10000" step="0.01" inputmode="decimal" value="4.99"></label>
+  <button class="btn pink small" id="coach-desk-price-save" type="button">Save &amp; sync Stripe</button>
+ </div>
+ <p class="slg-pricing-note">Price changes apply to new subscriptions. Existing subscriptions keep their current price unless you separately change them in Stripe.</p>
+</section>
 <!-- Owner-only Stripe app billing controls; payment credentials stay server-side. -->
 <section class="panel slg-pricing-panel" id="slg-product-pricing">
  <div class="panel-head"><div><h2>App pricing &amp; Stripe</h2><small>Manage every current and future app from one place</small></div><small id="product-pricing-status" role="status">Open this section to load settings.</small></div>
@@ -1401,6 +1409,40 @@ async function slgBillingAction(payload){
  if(!response.ok||!out?.ok)throw new Error(out?.error||"App billing request failed.");
  return out;
 }
+async function slgCoachBillingAction(payload){
+ const {data:{session}}=await client.auth.getSession();
+ if(!session?.access_token)throw new Error("Sign in again to manage Coach Desk billing.");
+ const response=await fetch("https://atrkarecooxkzmpkxrdu.supabase.co/functions/v1/slg-studio-billing",{
+  method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify(payload)
+ });
+ const out=await response.json().catch(()=>null);
+ if(!response.ok||!out?.ok)throw new Error(out?.error||"Coach Desk billing update failed.");
+ return out;
+}
+async function loadCoachDeskPrice(){
+ if(!ownerReady)return;
+ const status=$("coach-desk-price-status"),input=$("coach-desk-price");
+ if(!status||!input)return;
+ status.textContent=tr("Loading Stripe price…","Cargando precio de Stripe…");
+ try{
+  const out=await slgCoachBillingAction({action:"get_config"});
+  if(!out.stripeReady)throw new Error("Live Stripe billing is not configured.");
+  if(!out.activePrice)throw new Error("No active Coach Desk price was found.");
+  input.value=(Number(out.activePrice.amount)/100).toFixed(2);
+  status.textContent=tr("Active in Stripe · $"+input.value+"/month","Activo en Stripe · $"+input.value+"/mes");
+ }catch(err){status.textContent=tr("Could not load Coach Desk price.","No se pudo cargar el precio de Coach Desk.")+" "+(err.message||"")}
+}
+$("coach-desk-price-save").addEventListener("click",async()=>{
+ const input=$("coach-desk-price"),status=$("coach-desk-price-status"),button=$("coach-desk-price-save"),amount=Number(input.value);
+ if(!Number.isFinite(amount)||amount<0.5||amount>10000){status.textContent=tr("Enter a monthly price between $0.50 and $10,000.","Introduce un precio mensual entre $0.50 y $10,000.");return}
+ button.disabled=true;status.textContent=tr("Syncing new price with Stripe…","Sincronizando el nuevo precio con Stripe…");
+ try{
+  const out=await slgCoachBillingAction({action:"update_price",amountCents:Math.round(amount*100)});
+  input.value=(Number(out.activePrice?.amount??Math.round(amount*100))/100).toFixed(2);
+  status.textContent=tr("Stripe price active · $"+input.value+"/month","Precio activo en Stripe · $"+input.value+"/mes");
+ }catch(err){status.textContent=(err.message||"Stripe price update failed.")}
+ finally{button.disabled=false}
+});
 async function loadProductPricingSettings(){
  if(!ownerReady)return;
  const target=$("product-pricing-list"),status=$("product-pricing-status");
@@ -1460,8 +1502,8 @@ $("slg-add-app").addEventListener("click",async()=>{
  }catch(err){status.textContent=err.message||"Could not add app."}
  finally{button.disabled=false}
 });
-document.querySelector('[data-page="products"]').addEventListener("click",()=>{if(ownerReady)loadProductPricingSettings()});
-$("refresh").addEventListener("click",()=>{if(ownerReady&&currentPage==="products")loadProductPricingSettings()});
+document.querySelector('[data-page="products"]').addEventListener("click",()=>{if(ownerReady){loadProductPricingSettings();loadCoachDeskPrice()}});
+$("refresh").addEventListener("click",()=>{if(ownerReady&&currentPage==="products"){loadProductPricingSettings();loadCoachDeskPrice()}});
 
 </script>
 </body></html>
