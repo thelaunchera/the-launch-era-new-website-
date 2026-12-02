@@ -1893,3 +1893,5 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 - Added a Studio-only `Card Club · Manage Cards` tab under `/pop-peel-studio/`. It lists pre-approved new-card artwork slots from the existing bilingual card catalog, allows JPG/PNG upload or deliberate replacement, and shows readiness returned by the existing `pop-peel-commerce/card-prices` endpoint.
 - New `pop-peel-card-artwork-admin` Edge Function requires a valid Supabase user JWT and `studio_admins` membership, validates the pre-approved design/language slot and file type/size, writes to the existing private `pop-peel-card-delivery` bucket, reads the bytes back and records the verified SHA-256. Approved verified designs are surfaced by the existing `shop_card_club_new_ready` function; checkout/prices are unchanged.
 - No public route changed. Production function v1 is deployed with JWT verification enabled. Studio UI, browser upload flow and iPhone verification pending PR CI and Pages release.
+
+- Added dynamic bilingual card creation via the private `card-catalog` Studio tab; both language originals and previews are required before publish.
