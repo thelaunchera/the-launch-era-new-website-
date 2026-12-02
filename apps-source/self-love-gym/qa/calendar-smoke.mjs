@@ -20,7 +20,7 @@ try {
     await sleep(250);
   }
   assert(available, 'Vite preview did not start: ' + logs);
-  browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--no-sandbox'] });
+  browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -62,6 +62,20 @@ try {
     const metrics = await page.evaluate(() => ({ bodyWidth: document.body.scrollWidth, viewportWidth: window.innerWidth }));
     assert(metrics.bodyWidth <= metrics.viewportWidth + 4, `${label}: horizontal overflow ${JSON.stringify(metrics)}`);
   }
+  const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const desktopErrors = [];
+  desktop.on('pageerror', error => desktopErrors.push(error.message));
+  await desktop.goto(`http://127.0.0.1:${port}/?demo=1`, { waitUntil: 'domcontentloaded' });
+  await desktop.locator('.sidebar').waitFor({ state: 'visible', timeout: 12000 });
+  assert.equal(await desktop.locator('.side-nav button').count(), await desktop.locator('.sidebar .nav-item').count(), 'Desktop sidebar navigation renders');
+  assert.equal(await desktop.locator('.bottom-nav').isVisible(), false, 'Mobile bottom navigation stays hidden on desktop');
+  await desktop.locator('.side-nav button').filter({ hasText: 'Calendar' }).click();
+  await desktop.locator('.coach-calendar-grid').waitFor({ state: 'visible' });
+  const desktopMetrics = await desktop.evaluate(() => ({ bodyWidth: document.body.scrollWidth, viewportWidth: window.innerWidth }));
+  assert(desktopMetrics.bodyWidth <= desktopMetrics.viewportWidth + 4, 'Desktop has no horizontal overflow: ' + JSON.stringify(desktopMetrics));
+  assert.equal(desktopErrors.length, 0, 'No uncaught desktop browser errors: ' + desktopErrors.join('; '));
+  console.log('PASS: Desktop sidebar, calendar navigation and 1440px layout without overflow');
+  await desktop.close();
   assert.equal(errors.length, 0, 'No uncaught browser errors: ' + errors.join('; '));
   console.log('PASS: iPhone viewport has no horizontal overflow or page errors');
 } finally {
