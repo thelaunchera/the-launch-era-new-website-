@@ -2108,7 +2108,7 @@ function App() {
                       : 'Coach Desk creates checkout in your own connected Stripe account. You can charge once or set up weekly or monthly memberships. Payments are confirmed through verified Stripe events.'}</p>
                     : <p className="form-hint">{language === 'es'
                       ? 'Conecta y activa tu cuenta de Stripe para crear cobros seguros desde Coach Desk. Ya no necesitas pegar enlaces externos.'
-                      : 'Connect and activate your Stripe account to create secure checkouts from Coach Desk. You no longer need to paste external payment links.'}</p>}
+                      : 'Connect and activate your Stripe account to create secure checkouts from Coach Desk. You no longer need to paste external payment links.'}</p>}</>}
                   {modal === 'reminder' && <><label>Subject<input maxLength={100} value={form.subject} onChange={event => setForm({ ...form, subject: event.target.value })} placeholder="e.g. Session tomorrow" required /></label><label>Message<textarea maxLength={1000} value={form.message} onChange={event => setForm({ ...form, message: event.target.value })} placeholder="Write a personal note..." required /></label><label>Remind me on<input type="date" value={form.due} onChange={event => setForm({ ...form, due: event.target.value })} required /></label><label>Status<select value={form.status} onChange={event => setForm({ ...form, status: event.target.value })}><option>Pending</option><option>Done</option></select></label><p className="form-hint">Appears in your reminder list. You must open the email or text composer and send it yourself.</p></>}
                   {modal === 'checkin' && (
                     <>
