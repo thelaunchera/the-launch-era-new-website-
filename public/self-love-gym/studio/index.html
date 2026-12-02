@@ -561,6 +561,18 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 .marketing-email-card strong{font:700 13px "Outfit",sans-serif}
 .marketing-email-card p{font-size:11px;color:#756971;line-height:1.5;margin:4px 0}
 .marketing-assets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+
+.marketing-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid #f0e7eb}
+.marketing-calendar-nav{display:flex;align-items:center;gap:8px}
+.marketing-calendar-nav button{border:1px solid #eadde2;background:#fff;border-radius:8px;min-width:36px;min-height:36px;color:#633c4d;font-weight:800}
+.marketing-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:12px}
+.marketing-calendar-weekday{text-align:center;color:#8a7480;font-size:9px;font-weight:800;padding:5px 0;text-transform:uppercase}
+.marketing-calendar-day{min-height:76px;padding:7px 5px;border:1px solid #f0e7eb;border-radius:8px;background:#fff;min-width:0}
+.marketing-calendar-day.muted{background:#fbf8f9;opacity:.5}
+.marketing-calendar-day.today{border-color:#c17c96;background:#fff6f9}
+.marketing-calendar-day button{border:0;background:transparent;padding:0;font:700 11px "DM Sans",sans-serif;color:#47343d}
+.marketing-calendar-entry{display:block;margin-top:5px;padding:4px 5px;border-radius:5px;background:#f8e9ef;color:#75465a;font-size:9px;line-height:1.25;overflow-wrap:anywhere;text-align:left;width:100%}
+
 .marketing-asset{min-width:0}.marketing-asset img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
 .marketing-asset span{display:block;font-size:10px;font-weight:800;margin-top:5px;color:#70515f}
 .marketing-note{padding:12px 14px;border-radius:10px;background:#fbf2f5;color:#715363;font-size:11px;line-height:1.55;margin-top:12px}
@@ -701,6 +713,11 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
   <article class="marketing-idea"><strong>02 · Coach Desk</strong><p>Show fitness coaches how check-ins, client follow-ups and organized sessions can fit into a lighter workflow.</p></article>
   <article class="marketing-idea"><strong>03 · Community & consistency</strong><p>Build trust through realistic beginner tips, small wins, encouragement and useful reminders instead of pressure.</p></article>
  </div>
+
+ <section class="panel" style="margin-bottom:14px">
+  <div class="marketing-calendar-head"><div><h2>Content calendar</h2><small>Scheduled Self Love Gym posts, emails and campaigns</small></div><div class="marketing-calendar-nav"><button type="button" id="marketing-month-prev" aria-label="Previous month">‹</button><strong id="marketing-month-label">—</strong><button type="button" id="marketing-month-next" aria-label="Next month">›</button></div></div>
+  <div id="marketing-calendar" class="marketing-calendar-grid"><p class="mini-note">Your scheduled content will appear here.</p></div>
+ </section>
  <section class="panel">
   <div class="panel-head"><div><h2>Campaign & content planner</h2><small id="marketing-count">Your private marketing library</small></div><button type="button" class="btn small pink" id="marketing-new">+ New content</button></div>
   <form id="marketing-form" class="marketing-form" hidden>
@@ -890,7 +907,13 @@ const studioDictionary={
  "Day 3 · Progress without pressure":"Día 3 · Progreso sin presión",
  "Encouragement to return whenever it feels right. Free App CTA. Uses the original landing hero photograph.":"Un mensaje de ánimo para volver cuando se sienta bien. CTA a la app gratuita. Usa la fotografía original del hero.",
  "The sequence remains on its existing schedule. Editing marketing drafts here does not automatically send or publish them. Email automation is managed separately and only the approved Self Love Gym templates are connected.":"La secuencia conserva su calendario actual. Editar borradores aquí no los envía ni publica automáticamente. La automatización de correos se gestiona por separado y solo están conectadas las plantillas aprobadas de Self Love Gym.",
- "Original brand photo library":"Biblioteca de fotografías originales de la marca",
+  "Content calendar":"Calendario de contenido",
+ "Scheduled Self Love Gym posts, emails and campaigns":"Publicaciones, correos y campañas programadas de Self Love Gym",
+ "Previous month":"Mes anterior",
+ "Next month":"Mes siguiente",
+ "Your scheduled content will appear here.":"Aquí aparecerá tu contenido programado.",
+ "Add content on ":"Añadir contenido el ",
+"Original brand photo library":"Biblioteca de fotografías originales de la marca",
  "Approved landing-page photographs only":"Solo fotografías aprobadas de la landing",
  "View landing page":"Ver página principal",
  "Hero":"Hero",
@@ -1083,7 +1106,34 @@ languageObserver.observe(document.body,{subtree:true,childList:true,characterDat
 let marketingRows=[];
 const marketingText=(en,es)=>studioLang==="es"?es:en;
 const marketingStatusLabel=s=>({idea:marketingText("Idea","Idea"),draft:marketingText("Draft","Borrador"),scheduled:marketingText("Scheduled","Programado"),published:marketingText("Published","Publicado"),paused:marketingText("Paused","Pausado"),archived:marketingText("Archived","Archivado")}[s]||s);
+
+let marketingCalendarDate=new Date();
+function renderMarketingCalendar(){
+ const target=$("marketing-calendar");if(!target)return;
+ const year=marketingCalendarDate.getFullYear(),month=marketingCalendarDate.getMonth();
+ $("marketing-month-label").textContent=new Intl.DateTimeFormat(studioLang==="es"?"es-419":"en-US",{month:"long",year:"numeric"}).format(marketingCalendarDate);
+ target.replaceChildren();
+ const weekdays=studioLang==="es"?["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"]:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+ weekdays.forEach(d=>target.append(make("div","marketing-calendar-weekday",d)));
+ const first=new Date(year,month,1),start=(first.getDay()+6)%7,days=new Date(year,month+1,0).getDate(),today=new Date();
+ for(let i=0;i<start;i++)target.append(make("div","marketing-calendar-day muted"));
+ for(let day=1;day<=days;day++){
+  const cell=make("div","marketing-calendar-day");
+  if(year===today.getFullYear()&&month===today.getMonth()&&day===today.getDate())cell.classList.add("today");
+  const number=make("button","",String(day));number.type="button";number.setAttribute("aria-label",marketingText("Add content on ","Añadir contenido el ")+day);
+  number.addEventListener("click",()=>{resetMarketingForm();$("marketing-date").value=new Date(year,month,day,9,0,0).toISOString().slice(0,16);$("marketing-form").hidden=false;$("marketing-title").focus();$("marketing-form").scrollIntoView({behavior:"smooth",block:"start"})});
+  cell.append(number);
+  const dateKey=year+"-"+String(month+1).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+  marketingRows.filter(r=>r.scheduled_for&&new Date(r.scheduled_for).getFullYear()===year&&new Date(r.scheduled_for).getMonth()===month&&new Date(r.scheduled_for).getDate()===day).slice(0,3).forEach(row=>{
+   const entry=make("span","marketing-calendar-entry",row.title);entry.title=(row.channel||"")+" · "+marketingStatusLabel(row.status);cell.append(entry);
+  });
+  target.append(cell);
+ }
+ while(target.children.length<7+42)target.append(make("div","marketing-calendar-day muted"));
+}
+
 function renderMarketing(){
+ renderMarketingCalendar();
  const q=$("marketing-search").value.trim().toLowerCase(),type=$("marketing-filter-type").value,status=$("marketing-filter-status").value;
  const list=marketingRows.filter(r=>(type==="all"||r.item_type===type)&&(status==="all"||r.status===status)&&[r.title,r.body,r.subject,r.notes,r.channel].join(" ").toLowerCase().includes(q));
  $("marketing-total").textContent=marketingRows.length;
@@ -1120,6 +1170,8 @@ async function loadMarketing(){
  try{const {data,error}=await client.from("slg_marketing_items").select("id,item_type,title,channel,status,language,scheduled_for,subject,body,notes,image_url,created_at,updated_at").order("updated_at",{ascending:false}).limit(500);if(error)throw error;marketingRows=data||[];renderMarketing()}
  catch(e){target.textContent=marketingText("Marketing library unavailable. ","Biblioteca de marketing no disponible. ")+(e.message||"")}
 }
+$("marketing-month-prev").addEventListener("click",()=>{marketingCalendarDate=new Date(marketingCalendarDate.getFullYear(),marketingCalendarDate.getMonth()-1,1);renderMarketingCalendar()});
+$("marketing-month-next").addEventListener("click",()=>{marketingCalendarDate=new Date(marketingCalendarDate.getFullYear(),marketingCalendarDate.getMonth()+1,1);renderMarketingCalendar()});
 $("marketing-new").addEventListener("click",()=>{resetMarketingForm();$("marketing-form").hidden=false;$("marketing-title").focus();$("marketing-form").scrollIntoView({behavior:"smooth",block:"start"})});
 $("marketing-cancel").addEventListener("click",()=>{$("marketing-form").hidden=true;resetMarketingForm()});
 $("marketing-search").addEventListener("input",renderMarketing);$("marketing-filter-type").addEventListener("change",renderMarketing);$("marketing-filter-status").addEventListener("change",renderMarketing);
