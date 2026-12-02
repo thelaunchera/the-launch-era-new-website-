@@ -12,6 +12,7 @@ const planners=read('public/pop-and-peel/planners/index.html');
 const studio=read('public/pop-peel-studio/index.html');
 const manager=read('public/pop-peel-studio/games-manager.js');
 const analytics=read('public/pop-and-peel/analytics.js');
+const analyticsEndpoint=read('supabase/functions/pop-peel-analytics/index.ts');
 const stickerChallenge=read('private-games/sticker-quest/index.html');
 const weddingQuest=read('public/play/wedding-guest-quest-preview/index.html');
 const stickerRoute=read('public/play/sticker-studio-challenge/index.html');
@@ -49,9 +50,14 @@ const checks=[
   ['Studio preview avoids the legacy modal and iframe flow',!manager.includes('dialog.showModal()')&&!manager.includes('frame.src=launchUrl.toString()')&&!manager.includes("frame.src='about:blank'")],
   ['Studio launches in the current tab without popup fallbacks',manager.includes('window.location.assign(launchUrl.toString())')&&!manager.includes('window.open(')],
   ['Storefront game cards render the real cover URLs',shop.includes('pp-game-cover-img')&&shop.includes('p.cover_url')],
-  ['Owner opt-out prevents this device from adding traffic',analytics.includes('ppAnalyticsOptOut')&&analytics.includes('pp_owner')],
-  ['Studio admin login automatically excludes owner traffic',studio.includes("user=u;try{localStorage.setItem('ppAnalyticsOptOut','1')}catch{}")],
-  ['Studio shows today-only traffic and a dated daily archive',studio.includes('pp_analytics_daily_archive')&&studio.includes('Visitas hoy · ET')&&studio.includes('Historial archivado por fecha')],
+  ['Owner mode classifies device visits as internal instead of discarding them',analytics.includes('ppAnalyticsTrafficClass')&&analytics.includes('traffic_class:trafficClass')&&analytics.includes('pp_owner')],
+  ['Studio admin login marks the owner browser as internal',studio.includes("user=u;try{localStorage.setItem('ppAnalyticsOptOut','1')}catch{}")],
+  ['Studio shows visitor-only traffic and labels legacy daily archives as unclassified',studio.includes('pp_analytics_daily_archive')&&studio.includes('Visitas reales hoy · ET')&&studio.includes('Historial anterior · sin clasificación fiable')&&studio.includes('sin clasificar')],
+  ['Product selection clicks are distinct from successful product-detail views',analytics.includes('track("select_item"')&&analytics.includes('pp-product-view')&&shop.includes("new CustomEvent('pp-product-view'")],
+  ['Analytics endpoint stores traffic class and anonymous visitor IDs',analyticsEndpoint.includes('trafficClass')&&analyticsEndpoint.includes('visitor_id: visitorId')&&analyticsEndpoint.includes('detectedBot')],
+  ['Checkout persists anonymous visitor/session attribution on the attempt',commerce.includes('checkoutAnalytics(d.analytics_context)')&&commerce.includes('analytics_visitor_id')&&commerce.includes('analytics_session_id')],
+  ['Only signed Stripe webhook writes deduplicated purchase events',commerce.includes('if(route==="stripe-webhook")')&&commerce.includes('shop_confirm_payment')&&commerce.includes('source_event_id')&&commerce.includes('resolution=ignore-duplicates,return=minimal')],
+  ['Studio customer conversion excludes internal, test, bot and unclassified orders',studio.includes("paidCustomer=paid.filter")&&studio.includes("paidTest=paid.filter")&&studio.includes("paidBots=paid.filter")&&studio.includes("paidUnclassified=paid.filter")],
   ['Studio loads the updated iPhone direct-launch Games Manager script',studio.includes('games-manager.js?v=20261201-games-cleanup4')],
   ['both game players have compact controls and a device-help guide',read('public/play/missing-christmas-star/index.html').includes('help-panel')&&read('public/play/great-christmas-game/index.html').includes('help-panel')&&read('public/play/missing-christmas-star/index.html').includes('fullscreen')&&read('public/play/great-christmas-game/index.html').includes('fullscreen')],
   ['Studio integrates dedicated artwork for both Christmas games',manager.includes("game-missing-christmas-star&v=20261201-3")&&manager.includes("great-christmas-game-cover.svg?v=20261201-3")&&manager.includes("img.src=product.cover")&&manager.includes("img.alt=(product.name_en||'Game')+' cover'")],
