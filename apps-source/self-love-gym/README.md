@@ -28,3 +28,16 @@ The project already supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to E
 3. Add the test-mode secrets above.
 4. Test onboarding, account restrictions, one-time checkout, weekly/monthly subscriptions, failed payments, refunds, out-of-order events, and tenant isolation.
 5. Only after those tests pass, plan the separate live-mode activation and live webhook secret.
+
+## Studio pricing and offers
+
+- The owner-only Self Love Gym Studio now has a Pricing & Offers section, protected by the existing `app_admins` allowlist and the `slg-studio-billing` authenticated Edge Function.
+- Monthly price changes create a new immutable Stripe Price for the existing Coach Desk product. The previous Price is retained as legacy so current subscriptions keep access and their existing rate.
+- The owner can create percentage or fixed-amount promotion codes with first-invoice, repeating-month or lifetime duration, optional redemption limits and expiry dates.
+- A free-month offer can be configured as a 30-day Stripe subscription trial. Checkout collects a payment method and billing starts after the trial. Trial and promotion settings affect new sign-ups only.
+- The public landing page reads the active price and creates a Stripe Checkout Session through `slg-coach-desk-checkout`. The session keeps Stripe Tax enabled and supports promotion codes. Until the live platform key is configured, the public page retains the existing Stripe Payment Link as a fallback.
+- The existing Coach Desk subscription webhook now accepts both the legacy Payment Link and Studio-managed Price IDs. `coach_is_approved()` checks active and legacy price versions rather than a single hard-coded Price ID.
+
+### Required platform billing secret
+
+Add `SLG_BILLING_STRIPE_SECRET_KEY` (The Launch Era live secret key, `sk_live_...`) to Supabase Edge Function Secrets for the Self Love Gym project. This is separate from the test-mode `STRIPE_SECRET_KEY` used for coach Connect QA. Never add either key to frontend code or GitHub. Until the live billing key is present, Studio shows the current price but disables live price and promotion changes; the existing live Payment Link remains the checkout fallback.
