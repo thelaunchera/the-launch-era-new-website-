@@ -32,6 +32,7 @@ assert(!pages.includes('self-love-gym-coaching'), 'A second Coach Desk route mus
 const landing = read('public/self-love-gym/index.html');
 assert(!/no password|sin contraseña/i.test(landing), 'Public Self Love Gym landing must not mention passwords in customer-facing access copy.');
 assert(landing.includes('Sign in with your email to keep your weekly plan saved on your device.'), 'Better Eating landing copy must explain the practical email-access and saved-plan behavior.');
+assert(landing.includes('/functions/v1/slg-coach-desk-checkout'), 'Coach Desk must use server-created dynamic Stripe Checkout, not a static payment link.');
 const cacheHeaders = read('public/_headers');
 for (const route of ['/self-love-gym/', '/apps/self-love-gym/', '/eating/', '/email-preferences/', '/shared/*']) {
   assert(cacheHeaders.includes(route), `Cache revalidation policy is missing ${route}.`);
@@ -71,6 +72,9 @@ for (const id of ['self-love-gym-free', 'better-eating']) {
 }
 const coach = products.products.find((item) => item.id === 'self-love-gym-coach-desk');
 assert(coach?.price_usd === 4.99 && coach.subscription_price_id === 'price_1UiItsCnlGzKRSIMKSW16RXl', 'Coach Desk metadata must match the active $4.99 price.');
+assert(coach.billing_status === 'stripe_live_dynamic_checkout_configured' && coach.checkout_mode === 'server_created_stripe_checkout_session', 'Coach Desk must identify its live dynamic checkout route.');
+assert(!coach.checkout_url, 'Do not publish the inactive legacy $2.99 payment link as a checkout URL.');
+assert(coach.tax_registration_status === 'none_configured', 'Tax registration state must remain explicit until registrations are confirmed.');
 assert(read('public/self-love-gym/studio/index.html').includes('Coach Desk · $4.99'), 'Studio does not show the $4.99 Coach Desk price.');
 
 const app = read('apps-source/self-love-gym/src/App.tsx');
@@ -91,7 +95,7 @@ assert(emailApi.includes('locked_at=is.null'), 'Queue changes must reject items 
 
 const worker = read('supabase/functions/slg-coach-automation-worker/index.ts');
 for (const field of ['client?.joined', 'session?.clientId', 'session?.startTime', 'checkin?.clientId', 'assigned_coach_id']) {
-  assert(worker.includes(field), `Worker is missing React field mapping: ${field}.`);
+  assert(worker.includes(field), `Worker is missing React field mapping: ${field}`);
 }
 assert(worker.includes('!item.approved_at'), 'Worker must keep the explicit approval gate before delivery.');
 assert(!worker.includes('app_admins?select=user_id'), 'Inquiry follow-ups must not broadcast to every admin.');
@@ -99,4 +103,4 @@ assert(!worker.includes('app_admins?select=user_id'), 'Inquiry follow-ups must n
 const migration = read('supabase/migrations/20261202210000_slg_inquiry_coach_assignment.sql');
 assert(migration.includes('assigned_coach_id') && migration.includes('ON DELETE SET NULL'), 'Inquiry assignment migration is incomplete.');
 
-console.log('Self Love Gym route, shared auth, $4.99 metadata, worker mapping and approval/cancel checks passed.');
+console.log('Self Love Gym route, shared auth, live $4.99 dynamic Stripe checkout metadata, worker mapping and approval/cancel checks passed.');
