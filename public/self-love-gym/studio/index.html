@@ -873,13 +873,6 @@ $("refresh").addEventListener("click",refresh);$("view-all").addEventListener("c
 $("filter-search").addEventListener("input",renderList);$("filter-status").addEventListener("change",renderList);
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
 document.querySelectorAll("[data-studio-language]").forEach(b=>b.addEventListener("click",()=>setStudioLanguage(b.dataset.studioLanguage)));
-const studioLayout=document.querySelector(".layout"),menuToggle=$("menu-toggle"),menuClose=$("menu-close"),navShade=$("nav-shade");
-function setStudioMenu(open,focus=true){studioLayout.classList.toggle("menu-open",open);menuToggle.setAttribute("aria-expanded",String(open));if(focus)(open?menuClose:menuToggle).focus()}
-menuToggle.addEventListener("click",()=>setStudioMenu(true));
-menuClose.addEventListener("click",()=>setStudioMenu(false));
-navShade.addEventListener("click",()=>setStudioMenu(false));
-document.addEventListener("keydown",event=>{if(event.key==="Escape"&&studioLayout.classList.contains("menu-open"))setStudioMenu(false)});
-document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>{if(matchMedia("(max-width:750px)").matches)setStudioMenu(false,false)}));
 $("analytics-range").addEventListener("change",e=>{analyticsDays=Number(e.target.value)||30;loadAnalytics()});
 applyStudioLanguage();
 const languageObserver=new MutationObserver(records=>{if(records.some(r=>r.addedNodes.length||r.type==="characterData"))applyStudioLanguage()});
