@@ -348,6 +348,7 @@ function App() {
   const [copiedPaymentLink, setCopiedPaymentLink] = useState<string | null>(null);
   const [emailDraft, setEmailDraft] = useState<{ to:string; subject:string; body:string; clientName:string; replyToMessageId?:string } | null>(null);
   const [emailSending, setEmailSending] = useState(false);
+  const [coachEmailPreferences, setCoachEmailPreferences] = useState({ inquiry_followups:false, new_client_followups:false, session_reminders:false, checkin_reminders:false });
   const [stripeStatus, setStripeStatus] = useState<CoachStripeStatus | null>(null);
   const [checkoutBusy, setCheckoutBusy] = useState<string | null>(null);
   const [visitStatuses, setVisitStatuses] = useState<VisitStatus[]>([]);
@@ -780,6 +781,18 @@ function App() {
     if (await save(next)) {
       setModal(null);
       if (modal === 'session') setCalendarFocusDate(form.date);
+      if (mode === 'account' && modal === 'client' && !form.id && coachEmailPreferences.new_client_followups) {
+        const client = next.clients.find(row => row.id === recordId);
+        if (client?.email) setEmailDraft({ to:client.email, clientName:client.name, subject:language === 'es' ? '¡Bienvenida a Self Love Gym!' : 'Welcome to Self Love Gym', body:language === 'es' ? `¡Hola ${client.name.split(' ')[0]}! Me alegra mucho tenerte en Self Love Gym. Estoy aquí para acompañarte en tus objetivos. Cuando puedas, responde a este correo y cuéntame qué te gustaría conseguir primero.\n\n¡Nos vemos pronto!` : `Hi ${client.name.split(' ')[0]}! I'm so glad to welcome you to Self Love Gym. I'm here to support you as you work toward your goals. When you have a moment, reply and tell me what you'd most like to focus on first.\n\nLooking forward to working with you!` });
+      }
+      if (mode === 'account' && modal === 'reminder' && !form.id && coachEmailPreferences.session_reminders) {
+        const client = next.clients.find(row => row.id === form.clientId);
+        if (client?.email) setEmailDraft({ to:client.email, clientName:client.name, subject:form.subject.trim() || (language === 'es' ? 'Un recordatorio para ti' : 'A reminder for you'), body:form.message.trim() });
+      }
+      if (mode === 'account' && modal === 'checkin' && !form.id && coachEmailPreferences.checkin_reminders) {
+        const client = next.clients.find(row => row.id === form.clientId);
+        if (client?.email) setEmailDraft({ to:client.email, clientName:client.name, subject:language === 'es' ? '¿Cómo te has sentido?' : 'How have you been feeling?', body:language === 'es' ? `Hola ${client.name.split(' ')[0]}! Quería saber cómo te has sentido desde nuestro último check-in. ¿Cómo va tu energía y cómo te encuentras con tu plan? Responde cuando puedas.\n\n¡Estoy aquí para apoyarte!` : `Hi ${client.name.split(' ')[0]}! I wanted to check in and see how you've been feeling since our last check-in. How is your energy, and how are you feeling about your plan? Reply whenever you have a moment.\n\nI'm here to support you!` });
+      }
     }
   }
 
@@ -1750,7 +1763,7 @@ function App() {
 
               {section === 'Settings' && (
                 <div className="settings-grid">
-                  {mode === 'account' && <CoachEmailPanel language={language} />}
+                  {mode === 'account' && <CoachEmailPanel language={language} onPreferencesChange={setCoachEmailPreferences} />}
                   {false && isOwner && <section className="panel settings-panel" style={{ gridColumn: '1 / -1' }}>
                     <span className="eyebrow">OWNER · ADMIN ACCESS</span>
                     <h2>{language === 'es' ? 'Controla quién puede entrar' : 'Control who can join'}</h2>
