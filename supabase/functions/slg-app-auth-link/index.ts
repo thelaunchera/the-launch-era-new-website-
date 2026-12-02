@@ -21,7 +21,7 @@ async function appFor(appId:string){
 }
 function normalizedReturnUrl(value:string) {
  const url=new URL(value);
- return url.origin.toLowerCase()+url.pathname.replace(/\\/?$/,"/");
+ return url.origin.toLowerCase()+url.pathname.replace(/\/?$/,"/");
 }
 async function authGenerate(type:string,email:string,redirectTo:string,app:any){
  const payload:any={type,email,redirect_to:redirectTo,data:{app_id:app.id,app_name:app.name}};
