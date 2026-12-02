@@ -202,7 +202,7 @@ function openBulkCommercialSheet(selectedRows){
   row.append(el('strong','',r.title||'Sticker sin nombre'));
   const titleLabel=el('label','','Nombre de esta ficha'),title=el('input');title.value=r.title||'';title.maxLength=180;title.required=true;titleLabel.append(title);
   const categoryLabel=el('label','','Categoría de esta ficha'),category=el('select');const placeholder=el('option','','Selecciona una categoría…');placeholder.value='';category.append(placeholder);for(const item of categories){const option=el('option','',(item.name_es||item.slug)+' · '+(item.name_en||''));option.value=item.slug;category.append(option)}categoryLabel.append(category);
-  const sourceSupported=!!recoveredPath(r)||!!(labSource(r)&&/\\.png$/i.test(r.storage_path||''));
+  const sourceSupported=!!recoveredPath(r)||!!(labSource(r)&&/\.png$/i.test(r.storage_path||''));
   const fileLabel=el('label','','PNG original '+(sourceSupported?'(opcional)':'(obligatorio)')),file=el('input');file.type='file';file.accept='image/png,.png';fileLabel.append(file);
   row.append(titleLabel,categoryLabel,fileLabel);panel.append(row);entries.push({r,title,category,file,sourceSupported,row});
  }
