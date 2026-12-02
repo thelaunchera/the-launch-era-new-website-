@@ -386,8 +386,9 @@ function App() {
         setMode('demo');
       }
     } catch (cause) {
-      setErrorMessage(cause instanceof Error ? cause.message : 'Your workspace could not load. Please retry before making changes.'
-      );
+      const message = cause instanceof Error ? cause.message : 'Your workspace could not load. Please retry before making changes.';
+      const missingSession = /auth session missing|session missing|session_not_found/i.test(message);
+      setErrorMessage(missingSession ? '' : message);
       setAccount(null);
       setWorkspace(withDefaults({ revision: 0, clients: [], sessions: [], payments: [], checkins: [], memberships: [], reminders: [] }));
       setMode('demo');
@@ -792,7 +793,10 @@ function App() {
       setAuthNotice(language === 'es' ? 'Contraseña actualizada. Ya puedes entrar a tu cuenta.' : 'Password updated. You can now sign in.');
       await restore();
     } catch (cause) {
-      setErrorMessage(cause instanceof Error ? cause.message : 'Could not update password');
+      const message = cause instanceof Error ? cause.message : '';
+      setErrorMessage(/auth session missing|session missing|session_not_found/i.test(message)
+        ? (language === 'es' ? 'El enlace de acceso ha caducado. Solicita uno nuevo e inténtalo otra vez.' : 'Your sign-in link has expired. Request a new one and try again.')
+        : (language === 'es' ? 'No pudimos actualizar tu acceso. Inténtalo de nuevo.' : 'We could not update your access. Please try again.'));
     }
   }
 
