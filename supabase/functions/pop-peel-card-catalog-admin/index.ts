@@ -3,7 +3,7 @@ const project=Deno.env.get("SUPABASE_URL")||"";
 const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
 const origin="https://thelaunchera.com";
 const headers={apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"};
-const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST,OPTIONS","Access-Control-Allow-Headers":"authorization,apikey,content-type","Cache-Control":"no-store"}});
+const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST,OPTIONS","Access-Control-Allow-Headers":"authorization,apikey,content-type,x-client-info,x-supabase-api-version","Cache-Control":"no-store"}});
 const enc=(s:string)=>encodeURIComponent(s);
 function validImage(b:Uint8Array,m:string){if(b.length<10000||b.length>20971520)return false;if(m==="image/jpeg")return b[0]===255&&b[1]===216&&b[2]===255&&b[b.length-2]===255&&b[b.length-1]===217;if(m==="image/png"){if(b.length<33)return false;const sig=[137,80,78,71,13,10,26,10],end=[0,0,0,0,73,69,78,68,174,66,96,130];if(!sig.every((v,i)=>b[i]===v)||!end.every((v,i)=>b[b.length-12+i]===v))return false;const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);return dv.getUint32(16)>0&&dv.getUint32(20)>0&&dv.getUint32(16)*dv.getUint32(20)<=40000000}return false}
 const digest=async(b:Uint8Array)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
