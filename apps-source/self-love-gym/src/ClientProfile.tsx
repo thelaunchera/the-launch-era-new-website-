@@ -20,7 +20,7 @@ type Props = {
   onNewSession: () => void;
   onOpenCalendar: (date: string) => void;
   stripeReady: boolean;
-  onAddOffer: (interval: 'One-time' | 'Monthly') => void;
+  onAddOffer: (interval: 'One-time' | 'Weekly' | 'Monthly') => void;
   onEditOffer: (item: ProfileMembership) => void;
   onCreatePaymentLink: (item: ProfileMembership) => void;
   onCopyPaymentLink: (item: ProfileMembership) => void;
@@ -87,18 +87,22 @@ export default function ClientProfile({ language: lang, client, sessions, paymen
         <section className="coach-profile-card coach-profile-payment-card">
           <div className="coach-profile-card-heading"><h3>{es ? 'Enlaces de pago' : 'Payment links'}</h3><Wallet size={18}/></div>
           <p className="coach-profile-payment-intro">{es ? 'Define cuánto cobrará esta clienta y comparte un enlace seguro de Stripe.' : 'Set this client’s price and share a secure Stripe checkout link.'}</p>
-          {(['One-time', 'Monthly'] as const).map(kind => {
-            const item = memberships.find(row => kind === 'One-time' ? row.interval === 'One-time' : row.interval !== 'One-time');
-            const label = kind === 'One-time' ? (es ? 'Pago único' : 'One-time payment') : (es ? 'Membresía' : 'Membership');
+          {(['One-time', 'Weekly', 'Monthly'] as const).map(kind => {
+            const item = memberships.find(row => row.interval === kind);
+            const label = kind === 'One-time'
+              ? (es ? 'Pago único' : 'One-time payment')
+              : kind === 'Weekly'
+                ? (es ? 'Membresía semanal' : 'Weekly membership')
+                : (es ? 'Membresía mensual' : 'Monthly membership');
             return <div className="coach-profile-payment-option" key={kind}>
               <div className="coach-profile-payment-option-copy">
                 <strong>{label}</strong>
-                {item ? <small>{usd(item.amount)}{kind === 'Monthly' ? (es ? ' / mes' : ' / month') : ''} · {item.status}</small> : <small>{es ? 'Precio todavía no configurado' : 'Price not set yet'}</small>}
+                {item ? <small>{usd(item.amount)}{kind === 'Weekly' ? (es ? ' / semana' : ' / week') : kind === 'Monthly' ? (es ? ' / mes' : ' / month') : ''} · {item.status}</small> : <small>{es ? 'Precio todavía no configurado' : 'Price not set yet'}</small>}
               </div>
               <div className="coach-profile-payment-actions">
                 {item ? <button type="button" onClick={() => onEditOffer(item)}>{es ? 'Editar precio' : 'Edit price'}</button> : <button type="button" onClick={() => onAddOffer(kind)}>{es ? 'Definir precio' : 'Set price'}</button>}
                 {item && stripeReady && item.stripePriceId && <button type="button" className="accent" onClick={() => onCreatePaymentLink(item)}>{item.paymentLink ? (es ? 'Crear otro enlace' : 'Create new link') : (es ? 'Generar enlace' : 'Generate link')}</button>}
-                {item?.paymentLink && <><a href={item.paymentLink} target="_blank" rel="noopener noreferrer">{es ? 'Abrir' : 'Open'}</a><button type="button" onClick={() => onCopyPaymentLink(item)}>{es ? 'Copiar' : 'Copy'}</button><button type="button" onClick={() => onSendPaymentLink(item, 'email')}>Email</button><button type="button" onClick={() => onSendPaymentLink(item, 'sms')}>SMS</button></>}
+                {item?.paymentLink && item.stripePriceId && <><a href={item.paymentLink} target="_blank" rel="noopener noreferrer">{es ? 'Abrir' : 'Open'}</a><button type="button" onClick={() => onCopyPaymentLink(item)}>{es ? 'Copiar' : 'Copy'}</button><button type="button" onClick={() => onSendPaymentLink(item, 'email')}>Email</button><button type="button" onClick={() => onSendPaymentLink(item, 'sms')}>SMS</button></>}
               </div>
             </div>;
           })}
