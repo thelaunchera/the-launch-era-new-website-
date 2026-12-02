@@ -42,7 +42,7 @@ jobs:
       - name: Run Better Eating integration regression checks
         run: node scripts/qa-better-eating.mjs
       - name: Build Cloudflare static asset bundle
-        run: npm install --no-audit --no-fund && npm run build
+        run: npm install --legacy-peer-deps --no-audit --no-fund && npm run build
       - name: Verify Cloudflare free-app assets
         run: |
           test -s dist/shared/slg-free-app-auth.js
