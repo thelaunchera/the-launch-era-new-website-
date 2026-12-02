@@ -597,6 +597,19 @@ Deno.serve(async(req:Request)=>{
     if(req.method==="POST"&&route==="game-launch")return await serveGameLaunch(req);
     if(req.method==="GET"&&route==="game-file")return await serveGameFile(req);
     if(req.method==="GET"&&route==="game-stickers")return await serveGameStickers(req);
+    if(req.method==="POST"&&route==="discount-quote"){
+      if(req.headers.get("origin")!==origin)return response({valid:false,message:"Invalid origin"},403);
+      const raw=await req.text();
+      if(raw.length>200000)return response({valid:false,message:"Invalid promotion request"},400);
+      const d=await Promise.resolve().then(()=>JSON.parse(raw)).catch(()=>null);
+      const code=typeof d?.code==="string"?d.code.trim().toUpperCase():"";
+      const singles=d?.singles,packs=d?.packs,total=d?.expected_total;
+      if(!/^[A-Z0-9_-]{3,30}$/.test(code)||!Array.isArray(singles)||singles.length>1000||!singles.every((x:any)=>typeof x==="string"&&slug.test(x))||!Array.isArray(packs)||packs.length>100||!packs.every((x:any)=>typeof x==="string"&&slug.test(x))||!Number.isSafeInteger(total)||total<89||total>99999999){
+        return response({valid:false,message:"Invalid promotion request"},400);
+      }
+      const quote=await rpc("shop_quote_promotion",{p_code:code,p_singles:singles,p_packs:packs,p_expected_total:total});
+      return response(quote,200);
+    }
     if(req.method!=="POST")return response({error:"Method not allowed"},405);
     if(route==="checkout"){
       if(!await enabled())return response({error:"Checkout not available yet"},503);
@@ -607,9 +620,12 @@ Deno.serve(async(req:Request)=>{
       const planners=d.planners??[];if(!Array.isArray(planners)||planners.length>9||!planners.every(x=>typeof x==="string"&&/^(wedding-party-bundle|collection|(everyday|wellness|creative|money)-(pdf|full))$/.test(x)))return response({error:"Invalid planners"},400);
       const games=d.games??[];if(!Array.isArray(games)||games.length>10||!games.every(x=>typeof x==="string"&&/^game-(missing-christmas-star|great-christmas-game|wedding-guest-quest|sticker-quest)$/.test(x))||new Set(games).size!==games.length)return response({error:"Invalid games"},400);
       if((planners.length||games.length||d.expected_total!==undefined)&&(!Number.isSafeInteger(d.expected_total)||d.expected_total<50||d.expected_total>99999999))return response({error:"Invalid quote"},400);
+      const promoCode=d.promo_code===undefined?"":typeof d.promo_code==="string"?d.promo_code.trim().toUpperCase():"!";
+      if(d.promo_code!==undefined&&(!/^[A-Z0-9_-]{3,30}$/.test(promoCode)||d.expected_total===undefined))return response({error:"Invalid promotion code"},400);
       const selection:any={p_request:d.request_id,p_singles:singles,p_packs:packs,p_cards:cards};
       if(d.expected_total!==undefined){selection.p_planners=planners;selection.p_expected_total=d.expected_total}
-      if(games.length)selection.p_games=games
+      if(games.length||promoCode)selection.p_games=games;
+      if(promoCode)selection.p_promo_code=promoCode
       // Optional transactional gift intent. Do not pass recipient email to Make or Stripe.
       if(d.auto_gifts!==undefined){
         if(!Array.isArray(d.auto_gifts)||d.auto_gifts.length>25)return response({error:"Invalid gift selection"},400);
