@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - integration/self-love-gym
+      - feature/better-eating-standalone-20261202
     paths:
       - "apps-source/self-love-gym/**"
       - "supabase/functions/coach-stripe-*/**"
