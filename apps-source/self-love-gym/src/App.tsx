@@ -358,6 +358,10 @@ function App() {
   const visitorToken = new URLSearchParams(window.location.search).get('visit');
 
   useEffect(() => {
+    if (mode === 'account' && ready) coachEmail.preferences().then(setCoachEmailPreferences).catch(() => {});
+  }, [mode, ready]);
+
+  useEffect(() => {
     localStorage.setItem('selflovegym-language', language);
     const root = document.getElementById('root');
     if (root) translateUi(root, language);
