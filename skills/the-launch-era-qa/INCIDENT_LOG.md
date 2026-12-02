@@ -1,3 +1,9 @@
+## 2026-12-02 — Pages artifact and build-order correction (PENDING RUN)
+- Updated the Pages artifact workflow to copy `public/shared` and `public/email-preferences` into the published artifact, and to assert the Better Eating app ID and shared-auth resources are present.
+- Added a pull-request build trigger and guarded the deploy job so PR runs cannot deploy to production. Production push behavior remains unchanged.
+- Updated the Coach Desk CI order so the React build and Stripe regression run before the unrelated global static route check. The earlier run failed at the Pop & Peel title assertion before reaching those build steps; this reordered workflow has not yet produced a new run.
+- Updated the Cloudflare static asset helper to include the shared auth, Better Eating and email-preferences resources and omit the duplicate Coach Desk route. Build output has not yet been generated or deployed.
+
 ## 2026-12-02 — CI checkpoint for canonical Self Love Gym integration
 - Workout app PR #284: syntax checks and the cross-browser release gate completed successfully.
 - Canonical website PR #874: Better Eating integration regression checks passed, including local-storage key preservation, shared email auth metadata and $4.99 Coach Desk product metadata. Static route integrity then failed on an unrelated Pop & Peel storefront homepage title assertion; Coach Desk build and Stripe regression steps were skipped. Do not change Pop & Peel content to mask this unrelated failure; keep brand separation and resolve the existing SEO assertion separately.
