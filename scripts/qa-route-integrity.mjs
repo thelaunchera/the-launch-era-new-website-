@@ -74,22 +74,22 @@ function staticChecks(){
  const stickerHome=readFileSync(join(pub,'pop-and-peel/index.html'),'utf8');
  if(!sitemap.includes('<loc>https://thelaunchera.com/</loc>'))errors.push('Sticker storefront homepage missing from sitemap');
  if(!sitemap.includes('<loc>https://thelaunchera.com/es/</loc>'))errors.push('Spanish sticker storefront homepage missing from sitemap');
- const titleMatch=stickerHome.match(/<title>([\\s\\S]*?)<\\/title>/i);
+ const titleMatch=stickerHome.match(/<title>([\s\S]*?)<\/title>/i);
  const pageTitle=titleMatch?.[1]?.trim();
- const readMeta=(key,value)=>{
-  const tags=[...stickerHome.matchAll(/<meta\\b[^>]*>/gi)].map(match=>match[0]);
-  const tag=tags.find(item=>new RegExp('\\\\b'+key+'=["\\\\\\']'+value.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\ if(!stickerHome.includes('<title>Pop &amp; Peel Studio | Digital &amp; Printable Sticker Studio | The Launch Era</title>'))errors.push('Sticker storefront homepage title is not aligned with active SEO');')+'["\\\\\\']','i').test(item));
-  return tag?.match(/\\\\bcontent=["\\\\']([^"\\\\']*)["\\\\']/i)?.[1]?.trim();
+ const readMeta=(attribute,value)=>{
+  const tags=[...stickerHome.matchAll(/<meta\b[^>]*>/gi)].map(match=>match[0]);
+  const tag=tags.find(item=>item.includes(attribute+'="'+value+'"')||item.includes(attribute+"='"+value+"'"));
+  return tag?.match(/\bcontent=(["'])(.*?)\1/i)?.[2]?.trim();
  };
  const decodeSeo=value=>value?.replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
  const decodedTitle=decodeSeo(pageTitle);
  if(!decodedTitle||!decodedTitle.includes('Pop & Peel Studio')||decodeSeo(readMeta('property','og:title'))!==decodedTitle||decodeSeo(readMeta('name','twitter:title'))!==decodedTitle)
   errors.push('Sticker storefront title, Open Graph title and Twitter title must match');
- const schemaMatch=stickerHome.match(/<script[^>]*id=["']ppSeoSchema["'][^>]*>([\\s\\S]*?)<\\/script>/i);
+ const schemaMatch=stickerHome.match(/<script[^>]*id=["']ppSeoSchema["'][^>]*>([\s\S]*?)<\/script>/i);
  if(schemaMatch){
   try{
    const graph=JSON.parse(schemaMatch[1])["@graph"];
-   const catalog=graph.find(item=>item['@type']==='CollectionPage');
+   const catalog=graph.find(item=>item["@type"]==="CollectionPage");
    if(!catalog||decodeSeo(catalog.name)!==decodedTitle)errors.push('Sticker storefront structured-data name must match its SEO title');
   }catch{errors.push('Sticker storefront structured data must contain valid JSON-LD');}
  }else errors.push('Sticker storefront structured data is missing');
