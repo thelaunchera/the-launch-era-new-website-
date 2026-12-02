@@ -1888,3 +1888,9 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 - The v1 Connect snapshot webhook remains separate for connected-account direct-charge, invoice, subscription, refund and v1 account status events. Coach account capabilities are also refreshed directly from Accounts v2 when the Stripe panel loads.
 - Latest deployed functions: `coach-stripe-connect` v3 (JWT required) and `coach-stripe-webhook` v3 (JWT disabled; signature verification required). Service and checkout functions remain deployed v2. All four require the test Stripe secret before use.
 - Stripe Accounts v2 must be enabled for the platform account; Stripe test secret and Connect webhook signing secret are still required. No connected account or payment has been created. Draft PR #860 remains unmerged and no Pages deployment has occurred.
+
+
+## 2026-12-02 — Final Accounts v2 API correction
+- Account Links v2 request no longer sends the removed `configurations` field; Accounts v2 response include fields are passed as query parameters. `coach-stripe-connect` redeployed ACTIVE at version 4. `coach-stripe-webhook` remains ACTIVE at version 3; service and checkout functions remain version 2.
+- Static source assertions confirm Accounts v2/Account Links v2 paths, current API version, full dashboard/responsibility configuration, direct-charge Stripe-Account context, signed webhook/idempotency, RLS, and separation from the existing platform billing webhook.
+- Frontend build and browser/mobile QA remain unrun. Connect secrets, platform Accounts v2 enablement and the connected-account snapshot webhook are still required before any coach can connect or accept payments.
