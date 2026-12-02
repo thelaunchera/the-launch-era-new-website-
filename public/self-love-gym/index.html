@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#191919">
-<meta name="description" content="Self Love Gym offers a free beginner workout app and Coach Desk for fitness coaches at $2.99 USD per month plus applicable tax.">
+<meta name="description" content="Self Love Gym offers a free beginner workout app and Coach Desk for fitness coaches at $4.99 USD per month plus applicable tax.">
 <meta property="og:title" content="Self Love Gym — Free Workouts + Coach Desk">
-<meta property="og:description" content="Move on your terms. Coach with clarity. Free workouts and a $2.99/month coaching workspace.">
+<meta property="og:description" content="Move on your terms. Coach with clarity. Free workouts and a $4.99/month coaching workspace.">
 <link rel="canonical" href="https://thelaunchera.com/self-love-gym/">
 <link rel="preload" as="image" href="/self-love-gym/photos/hero.png" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -332,8 +332,8 @@ body{background:var(--canvas);color:var(--ink)}
 <div class="hero-content">
 <div class="kicker" data-en="FITNESS THAT FITS YOUR LIFE" data-es="FITNESS A TU MANERA">FITNESS THAT FITS YOUR LIFE</div>
 <h1 data-en="MOVE YOUR WAY.<span>FEEL YOUR BEST.</span><strong>SELF LOVE GYM.</strong>" data-es="A TU RITMO.<span>SIÉNTETE BIEN.</span><strong>SELF LOVE GYM.</strong>">MOVE YOUR WAY.<span>FEEL YOUR BEST.</span><strong>SELF LOVE GYM.</strong></h1>
-<p class="intro" data-en="Start with free workouts at your own pace. For trainers, Coach Desk keeps your business organized for $2.99/month plus applicable tax." data-es="Empieza con ejercicios gratuitos a tu ritmo. Si eres entrenador o entrenadora, organiza tu negocio con Coach Desk por $2.99 al mes, más los impuestos aplicables.">Start with free workouts at your own pace. For trainers, Coach Desk keeps your business organized for $2.99/month plus applicable tax.</p>
-<div class="actions"><a class="btn light" href="#coach" data-en="COACH DESK · $2.99/MONTH" data-es="COACH DESK · $2.99/MES">COACH DESK · $2.99/MONTH</a><a class="btn outline-light" href="#free-app" data-en="FREE WORKOUT APP" data-es="APP GRATUITA DE EJERCICIOS">FREE WORKOUT APP</a></div>
+<p class="intro" data-en="Start with free workouts at your own pace. For trainers, Coach Desk keeps your business organized for $4.99/month plus applicable tax." data-es="Empieza con ejercicios gratuitos a tu ritmo. Si eres entrenador o entrenadora, organiza tu negocio con Coach Desk por $4.99 al mes, más los impuestos aplicables.">Start with free workouts at your own pace. For trainers, Coach Desk keeps your business organized for $4.99/month plus applicable tax.</p>
+<div class="actions"><a class="btn light" href="#coach" data-en="COACH DESK · $4.99/MONTH" data-es="COACH DESK · $4.99/MES">COACH DESK · $4.99/MONTH</a><a class="btn outline-light" href="#free-app" data-en="FREE WORKOUT APP" data-es="APP GRATUITA DE EJERCICIOS">FREE WORKOUT APP</a></div>
 <p class="price-note" data-en="Only Coach Desk requires a paid subscription." data-es="Solo Coach Desk requiere una suscripción de pago.">Only Coach Desk requires a paid subscription.</p>
 </div>
 </section>
@@ -363,12 +363,13 @@ body{background:var(--canvas);color:var(--ink)}
 <div class="feature-content">
 <div class="kicker" data-en="02 / COACH DESK · PAID SUBSCRIPTION" data-es="02 / COACH DESK · SUSCRIPCIÓN DE PAGO">02 / COACH DESK · PAID SUBSCRIPTION</div>
 <h2 data-en="THE COACH <i>DESK.</i>" data-es="TU PANEL <i>PARA ENTRENADORES.</i>">THE COACH <i>DESK.</i></h2>
-<div class="price">$2.99 <small data-en="/ month" data-es="/ mes">/ month</small></div>
+<div class="price">$4.99 <small data-en="/ month" data-es="/ mes">/ month</small></div>
 <p class="summary" data-en="Your private coaching workspace for clients, sessions, memberships and manual payment notes. One simple place to stay organized." data-es="Tu espacio privado para clientes, sesiones, membresías y registro manual de pagos. Todo organizado en un solo lugar.">Your private coaching workspace for clients, sessions, memberships and manual payment notes. One simple place to stay organized.</p>
 <div class="actions">
-<a class="btn light" href="https://buy.stripe.com/8x23cu32L6Dn0lPgDG93y10" target="_blank" rel="noopener" data-en="SUBSCRIBE FOR $2.99 / MONTH" data-es="SUSCRIBIRME POR $2.99 / MES">SUBSCRIBE FOR $2.99 / MONTH</a>
+<a class="btn light" href="#" id="coach-checkout" role="button" data-en="SUBSCRIBE FOR $4.99 / MONTH" data-es="SUSCRIBIRME POR $4.99 / MES">SUBSCRIBE FOR $4.99 / MONTH</a>
 <button type="button" class="btn outline-light" data-open-coach-demo data-en="VIEW INTERACTIVE DEMO" data-es="VER DEMO INTERACTIVO">VIEW INTERACTIVE DEMO</button>
 </div>
+<p id="coach-checkout-feedback" class="micro" role="status" aria-live="polite"></p>
 <p class="micro" data-en="Applicable sales tax is calculated at checkout. Register using the same email you paid with. An active subscription unlocks access automatically." data-es="Stripe calcula los impuestos aplicables al pagar. Regístrate con el mismo correo de compra. La suscripción activa habilita tu acceso automáticamente.">Applicable sales tax is calculated at checkout. Register using the same email you paid with. An active subscription unlocks access automatically.</p>
 <a class="sign-in" href="https://thelaunchera.com/apps/self-love-gym/" target="_blank" rel="noopener" data-en="Already subscribed? Sign in" data-es="¿Ya te suscribiste? Iniciar sesión">Already subscribed? Sign in</a>
 </div>
@@ -442,6 +443,29 @@ document.querySelectorAll("[data-open-contact]").forEach(b=>b.addEventListener("
 document.getElementById("close-contact").addEventListener("click",()=>contactDialog.close());
 contactDialog.addEventListener("click",e=>{if(e.target===contactDialog)contactDialog.close()});
 contactDialog.addEventListener("close",()=>contactTrigger?.focus());
+
+
+const coachCheckoutButton=document.getElementById("coach-checkout");
+const coachCheckoutFeedback=document.getElementById("coach-checkout-feedback");
+coachCheckoutButton.addEventListener("click",async e=>{
+ e.preventDefault();
+ coachCheckoutButton.setAttribute("aria-disabled","true");
+ coachCheckoutButton.style.pointerEvents="none";
+ coachCheckoutFeedback.textContent=lang==="es"?"Preparando el pago seguro…":"Preparing secure checkout…";
+ try{
+  const response=await fetch("https://atrkarecooxkzmpkxrdu.supabase.co/functions/v1/slg-coach-desk-checkout",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({action:"create",requestId:crypto.randomUUID()})
+  });
+  const out=await response.json().catch(()=>null);
+  if(!response.ok||!out?.ok||!out.url)throw new Error(out?.error||"checkout_unavailable");
+  window.location.assign(out.url);
+ }catch(error){
+  coachCheckoutFeedback.textContent=lang==="es"?"No pudimos abrir el pago. Inténtalo de nuevo en unos minutos.":"We couldn't open checkout. Please try again in a few minutes.";
+  coachCheckoutButton.removeAttribute("aria-disabled");
+  coachCheckoutButton.style.pointerEvents="";
+ }
+});
 
 // Optional email delivery for the free app. The app remains publicly accessible without signup.
 const freebieForm=document.getElementById("slg-freebie-form");
