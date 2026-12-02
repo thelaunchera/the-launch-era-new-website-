@@ -64,11 +64,11 @@ Deno.serve(async (req: Request) => {
     if (!Array.isArray(rows) || !rows.length) return response({ error: "Inquiry not found." }, 404, origin);
     const row = rows[0];
     const to = String(row.email || "").trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(to)) return response({ error: "Inquiry has no valid email address." }, 422, origin);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return response({ error: "Inquiry has no valid email address." }, 422, origin);
 
-    const displayName = String(row.full_name || "there").split(/\\s+/)[0];
+    const displayName = String(row.full_name || "there").split(/\s+/)[0];
     const safeName = esc(displayName);
-    const safeMessage = esc(message).replaceAll("\\n", "<br>");
+    const safeMessage = esc(message).replaceAll("\n", "<br>");
     const emailSubject = subject || (mode === "follow_up" ? "Following up — Self Love Gym" : "Re: Self Love Gym inquiry");
     const html = '<div style="font-family:Arial,sans-serif;line-height:1.7;color:#242124;max-width:620px"><p>Hi ' + safeName + ',</p><p>' + safeMessage + '</p><p>Best,<br><strong>Self Love Gym</strong></p></div>';
 
@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
         reply_to: "hello@thelaunchera.com",
         email_subject: emailSubject,
         email_html: html,
-        email_text: message + "\\n\\nSelf Love Gym",
+        email_text: message + "\n\nSelf Love Gym",
         inquiry_id: inquiryId,
         source: "slg_inquiries",
       }),
