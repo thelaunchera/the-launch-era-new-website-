@@ -76,8 +76,9 @@ async function checkout(req:Request,body:any) {
   if(existing?.[0]?.status==="active"||existing?.[0]?.status==="trialing")return {ok:true,alreadyEntitled:true,url:p.app_url};
   const mode=p.billing_period==="one_time"?"payment":"subscription",params=new URLSearchParams();
   params.set("mode",mode);params.set("line_items[0][price]",p.stripe_price_id);params.set("line_items[0][quantity]","1");
-  params.set("success_url",p.app_url+"?checkout=success&session_id={CHECKOUT_SESSION_ID}");
-  params.set("cancel_url",p.app_url+"?checkout=cancelled");
+  const appBase=p.app_url.endsWith("/")?p.app_url:p.app_url+"/";
+  params.set("success_url",appBase+"account.html?checkout=success&session_id={CHECKOUT_SESSION_ID}");
+  params.set("cancel_url",appBase+"account.html?checkout=cancelled");
   params.set("customer_email",user.email??"");
   params.set("client_reference_id",user.id);
   params.set("metadata[app_id]",id);params.set("metadata[user_id]",user.id);params.set("metadata[platform]","the_launch_era");
