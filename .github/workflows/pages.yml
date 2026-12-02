@@ -69,7 +69,7 @@ jobs:
           ref: archive/self-love-gym
           path: self-love-gym-published
 
-      # Rebuild the isolated Self Love Gym release from archive/self-love-gym on every Pages run.
+      # Rebuild the isolated Self Love Gym release from archive/self-love-gym on every Pages run, including the latest Coach Desk login asset.
       # This keeps the landing, private Studio and Coach Desk route in sync with the published source.
       - name: Build isolated Pop & Peel Pages artifact
         shell: bash
