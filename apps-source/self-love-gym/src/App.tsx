@@ -346,7 +346,7 @@ function App() {
   const [language, setLanguage] = useState<Language>(() => localStorage.getItem('selflovegym-language') === 'es' ? 'es' : 'en');
   const [moreOpen, setMoreOpen] = useState(false);
   const [copiedPaymentLink, setCopiedPaymentLink] = useState<string | null>(null);
-  const [emailDraft, setEmailDraft] = useState<{ to:string; subject:string; body:string; clientName:string } | null>(null);
+  const [emailDraft, setEmailDraft] = useState<{ to:string; subject:string; body:string; clientName:string; replyToMessageId?:string } | null>(null);
   const [emailSending, setEmailSending] = useState(false);
   const [stripeStatus, setStripeStatus] = useState<CoachStripeStatus | null>(null);
   const [checkoutBusy, setCheckoutBusy] = useState<string | null>(null);
@@ -1843,7 +1843,7 @@ function App() {
 
       {emailDraft && (
         <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !emailSending) setEmailDraft(null); }}>
-          <form className="modal-card coach-email-compose" onSubmit={async event => { event.preventDefault(); if (!emailDraft) return; setEmailSending(true); setErrorMessage(''); try { await coachEmail.send(emailDraft.to,emailDraft.subject,emailDraft.body,'manual_followup'); setEmailDraft(null); setErrorMessage(language === 'es' ? 'Correo enviado desde tu cuenta conectada.' : 'Email sent from your connected mailbox.'); } catch (cause) { setErrorMessage(cause instanceof Error ? cause.message : 'Email could not be sent.'); } finally { setEmailSending(false); } }}>
+          <form className="modal-card coach-email-compose" onSubmit={async event => { event.preventDefault(); if (!emailDraft) return; setEmailSending(true); setErrorMessage(''); try { await coachEmail.send(emailDraft.to,emailDraft.subject,emailDraft.body,'manual_followup',emailDraft.replyToMessageId); setEmailDraft(null); setErrorMessage(language === 'es' ? 'Correo enviado desde tu cuenta conectada.' : 'Email sent from your connected mailbox.'); } catch (cause) { setErrorMessage(cause instanceof Error ? cause.message : 'Email could not be sent.'); } finally { setEmailSending(false); } }}>
             <div className="modal-header"><div><span className="eyebrow">{language === 'es' ? 'CORREO PARA CLIENTE' : 'CLIENT EMAIL'}</span><h2>{language === 'es' ? 'Revisa y edita antes de enviar' : 'Review and edit before sending'}</h2><p>{emailDraft.clientName}</p></div><button type="button" className="icon-button" onClick={() => setEmailDraft(null)} disabled={emailSending}><X size={20}/></button></div>
             <label>{language === 'es' ? 'Para' : 'To'}<input type="email" required value={emailDraft.to} onChange={event => setEmailDraft({...emailDraft,to:event.target.value})}/></label>
             <label>{language === 'es' ? 'Asunto' : 'Subject'}<input required maxLength={200} value={emailDraft.subject} onChange={event => setEmailDraft({...emailDraft,subject:event.target.value})}/></label>
