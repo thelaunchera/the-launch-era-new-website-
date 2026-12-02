@@ -57,11 +57,11 @@
     "campaign": "Fitness Editorial",
     "source_folder": "https://drive.google.com/drive/folders/1wui7lyJM3Ax3ASrlJswJgl_NWjD-Cq21",
     "public_assets": {
-      "hero": "https://thelaunchera.com/self-love-gym/photos/hero.webp",
-      "workouts": "https://thelaunchera.com/self-love-gym/photos/workouts.webp",
-      "coach": "https://thelaunchera.com/self-love-gym/photos/coach.webp",
-      "how": "https://thelaunchera.com/self-love-gym/photos/how.webp",
-      "contact": "https://thelaunchera.com/self-love-gym/photos/contact.webp"
+      "hero": "https://thelaunchera.com/self-love-gym/photos/hero.png",
+      "workouts": "https://thelaunchera.com/self-love-gym/photos/workouts.png",
+      "coach": "https://thelaunchera.com/self-love-gym/photos/coach.png",
+      "how": "https://thelaunchera.com/self-love-gym/photos/how.png",
+      "contact": "https://thelaunchera.com/self-love-gym/photos/contact.png"
     },
     "images_generated": true
   }
