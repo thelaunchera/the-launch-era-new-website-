@@ -226,3 +226,26 @@ export const ownerAccess = {
     if (error) throw error;
   }
 };
+
+export type CoachEmailStatus = { connected: boolean; email?: string; provider?: string | null; grant_status?: string };
+export type CoachEmailPreferences = { inquiry_followups: boolean; new_client_followups: boolean; session_reminders: boolean; checkin_reminders: boolean };
+export const coachEmail = {
+  async invoke(action: string, payload: Record<string, unknown> = {}) {
+    const { data, error } = await supabase.functions.invoke('slg-coach-email', { body: { action, ...payload } });
+    if (error) throw new Error(error.message || 'Email integration request failed');
+    if (!data?.ok) throw new Error(data?.error || 'Email integration request failed');
+    return data;
+  },
+  async status(): Promise<CoachEmailStatus> { return this.invoke('status'); },
+  async connectUrl(): Promise<string> { const result = await this.invoke('connect-url'); return result.url; },
+  async completeConnect(code: string, state: string) { return this.invoke('complete-connect', { code, state }); },
+  async disconnect() { return this.invoke('disconnect'); },
+  async send(to: string, subject: string, body: string, eventKey?: string) {
+    return this.invoke('send', { to, subject, body, eventKey });
+  },
+  async inbox(limit = 25) { return this.invoke('inbox', { limit }); },
+  async preferences(update?: Partial<CoachEmailPreferences>): Promise<CoachEmailPreferences> {
+    const result = await this.invoke('preferences', update ? { update } : {});
+    return result.preferences;
+  },
+};
