@@ -1,3 +1,9 @@
+## 2026-12-02 — Free-app request now confirms email delivery in a card (IN REVIEW)
+- Scope: Workout Free App (app.thelaunchera.com/self-love-gym/, app ID self-love-gym-free) and Better Eating (thelaunchera.com/eating/, app ID better-eating). The shared login still sends the secure app sign-in link through the existing slg-app-auth-link Make/Resend flow; this change does not open the app on form submission.
+- After the auth-link endpoint returns success, the login form is replaced with a bilingual confirmation card showing the submitted email, an instruction to open the secure link from the inbox, and a Promotions/Spam reminder. A 'use a different email' action returns to the form. Error responses keep the form visible and do not show a success card. The success card does not claim the user has opened or read the email.
+- Existing app IDs, HTTPS redirect destinations, rate limits, consent preferences, account registration, billing checks and local workout/meal data remain unchanged. Both apps load shared auth asset v4.
+- No test email was sent and no customer data was changed. CI, deployment and browser click-through are pending.
+
 ## 2026-12-02 — Free-app login visual refresh (IN REVIEW)
 - Scope: shared sign-in overlay used by Workout (app.thelaunchera.com/self-love-gym/, app ID self-love-gym-free) and Better Eating (thelaunchera.com/eating/, app ID better-eating). No Coach Desk changes.
 - Added separate lifestyle photography and localized captions for each app, a more spacious photo-led card, clearer form hierarchy, larger touch-friendly submit button, and distinct app accents. Workout uses a soft plum/lavender treatment; Better Eating keeps its warm rose/neutral palette. Existing auth endpoint, redirect handling, app IDs, cooldowns, consent behavior, account panel, billing and local data behavior remain unchanged.
