@@ -19,6 +19,10 @@ async function appFor(appId:string){
  if(typeof app.app_url!=="string"||!app.app_url.startsWith("https://"))throw new Error("This app has no secure sign-in return URL.");
  return app;
 }
+function normalizedReturnUrl(value:string) {
+ const url=new URL(value);
+ return url.origin.toLowerCase()+url.pathname.replace(/\\/?$/,"/");
+}
 async function authGenerate(type:string,email:string,redirectTo:string,app:any){
  const payload:any={type,email,redirect_to:redirectTo,data:{app_id:app.id,app_name:app.name}};
  if(type==="signup")payload.password=crypto.randomUUID()+"!aA9";
@@ -26,6 +30,9 @@ async function authGenerate(type:string,email:string,redirectTo:string,app:any){
  const raw=await r.text();let data:any={};try{data=raw?JSON.parse(raw):{}}catch{}
  if(!r.ok)throw new Error(String(data.msg||data.message||data.error_description||data.error||"Could not create a secure sign-in link."));
  if(typeof data.action_link!=="string"||!data.action_link.startsWith("https://"))throw new Error("The sign-in provider did not return a secure link.");
+ const actionUrl=new URL(data.action_link),actualRedirect=String(data.redirect_to??actionUrl.searchParams.get("redirect_to")??"");
+ if(!actualRedirect||normalizedReturnUrl(actualRedirect)!==normalizedReturnUrl(redirectTo))
+  throw new Error("Supabase Auth returned the wrong app destination. Add this production app URL to the Supabase Auth redirect allowlist before sending sign-in links.");
  return data;
 }
 Deno.serve(async(req:Request)=>{
