@@ -1039,7 +1039,7 @@ function renderBilling(){
  $("billing-pastdue-count").textContent=billingConfig.subscriptionCounts?.pastDue??0;
  $("billing-trial-days").value=String(billingConfig.trialPeriodDays??0);
  const status=$("billing-stripe-status");status.textContent=billingConfig.stripeReady?(studioLang==="es"?"Stripe conectado · LIVE":"Stripe connected · LIVE"):(studioLang==="es"?"Falta clave LIVE de Stripe":"Stripe LIVE key required");status.classList.toggle("ready",Boolean(billingConfig.stripeReady));
- $("billing-price-submit").disabled=!billingConfig.stripeReady;$("billing-offer-submit").disabled=!billingConfig.stripeReady;
+ for(const formId of ["billing-price-form","billing-trial-form","billing-offer-form"]){$(formId).querySelectorAll("input,select,button").forEach(control=>control.disabled=!billingConfig.stripeReady)}
  $("billing-price-amount").value=price?(Number(price.amount)/100).toFixed(2):"";
  $("billing-offers").replaceChildren();
  const offers=billingConfig.offers??[];
@@ -1086,7 +1086,7 @@ $("billing-offer-form").addEventListener("submit",async e=>{
  const expiry=$("billing-offer-expiry").value;
  const payload={name:$("billing-offer-name").value.trim(),code:$("billing-offer-code").value.trim().toUpperCase(),discountType:$("billing-offer-type").value,discountValue:Number($("billing-offer-value").value),duration:$("billing-offer-duration").value,durationInMonths:Number($("billing-offer-months").value),maxRedemptions:$("billing-offer-max").value||null,expiresAt:expiry?new Date(expiry+"T23:59:59").toISOString():null};
  const button=$("billing-offer-submit");button.disabled=true;$("billing-feedback").textContent=studioLang==="es"?"Creando código en Stripe…":"Creating Stripe promotion code…";
- try{billingConfig=await billingRequest("create_offer",payload);$("billing-offer-form").reset();$("billing-offer-months").value="2";renderBilling();$("billing-feedback").textContent=studioLang==="es"?"Código de descuento creado.":"Discount code created."}
+ try{billingConfig=await billingRequest("create_offer",payload);$("billing-offer-form").reset();$("billing-offer-months").value="2";$("billing-months-wrap").hidden=true;renderBilling();$("billing-feedback").textContent=studioLang==="es"?"Código de descuento creado.":"Discount code created."}
  catch(err){$("billing-feedback").textContent=err.message||"Could not create discount code."}
  finally{button.disabled=!billingConfig?.stripeReady}
 });
