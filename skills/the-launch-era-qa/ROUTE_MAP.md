@@ -1,3 +1,8 @@
+## 2026-12-02 — Commercial sticker action button contrast (NO ROUTE CHANGE)
+- Private route remains `/pop-peel-studio/` → Store → Sticker Library → Sin ficha comercial → Crear ficha comercial. No destination, route, permissions, catalog, price or publication state changed.
+- Explicitly style `.sticker-actions button.primary` with the Studio dark ink background, white text and matching border so the generic white sticker-action button rule cannot override the primary action's foreground/background contrast. Applies to the commercial-sheet action row and other primary actions in that same row.
+- Responsive layout and all commercial draft safeguards remain unchanged. Static route integrity and focused source assertions required; live iPhone/browser confirmation is tracked in the incident log.
+
 ## 2026-12-01 — Pop & Peel Studio manual PNG preview sizing (NO ROUTE CHANGE)
 - Private route remains `/pop-peel-studio/` → Store → Sticker Library → Añadir PNG desde tu dispositivo. No public route or storefront listing changed.
 - Individual/multi-select PNG selection previews now use wider cards (150px minimum) and a 176px preview area instead of 112px thumbnails. The image remains contained on the transparency checkerboard; uploads remain byte-for-byte originals and pending review.
