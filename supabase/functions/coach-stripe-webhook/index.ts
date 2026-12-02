@@ -10,6 +10,7 @@ async function db(path:string,init:RequestInit={}){
 }
 async function stripeGet(path:string,accountId:string){
  if(!STRIPE_KEY)throw new Error("STRIPE_KEY_MISSING");
+ if(EXPECT_LIVE!==STRIPE_KEY.startsWith("sk_live_")||(!EXPECT_LIVE&&!STRIPE_KEY.startsWith("sk_test_")))throw new Error("STRIPE_KEY_MODE_MISMATCH");
  const r=await fetch("https://api.stripe.com"+path,{headers:{Authorization:"Bearer "+STRIPE_KEY,"Stripe-Account":accountId}});
  const data=await r.json();if(!r.ok)throw new Error("STRIPE_"+r.status);return data;
 }
@@ -122,7 +123,7 @@ Deno.serve(async(req:Request)=>{
         if(subId){const sub=await stripeGet("/v1/subscriptions/"+encodeURIComponent(subId),accountId);metadata=sub.metadata??{};paymentType="subscription";}
       }
       if(metadata.client_id&&metadata.membership_id){
-        const row={stripe_payment_intent_id:paymentIntent,stripe_charge_id:chargeId||null,stripe_invoice_id:invoiceId,stripe_subscription_id:subId,client_id:metadata.client_id,membership_id:metadata.membership_id,amount:Number(intent.amount_received??obj.amount??0),amount_refunded:Number(obj.amount_refunded??0),currency:String(intent.currency??obj.currency??"usd"),status:obj.refunded?"refunded":"partially_refunded",payment_type:paymentType,customer_email:intent.receipt_email??null,description:paymentType==="subscription"?"Coaching membership payment":"One-time coaching payment",paid_at:new Date((Number(event.created)||Date.now()/1000)*1000).toISOString(),refunded_at:new Date((Number(event.created)||Date.now()/1000)*1000).toISOString(),event_created:eventCreated};
+        const row={stripe_payment_intent_id:paymentIntent,stripe_charge_id:chargeId||null,stripe_invoice_id:invoiceId,stripe_subscription_id:subId,client_id:metadata.client_id,membership_id:metadata.membership_id,amount:Number(intent.amount_received??obj.amount??0),amount_refunded:Number(obj.amount_refunded??0),currency:String(intent.currency??obj.currency??"usd"),status:obj.refunded?"refunded":"partially_refunded",payment_type:paymentType,customer_email:intent.receipt_email??null,description:paymentType==="subscription"?"Coaching membership payment":"One-time coaching payment",paid_at:new Date((Number(intent.created)||Number(event.created)||Date.now()/1000)*1000).toISOString(),refunded_at:new Date((Number(event.created)||Date.now()/1000)*1000).toISOString(),event_created:eventCreated};
         await savePayment(coachId,accountId,row,invoiceId?"stripe_invoice_id":"stripe_payment_intent_id");
       }
     }
