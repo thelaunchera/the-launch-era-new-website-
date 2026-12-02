@@ -30,6 +30,7 @@ assert.match(connect, /v2\/core\/account_links/);
 assert.match(connect, /2026-11-18\.endive/);
 assert.match(connect, /fees_collector:"stripe"/);
 assert.match(connect, /losses_collector:"stripe"/);
+assert.doesNotMatch(connect, /configurations:/);
 assert.match(service, /stripe_price_id/);
 assert.match(service, /active=false|active:false/);
 assert.match(checkout, /Stripe-Account/);
