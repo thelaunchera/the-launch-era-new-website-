@@ -204,6 +204,26 @@ Deno.serve(async(req:Request)=>{
       const rows=await db("coach_email_queue?coach_id=eq."+encodeURIComponent(user.id)+"&status=in.(pending,needs_review,failed,sending)&select=id,event_type,recipient,subject,body,locale,status,scheduled_at,created_at,approved_at,approved_by,attempt_count,last_error,locked_at&order=scheduled_at.asc&limit=100");
       return json(req,{ok:true,items:rows??[]});
     }
+    if(action==="inquiry-list") {
+      const admins=await db("app_admins?user_id=eq."+encodeURIComponent(user.id)+"&select=user_id&limit=1");
+      if(!Array.isArray(admins)||!admins.length) return json(req,{ok:true,isAdmin:false,inquiries:[],coaches:[]});
+      const [inquiries,coaches]=await Promise.all([
+        db("slg_inquiries?topic=eq.coach_desk&status=in.(new,contacted,in_progress)&last_response_at=is.null&select=id,email,full_name,status,locale,created_at,assigned_coach_id&order=created_at.asc&limit=100"),
+        db("coach_email_accounts?grant_status=eq.valid&select=coach_id,email,provider&order=connected_at.asc")
+      ]);
+      return json(req,{ok:true,isAdmin:true,inquiries:inquiries??[],coaches:coaches??[]});
+    }
+    if(action==="inquiry-assign") {
+      const admins=await db("app_admins?user_id=eq."+encodeURIComponent(user.id)+"&select=user_id&limit=1");
+      if(!Array.isArray(admins)||!admins.length) return json(req,{error:"Only an administrator can assign inquiries."},403);
+      const id=String(body.id??""),coachId=String(body.coachId??"");
+      if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[0-9a-f-]{36}$/i.test(coachId)) throw new Error("Invalid inquiry or coach.");
+      const coaches=await db("coach_email_accounts?coach_id=eq."+encodeURIComponent(coachId)+"&grant_status=eq.valid&select=coach_id&limit=1");
+      if(!Array.isArray(coaches)||!coaches.length) return json(req,{error:"The selected coach must connect Gmail or Outlook before receiving inquiries."},409);
+      const rows=await db("slg_inquiries?id=eq."+encodeURIComponent(id)+"&topic=eq.coach_desk&select=id,assigned_coach_id",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({assigned_coach_id:coachId})});
+      if(!Array.isArray(rows)||!rows.length) return json(req,{error:"Inquiry not found or could not be assigned."},404);
+      return json(req,{ok:true,item:rows[0]});
+    }
     if(action==="queue-update") {
       const id=String(body.id??""),recipient=String(body.recipient??"").trim().toLowerCase(),subject=String(body.subject??"").trim(),message=String(body.message??"").trim(),locale=body.locale==="es"?"es":"en";
       if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||!subject||subject.length>200||!message||message.length>12000) throw new Error("Enter a valid recipient, subject and message.");
