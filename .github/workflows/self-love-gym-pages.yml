@@ -7,6 +7,11 @@ on:
       - 'public/self-love-gym/**'
       - 'public/apps/self-love-gym/**'
       - 'public/demos/self-love-gym-coach-desk/**'
+      - 'supabase/functions/slg-app-billing/**'
+      - 'supabase/functions/slg-app-stripe-webhook/**'
+      - 'supabase/migrations/20261202184228_slg_reusable_app_billing_entitlements_and_email_preferences.sql'
+      - 'supabase/migrations/20261202184345_slg_app_billing_webhook_secret_vault_reader.sql'
+      - 'scripts/qa-slg-app-billing.mjs'
       - '.github/workflows/self-love-gym-pages.yml'
   workflow_dispatch:
 permissions:
@@ -19,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify reusable app billing
+        run: node scripts/qa-slg-app-billing.mjs
       - name: Install and build app for GitHub Pages
         working-directory: apps-source/self-love-gym
         run: npm install --no-audit --no-fund && npm run build
