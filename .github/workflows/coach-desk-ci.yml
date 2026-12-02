@@ -8,6 +8,7 @@ on:
     paths:
       - "apps-source/self-love-gym/**"
       - "supabase/functions/coach-stripe-*/**"
+      - "supabase/functions/coach-desk-stripe-webhook/**"
       - "supabase/migrations/20261202*.sql"
       - "public/eating/**"
       - "public/self-love-gym/**"
@@ -20,10 +21,12 @@ on:
     paths:
       - "apps-source/self-love-gym/**"
       - "supabase/functions/coach-stripe-*/**"
+      - "supabase/functions/coach-desk-stripe-webhook/**"
       - "supabase/migrations/20261202*.sql"
       - "public/eating/**"
       - "public/self-love-gym/**"
       - "scripts/qa-better-eating.mjs"
+      - "scripts/qa-slg-route-integrity.mjs"
       - ".github/workflows/coach-desk-ci.yml"
   workflow_dispatch:
 
