@@ -60,9 +60,9 @@ Coach Desk uses Nylas Connect as a single mailbox adapter so each coach can auth
 
 ### Required setup before the feature can be enabled
 
-1. Create a Nylas application and configure provider connectors for Google, Microsoft, Yahoo and IMAP/iCloud as needed.
+1. Create a Nylas application and configure provider connectors for Google, Microsoft, Yahoo and IMAP/iCloud as needed. Grant the minimum email scopes required for reading and sending: Gmail `gmail.send` + `gmail.modify`; Microsoft `Mail.ReadWrite` + `Mail.Send`.
 2. Set the application redirect URI to `https://thelaunchera.com/apps/self-love-gym/`.
-3. Add Supabase Edge Function secrets: `NYLAS_API_KEY`, `NYLAS_CLIENT_ID`, and `NYLAS_CLIENT_SECRET`. Optional: `NYLAS_API_BASE` (defaults to the US API).
+3. Add Supabase Edge Function secrets: `NYLAS_API_KEY` and `NYLAS_CLIENT_ID`. `NYLAS_API_KEY` is also the Nylas Hosted OAuth token-exchange `client_secret`; do not create or store a separate mailbox password. Optional: `NYLAS_API_BASE` (defaults to the US API).
 4. Apply migration `20261202203000_slg_coach_email_integration.sql` and deploy `slg-coach-email` with JWT verification enabled.
 5. Complete provider consent and verify send + inbox/reply flows in a Nylas sandbox before enabling production accounts.
 
