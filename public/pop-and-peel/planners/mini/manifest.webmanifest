@@ -1,0 +1,18 @@
+{
+  "name": "Pop & Peel Mini Planner",
+  "short_name": "P&P Planner",
+  "description": "Your Pop & Peel mini digital planner.",
+  "start_url": "/pop-and-peel/planners/mini/",
+  "scope": "/pop-and-peel/planners/mini/",
+  "display": "standalone",
+  "background_color": "#faf8f3",
+  "theme_color": "#ef8cb3",
+  "icons": [
+    {
+      "src": "/pop-and-peel/assets/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
