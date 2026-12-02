@@ -15,6 +15,7 @@ Deno.serve(async(req:Request)=>{
   const event=JSON.parse(raw),obj=event.data?.object??{},type=String(event.type??"");
   const claimed=await db("slg_app_billing_events?on_conflict=stripe_event_id",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify({stripe_event_id:event.id,event_type:type,app_id:obj.metadata?.app_id??obj.subscription_details?.metadata?.app_id??null})});
   if(!Array.isArray(claimed)||!claimed.length)return json({received:true,duplicate:true});
+  try {
   if(type==="checkout.session.completed"||type==="checkout.session.async_payment_succeeded"){
    const appId=String(obj.metadata?.app_id??""),userId=String(obj.metadata?.user_id??obj.client_reference_id??"");
    if(appId&&userId&&(obj.payment_status==="paid"||obj.payment_status==="no_payment_required")){
@@ -23,7 +24,7 @@ Deno.serve(async(req:Request)=>{
    }
   } else if(type.startsWith("customer.subscription.")){
    const appId=String(obj.metadata?.app_id??""),userId=String(obj.metadata?.user_id??"");
-   if(appId&&userId){const status=type==="customer.subscription.deleted"?"canceled":String(obj.status??"inactive");await entitlement(userId,appId,{status,stripe_customer_id:typeof obj.customer==="string"?obj.customer:null,stripe_subscription_id:obj.id,stripe_price_id:obj.items?.data?.[0]?.price?.id??null,current_period_end:iso(obj.current_period_end),access_granted_at:["active","trialing"].includes(status)?new Date().toISOString():null});}
+   if(appId&&userId){const rawStatus=String(obj.status??"inactive");const status=type==="customer.subscription.deleted"?"canceled":(["active","trialing","past_due","canceled","expired","inactive"].includes(rawStatus)?rawStatus:(rawStatus==="unpaid"?"past_due":rawStatus==="incomplete_expired"?"expired":"inactive"));await entitlement(userId,appId,{status,stripe_customer_id:typeof obj.customer==="string"?obj.customer:null,stripe_subscription_id:obj.id,stripe_price_id:obj.items?.data?.[0]?.price?.id??null,current_period_end:iso(obj.current_period_end),access_granted_at:["active","trialing"].includes(status)?new Date().toISOString():null});}
   } else if(type==="invoice.paid"||type==="invoice.payment_failed"){
    const meta=obj.parent?.subscription_details?.metadata??obj.subscription_details?.metadata??obj.lines?.data?.[0]?.metadata??{};
    const appId=String(meta.app_id??""),userId=String(meta.user_id??"");
@@ -33,5 +34,9 @@ Deno.serve(async(req:Request)=>{
    if(pi){const rows=await db("slg_app_entitlements?select=user_id,app_id&stripe_payment_intent_id=eq."+encodeURIComponent(pi));for(const row of rows??[])await entitlement(row.user_id,row.app_id,{status:"expired",access_granted_at:null});}
   }
   return json({received:true});
+  } catch(processingError) {
+    await db("slg_app_billing_events?stripe_event_id=eq."+encodeURIComponent(String(event.id)),{method:"DELETE"});
+    throw processingError;
+  }
  }catch(e){console.error("SLG app billing webhook",e);return json({error:"Webhook processing failed"},500)}
 });
