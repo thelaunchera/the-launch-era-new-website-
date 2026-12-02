@@ -1982,3 +1982,10 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Required before live price/promotion controls and dynamic checkout activate: add `SLG_BILLING_STRIPE_SECRET_KEY` (The Launch Era live key) to Supabase Edge Function Secrets. No price has been changed, no coupon has been created, and no new trial has been activated. Existing live $2.99 Payment Link remains available as fallback. PR #860 is still draft and unmerged; no Pages production deployment.
 
 - Resend's `Self Love Gym — Coach Desk Onboarding EN/ES` automation is still disabled. The six templates are published, but automatic onboarding/follow-up sending is not active until the app emits the required trigger event. Do not enable the automation before that event is wired and tested.
+
+
+## 2026-12-02 — Coach Desk central Resend switch
+- Retired the draft per-coach Gmail/Microsoft OAuth approach in the PR branch in favor of central Resend + dedicated Make routes. No Gmail/Entra app registrations or coach mailbox credentials are needed.
+- Kept CRM inbox `replies@thelaunchera.com` untouched and created a separate `coaching@thelaunchera.com` inbox. Resend's exact forwarding destination is `d2021805@nupelke.resend.app`; inbound mail will not arrive until forwarding is configured at the current mailbox provider. No MX/DNS records were changed.
+- The Make reply API initially returned a 422 because the request body was mapped as an object; changing it to a JSON string with `text` fixed the API payload. A fake thread/email test now reaches Resend and follows the error handler (expected not-found); no real message was sent.
+- Remaining release blockers: configure forwarding, test a real send/receive/reply, run the Vite build and mobile/desktop QA, and merge/deploy only after review. Production Edge Function remains on the previous implementation; branch source is not yet live.
