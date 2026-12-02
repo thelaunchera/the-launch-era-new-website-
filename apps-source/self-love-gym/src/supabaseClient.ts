@@ -175,7 +175,7 @@ export const coachStripe = {
     if (paymentsError) throw paymentsError;
     if (workspaceError) throw workspaceError;
     const clients = Array.isArray(workspaceRow?.workspace?.clients) ? workspaceRow.workspace.clients : [];
-    const names = new Map(clients.map((client: { id: string; name: string }) => [client.id, client.name]));
+    const names = new Map<string, string>(clients.map((client: { id: string; name: string }) => [client.id, client.name] as const));
     return (payments ?? []).map((payment: any) => ({ ...payment, client_name: names.get(payment.client_id) ?? null })) as StripeOnlinePayment[];
   },
 };
