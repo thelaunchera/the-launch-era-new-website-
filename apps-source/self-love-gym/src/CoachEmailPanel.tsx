@@ -66,7 +66,7 @@ export default function CoachEmailPanel({ language, onPreferencesChange }: Props
     {key:'inquiry_followups',title:es?'Nuevos inquiries':'New inquiries',detail:es?'Disponible cuando las consultas estén conectadas al espacio de cada coach.':'Inquiry follow-up is unavailable until inquiry leads are connected to each coach's workspace.'},
     {key:'new_client_followups',title:es?'Bienvenida a nuevos clientes':'New client welcome',detail:es?'Preparar un correo de bienvenida editable al añadir un cliente nuevo.':'Prepare an editable welcome email when you add a new client.'},
     {key:'session_reminders',title:es?'Recordatorios de sesiones':'Session reminders',detail:es?'Preparar un correo editable al crear un recordatorio para el cliente.':'Prepare an editable email when you create a client reminder.'},
-    {key:'checkin_reminders',title:es?'Recordatorios de check-in':'Check-in reminders',detail:es?'Seguimientos dirigidos al cliente según su día de check-in.':'Follow up with clients on their check-in day.'},
+    {key:'checkin_reminders',title:es?'Recordatorios de check-in':'Check-in reminders',detail:es?'Preparar un seguimiento editable después de registrar el check-in del cliente.':'Prepare an editable follow-up after you record a client check-in.'},
   ];
   return <section className="panel settings-panel coach-email-panel" style={{gridColumn:'1 / -1'}}>
     <span className="eyebrow">{es?'CORREO DEL NEGOCIO':'BUSINESS EMAIL'}</span>
