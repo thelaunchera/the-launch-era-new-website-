@@ -118,7 +118,15 @@ jobs:
           test -s .output/public/pop-peel-studio/index.html
           test -s .output/public/apps/self-love-gym/index.html
           test -s .output/public/self-love-gym/index.html
+          grep -q 'id="better-eating"' .output/public/self-love-gym/index.html
+          grep -q 'FREE MEAL PLANNER' .output/public/self-love-gym/index.html
+          grep -q 'id="workout-faq"' .output/public/self-love-gym/index.html
+          grep -q 'id="meal-faq"' .output/public/self-love-gym/index.html
+          grep -q 'id="coach-faq"' .output/public/self-love-gym/index.html
+          grep -q '\$4.99' .output/public/self-love-gym/index.html
+          ! grep -q '\$2.99' .output/public/self-love-gym/index.html
           test -s .output/public/eating/index.html
+          grep -q '../shared/slg-free-app-auth.js' .output/public/eating/index.html
           test -s .output/public/apps/self-love-gym/index.html
           test -d .output/public/apps/self-love-gym/assets
           test -s .output/public/shared/slg-free-app-auth.js
