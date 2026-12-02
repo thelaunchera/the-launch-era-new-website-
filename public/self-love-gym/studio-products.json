@@ -5,10 +5,7 @@
   "public_landing": "https://thelaunchera.com/self-love-gym/",
   "public_demo": "https://thelaunchera.com/apps/self-love-gym/?demo=1",
   "contact_email": "hello@thelaunchera.com",
-  "language_options": [
-    "en",
-    "es"
-  ],
+  "language_options": ["en", "es"],
   "products": [
     {
       "id": "self-love-gym-free",
@@ -43,18 +40,18 @@
       "billing_period": "month",
       "public_app": "https://thelaunchera.com/apps/self-love-gym/",
       "demo": "https://thelaunchera.com/apps/self-love-gym/?demo=1",
-      "checkout_url": "https://buy.stripe.com/8x23cu32L6Dn0lPgDG93y10",
-      "billing_status": "stripe_live_payment_link_configured",
+      "billing_status": "stripe_live_dynamic_checkout_configured",
+      "checkout_mode": "server_created_stripe_checkout_session",
       "purchase_email_matching": "enforced_by_supabase_auth_email_and_subscription",
       "account_access": "paid_subscription_or_owner",
-      "status": "checkout_live_after_deployment_verification",
+      "status": "checkout_live_price_and_webhook_configured_smoke_test_pending",
       "subscription_price_id": "price_1UiItsCnlGzKRSIMKSW16RXl",
       "stripe_product_id": "prod_VfarvqZIixQvYy",
       "stripe_tax_automatic": true,
       "tax_registration_status": "none_configured"
     }
   ],
-  "studio_note": "Product metadata for Studio; external Studio CRM sync is separate. Real Stripe checkout & webhook entitlement are configured; automatic tax currently calculates zero in jurisdictions without registered collection obligations.",
+  "studio_note": "Product metadata for Studio; external Studio CRM sync is separate. Coach Desk uses server-created Stripe Checkout Sessions and the active $4.99 monthly Stripe Price. The old $2.99 Payment Link remains inactive and is not the public checkout route. Stripe Tax automatic calculation is enabled, but no tax registrations are configured, so tax collection is not active in an unregistered jurisdiction.",
   "media": {
     "campaign": "Fitness Editorial",
     "source_folder": "https://drive.google.com/drive/folders/1wui7lyJM3Ax3ASrlJswJgl_NWjD-Cq21",
