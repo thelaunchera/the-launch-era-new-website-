@@ -24,6 +24,9 @@ function check(s){
  test("shop lists both freebie sections",s.shop.includes('id="starter-pack"')&&s.shop.includes('id="mini-planner-freebie"'));
  test("Christmas games are linked in the shop drawer and placed below Freebies",s.shop.includes('data-menu-target="games"')&&s.shop.indexOf('id="games"')>s.shop.indexOf('id="pp-freebies"'));
  test("studio lists both freebies",s.studio.includes("Freebie · Fitness Sticker Pack")&&s.studio.includes("Freebie · Mini Planner"));
+ test("private purchase activity excludes test orders",s.studio.includes("if(!o||o.is_test||!a.stripe_session_id"));
+ test("dashboard paid totals and pending checkouts exclude test orders",s.studio.includes("orders.filter(r=>!r.is_test&&['paid','fulfilled'].includes(r.status))")&&s.studio.includes("orders.filter(o=>!o.is_test&&o.status==='pending')"));
+ test("today sales and marketing buyer exclusion ignore test orders",s.studio.includes("orders.filter(o=>!o.is_test&&paidToday.has(o.id)")&&s.studio.includes("orders.filter(o=>!o.is_test&&['paid','fulfilled'].includes(o.status)).map(o=>o.customer_id)"));
  // Preserve the ten approved designs, but allow unique additional preview-only entries.
  let catalog=[];try{catalog=JSON.parse(s.cards.match(/\bconst D=(\[[^\n]*?\]);/)?.[1]||'[]')}catch{}
  const approved=['birthday','love','coffee','thanks','bloom','celebration','merci','mindful','swans','sweet'].map(id=>'vintage-'+id);
