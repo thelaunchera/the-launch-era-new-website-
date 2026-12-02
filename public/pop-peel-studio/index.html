@@ -316,18 +316,18 @@ async function renderCardGifts(run){
  view.append(metrics);
  const note=section('Gestionar los 10 stickers gratuitos');
  note.append(el('p','muted','Primero quita los stickers que quieras reemplazar en “Selección que estás preparando”. Después añade nuevos diseños desde la galería y guarda. Los cambios no afectan la selección pública hasta que guardes los 10.'));
- const controls=el('div','bar'),count=el('strong','',selected.size+' / 10 seleccionados');
+ const controls=el('div','bar'),count=el('strong','',selected.size+' / 10 seleccionados'),saveStatus=el('p','muted','Los cambios todavía no están publicados. Guarda los 10 para actualizar Card Club.');saveStatus.setAttribute('role','status');saveStatus.setAttribute('aria-live','polite');
  const clear=button('Quitar todos',()=>{selected.clear();draw()},false);
  const save=button('Guardar los 10 stickers',async()=>{
   const ids=[...selected];
   if(ids.length!==10){message('#notice','Debes dejar exactamente 10 stickers seleccionados.');return}
   if(ids.some(id=>!eligibleIds.has(id))){message('#notice','Quita los stickers marcados como no elegibles y sustitúyelos por diseños aprobados.');return}
-  save.disabled=true;
-  try{const {data,error}=await sb.rpc('studio_set_card_bonus_catalog',{p_public_ids:ids});if(error)throw error;if(Number(data)!==10)throw Error('La selección no se confirmó.');message('#notice','Los 10 stickers de regalo se actualizaron.','ok');await renderCardGifts(epoch)}
-  catch(e){message('#notice',e.message||'No se pudo guardar la selección.')}
-  finally{save.disabled=false}
+  save.disabled=true;saveStatus.className='muted';saveStatus.textContent='Guardando los 10 regalos…';
+  try{const {data,error}=await sb.rpc('studio_set_card_bonus_catalog',{p_public_ids:ids});if(error)throw error;if(Number(data)!==10)throw Error('La base de datos no confirmó los 10 stickers.');const {data:verified,error:verifyError}=await sb.from('shop_card_bonus_catalog').select('public_id');if(verifyError)throw verifyError;const saved=new Set((verified||[]).map(x=>x.public_id));if(saved.size!==10||ids.some(id=>!saved.has(id)))throw Error('El guardado no coincide con tu selección. Vuelve a intentarlo.');saveStatus.className='ok';saveStatus.textContent='¡Listo! Los 10 regalos se guardaron y se verificaron en el catálogo público.';message('#notice','Los 10 stickers de regalo se actualizaron.','ok');await renderCardGifts(epoch)}
+  catch(e){saveStatus.className='error';saveStatus.textContent='No se guardaron los cambios: '+(e.message||'Error desconocido.');message('#notice','No se guardaron los cambios: '+(e.message||'Inténtalo otra vez.'))}
+  finally{if(save.isConnected)save.disabled=false}
  },true);
- controls.append(count,clear,save);note.append(controls);
+ controls.append(count,clear,save);note.append(controls,saveStatus);
  const selectedPanel=section('Selección que estás preparando');
  const selectedGrid=el('div','library-grid');selectedPanel.append(selectedGrid);note.append(selectedPanel);
  const search=el('input');search.type='search';search.placeholder='Buscar nuevos stickers…';search.setAttribute('aria-label','Buscar stickers elegibles');note.append(search);
