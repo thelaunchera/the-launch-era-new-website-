@@ -12,6 +12,7 @@ on:
       - "public/eating/**"
       - "public/self-love-gym/**"
       - "scripts/qa-better-eating.mjs"
+      - "scripts/qa-slg-route-integrity.mjs"
       - ".github/workflows/coach-desk-ci.yml"
   pull_request:
     branches:
@@ -45,5 +46,5 @@ jobs:
         run: npm install --no-audit --no-fund && npm run build
       - name: Confirm Stripe Connect remains out of scope
         run: echo "No client-payment Connect rollout is enabled; Coach Desk subscription billing remains separate."
-      - name: Run static route integrity checks
-        run: node scripts/qa-route-integrity.mjs --static
+      - name: Run Self Love Gym route integrity checks
+        run: node scripts/qa-slg-route-integrity.mjs
