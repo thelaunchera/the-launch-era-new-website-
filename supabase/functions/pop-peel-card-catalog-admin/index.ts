@@ -5,7 +5,7 @@ const origin="https://thelaunchera.com";
 const headers={apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST,OPTIONS","Access-Control-Allow-Headers":"authorization,apikey,content-type","Cache-Control":"no-store"}});
 const enc=(s:string)=>encodeURIComponent(s);
-const validImage=(b:Uint8Array,m:string)=>b.length>=10000&&b.length<=20971520&&(m==="image/jpeg"&&b[0]===255&&b[1]===216&&b[b.length-2]===255&&b[b.length-1]===217||m==="image/png"&&b[0]===137&&b[1]===80&&b[2]===78&&b[3]===71);
+function validImage(b:Uint8Array,m:string){if(b.length<10000||b.length>20971520)return false;if(m==="image/jpeg")return b[0]===255&&b[1]===216&&b[2]===255&&b[b.length-2]===255&&b[b.length-1]===217;if(m==="image/png"){if(b.length<33)return false;const sig=[137,80,78,71,13,10,26,10],end=[0,0,0,0,73,69,78,68,174,66,96,130];if(!sig.every((v,i)=>b[i]===v)||!end.every((v,i)=>b[b.length-12+i]===v))return false;const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);return dv.getUint32(16)>0&&dv.getUint32(20)>0&&dv.getUint32(16)*dv.getUint32(20)<=40000000}return false}
 const digest=async(b:Uint8Array)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
 async function db(path:string,method="GET",body?:unknown){const r=await fetch(project+"/rest/v1/"+path,{method,headers:{...headers,Prefer:"return=representation"},body:body===undefined?undefined:JSON.stringify(body)});const t=await r.text();if(!r.ok)throw Error("Database operation failed: "+r.status+" "+t.slice(0,180));return t?JSON.parse(t):null}
 async function upload(bucket:string,path:string,bytes:Uint8Array,mime:string){const r=await fetch(project+"/storage/v1/object/"+bucket+"/"+path.split("/").map(enc).join("/"),{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":mime,"x-upsert":"true"},body:bytes});if(!r.ok)throw Error("Private asset upload failed ("+bucket+")");}
@@ -41,7 +41,7 @@ Deno.serve(async(req:Request)=>{
    if(!validImage(bytes,mime))return reply({error:"Original artwork is invalid or outside 10 KB–20 MB"},422);
    if(preview.type!=="image/jpeg"||preview.size<10000||preview.size>1048576)return reply({error:"Each preview must be a JPG between 10 KB and 1 MB"},422);
    files[lang]={artBytes:bytes,artMime:mime,artSize:bytes.length,artSha:await digest(bytes),previewBytes:new Uint8Array(await preview.arrayBuffer())};
-   if(files[lang].previewBytes.length<10000||files[lang].previewBytes.length>1048576)return reply({error:"Preview size must be 10 KB–1 MB"},422);
+   if(files[lang].previewBytes.length<10000||files[lang].previewBytes.length>1048576||files[lang].previewBytes[0]!==255||files[lang].previewBytes[1]!==216||files[lang].previewBytes[2]!==255||files[lang].previewBytes[files[lang].previewBytes.length-2]!==255||files[lang].previewBytes[files[lang].previewBytes.length-1]!==217)return reply({error:"Preview must be a valid JPG between 10 KB and 1 MB"},422);
   }
   const slug=id.slice("vintage-new-".length);
   const rows=[];
