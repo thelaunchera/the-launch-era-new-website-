@@ -17,6 +17,10 @@ requireText(app,'storageKey="better-eating-planner-v1:"+session.user.id;',"user-
 requireText(app,'data-app-id="better-eating"',"Better Eating shared auth gate");
 const sharedAuth=read("public/shared/slg-free-app-auth.js");
 requireText(sharedAuth,"/functions/v1/slg-app-auth-link","shared auth-link service");
+requireText(app,"slg-free-app-auth.js?v=2","versioned shared auth asset");
+requireText(sharedAuth,"COOLDOWN_KEY","per-app sign-in cooldown persistence");
+requireText(sharedAuth,"15*60*1000","server rate-limit cooldown");
+if(sharedAuth.includes("signInWithOtp"))throw new Error("Free-app sign-in must not call Supabase built-in OTP email delivery.");
 if(app.includes('class="brand-mark"'))throw new Error("Do not add an unapproved generic logo mark");
 if(/stripe|checkout/i.test(app))throw new Error("Better Eating must remain independent from payment and checkout code");
 requireText(app,"state.checked[state.weekStart]","week-scoped grocery checks");
