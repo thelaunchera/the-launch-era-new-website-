@@ -18,7 +18,7 @@
       "billing_period": null,
       "public_app": "https://app.thelaunchera.com/self-love-gym/",
       "demo": "https://thelaunchera.com/self-love-gym/#preview",
-      "access": "open_no_account",
+      "access": "email_sign_in_required",
       "status": "published"
     },
     {
@@ -28,7 +28,7 @@
       "price_usd": 0,
       "billing_period": null,
       "public_app": "https://thelaunchera.com/eating/",
-      "access": "open_no_account",
+      "access": "email_sign_in_required",
       "status": "published",
       "brand": "Self Love Gym",
       "note": "Standalone free meal-prep planner; separate from the workout app."
