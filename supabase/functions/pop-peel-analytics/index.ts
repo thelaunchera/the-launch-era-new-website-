@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
     }
     if (!uuid.test(d.event_id || "") || !uuid.test(d.session_id || "")) return reply(origin, 400, { status: "invalid" });
     const visitorId = uuid.test(d.visitor_id || "") ? d.visitor_id : null;
-    const trafficClass = detectedBot ? "bot" : ["visitor","internal","test"].includes(d.traffic_class) ? d.traffic_class : "unclassified";
+    const trafficClass = detectedBot || d.traffic_class === "bot" ? "bot" : ["visitor","internal","test"].includes(d.traffic_class) ? d.traffic_class : "unclassified";
     const path = clean(d.page_path, 240);
     if (!path || !path.startsWith("/") || path.includes("?") || path.includes("#")) return reply(origin, 400, { status: "invalid" });
     const device = ["mobile", "tablet", "desktop"].includes(d.device_category) ? d.device_category : "unknown";
