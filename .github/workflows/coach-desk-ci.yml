@@ -17,6 +17,8 @@ on:
     paths:
       - "apps-source/self-love-gym/**"
       - "supabase/functions/coach-stripe-*/**"
+      - "supabase/functions/slg-*/**"
+      - "public/self-love-gym/**"
       - "supabase/migrations/20261202*.sql"
       - ".github/workflows/coach-desk-ci.yml"
   workflow_dispatch:
