@@ -16,7 +16,7 @@ const cors = (req:Request) => {
 const json = (req:Request, body:unknown, status=200) => new Response(JSON.stringify(body), { status, headers:{...cors(req),"Content-Type":"application/json","Cache-Control":"no-store"} });
 const enc = (bytes:Uint8Array) => btoa(String.fromCharCode(...bytes));
 const dec = (value:string) => Uint8Array.from(atob(value), c=>c.charCodeAt(0));
-const b64url = (value:string) => btoa(value).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
+const b64url = (value:string|Uint8Array) => btoa(typeof value === "string" ? value : String.fromCharCode(...value)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
 const sha256 = async (value:string) => new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
 async function digest(value:string) { return [...await sha256(value)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
 function encryptionKey() {
