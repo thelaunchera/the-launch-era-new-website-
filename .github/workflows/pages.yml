@@ -69,7 +69,8 @@ jobs:
           ref: archive/self-love-gym
           path: self-love-gym-published
 
-      # Keep the current isolated Self Love Gym build, including its first-paint hero image hints.
+      # Rebuild the isolated Self Love Gym release from archive/self-love-gym on every Pages run.
+      # This keeps the landing, private Studio and Coach Desk route in sync with the published source.
       - name: Build isolated Pop & Peel Pages artifact
         shell: bash
         run: |
