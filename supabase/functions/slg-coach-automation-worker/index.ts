@@ -157,6 +157,43 @@ async function generateInquiryJobs(accounts:Map<string,{account:Account,prefs:an
  }
  return created;
 }
+async function stillEligible(item:QueueItem,target:{account:Account,prefs:any,coachUserEmail:string,workspace:any}) {
+ const prefKey:Record<string,string>={inquiry:"inquiry_followups",new_client:"new_client_followups",session_reminder:"session_reminders",checkin_reminder:"checkin_reminders"};
+ if(!target.prefs[prefKey[item.event_type]??""])return false;
+ const workspace=target.workspace??{},clients=Array.isArray(workspace.clients)?workspace.clients:[],checkins=Array.isArray(workspace.checkins)?workspace.checkins:[];
+ const parts=item.event_key.split(":"),now=new Date();
+ if(item.event_type==="inquiry") {
+  const id=parts[1],rows=await db("slg_inquiries?id=eq."+encodeURIComponent(id)+"&select=id,email,status,last_response_at,created_at&limit=1"),row=rows?.[0];
+  if(!row||!["new","contacted","in_progress"].includes(row.status)||row.last_response_at)return false;
+  const prior=await logsFor(item.coach_id,item.recipient,row.created_at);
+  if(prior.some((l:any)=>!String(l.event_key??"").startsWith("inquiry:"+id+":")))return false;
+  return true;
+ }
+ if(item.event_type==="new_client") {
+  const c=clients.find((x:any)=>String(x.id)===parts[1]);
+  if(!c||c.status==="paused"||String(c.email??"").trim().toLowerCase()!==item.recipient.toLowerCase())return false;
+  const prior=await logsFor(item.coach_id,item.recipient,c.created_at||item.scheduled_at);
+  return !prior.some((l:any)=>!String(l.event_key??"").startsWith("new_client:"+c.id));
+ }
+ if(item.event_type==="session_reminder") {
+  const session=(Array.isArray(workspace.sessions)?workspace.sessions:[]).find((x:any)=>String(x.id)===parts[1]);
+  if(!session||session.status==="completed"||!session.date)return false;
+  const client=clients.find((x:any)=>String(x.id)===String(session.client_id));
+  if(!client||String(client.email??"").trim().toLowerCase()!==item.recipient.toLowerCase())return false;
+  const start=zonedDateTime(String(session.date),String(session.time||"09:00"),String(target.prefs.timezone||"America/New_York"));
+  return start>now&&start.getTime()-now.getTime()<=86400000;
+ }
+ if(item.event_type==="checkin_reminder") {
+  const c=clients.find((x:any)=>String(x.id)===parts[1]);
+  if(!c||c.status==="paused"||String(c.email??"").trim().toLowerCase()!==item.recipient.toLowerCase())return false;
+  const rows=checkins.filter((x:any)=>String(x.client_id)===String(c.id)).sort((a:any,b:any)=>new Date(b.date||b.created_at).getTime()-new Date(a.date||a.created_at).getTime());
+  const base=rows[0]?.date||rows[0]?.created_at||c.created_at;if(!base)return false;
+  const due=new Date(new Date(base).getTime()+7*86400000);if(due>now)return false;
+  const cycle=Math.floor((now.getTime()-due.getTime())/(7*86400000)),sendAt=new Date(due.getTime()+cycle*7*86400000);
+  return parts[2]===isoWeek(sendAt);
+ }
+ return false;
+}
 async function processQueue() {
  const rawAccounts=await db("coach_email_accounts?grant_status=eq.valid&select=coach_id,provider,email,refresh_token_encrypted,grant_status");
  const accounts=new Map<string,{account:Account,prefs:any,coachUserEmail:string,workspace:any}>();let generated=0;
@@ -174,6 +211,7 @@ async function processQueue() {
   if(!target){await db("coach_email_queue?id=eq."+encodeURIComponent(item.id),{method:"PATCH",body:JSON.stringify({status:"cancelled",last_error:"Coach mailbox is no longer connected.",locked_at:null})});continue;}
   const recipient=String(item.recipient).trim().toLowerCase();
   if(recipient===target.account.email.toLowerCase()||recipient===target.coachUserEmail){await db("coach_email_queue?id=eq."+encodeURIComponent(item.id),{method:"PATCH",body:JSON.stringify({status:"cancelled",last_error:"Self-recipient protection.",locked_at:null})});continue;}
+  if(!(await stillEligible(item,target))){await db("coach_email_queue?id=eq."+encodeURIComponent(item.id),{method:"PATCH",body:JSON.stringify({status:"cancelled",last_error:"The event is no longer eligible or its preference was turned off.",locked_at:null})});continue;}
   try {
    const token=await accessToken(target.account),result=await send(target.account,token,item);
    await db("coach_email_log",{method:"POST",body:JSON.stringify({coach_id:item.coach_id,recipient,subject:item.subject,provider_message_id:result.id,thread_id:result.threadId,event_key:item.event_key,status:"sent"})});
