@@ -32,7 +32,7 @@ import CoachCalendar, { formatStart } from './CoachCalendar';
 import VisitResponse from './VisitResponse';
 import ClientProfile from './ClientProfile';
 import { api, auth, ownerAccess, visitConfirmation, coachEmailQueue, coachEmailMailbox } from './supabaseClient';
-import type { VisitStatus, CoachEmailQueueItem } from './supabaseClient';
+import type { VisitStatus, CoachEmailQueueItem, CoachEmailInboxItem } from './supabaseClient';
 import { translateUi } from './i18n';
 import type { Language } from './i18n';
 
@@ -349,6 +349,8 @@ function App() {
   const [emailConnection, setEmailConnection] = useState<{ connected: boolean; email?: string; provider?: string }>({ connected: false });
   const [emailConnectionBusy, setEmailConnectionBusy] = useState(false);
   const [emailConnectionNotice, setEmailConnectionNotice] = useState('');
+  const [emailInbox, setEmailInbox] = useState<CoachEmailInboxItem[]>([]);
+  const [emailReply, setEmailReply] = useState<{ to: string; subject: string; body: string; replyToMessageId: string } | null>(null);
   const visitorToken = new URLSearchParams(window.location.search).get('visit');
 
   useEffect(() => {
@@ -460,6 +462,7 @@ function App() {
       const [items, connection] = await Promise.all([coachEmailQueue.list(), coachEmailMailbox.status()]);
       setEmailQueue(items);
       setEmailConnection(connection);
+      setEmailInbox(connection.connected ? await coachEmailMailbox.inbox() : []);
       setEmailQueueNotice('');
     } catch (cause) {
       setEmailQueueNotice(cause instanceof Error ? cause.message : 'Could not load automatic email drafts.');
@@ -509,8 +512,27 @@ function App() {
 
   async function disconnectCoachMailbox() {
     setEmailConnectionBusy(true);
-    try { await coachEmailMailbox.disconnect(); setEmailConnection({ connected: false }); await loadCoachEmailQueue(); }
+    try { await coachEmailMailbox.disconnect(); setEmailConnection({ connected: false }); setEmailInbox([]); await loadCoachEmailQueue(); }
     catch (cause) { setEmailConnectionNotice(cause instanceof Error ? cause.message : 'Could not disconnect this mailbox.'); }
+    finally { setEmailConnectionBusy(false); }
+  }
+
+  function startEmailReply(message: CoachEmailInboxItem) {
+    const to = message.from?.[0]?.email ?? '';
+    if (!to) { setEmailQueueNotice(language === 'es' ? 'No encontramos el correo del remitente.' : 'The sender email address is unavailable.'); return; }
+    const subject = (message.subject ?? '').startsWith('Re:') ? message.subject ?? '' : 'Re: ' + (message.subject ?? '');
+    setEmailReply({ to, subject, body: '', replyToMessageId: message.id });
+  }
+
+  async function sendEmailReply() {
+    if (!emailReply) return;
+    setEmailConnectionBusy(true);
+    try {
+      await coachEmailMailbox.send(emailReply.to, emailReply.subject, emailReply.body, emailReply.replyToMessageId, language);
+      setEmailReply(null);
+      await loadCoachEmailQueue();
+      setEmailQueueNotice(language === 'es' ? 'Respuesta enviada.' : 'Reply sent.');
+    } catch (cause) { setEmailQueueNotice(cause instanceof Error ? cause.message : 'Could not send this reply.'); }
     finally { setEmailConnectionBusy(false); }
   }
 
@@ -1724,6 +1746,22 @@ function App() {
                           </div>
                         </div>;
                       }) : <div className="empty-large">{language === 'es' ? 'No hay borradores automáticos pendientes.' : 'No automatic drafts are waiting for review.'}</div>}
+                    </section>
+                  )}
+                  {mode === 'account' && emailConnection.connected && (
+                    <section className="panel list-panel">
+                      <div className="list-toolbar"><div><span className="eyebrow">CONNECTED MAILBOX</span><h2>{language === 'es' ? 'Bandeja de entrada' : 'Inbox'}</h2></div><button onClick={() => void loadCoachEmailQueue()}>{language === 'es' ? 'Actualizar' : 'Refresh'}</button></div>
+                      {emailInbox.length ? emailInbox.map(message => <div className="record-row" key={message.id}>
+                        <div className="record-icon peach"><Mail size={20} /></div>
+                        <div className="record-main"><strong>{message.subject || (language === 'es' ? 'Sin asunto' : 'No subject')}</strong><span>{message.from?.[0]?.email || 'Unknown sender'}</span><small>{message.snippet || ''}</small></div>
+                        <div className="row-actions"><button onClick={() => startEmailReply(message)}>{language === 'es' ? 'Responder' : 'Reply'}</button></div>
+                      </div>) : <div className="empty-large">{language === 'es' ? 'No hay mensajes en la bandeja.' : 'No messages in this inbox yet.'}</div>}
+                      {emailReply && <form className="panel" onSubmit={event => { event.preventDefault(); void sendEmailReply(); }} style={{ marginTop: 14 }}>
+                        <div className="field"><label>{language === 'es' ? 'Para' : 'To'}</label><input type="email" value={emailReply.to} onChange={event => setEmailReply(current => current ? { ...current, to: event.target.value } : current)} required /></div>
+                        <div className="field"><label>{language === 'es' ? 'Asunto' : 'Subject'}</label><input value={emailReply.subject} onChange={event => setEmailReply(current => current ? { ...current, subject: event.target.value } : current)} required /></div>
+                        <div className="field"><label>{language === 'es' ? 'Mensaje' : 'Message'}</label><textarea rows={4} value={emailReply.body} onChange={event => setEmailReply(current => current ? { ...current, body: event.target.value } : current)} required /></div>
+                        <div className="row-actions"><button type="button" onClick={() => setEmailReply(null)}>{language === 'es' ? 'Cerrar' : 'Cancel'}</button><button type="submit" disabled={emailConnectionBusy || !emailReply.body.trim()}>{language === 'es' ? 'Enviar respuesta' : 'Send reply'}</button></div>
+                      </form>}
                     </section>
                   )}
                   <section className="panel list-panel"><div className="list-toolbar"><div><span className="eyebrow">REMINDER LIST</span><h2>Planned messages</h2></div><span className="helper">{`${pendingReminders.filter(item => item.due <= today()).length} due today or earlier`}</span></div>
