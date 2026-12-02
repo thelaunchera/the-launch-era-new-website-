@@ -228,7 +228,7 @@ async function renderCardCatalogManager(run){
  view.replaceChildren();header('Card Club · Crear tarjetas','Crea diseños nuevos desde cero. Cada tarjeta guarda sus artes originales en privado y previews separados. Queda como borrador hasta que la publiques.');
  const form=el('form','panel');form.style.cssText='display:grid;gap:12px;max-width:760px';
  const field=(label,type='text',value='')=>{const wrap=el('label','field');wrap.append(el('span','',label));const input=el('input');input.type=type;input.value=value;input.required=true;wrap.append(input);form.append(wrap);return input};
- const slug=field('ID de la tarjeta (sin vintage-new-)','text','');
+ const slug=field('ID de la tarjeta (sin prefijo; se añade vintage-new-studio-)','text','');
  const en=field('Nombre en inglés'),es=field('Nombre en español');
  const categoryWrap=el('label','field');categoryWrap.append(el('span','','Categoría'));const category=el('select');for(const [v,l] of [['birthday','Birthday'],['friendship','Friendship'],['thanks','Thank you'],['love','Love'],['encourage','Encouragement'],['holiday','Holiday'],['baby','Baby'],['graduation','Graduation'],['wedding','Wedding'],['anniversary','Anniversary'],['housewarming','Housewarming'],['invitation','Invitation'],['royal','Royal']]){const o=el('option','',l);o.value=v;category.append(o)}categoryWrap.append(category);form.append(categoryWrap);
  const collection=field('Colección','text','The Little Things');
