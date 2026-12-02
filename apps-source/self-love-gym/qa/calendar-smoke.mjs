@@ -71,10 +71,18 @@ try {
   await page.locator('.coach-profile-hero-actions button.accent').click();
   await page.locator('.modal input[type="time"]').waitFor({ state: 'visible' });
   assert.equal(await page.locator('.modal input[type="time"]').count(), 1, 'Session form has a time picker');
+  const sessionDate = await page.locator('.modal input[type="date"]').inputValue();
+  await page.locator('.modal input[type="date"]').fill(sessionDate);
   await page.locator('.modal input[type="time"]').fill('16:15');
+  await page.locator('.modal input[type="number"]').fill('30');
   await page.locator('.modal textarea').fill('QA save smoke');
-  await page.getByRole('button', { name: 'Save changes' }).click();
-  await page.locator('.modal').waitFor({ state: 'detached' });
+  const saveButton = page.locator('.modal button[type="submit"]');
+  assert.equal(await saveButton.count(), 1, 'Session form has one submit action');
+  await saveButton.click();
+  await page.locator('.modal').waitFor({ state: 'detached', timeout: 10000 }).catch(async () => {
+    const validation = await page.locator('.modal .form-error').textContent().catch(() => '');
+    throw new Error('Session form did not save and close: ' + (validation?.trim() || 'no validation message appeared'));
+  });
   const savedDemo = await page.evaluate(() => localStorage.getItem('selflovegym-coachdesk-demo-v1') || '');
   assert(savedDemo.includes('QA save smoke'), 'Demo session save is persisted to local storage');
   await page.reload();
