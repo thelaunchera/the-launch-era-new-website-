@@ -98,6 +98,8 @@ assert.match(emailEdge, /coach_is_approved/);
 assert.match(emailEdge, /code_verifier/);
 assert.match(emailEdge, /messages\\/send/);
 assert.match(emailEdge, /reply_to_message_id/);
+assert.match(emailEdge, /v3\\/grants\\//);
+assert.match(emailEdge, /disconnect/);
 assert.match(emailMigration, /coach_email_accounts/);
 assert.match(emailMigration, /enable row level security/ig);
 assert.match(emailMigration, /revoke all/ig);
