@@ -7,10 +7,11 @@
   const SUPABASE_KEY="sb_publishable_1gFrwfVfMlw1JkA1DRGb6g_eSLokc7H";
   const API=SUPABASE_URL+"/functions/v1/slg-app-email";
   const PENDING_KEY="slg-free-app-optin:"+APP_ID;
-  const state={client:null,session:null,prefs:{marketingConsent:false},busy:false,accountOpen:false,root:null,account:null,handledUser:"",paywall:false};
+  const COOLDOWN_KEY="slg-free-app-auth-cooldown:"+APP_ID;
+  const state={client:null,session:null,prefs:{marketingConsent:false},busy:false,cooldownUntil:Number(sessionStorage.getItem(COOLDOWN_KEY)||0),cooldownTimer:null,accountOpen:false,root:null,account:null,handledUser:"",paywall:false};
   const copy={
-    en:{eyebrow:"A LITTLE SPACE, JUST FOR YOU",title:"Your free space starts here.",body:"Enter your email and we’ll send you a secure sign-in link. No password to remember.",email:"Email address",consent:"Yes, send me helpful tips, app updates and occasional follow-up emails. I can unsubscribe anytime.",button:"Send my sign-in link",sending:"Sending your link…",sent:"Check your inbox. Open the sign-in link on this device to continue.",note:"Email updates are optional. You can use the app without subscribing.",local:"Your workout history and meal plan stay on this device for now.",paidTitle:"Your account is ready.",paidBody:"This app now requires an active purchase or subscription. You can unlock access securely with Stripe.",unlock:"Unlock access",signoutGate:"Sign out",account:"Account",signed:"Signed in as",updates:"Helpful tips and follow-up emails",save:"Save preferences",saved:"Your preferences have been saved.",signout:"Sign out",close:"Close",error:"We couldn’t sign you in just now. Please try again.",required:"Enter a valid email address."},
-    es:{eyebrow:"UN ESPACIO SOLO PARA TI",title:"Tu espacio gratuito empieza aquí.",body:"Escribe tu correo y te enviaremos un enlace seguro para entrar. No necesitas recordar una contraseña.",email:"Correo electrónico",consent:"Sí, quiero recibir consejos, novedades de la aplicación y algunos correos de seguimiento. Puedo cancelar cuando quiera.",button:"Enviarme el enlace",sending:"Enviando tu enlace…",sent:"Revisa tu correo. Abre el enlace de acceso en este dispositivo para continuar.",note:"Los correos son opcionales. Puedes usar la aplicación sin suscribirte.",local:"Por ahora, tu historial de entrenamientos y tu plan de comidas se guardan en este dispositivo.",paidTitle:"Tu cuenta está lista.",paidBody:"Esta aplicación ahora requiere una compra o suscripción activa. Puedes desbloquear el acceso de forma segura con Stripe.",unlock:"Desbloquear acceso",signoutGate:"Cerrar sesión",account:"Cuenta",signed:"Sesión iniciada como",updates:"Consejos y correos de seguimiento",save:"Guardar preferencias",saved:"Tus preferencias se guardaron.",signout:"Cerrar sesión",close:"Cerrar",error:"No pudimos iniciar tu sesión. Inténtalo de nuevo.",required:"Escribe un correo válido."}
+    en:{eyebrow:"A LITTLE SPACE, JUST FOR YOU",title:"Your free space starts here.",body:"Enter your email and we’ll send you a secure sign-in link. No password to remember.",email:"Email address",consent:"Yes, send me helpful tips, app updates and occasional follow-up emails. I can unsubscribe anytime.",button:"Send my sign-in link",sending:"Sending your link…",wait:"Please wait before requesting another link.",rateLimited:"Too many links were requested. Please wait 15 minutes before trying again.",sent:"Check your inbox. Open the sign-in link on this device to continue.",note:"Email updates are optional. You can use the app without subscribing.",local:"Your workout history and meal plan stay on this device for now.",paidTitle:"Your account is ready.",paidBody:"This app now requires an active purchase or subscription. You can unlock access securely with Stripe.",unlock:"Unlock access",signoutGate:"Sign out",account:"Account",signed:"Signed in as",updates:"Helpful tips and follow-up emails",save:"Save preferences",saved:"Your preferences have been saved.",signout:"Sign out",close:"Close",error:"We couldn’t sign you in just now. Please try again.",required:"Enter a valid email address."},
+    es:{eyebrow:"UN ESPACIO SOLO PARA TI",title:"Tu espacio gratuito empieza aquí.",body:"Escribe tu correo y te enviaremos un enlace seguro para entrar. No necesitas recordar una contraseña.",email:"Correo electrónico",consent:"Sí, quiero recibir consejos, novedades de la aplicación y algunos correos de seguimiento. Puedo cancelar cuando quiera.",button:"Enviarme el enlace",sending:"Enviando tu enlace…",wait:"Espera un momento antes de solicitar otro enlace.",rateLimited:"Se solicitaron demasiados enlaces. Espera 15 minutos antes de intentarlo de nuevo.",sent:"Revisa tu correo. Abre el enlace de acceso en este dispositivo para continuar.",note:"Los correos son opcionales. Puedes usar la aplicación sin suscribirte.",local:"Por ahora, tu historial de entrenamientos y tu plan de comidas se guardan en este dispositivo.",paidTitle:"Tu cuenta está lista.",paidBody:"Esta aplicación ahora requiere una compra o suscripción activa. Puedes desbloquear el acceso de forma segura con Stripe.",unlock:"Desbloquear acceso",signoutGate:"Cerrar sesión",account:"Cuenta",signed:"Sesión iniciada como",updates:"Consejos y correos de seguimiento",save:"Guardar preferencias",saved:"Tus preferencias se guardaron.",signout:"Cerrar sesión",close:"Cerrar",error:"No pudimos iniciar tu sesión. Inténtalo de nuevo.",required:"Escribe un correo válido."}
   };
   const locale=()=>document.documentElement.lang==="es"||localStorage.getItem("better-eating-lang")==="es"||(()=>{try{return JSON.parse(localStorage.getItem("self-love-gym-v1")||"{}").lang==="es"}catch{return false}})()?"es":"en";
   const t=k=>copy[locale()][k]||copy.en[k]||k;
@@ -55,18 +56,31 @@
     if(!state.root)return;const q=id=>state.root.querySelector("#"+id);
     q("slg-auth-kicker").textContent=t("eyebrow");q("slg-auth-title").textContent=state.paywall?t("paidTitle"):t("title");q("slg-auth-body").textContent=state.paywall?t("paidBody"):t("body");
     q("slg-auth-form").hidden=state.paywall;q("slg-auth-buy").hidden=!state.paywall;q("slg-auth-buy").textContent=t("unlock");q("slg-auth-signout").hidden=!state.paywall;q("slg-auth-signout").textContent=t("signoutGate");q("slg-auth-email-label").textContent=t("email");q("slg-auth-consent-copy").textContent=t("consent");
-    q("slg-auth-submit").textContent=state.busy?t("sending"):t("button");q("slg-auth-submit").disabled=state.busy;
+    const cooling=state.cooldownUntil>Date.now();q("slg-auth-submit").textContent=state.busy?t("sending"):(cooling?t("wait"):t("button"));q("slg-auth-submit").disabled=state.busy||cooling;
     q("slg-auth-note").textContent=t("note");q("slg-auth-local").textContent=t("local");
   }
   async function sendLink(e){
     e.preventDefault();if(state.busy)return;
     const email=state.root.querySelector("#slg-auth-email").value.trim().toLowerCase(),consent=state.root.querySelector("#slg-auth-consent").checked,msg=state.root.querySelector("#slg-auth-message");
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){msg.textContent=t("required");return;}
-    state.busy=true;renderGate();msg.textContent="";
+    if(state.cooldownUntil>Date.now()){msg.textContent=t("wait");return;}
+    state.busy=true;state.cooldownUntil=Date.now()+60000;sessionStorage.setItem(COOLDOWN_KEY,String(state.cooldownUntil));
+    if(state.cooldownTimer)clearTimeout(state.cooldownTimer);
+    state.cooldownTimer=setTimeout(()=>{state.cooldownUntil=0;sessionStorage.removeItem(COOLDOWN_KEY);renderGate();},61000);
+    renderGate();msg.textContent="";
     try{
       if(consent)sessionStorage.setItem(PENDING_KEY,"1");else sessionStorage.removeItem(PENDING_KEY);
-      const {error}=await state.client.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true,data:{app_id:APP_ID,app_name:APP_NAME}}});
-      if(error)throw error;msg.textContent=t("sent");
+      const response=await fetch(SUPABASE_URL+"/functions/v1/slg-app-auth-link",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY},body:JSON.stringify({appId:APP_ID,email,locale:locale()})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||result.ok!==true){
+        if(response.status===429){
+          state.cooldownUntil=Date.now()+15*60*1000;sessionStorage.setItem(COOLDOWN_KEY,String(state.cooldownUntil));
+          if(state.cooldownTimer)clearTimeout(state.cooldownTimer);
+          state.cooldownTimer=setTimeout(()=>{state.cooldownUntil=0;sessionStorage.removeItem(COOLDOWN_KEY);renderGate();},15*60*1000+500);
+        }
+        throw new Error(response.status===429?(result.error||t("rateLimited")):(result.error||t("error")));
+      }
+      msg.textContent=result.message||t("sent");
     }catch(err){sessionStorage.removeItem(PENDING_KEY);msg.textContent=err?.message||t("error");}
     finally{state.busy=false;renderGate();}
   }
