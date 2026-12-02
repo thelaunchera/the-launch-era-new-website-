@@ -104,7 +104,7 @@ assert.ok(emailEdge.includes('urls.inbox'));
 assert.ok(emailEdge.includes('urls.thread'));
 assert.ok(emailEdge.includes('urls.reply'));
 assert.ok(emailEdge.includes('coaching@thelaunchera.com'));
-assert.ok(emailEdge.includes('Self Love Gym <hello@thelaunchera.com>'));
+assert.ok(emailEdge.includes('Self Love Gym <coaching@thelaunchera.com>'));
 assert.match(emailResendMigration, /slg_coach_email_routes/);
 assert.match(emailResendMigration, /grant execute on function public\.slg_coach_email_routes\(\) to service_role/i);
 assert.doesNotMatch(emailEdge, /accounts\.google\.com|login\.microsoftonline\.com|SLG_EMAIL_TOKEN_ENCRYPTION_KEY/);
