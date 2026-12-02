@@ -18,8 +18,9 @@
       "billing_period": null,
       "public_app": "https://app.thelaunchera.com/self-love-gym/",
       "demo": "https://thelaunchera.com/self-love-gym/#preview",
-      "access": "open_no_account",
-      "status": "published"
+      "access": "email_required",
+      "status": "published",
+      "access_requires_auth": true
     },
     {
       "id": "better-eating",
@@ -28,16 +29,17 @@
       "price_usd": 0,
       "billing_period": null,
       "public_app": "https://thelaunchera.com/eating/",
-      "access": "open_no_account",
+      "access": "email_required",
       "status": "published",
       "brand": "Self Love Gym",
-      "note": "Standalone free meal-prep planner; separate from the workout app."
+      "note": "Standalone free meal-prep planner; separate from the workout app.",
+      "access_requires_auth": true
     },
     {
       "id": "self-love-gym-coach-desk",
       "name": "Coach Desk",
       "type": "monthly_subscription",
-      "price_usd": 2.99,
+      "price_usd": 4.99,
       "billing_period": "month",
       "public_app": "https://thelaunchera.com/apps/self-love-gym/",
       "demo": "https://thelaunchera.com/apps/self-love-gym/?demo=1",
@@ -46,7 +48,7 @@
       "purchase_email_matching": "enforced_by_supabase_auth_email_and_subscription",
       "account_access": "paid_subscription_or_owner",
       "status": "checkout_live_after_deployment_verification",
-      "subscription_price_id": "price_1UeFfsCnlGzKRSIMSwIvk1Y4",
+      "subscription_price_id": "price_1UiItsCnlGzKRSIMKSW16RXl",
       "stripe_product_id": "prod_VfarvqZIixQvYy",
       "stripe_tax_automatic": true,
       "tax_registration_status": "none_configured"
