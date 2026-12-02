@@ -83,6 +83,7 @@ Deno.serve(async (req: Request) => {
         params.set("controller[fees][payer]","account");
         params.set("controller[losses][payments]","stripe");
         params.set("controller[stripe_dashboard][type]","full");
+        params.set("controller[requirement_collection]","stripe");
         params.set("capabilities[card_payments][requested]","true");
         const created = await stripe("/v1/accounts","POST",params,"coach-connect-"+user.id);
         accountId = created.id;
