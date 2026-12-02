@@ -10,6 +10,11 @@ const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;
 const validEmail=(v:string)=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)&&v.length<=180;
 function copy(appId:string,eventType:string,locale:string) {
  const es=locale==="es",better=appId==="better-eating";
+ if(appId!=="better-eating"&&appId!=="self-love-gym-free") {
+  if(eventType==="welcome")return es?{subject:"Bienvenida — tu cuenta ya está lista",title:"Tu espacio ya está preparado.",body:"Tu cuenta está lista. Explora la aplicación a tu ritmo y vuelve cuando quieras.",cta:"ABRIR LA APLICACIÓN"}:{subject:"Welcome — your account is ready",title:"Your space is ready.",body:"Your account is ready. Explore the app at your own pace and come back whenever you like.",cta:"OPEN THE APP"};
+  if(eventType==="followup_day_2")return es?{subject:"Un pequeño paso para hoy",title:"No hace falta hacerlo todo de una vez.",body:"Prueba una sola función de la aplicación y descubre cómo puede ayudarte. Los pasos pequeños también cuentan.",cta:"VOLVER A LA APLICACIÓN"}:{subject:"One small step for today",title:"You don't have to do everything at once.",body:"Try just one feature in the app and see how it can help. Small steps count, too.",cta:"RETURN TO THE APP"};
+  return es?{subject:"¿Cómo va tu primera semana?",title:"Tu próxima visita puede ser sencilla.",body:"Vuelve a la aplicación, revisa lo que te ha resultado útil y elige un próximo paso que encaje contigo.",cta:"ABRIR LA APLICACIÓN"}:{subject:"How is your first week going?",title:"Your next visit can be simple.",body:"Open the app again, revisit what has been useful and choose a next step that works for you.",cta:"OPEN THE APP"};
+ }
  if(better) {
   if(eventType==="welcome")return es?{subject:"Bienvenida a Better Eating — una semana más sencilla",title:"Tu semana puede empezar con algo pequeño.",body:"Tu cuenta gratuita ya está lista. Planifica unas pocas comidas, guarda tus ideas favoritas y crea una lista de compras sin complicarte.",cta:"ABRIR BETTER EATING"}:{subject:"Welcome to Better Eating — make this week a little easier",title:"Your week can start with one small step.",body:"Your free account is ready. Plan a few meals, save favorite ideas and build a grocery list without overthinking it.",cta:"OPEN BETTER EATING"};
   if(eventType==="followup_day_2")return es?{subject:"No necesitas planificarlo todo",title:"Una comida planeada ya es un buen comienzo.",body:"Elige una receta que te guste y deja listos solo los ingredientes principales. Better Eating está ahí para ayudarte a simplificar, no para añadir presión.",cta:"PLANIFICAR UNA COMIDA"}:{subject:"You don't have to plan everything",title:"One planned meal is a good start.",body:"Choose one recipe you enjoy and get just the main ingredients ready. Better Eating is here to make things simpler, not add pressure.",cta:"PLAN ONE MEAL"};
@@ -51,7 +56,13 @@ Deno.serve(async(req:Request)=>{
     if(!validEmail(recipient)){await mark(event.id,{status:"cancelled",locked_at:null,last_error:"No valid confirmed recipient email."});counts.cancelled++;continue;}
     const apps=await db("slg_product_settings?select=id,name,app_url,access_mode,public_status&id=eq."+encodeURIComponent(event.app_id)+"&limit=1");
     const app=Array.isArray(apps)?apps[0]:null;
-    if(!app||app.access_mode!=="free"||app.public_status!=="published"){await mark(event.id,{status:"cancelled",locked_at:null,last_error:"App is no longer published as free."});counts.cancelled++;continue;}
+    if(!app||!["free","paid"].includes(app.access_mode)||app.public_status!=="published"){await mark(event.id,{status:"cancelled",locked_at:null,last_error:"App is no longer published or available."});counts.cancelled++;continue;}
+    if(app.access_mode==="paid"){
+     const entitlements=await db("slg_app_entitlements?select=status,current_period_end&user_id=eq."+encodeURIComponent(event.user_id)+"&app_id=eq."+encodeURIComponent(event.app_id)+"&limit=1");
+     const entitlement=Array.isArray(entitlements)?entitlements[0]:null;
+     const active=!!entitlement&&["active","trialing"].includes(entitlement.status)&&(!entitlement.current_period_end||new Date(entitlement.current_period_end)>new Date());
+     if(!active){await mark(event.id,{status:"cancelled",locked_at:null,last_error:"Paid app access is no longer active."});counts.cancelled++;continue;}
+    }
     const locale=event.locale==="es"?"es":(prefs.locale==="es"?"es":"en");
     const content=emailMarkup(app,event,prefs,locale);
     const key=String(event.idempotency_key||("slg-app-email-"+event.id));
