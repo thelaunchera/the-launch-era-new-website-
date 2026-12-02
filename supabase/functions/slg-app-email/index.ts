@@ -16,7 +16,7 @@ async function db(path:string,init:RequestInit={}) {
   return raw?JSON.parse(raw):null;
 }
 async function userFrom(req:Request) {
-  const token=(req.headers.get("authorization")??"").replace(/^Bearer\\s+/i,"");
+  const token=(req.headers.get("authorization")??"").replace(/^Bearer\s+/i,"");
   if(!token||!PROJECT||!SERVICE_KEY) throw new Error("Sign in required");
   const r=await fetch(PROJECT+"/auth/v1/user",{headers:{apikey:SERVICE_KEY,Authorization:"Bearer "+token}});
   if(!r.ok) throw new Error("Sign in required");
@@ -24,7 +24,7 @@ async function userFrom(req:Request) {
   if(!user.email_confirmed_at&&!user.confirmed_at) throw new Error("Confirm your email before opening the app.");
   return user;
 }
-const validEmail=(v:string)=>/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(v)&&v.length<=180;
+const validEmail=(v:string)=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)&&v.length<=180;
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 async function appFor(appId:string) {
   if(!/^[a-z0-9-]{2,80}$/.test(appId)) throw new Error("Invalid app.");
