@@ -25,3 +25,12 @@ where provider is null or provider not in ('google','microsoft') or refresh_toke
 
 create index if not exists coach_email_oauth_states_expiry_idx
   on public.coach_email_oauth_states (expires_at);
+
+alter table public.coach_email_accounts
+  drop constraint if exists coach_email_accounts_native_credentials_check;
+alter table public.coach_email_accounts
+  add constraint coach_email_accounts_native_credentials_check
+  check (
+    grant_status <> 'valid'
+    or (provider in ('google','microsoft') and refresh_token_encrypted is not null and position('@' in email) > 1)
+  );
