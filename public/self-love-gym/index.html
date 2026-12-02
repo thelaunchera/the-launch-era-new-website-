@@ -377,13 +377,13 @@ body{background:var(--canvas);color:var(--ink)}
 <div class="feature-content">
 <div class="kicker" data-en="03 / COACH DESK · PAID SUBSCRIPTION" data-es="03 / COACH DESK · SUSCRIPCIÓN DE PAGO">02 / COACH DESK · PAID SUBSCRIPTION</div>
 <h2 data-en="THE COACH <i>DESK.</i>" data-es="TU PANEL <i>PARA ENTRENADORES.</i>">THE COACH <i>DESK.</i></h2>
-<div class="price">$4.99 <small data-en="/ month" data-es="/ mes">/ month</small></div>
+<div class="price" id="coach-desk-price">$4.99 <small data-en="/ month" data-es="/ mes">/ month</small></div>
 <p class="summary" data-en="Your private coaching workspace for clients, sessions, memberships and manual payment notes. One simple place to stay organized." data-es="Tu espacio privado para clientes, sesiones, membresías y registro manual de pagos. Todo organizado en un solo lugar.">Your private coaching workspace for clients, sessions, memberships and manual payment notes. One simple place to stay organized.</p>
 <div class="actions">
-<a class="btn light" href="#coach" target="_blank" rel="noopener" data-en="SUBSCRIBE FOR $4.99 / MONTH" data-es="SUSCRIBIRME POR $4.99 / MES">SUBSCRIBE FOR $4.99 / MONTH</a>
+<button class="btn light" id="coach-desk-subscribe" type="button" disabled aria-disabled="true" data-en="SUBSCRIBE FOR $4.99 / MONTH" data-es="SUSCRIBIRME POR $4.99 / MES">SUBSCRIBE FOR $4.99 / MONTH</button>
 <button type="button" class="btn outline-light" data-open-coach-demo data-en="VIEW INTERACTIVE DEMO" data-es="VER DEMO INTERACTIVO">VIEW INTERACTIVE DEMO</button>
 </div>
-<p class="micro" data-en="Applicable sales tax is calculated at checkout. Register using the same email you paid with. An active subscription unlocks access automatically." data-es="Stripe calcula los impuestos aplicables al pagar. Regístrate con el mismo correo de compra. La suscripción activa habilita tu acceso automáticamente.">Applicable sales tax is calculated at checkout. Register using the same email you paid with. An active subscription unlocks access automatically.</p>
+<p class="micro" id="coach-desk-tax-note" data-en="Applicable sales tax is calculated at checkout. Register using the same email you paid with. An active subscription unlocks access automatically." data-es="Stripe calcula los impuestos aplicables al pagar. Regístrate con el mismo correo de compra. La suscripción activa habilita tu acceso automáticamente.">Applicable sales tax is calculated at checkout. Register using the same email you paid with. An active subscription unlocks access automatically.</p><p id="coach-checkout-feedback" class="micro" role="status" aria-live="polite">Checkout availability is being checked…</p>
 <a class="sign-in" href="https://thelaunchera.com/apps/self-love-gym/" target="_blank" rel="noopener" data-en="Already subscribed? Sign in" data-es="¿Ya te suscribiste? Iniciar sesión">Already subscribed? Sign in</a>
 </div>
 </div></section>
@@ -465,20 +465,26 @@ async function loadCoachBilling(){
  try{
   const response=await fetch(BILLING_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":BILLING_KEY},body:JSON.stringify({action:"config"})});
   const data=await response.json().catch(()=>null);
-  if(!response.ok||!data?.ok||!data.checkoutReady)return;
+  if(!response.ok||!data?.ok||data.checkoutReady!==true)throw new Error("checkout_unavailable");
   coachBillingConfig=data;applyCoachBillingLanguage(lang);
- }catch(_){/* The existing Stripe Payment Link remains the safe fallback until dynamic billing is ready. */}
+  if(coachSubscribe){coachSubscribe.disabled=false;coachSubscribe.setAttribute("aria-disabled","false");}
+  if(coachFeedback)coachFeedback.textContent="";
+ }catch(_){
+  if(coachSubscribe){coachSubscribe.disabled=true;coachSubscribe.setAttribute("aria-disabled","true");}
+  if(coachFeedback)coachFeedback.textContent=lang==="es"?"El pago no está disponible temporalmente. Inténtalo más tarde.":"Checkout is temporarily unavailable. Please try again later.";
+ }
 }
 coachSubscribe?.addEventListener("click",async event=>{
- if(!coachBillingConfig?.checkoutReady){return;}
- event.preventDefault();coachFeedback.textContent=lang==="es"?"Preparando el pago seguro…":"Preparing secure checkout…";coachSubscribe.setAttribute("aria-disabled","true");coachSubscribe.style.pointerEvents="none";
+ event.preventDefault();
+ if(!coachBillingConfig?.checkoutReady){coachFeedback.textContent=lang==="es"?"El pago no está disponible temporalmente. Inténtalo más tarde.":"Checkout is temporarily unavailable. Please try again later.";return;}
+ coachFeedback.textContent=lang==="es"?"Preparando el pago seguro…":"Preparing secure checkout…";coachSubscribe.disabled=true;coachSubscribe.setAttribute("aria-disabled","true");
  try{
   const response=await fetch(BILLING_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":BILLING_KEY},body:JSON.stringify({action:"create",requestId:crypto.randomUUID()})});
   const data=await response.json().catch(()=>null);
   if(!response.ok||!data?.ok)throw new Error(data?.error||"checkout_failed");
   window.location.assign(data.url);
  }catch(_){coachFeedback.textContent=lang==="es"?"No pudimos abrir el pago en este momento. Inténtalo de nuevo en unos minutos.":"Checkout is temporarily unavailable. Please try again in a few minutes.";}
- finally{coachSubscribe.removeAttribute("aria-disabled");coachSubscribe.style.pointerEvents="";}
+ finally{coachSubscribe.disabled=false;coachSubscribe.setAttribute("aria-disabled","false");}
 });
 loadCoachBilling();
 
