@@ -1078,6 +1078,61 @@ const languageObserver=new MutationObserver(records=>{if(records.some(r=>r.added
 languageObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
 
 
+
+/* Owner-only Self Love Gym marketing planner — stored in the dedicated SLG Supabase project. */
+let marketingRows=[];
+const marketingText=(en,es)=>studioLang==="es"?es:en;
+const marketingStatusLabel=s=>({idea:marketingText("Idea","Idea"),draft:marketingText("Draft","Borrador"),scheduled:marketingText("Scheduled","Programado"),published:marketingText("Published","Publicado"),paused:marketingText("Paused","Pausado"),archived:marketingText("Archived","Archivado")}[s]||s);
+function renderMarketing(){
+ const q=$("marketing-search").value.trim().toLowerCase(),type=$("marketing-filter-type").value,status=$("marketing-filter-status").value;
+ const list=marketingRows.filter(r=>(type==="all"||r.item_type===type)&&(status==="all"||r.status===status)&&[r.title,r.body,r.subject,r.notes,r.channel].join(" ").toLowerCase().includes(q));
+ $("marketing-total").textContent=marketingRows.length;
+ $("marketing-drafts").textContent=marketingRows.filter(r=>["idea","draft"].includes(r.status)).length;
+ $("marketing-scheduled").textContent=marketingRows.filter(r=>r.status==="scheduled").length;
+ $("marketing-published").textContent=marketingRows.filter(r=>r.status==="published").length;
+ $("marketing-count").textContent=list.length+" "+marketingText("items in this view","elementos en esta vista");
+ const target=$("marketing-list");target.replaceChildren();
+ if(!list.length){showEmpty(target,marketingText("No content yet. Create your first post, email or campaign.","Todavía no hay contenido. Crea tu primera publicación, correo o campaña."));return}
+ for(const row of list){
+  const item=make("article","marketing-item"),main=make("div",""),title=make("h3","",row.title);
+  const meta=make("div","marketing-meta");
+  for(const label of [row.item_type,row.channel,row.language,marketingStatusLabel(row.status)])meta.append(make("span","marketing-tag",label));
+  if(row.scheduled_for)meta.append(make("span","","· "+formatDate(row.scheduled_for)));
+  const body=make("p","",(row.subject?row.subject+" · ":"")+(row.body||row.notes||"").slice(0,260));
+  main.append(title,meta,body);
+  if(row.image_url){const link=make("a","","");link.href=row.image_url;link.target="_blank";link.rel="noopener";link.textContent=marketingText("Open attached image","Abrir imagen adjunta");link.style.fontSize="11px";main.append(link)}
+  const actions=make("div","marketing-item-actions");
+  const edit=make("button","",marketingText("Edit","Editar"));edit.type="button";edit.addEventListener("click",()=>editMarketing(row));
+  const copy=make("button","",marketingText("Copy","Copiar"));copy.type="button";copy.addEventListener("click",async()=>{const text=[row.title,row.subject,row.body,row.notes].filter(Boolean).join("\n\n");try{await navigator.clipboard.writeText(text);copy.textContent=marketingText("Copied","Copiado")}catch{const box=make("textarea");box.value=text;document.body.append(box);box.select();document.execCommand("copy");box.remove();copy.textContent=marketingText("Copied","Copiado")}});
+  const del=make("button","",marketingText("Delete","Eliminar"));del.type="button";del.addEventListener("click",async()=>{if(!confirm(marketingText("Delete this marketing item?","¿Eliminar este elemento de marketing?")))return;del.disabled=true;const {error}=await client.from("slg_marketing_items").delete().eq("id",row.id);if(error){$("marketing-form-status").textContent=error.message;del.disabled=false;return}await loadMarketing()});
+  actions.append(edit,copy,del);item.append(main,actions);target.append(item);
+ }
+}
+function resetMarketingForm(){
+ $("marketing-form").reset();$("marketing-id").value="";$("marketing-status").value="draft";$("marketing-language").value="en";$("marketing-form-status").textContent="";
+}
+function editMarketing(row){
+ $("marketing-id").value=row.id;$("marketing-type").value=row.item_type;$("marketing-channel").value=row.channel;$("marketing-status").value=row.status;$("marketing-language").value=row.language;$("marketing-title").value=row.title;$("marketing-date").value=row.scheduled_for?new Date(row.scheduled_for).toISOString().slice(0,16):"";$("marketing-subject").value=row.subject||"";$("marketing-image").value=row.image_url||"";$("marketing-body").value=row.body||"";$("marketing-notes").value=row.notes||"";
+ $("marketing-form").hidden=false;$("marketing-form-status").textContent="";$("marketing-form").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function loadMarketing(){
+ const target=$("marketing-list");if(!target)return;target.replaceChildren(make("p","mini-note",marketingText("Loading your marketing library…","Cargando tu biblioteca de marketing…")));
+ try{const {data,error}=await client.from("slg_marketing_items").select("id,item_type,title,channel,status,language,scheduled_for,subject,body,notes,image_url,created_at,updated_at").order("updated_at",{ascending:false}).limit(500);if(error)throw error;marketingRows=data||[];renderMarketing()}
+ catch(e){target.textContent=marketingText("Marketing library unavailable. ","Biblioteca de marketing no disponible. ")+(e.message||"")}
+}
+$("marketing-new").addEventListener("click",()=>{resetMarketingForm();$("marketing-form").hidden=false;$("marketing-title").focus();$("marketing-form").scrollIntoView({behavior:"smooth",block:"start"})});
+$("marketing-cancel").addEventListener("click",()=>{$("marketing-form").hidden=true;resetMarketingForm()});
+$("marketing-search").addEventListener("input",renderMarketing);$("marketing-filter-type").addEventListener("change",renderMarketing);$("marketing-filter-status").addEventListener("change",renderMarketing);
+$("marketing-form").addEventListener("submit",async e=>{
+ e.preventDefault();const button=$("marketing-save"),id=$("marketing-id").value,scheduled=$("marketing-date").value;
+ const payload={item_type:$("marketing-type").value,channel:$("marketing-channel").value,status:$("marketing-status").value,language:$("marketing-language").value,title:$("marketing-title").value.trim(),scheduled_for:scheduled?new Date(scheduled).toISOString():null,subject:$("marketing-subject").value.trim(),image_url:$("marketing-image").value.trim(),body:$("marketing-body").value.trim(),notes:$("marketing-notes").value.trim(),updated_at:new Date().toISOString()};
+ if(!payload.title){$("marketing-form-status").textContent=marketingText("Add a title first.","Añade un título.");return}
+ button.disabled=true;$("marketing-form-status").textContent=marketingText("Saving…","Guardando…");
+ try{const result=id?await client.from("slg_marketing_items").update(payload).eq("id",id).select("id").single():await client.from("slg_marketing_items").insert(payload).select("id").single();if(result.error)throw result.error;if(!result.data)throw new Error("Save was not confirmed.");$("marketing-form-status").textContent=marketingText("Saved to your private Studio.","Guardado en tu Studio privado.");$("marketing-form").hidden=true;resetMarketingForm();await loadMarketing()}
+ catch(err){$("marketing-form-status").textContent=err.message||marketingText("Could not save this item.","No se pudo guardar el elemento.")}
+ finally{button.disabled=false}
+});
+
 // Owner-only business analytics and freebie CRM.
 let freebieRows=[],notificationRows=[];
 const safeText=(tag,cls,txt)=>make(tag,cls,txt);
