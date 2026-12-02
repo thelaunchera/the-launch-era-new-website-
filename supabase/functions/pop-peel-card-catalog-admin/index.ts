@@ -43,7 +43,7 @@ Deno.serve(async(req:Request)=>{
    files[lang]={artBytes:bytes,artMime:mime,artSize:bytes.length,artSha:await digest(bytes),previewBytes:new Uint8Array(await preview.arrayBuffer())};
    if(files[lang].previewBytes.length<10000||files[lang].previewBytes.length>1048576||files[lang].previewBytes[0]!==255||files[lang].previewBytes[1]!==216||files[lang].previewBytes[2]!==255||files[lang].previewBytes[files[lang].previewBytes.length-2]!==255||files[lang].previewBytes[files[lang].previewBytes.length-1]!==217)return reply({error:"Preview must be a valid JPG between 10 KB and 1 MB"},422);
   }
-  const slug=id.slice("vintage-new-".length);
+  const slug=id.slice(8);
   const rows=[];
   for(const lang of ["en","es"]){
    const f=files[lang],ext=f.artMime==="image/png"?"png":"jpg";
