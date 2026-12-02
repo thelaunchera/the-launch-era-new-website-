@@ -12,7 +12,7 @@ create table if not exists public.slg_billing_settings (
 insert into public.slg_billing_settings
   (singleton, stripe_product_id, active_price_id, currency, trial_period_days, allow_promotion_codes)
 values
-  (true, 'prod_VfarvqZIixQvYy', 'price_1UeFfsCnlGzKRSIMSwIvk1Y4', 'usd', 0, true)
+  (true, 'prod_VfarvqZIixQvYy', 'price_1UiItsCnlGzKRSIMKSW16RXl', 'usd', 0, true)
 on conflict (singleton) do nothing;
 
 create table if not exists public.slg_billing_prices (
@@ -25,7 +25,9 @@ create table if not exists public.slg_billing_prices (
 );
 
 insert into public.slg_billing_prices (stripe_price_id, amount, currency, billing_interval, status)
-values ('price_1UeFfsCnlGzKRSIMSwIvk1Y4', 299, 'usd', 'month', 'active')
+values
+  ('price_1UiItsCnlGzKRSIMKSW16RXl', 499, 'usd', 'month', 'active'),
+  ('price_1UeFfsCnlGzKRSIMSwIvk1Y4', 299, 'usd', 'month', 'legacy')
 on conflict (stripe_price_id) do nothing;
 
 create unique index if not exists slg_billing_prices_one_active_idx
