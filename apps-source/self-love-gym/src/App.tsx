@@ -1566,7 +1566,7 @@ function App() {
                         </div></div>;
                     }) : <div className="empty-large">Create the first membership for a client.</div>}
                   </section>
-                  <p className="section-note">{language === 'es' ? 'Los pagos online se administran directamente en Stripe. Coach Desk solo guarda los enlaces que añadas manualmente y no confirma los cobros.' : 'Online payments are managed directly in Stripe. Coach Desk only saves the links you enter manually and cannot confirm charges.'}</p>
+                  <p className="section-note">{language === 'es' ? 'Los cobros online se confirman automáticamente desde Stripe. Los pagos en efectivo y cheque siguen siendo registros manuales.' : 'Stripe automatically confirms online payments in Coach Desk. Cash and check entries remain manual records.'}</p>
                 </>
               )}
 
