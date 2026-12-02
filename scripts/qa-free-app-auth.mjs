@@ -11,7 +11,8 @@ assert(!auth.includes("signInWithOtp"), "Free-app sign-in must not use Supabase'
 assert(!auth.includes("location.origin+location.pathname"), "Email redirect must not be derived from the current host or localhost");
 assert(auth.includes("COOLDOWN_KEY"), "A per-app cooldown must persist across reloads");
 assert(auth.includes("15*60*1000"), "HTTP 429 must activate the 15-minute cooldown");
-assert(auth.includes("60*1000"), "Normal requests must activate a short client cooldown");
+assert(auth.includes("Date.now()+60000"), "Normal requests must activate a 60-second client cooldown");
+assert(auth.includes("state.cooldownUntil-Date.now()+100"), "Persisted cooldown must expire after reload instead of leaving the button disabled");
 assert(eating.includes("../shared/slg-free-app-auth.js?v=2"), "Better Eating must load the corrected shared auth asset");
 assert(eating.includes('data-app-id="better-eating"'), "Better Eating must retain its own app ID");
 assert(!eating.includes("localhost:3000"), "Better Eating must not contain a localhost auth destination");
