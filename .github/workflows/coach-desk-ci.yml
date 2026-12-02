@@ -8,6 +8,9 @@ on:
       - "apps-source/self-love-gym/**"
       - "supabase/functions/coach-stripe-*/**"
       - "supabase/migrations/20261202*.sql"
+      - "public/eating/**"
+      - "public/self-love-gym/**"
+      - "scripts/qa-better-eating.mjs"
       - ".github/workflows/coach-desk-ci.yml"
   pull_request:
     branches:
@@ -16,6 +19,9 @@ on:
       - "apps-source/self-love-gym/**"
       - "supabase/functions/coach-stripe-*/**"
       - "supabase/migrations/20261202*.sql"
+      - "public/eating/**"
+      - "public/self-love-gym/**"
+      - "scripts/qa-better-eating.mjs"
       - ".github/workflows/coach-desk-ci.yml"
   workflow_dispatch:
 
@@ -31,6 +37,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Run Better Eating integration regression checks
+        run: node scripts/qa-better-eating.mjs
       - name: Build Coach Desk
         working-directory: apps-source/self-love-gym
         run: npm install --no-audit --no-fund && npm run build
