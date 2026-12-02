@@ -7,6 +7,7 @@ on:
     paths:
       - "public/pop-and-peel/**"
       - "public/self-love-gym/**"
+      - "public/eating/**"
       - "public/pop-peel-studio/**"
       - "public/play/**"
       - "private-games/**"
@@ -70,6 +71,8 @@ jobs:
           test -d self-love-gym-published/public/demos/self-love-gym-coach-desk
           mkdir -p .output/public/self-love-gym .output/public/apps/self-love-gym .output/public/demos/self-love-gym-coach-desk
           cp -a self-love-gym-published/public/self-love-gym/. .output/public/self-love-gym/
+          mkdir -p .output/public/eating
+          cp -a public/eating/. .output/public/eating/
           cp -a self-love-gym-published/public/apps/self-love-gym/. .output/public/apps/self-love-gym/
           cp -a self-love-gym-published/public/demos/self-love-gym-coach-desk/. .output/public/demos/self-love-gym-coach-desk/
           if [ -d public/digital-stickers ]; then
@@ -92,6 +95,7 @@ jobs:
           test -s .output/public/pop-peel-studio/index.html
           test -s .output/public/apps/self-love-gym/index.html
           test -s .output/public/self-love-gym/index.html
+          test -s .output/public/eating/index.html
           test -s .output/public/self-love-gym/photos/hero.png
           test -s .output/public/self-love-gym/photos/workouts.png
           test -s .output/public/self-love-gym/photos/coach.png
