@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { coachEmail } from './supabaseClient';
 
 type Props = { language: 'en' | 'es'; onPreferencesChange?: (preferences: Preferences) => void };
@@ -52,7 +52,7 @@ export default function CoachEmailPanel({ language, onPreferencesChange }: Props
       setError(cause instanceof Error ? cause.message : 'Could not save this setting.');
     }
   }
-  async function sendReply(event: React.FormEvent) {
+  async function sendReply(event: FormEvent) {
     event.preventDefault();
     if (!selectedThread || !threadMessages.length || !replyBody.trim()) return;
     const last = threadMessages[threadMessages.length - 1];
