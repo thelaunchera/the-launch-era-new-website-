@@ -591,6 +591,17 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 }
 
 </style>
+<style id="better-eating-studio-css">
+.be-pricing{margin-top:18px;padding-bottom:18px}
+.be-pricing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:18px 20px 8px}
+.be-pricing-grid .field{display:grid;gap:7px;margin:0;font-size:11px;font-weight:800;color:#6e5e65}
+.be-pricing-grid input,.be-pricing-grid select{width:100%;min-height:44px;border:1px solid #e2d6db;border-radius:10px;background:#fff;padding:10px 12px;color:#20171d}
+.be-note{margin:5px 20px 14px;padding:12px 14px;border-radius:10px;background:#fbf1f4;color:#795365;font-size:11px;line-height:1.6}
+.be-pricing-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:0 20px}
+.be-pricing-actions a{font-size:11px;font-weight:800;color:#8e2354}
+#be-settings-status{padding:8px 20px 0;min-height:28px}
+@media(max-width:750px){.be-pricing-grid{grid-template-columns:1fr;padding:14px 12px 8px}.be-note{margin:5px 12px 12px}.be-pricing-actions{padding:0 12px}#be-settings-status{padding:8px 12px 0}}
+</style>
 </head>
 <body>
 <section id="signin" class="auth-wrap">
@@ -656,6 +667,17 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 <div class="product"><div class="eyebrow">MONTHLY SUBSCRIPTION</div><strong>Coach Desk · $2.99</strong><p>Private coaching workspace, billed through Stripe plus applicable taxes.</p><a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Open Stripe</a></div>
 <div class="product"><div class="eyebrow">INTERACTIVE SAMPLE</div><strong>Coach Desk demo</strong><p>Public demonstration with sample data. No client information.</p><a href="https://thelaunchera.com/apps/self-love-gym/?demo=1" target="_blank" rel="noopener">Open demo</a></div>
 </div>
+<section class="panel be-pricing" id="better-eating-pricing" aria-labelledby="be-pricing-title">
+<div class="panel-head"><h2 id="be-pricing-title">Better Eating · Pricing settings</h2><small id="be-live-status">Loading pricing…</small></div>
+<div class="be-pricing-grid">
+<label class="field"><span>Pricing mode</span><select id="be-mode"><option value="free">Free · live</option><option value="paid">Paid price draft</option></select></label>
+<label class="field"><span>Price (USD)</span><input id="be-price" type="number" min="0" max="99999" step="0.01" value="0.00" inputmode="decimal"></label>
+<label class="field"><span>Billing period</span><select id="be-billing"><option value="one_time">One-time</option><option value="month">Monthly</option><option value="year">Yearly</option></select></label>
+</div>
+<p class="be-note">A paid price saved here is only a pricing draft. It does not activate checkout, charge anyone or restrict the free app.</p>
+<div class="be-pricing-actions"><button type="button" class="btn pink" id="be-save-settings">Save pricing settings</button><a href="https://thelaunchera.com/eating/" target="_blank" rel="noopener">Open Better Eating</a></div>
+<div class="notice" id="be-settings-status" role="status" aria-live="polite"></div>
+</section>
 <div class="tip">Your new Studio handles Self Love Gym inquiries. It does not replace the separate Studio used for your other brand projects.</div>
 </section>
 <section id="page-analytics" hidden>
@@ -1347,5 +1369,53 @@ window.addEventListener("focus",()=>{if(ownerReady)refresh()});
 setInterval(()=>{if(ownerReady&&document.visibilityState==="visible")refresh()},45000);
 if(innerWidth<=750)$("mobile-logout").style.display="inline-flex";
 try{const {data}=await client.auth.getSession();if(data.session)await verifyOwner()}catch(e){setError("login-error","Please sign in to open your Studio.")}
+
+Object.assign(studioDictionary,{
+ "Pricing mode":"Modalidad de precio","Price (USD)":"Precio (USD)","Billing period":"Período de cobro",
+ "Free · live":"Gratis · activo","Paid price draft":"Borrador de precio de pago","One-time":"Pago único","Monthly":"Mensual","Yearly":"Anual",
+ "Save pricing settings":"Guardar precio","Loading pricing…":"Cargando precio…","A paid price saved here is only a pricing draft. It does not activate checkout, charge anyone or restrict the free app.":"El precio de pago que guardes aquí será solo un borrador. No activa el checkout, no cobra a nadie ni bloquea la app gratuita.",
+ "Open Better Eating":"Abrir Better Eating","Better Eating · Pricing settings":"Better Eating · Configuración de precio",
+ "FREE · LIVE":"GRATIS · ACTIVO","PAID PRICE DRAFT · CHECKOUT OFF":"BORRADOR DE PRECIO · CHECKOUT DESACTIVADO",
+ "Pricing settings loaded.":"Configuración de precio cargada.","Saved. Checkout is still disabled.":"Guardado. El checkout sigue desactivado.",
+ "Enter a price greater than zero for the paid price draft.":"Introduce un precio mayor que cero para el borrador de pago.",
+ "Could not load Better Eating pricing.":"No se pudo cargar el precio de Better Eating.",
+ "Could not save pricing settings.":"No se pudo guardar la configuración de precio."
+});
+function betterEatingStatus(mode){
+ return mode==="paid"?(studioLang==="es"?"BORRADOR DE PRECIO · CHECKOUT DESACTIVADO":"PAID PRICE DRAFT · CHECKOUT OFF"):(studioLang==="es"?"GRATIS · ACTIVO":"FREE · LIVE");
+}
+async function loadBetterEatingSettings(){
+ if(!ownerReady)return;
+ const status=$("be-settings-status");status.textContent=studioLang==="es"?"Cargando configuración…":"Loading settings…";
+ try{
+  const {data,error}=await client.from("slg_product_settings").select("id,name,price_usd,access_mode,billing_period,public_status,updated_at").eq("id","better-eating").maybeSingle();
+  if(error)throw error;if(!data)throw new Error("Product settings are not available.");
+  $("be-mode").value=data.access_mode;$("be-price").value=Number(data.price_usd||0).toFixed(2);$("be-billing").value=data.billing_period||"one_time";
+  $("be-live-status").textContent=betterEatingStatus(data.access_mode);
+  status.textContent=studioLang==="es"?"Configuración de precio cargada.":"Pricing settings loaded.";
+ }catch(e){$("be-live-status").textContent=studioLang==="es"?"No disponible":"Unavailable";status.textContent=(studioLang==="es"?"No se pudo cargar el precio de Better Eating.":"Could not load Better Eating pricing.")+" "+(e.message||"");}
+}
+$("be-mode").addEventListener("change",()=>{
+ const paid=$("be-mode").value==="paid";$("be-price").disabled=!paid;$("be-billing").disabled=!paid;
+ if(!paid){$("be-price").value="0.00";$("be-billing").value="one_time";}
+});
+$("be-save-settings").addEventListener("click",async()=>{
+ if(!ownerReady||!activeUser)return;
+ const button=$("be-save-settings"),mode=$("be-mode").value,price=Number($("be-price").value),status=$("be-settings-status");
+ if(mode==="paid"&&(!Number.isFinite(price)||price<=0)){status.textContent=studioLang==="es"?"Introduce un precio mayor que cero para el borrador de pago.":"Enter a price greater than zero for the paid price draft.";return;}
+ button.disabled=true;status.textContent=studioLang==="es"?"Guardando…":"Saving…";
+ try{
+  const payload={name:"Better Eating",access_mode:mode,price_usd:mode==="paid"?Number(price.toFixed(2)):0,billing_period:mode==="paid"?$("be-billing").value:null,updated_at:new Date().toISOString(),updated_by:activeUser.id};
+  const {data,error}=await client.from("slg_product_settings").update(payload).eq("id","better-eating").select("id,price_usd,access_mode,billing_period,updated_at").single();
+  if(error||!data)throw error||new Error("No pricing record was updated.");
+  $("be-live-status").textContent=betterEatingStatus(data.access_mode);
+  status.textContent=studioLang==="es"?"Guardado. El checkout sigue desactivado.":"Saved. Checkout is still disabled.";
+ }catch(e){status.textContent=(studioLang==="es"?"No se pudo guardar la configuración de precio.":"Could not save pricing settings.")+" "+(e.message||"");}
+ finally{button.disabled=false;}
+});
+document.querySelector('[data-page="products"]').addEventListener("click",()=>{if(ownerReady)loadBetterEatingSettings()});
+$("refresh").addEventListener("click",()=>{if(ownerReady&&currentPage==="products")loadBetterEatingSettings()});
+if(studioLang==="es")applyStudioLanguage();
+
 </script>
 </body></html>
