@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - "public/eating/**"
-      - "public/apps/self-love-gym-coaching/**"
       - "public/shared/**"
       - "public/email-preferences/**"
       - "public/command-center/vendor/supabase-js-v2.57.0.umd.js"
@@ -18,7 +17,6 @@ on:
       - "public/pop-and-peel/**"
       - "public/self-love-gym/**"
       - "public/eating/**"
-      - "public/apps/self-love-gym-coaching/**"
       - "public/shared/**"
       - "public/email-preferences/**"
       - "public/command-center/vendor/supabase-js-v2.57.0.umd.js"
@@ -89,8 +87,7 @@ jobs:
           cp -a self-love-gym-published/public/self-love-gym/. .output/public/self-love-gym/
           mkdir -p .output/public/eating
           cp -a public/eating/. .output/public/eating/
-          mkdir -p .output/public/apps/self-love-gym-coaching .output/public/shared .output/public/email-preferences .output/public/command-center/vendor
-          cp -a public/apps/self-love-gym-coaching/. .output/public/apps/self-love-gym-coaching/
+          mkdir -p .output/public/shared .output/public/email-preferences .output/public/command-center/vendor
           cp -a public/shared/. .output/public/shared/
           cp -a public/email-preferences/. .output/public/email-preferences/
           cp public/command-center/vendor/supabase-js-v2.57.0.umd.js .output/public/command-center/vendor/supabase-js-v2.57.0.umd.js
@@ -120,9 +117,8 @@ jobs:
           test -s .output/public/apps/self-love-gym/index.html
           test -s .output/public/self-love-gym/index.html
           test -s .output/public/eating/index.html
-          test -s .output/public/apps/self-love-gym-coaching/index.html
-          test -s .output/public/apps/self-love-gym-coaching/coach-desk.js
-          test -s .output/public/apps/self-love-gym-coaching/coach-desk.css
+          test -s .output/public/apps/self-love-gym/index.html
+          ! test -e .output/public/apps/self-love-gym-coaching/index.html
           test -s .output/public/shared/slg-free-app-auth.js
           test -s .output/public/email-preferences/index.html
           test -s .output/public/command-center/vendor/supabase-js-v2.57.0.umd.js
