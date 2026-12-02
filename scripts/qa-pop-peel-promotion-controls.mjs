@@ -18,6 +18,7 @@ test('Bulk activate and pause controls are present',fn.includes("button('Activar
 test('Bulk controls update every non-archived record only',fn.includes("latest.filter(x=>!x.voided)")&&fn.includes("latest.map(x=>x.voided?x:{...x,status})"));
 test('Individual promotion toggle supports active and paused states',fn.includes("x.status==='active'?'paused':'active'"));
 test('Archived promotion can be restored without losing its configuration',fn.includes("updatePromotion(x.id,{voided:false,status:'paused'}")&&fn.includes("latest.map(y=>y.id===id?{...y,...patch}:y)"));
+test('Restore rejects a duplicate active code',fn.includes("y.id!==id&&!y.voided&&y.code===current.code")&&fn.includes('No se restauró para evitar duplicados'));
 test('Archive is reversible and does not delete records',fn.includes("updatePromotion(x.id,{voided:true,status:'paused'}")&&!/delete\s+from|\.delete\(/i.test(fn));
 test('New promotions still start as drafts',fn.includes("status:'draft'"));
 test('UI clearly warns that checkout discounts are not live',fn.includes('todavía no se aplican al carrito ni a Stripe'));
