@@ -38,6 +38,19 @@ assert(!sharedAuth.includes('signInWithOtp('), 'Legacy OTP path remains in the s
 const authLink = read('supabase/functions/slg-app-auth-link/index.ts');
 assert(authLink.includes('normalizedReturnUrl(actualRedirect)'), 'Auth-link generator must reject unexpected redirects such as localhost.');
 assert(authLink.includes('redirect allowlist'), 'Auth-link generator must explain how to fix a rejected production redirect.');
+const appEmail = read('supabase/functions/slg-app-email/index.ts');
+for (const event of ['welcome', 'followup_day_2', 'followup_day_7']) {
+  assert(appEmail.includes(event), `Free-app email flow is missing ${event}.`);
+}
+assert(appEmail.includes('marketing_consent') && appEmail.includes('followups_enabled'), 'Free-app follow-ups must be consent-gated.');
+assert(appEmail.includes('existing.status==="cancelled"'), 'Free-app event idempotency/cancellation recovery is missing.');
+const appEmailWorker = read('supabase/functions/slg-app-email-worker/index.ts');
+assert(appEmailWorker.includes('!prefs.marketing_consent||!prefs.followups_enabled'), 'Email worker must re-check consent before sending follow-ups.');
+assert(appEmailWorker.includes('welcome_sent_at'), 'Welcome delivery must be idempotently recorded.');
+assert(appEmailWorker.includes('Math.pow(2'), 'Email worker must apply exponential retry backoff.');
+const appUnsubscribe = read('supabase/functions/slg-app-email-unsubscribe/index.ts');
+assert(appUnsubscribe.includes('marketing_consent:false') && appUnsubscribe.includes('followups_enabled:false'), 'Unsubscribe must revoke follow-up consent.');
+assert(appUnsubscribe.includes('status:"cancelled"'), 'Unsubscribe must cancel queued follow-up events.');
 
 const products = JSON.parse(read('public/self-love-gym/studio-products.json'));
 for (const id of ['self-love-gym-free', 'better-eating']) {
