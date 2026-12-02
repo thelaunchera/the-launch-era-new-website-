@@ -2088,3 +2088,11 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Safe correction: clarify that coaches share a Payment Link from their own Stripe account, choose a matching weekly/monthly frequency, and that Stripe processes the payment while Coach Desk stores/shares the link but does not automatically confirm charges or manage cancellations/refunds. Messages copy now distinguishes automatically prepared follow-ups that require coach approval from personal reminder drafts the coach sends manually. Stripe Connect remains explicitly out of scope; Coach Desk subscription remains $4.99/month.
 - Source commit: `b608dd5bac0c6a26f74879f0b0e80251c5b24899`. No Stripe settings, payment records, customer data, email sends, auth settings or database rows were changed.
 - Verification: source update committed to the existing PR branch. Coach Desk CI was queued at the time of this note. Production deployment, live page verification, and authenticated iPhone Safari comparison of panel/demo remain pending; do not claim the copy is live until the release gate is cleared and deployed page is checked.
+
+
+## 2026-12-02 — Coach Desk manual Payment Link disclosure regression (FIX COMMITTED; CI/DEPLOYMENT PENDING)
+- Symptom: Coach Desk CI failed at `apps-source/self-love-gym/qa/billing-regression.mjs:25` because the UI copy did not contain the required disclosure that manual Stripe Payment Links cannot be verified for ownership, billing frequency or successful payment.
+- Verified cause: the membership help copy said Coach Desk did not automatically confirm charges, but omitted the exact limitations enforced by the regression test.
+- Fix: updated the shared Coach Desk app copy to explicitly state that Coach Desk cannot verify link ownership, billing frequency or whether a payment succeeded, and does not manage cancellations/refunds. The same shared component powers the interactive demo, so both modes receive the same disclosure. No Stripe settings, prices, payment links, subscriptions, customer data or backend behavior changed.
+- Commit: `6110a5cf3e21e4fd0cf4ce9a570ae8ffaeac1022` on `integration/the-launch-era-mainline-20261202`.
+- Remaining: rerun Coach Desk regression/build, resolve any remaining CI or Cloudflare Pages failures, then verify both live panel and demo before claiming publication.
