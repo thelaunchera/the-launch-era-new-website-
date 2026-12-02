@@ -74,6 +74,11 @@ Deno.serve(async(req:Request)=>{
     if(!oldAccount?.[0]||Number(oldAccount[0].last_event_created??0)<=Number(event.created??0)){
       await db("coach_stripe_accounts?stripe_account_id=eq."+encodeURIComponent(accountId),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({details_submitted:!!obj.details_submitted,charges_enabled:!!obj.charges_enabled,payouts_enabled:!!obj.payouts_enabled,requirements_due:obj.requirements?.currently_due??[],disabled_reason:obj.requirements?.disabled_reason??null,last_event_created:Number(event.created)||0,updated_at:new Date().toISOString()})});
     }
+  }else if(type==="account.application.deauthorized"){
+    const oldAccount=await db("coach_stripe_accounts?stripe_account_id=eq."+encodeURIComponent(accountId)+"&select=last_event_created&limit=1");
+    if(!oldAccount?.[0]||Number(oldAccount[0].last_event_created??0)<=Number(event.created??0)){
+      await db("coach_stripe_accounts?stripe_account_id=eq."+encodeURIComponent(accountId),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({charges_enabled:false,payouts_enabled:false,disabled_reason:"account_deauthorized",last_event_created:Number(event.created)||0,updated_at:new Date().toISOString()})});
+    }
   }else if(type==="payment_intent.succeeded"||type==="payment_intent.payment_failed"){
     const metadata=obj.metadata??{};
     const id=String(obj.id??"");
