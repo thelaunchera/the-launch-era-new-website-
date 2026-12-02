@@ -1883,3 +1883,15 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 ## 2026-12-01 — The Sticker Quest illustration and board art direction (CANDIDATE)
 - Owner rejected the earlier visual treatment: original stickers felt too plain and layered pastel gradients/blobs made the board background unattractive. New candidate at the existing `/play/sticker-studio-challenge/` route replaces the simple icon set with richer original inline vector sticker illustrations (gradient shading, dimensional folds/details, expressive accents and die-cut outlines) and removes the decorative gradient blobs/dot texture from the board. Board becomes a restrained warm neutral surface; sticker artwork remains transparent outside its silhouette and visually leads.
 - Keeps the 12-stop game, four puzzle types, rewards, local progress, analytics entity, route, navigation, checkout and all Pop & Peel commerce unchanged. Review branch: `design/sticker-quest-artwork-and-clean-board-20261201`. Browser/mobile visual QA and production verification pending; do not call published until verified.
+
+## 2026-12-01 — Private Card Club gift sticker manager
+- Added a Studio-only `Card Club · Stickers de regalo` tab under Store. It reads the existing published catalog, previews eligible sticker artwork, and lets the owner choose exactly 10 gift designs. The recipient flow still permits each buyer to choose exactly 2.
+- Saving uses the `studio_set_card_bonus_catalog` authenticated RPC, which checks the signed-in user against `studio_admins`, validates all 10 designs as published, sale-enabled, original-verified, preview-passed and qualified, then replaces the catalog atomically. No checkout, prices, existing orders or buyer gift claims are modified.
+- Studio route remains `/pop-peel-studio/`; no new public route. Production RPC migration applied; UI branch `feature/pop-peel-card-gift-manager-20261201` pending PR CI, Pages deployment and authenticated iPhone verification.
+
+## 2026-12-01 — Private Card Club artwork manager
+- Added a Studio-only `Card Club · Manage Cards` tab under `/pop-peel-studio/`. It lists pre-approved new-card artwork slots from the existing bilingual card catalog, allows JPG/PNG upload or deliberate replacement, and shows readiness returned by the existing `pop-peel-commerce/card-prices` endpoint.
+- New `pop-peel-card-artwork-admin` Edge Function requires a valid Supabase user JWT and `studio_admins` membership, validates the pre-approved design/language slot and file type/size, writes to the existing private `pop-peel-card-delivery` bucket, reads the bytes back and records the verified SHA-256. Approved verified designs are surfaced by the existing `shop_card_club_new_ready` function; checkout/prices are unchanged.
+- No public route changed. Production function v1 is deployed with JWT verification enabled. Studio UI, browser upload flow and iPhone verification pending PR CI and Pages release.
+
+- Added dynamic bilingual card creation via the private `card-catalog` Studio tab; both language originals and previews are required before publish.
