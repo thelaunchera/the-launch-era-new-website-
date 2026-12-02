@@ -121,10 +121,10 @@ async function generateJobs(account:Account,prefs:any,workspace:any,coachUserEma
   if(await enqueue(account.coach_id,"new_client:"+c.id,"new_client",email,tpl.subject,tpl.body,locale,createdAt))created++;
  }
  if(prefs.session_reminders)for(const s of sessions) {
-  if(s.status==="completed"||!s.date)continue;
+  if(String(s.status??"").toLowerCase()==="completed"||!s.date)continue;
   const start=zonedDateTime(String(s.date),sessionStartTime(s),tz),due=new Date(start.getTime()-86400000);
   if(start<=now||due>now||start.getTime()-now.getTime()>86400000)continue;
-  const c=byId.get(sessionClientId(s));if(!c?.email)continue;
+  const c=byId.get(sessionClientId(s));if(!c?.email||clientStatus(c)==="paused")continue;
   const email=String(c.email).trim().toLowerCase();if(email===account.email.toLowerCase()||email===coachUserEmail)continue;
   const locale=c.locale==="es"?"es":"en",dateLabel=new Intl.DateTimeFormat(locale==="es"?"es-US":"en-US",{timeZone:tz,weekday:"long",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"}).format(start);
   const tpl=renderTemplate(template(workspace,"session_reminder",locale),{client_name:c.name,coach_name:"Self Love Gym",session_date:dateLabel});
@@ -204,7 +204,7 @@ async function stillEligible(item:QueueItem,target:{account:Account,prefs:any,co
   const session=(Array.isArray(workspace.sessions)?workspace.sessions:[]).find((x:any)=>String(x.id)===parts[1]);
   if(!session||String(session.status??"").toLowerCase()==="completed"||!session.date)return false;
   const client=clients.find((x:any)=>String(x.id)===sessionClientId(session));
-  if(!client||String(client.email??"").trim().toLowerCase()!==item.recipient.toLowerCase())return false;
+  if(!client||clientStatus(client)==="paused"||String(client.email??"").trim().toLowerCase()!==item.recipient.toLowerCase())return false;
   const start=zonedDateTime(String(session.date),sessionStartTime(session),String(target.prefs.timezone||"America/New_York"));
   return start>now&&start.getTime()-now.getTime()<=86400000;
  }
