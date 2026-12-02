@@ -497,13 +497,15 @@ async function renderStudioAnalytics(run){
  const paid=orders.filter(o=>!o.is_test&&['paid','fulfilled'].includes(o.status)&&attemptMap.get(o.id)?.payment_confirmed_at&&attemptMap.get(o.id)?.stripe_session_id);
  const paidCustomer=paid.filter(o=>attemptMap.get(o.id)?.analytics_traffic_class==='visitor');
  const paidInternal=paid.filter(o=>attemptMap.get(o.id)?.analytics_traffic_class==='internal');
- const paidUnclassified=paid.filter(o=>!['visitor','internal'].includes(attemptMap.get(o.id)?.analytics_traffic_class));
+ const paidTest=paid.filter(o=>attemptMap.get(o.id)?.analytics_traffic_class==='test');
+ const paidBots=paid.filter(o=>attemptMap.get(o.id)?.analytics_traffic_class==='bot');
+ const paidUnclassified=paid.filter(o=>!['visitor','internal','test','bot'].includes(attemptMap.get(o.id)?.analytics_traffic_class));
  const paid30=paidCustomer.filter(o=>Date.parse(attemptMap.get(o.id).payment_confirmed_at)>=Date.now()-30*86400000);
  const todayKey=easternDay(Date.now());
  const today=paid.filter(o=>easternDay(attemptMap.get(o.id).payment_confirmed_at)===todayKey);
  const total=paid.reduce((n,o)=>n+Number(o.total_cents||0),0);
  const todayTotal=today.reduce((n,o)=>n+Number(o.total_cents||0),0);
- studioMetrics([[money(todayTotal),'Cobros verificados hoy · ET'],[money(total),'Ingresos brutos verificados'],[paid.length,'Pedidos pagados verificados'],[paidCustomer.length,'Compras de visitantes'],[paidInternal.length,'Compras internas'],[paidUnclassified.length,'Compras sin origen clasificado'],[paid.length?money(total/paid.length):'—','Ticket medio · todos los cobros']]);
+ studioMetrics([[money(todayTotal),'Cobros verificados hoy · ET'],[money(total),'Ingresos brutos verificados'],[paid.length,'Pedidos pagados verificados'],[paidCustomer.length,'Compras de visitantes'],[paidInternal.length,'Compras internas'],[paidTest.length,'Compras de prueba'],[paidBots.length,'Compras de bots detectados'],[paidUnclassified.length,'Compras sin origen clasificado'],[paid.length?money(total/paid.length):'—','Ticket medio · todos los cobros']]);
  const allEvents=eventResult.error?[]:(eventResult.data||[]);
  const events=allEvents.filter(e=>e.traffic_class==='visitor');
  const trafficCounts={internal:allEvents.filter(e=>e.traffic_class==='internal').length,test:allEvents.filter(e=>e.traffic_class==='test').length,bots:allEvents.filter(e=>e.traffic_class==='bot').length,unclassified:allEvents.filter(e=>e.traffic_class==='unclassified'||!e.traffic_class).length};
