@@ -92,7 +92,7 @@ function mimeMessage(to:string,subject:string,body:string,reply?:{messageId:stri
   const lines=["To: "+to,"Subject: "+mimeHeader(subject),"MIME-Version: 1.0","Content-Type: text/plain; charset=UTF-8","Content-Transfer-Encoding: base64"];
   if(reply?.messageId) lines.push("In-Reply-To: "+reply.messageId);
   if(reply?.references) lines.push("References: "+reply.references);
-  const raw=lines.join("\\r\\n")+"\\r\\n\\r\\n"+btoa(unescape(encodeURIComponent(body)));
+  const raw=lines.join("\r\n")+"\r\n\r\n"+btoa(unescape(encodeURIComponent(body)));
   return b64url(raw);
 }
 async function gmailSend(token:string,to:string,subject:string,body:string,replyId?:string) {
