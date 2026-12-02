@@ -200,6 +200,34 @@ Deno.serve(async(req:Request)=>{
       const rows=await db("coach_email_preferences?coach_id=eq."+encodeURIComponent(user.id)+"&select=*&limit=1");
       return json(req,{ok:true,preferences:rows?.[0]??{inquiry_followups:false,new_client_followups:false,session_reminders:false,checkin_reminders:false,timezone:"America/New_York"}});
     }
+    if(action==="queue-list") {
+      const rows=await db("coach_email_queue?coach_id=eq."+encodeURIComponent(user.id)+"&status=in.(pending,needs_review,failed,sending)&select=id,event_type,recipient,subject,body,locale,status,scheduled_at,created_at,approved_at,approved_by,attempt_count,last_error,locked_at&order=scheduled_at.asc&limit=100");
+      return json(req,{ok:true,items:rows??[]});
+    }
+    if(action==="queue-update") {
+      const id=String(body.id??""),recipient=String(body.recipient??"").trim().toLowerCase(),subject=String(body.subject??"").trim(),message=String(body.message??"").trim(),locale=body.locale==="es"?"es":"en";
+      if(!/^[0-9a-f-]{36}$/i.test(id)||!validEmail(recipient)||!subject||subject.length>200||!message||message.length>12000) throw new Error("Enter a valid recipient, subject and message.");
+      const rows=await db("coach_email_queue?id=eq."+encodeURIComponent(id)+"&coach_id=eq."+encodeURIComponent(user.id)+"&locked_at=is.null&status=in.(pending,needs_review,failed)&select=id,status",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({recipient,subject,body:message,locale,status:"needs_review",approved_at:null,approved_by:null,last_error:"Draft edited. Explicit coach approval is required again."})});
+      if(!Array.isArray(rows)||!rows.length) return json(req,{error:"This message is already processing or is no longer available."},409);
+      return json(req,{ok:true,item:rows[0],requires_approval:true});
+    }
+    if(action==="queue-approve") {
+      const id=String(body.id??"");
+      if(!/^[0-9a-f-]{36}$/i.test(id)) throw new Error("Invalid message.");
+      const account=await getAccount(user.id);
+      if(!account||account.grant_status!=="valid") return json(req,{error:"Connect Gmail or Outlook before approving delivery."},409);
+      const now=new Date().toISOString();
+      const rows=await db("coach_email_queue?id=eq."+encodeURIComponent(id)+"&coach_id=eq."+encodeURIComponent(user.id)+"&locked_at=is.null&status=in.(pending,needs_review,failed)&select=id,status,approved_at",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({status:"pending",approved_at:now,approved_by:user.id,last_error:null})});
+      if(!Array.isArray(rows)||!rows.length) return json(req,{error:"This message is already processing or is no longer available."},409);
+      return json(req,{ok:true,item:rows[0],approved:true});
+    }
+    if(action==="queue-cancel") {
+      const id=String(body.id??"");
+      if(!/^[0-9a-f-]{36}$/i.test(id)) throw new Error("Invalid message.");
+      const rows=await db("coach_email_queue?id=eq."+encodeURIComponent(id)+"&coach_id=eq."+encodeURIComponent(user.id)+"&locked_at=is.null&status=in.(pending,needs_review,failed)&select=id,status",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({status:"cancelled",approved_at:null,approved_by:null,locked_at:null,last_error:"Cancelled by coach before delivery."})});
+      if(!Array.isArray(rows)||!rows.length) return json(req,{error:"This message is already processing or is no longer available."},409);
+      return json(req,{ok:true,item:rows[0],cancelled:true});
+    }
     const account=await getAccount(user.id);
     if(!account||account.grant_status!=="valid") return json(req,{error:"Connect Gmail or Outlook first."},409);
     if(action==="disconnect") {
