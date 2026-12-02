@@ -54,16 +54,42 @@ Add `SLG_BILLING_STRIPE_SECRET_KEY` (The Launch Era live secret key, `sk_live_..
 - This flow is not production-ready until Connect functions, the connected-account webhook secret, and live/test mode are configured and the full end-to-end QA passes.
 
 
-## Coach email integration (provider-neutral)
+## Coach email integration (native Google and Microsoft OAuth)
 
-Coach Desk uses Nylas Connect as a single mailbox adapter so each coach can authorize their own existing mailbox. Supported providers include Google/Gmail, Microsoft 365/Outlook, Yahoo, iCloud and IMAP-compatible business mailboxes. The provider's OAuth/credential screen is hosted by Nylas; Coach Desk never asks coaches to paste mailbox passwords into its own forms. Connected grant IDs are stored per coach, and send/inbox operations run server-side.
+Coach Desk connects directly to each coach's own Gmail or Outlook/Microsoft 365 mailbox. There is no Nylas dependency or shared mailbox account. OAuth refresh tokens are encrypted with AES-GCM before storage; access tokens are refreshed server-side and are never sent to the browser. Each coach can connect one mailbox, send editable client drafts, view recent inbox messages, and reply from that same mailbox.
 
-### Required setup before the feature can be enabled
+### Required Supabase Edge Function secrets
 
-1. Create a Nylas application and configure provider connectors for Google, Microsoft, Yahoo and IMAP/iCloud as needed. Grant the minimum email scopes required for reading and sending: Gmail `gmail.send` + `gmail.modify`; Microsoft `Mail.ReadWrite` + `Mail.Send`.
-2. Set the application redirect URI to `https://thelaunchera.com/apps/self-love-gym/`.
-3. Add Supabase Edge Function secrets: `NYLAS_API_KEY` and `NYLAS_CLIENT_ID`. `NYLAS_API_KEY` is also the Nylas Hosted OAuth token-exchange `client_secret`; do not create or store a separate mailbox password. Optional: `NYLAS_API_BASE` (defaults to the US API).
-4. Apply migration `20261202203000_slg_coach_email_integration.sql` and deploy `slg-coach-email` with JWT verification enabled.
-5. Complete provider consent and verify send + inbox/reply flows in a Nylas sandbox before enabling production accounts.
+Configure these in the Self Love Gym Supabase project's Edge Function Secrets before enabling the connection buttons:
 
-The integration endpoint supports per-coach connection status, one-time OAuth state validation with PKCE, send-from-connected-mailbox, inbox retrieval, threaded replies, grant revocation on disconnect, and per-event follow-up preferences. Preferences default OFF. When enabled, new-client creation, coach-created reminders, and recorded check-ins open editable drafts addressed to the relevant client; the coach reviews and sends them manually. Inquiry follow-ups stay unavailable until inquiry leads are connected to each coach's workspace. No automatic emails are sent by these triggers. This branch is not production-ready until Nylas secrets/connectors, the exact callback URI, frontend publication, and end-to-end provider tests are complete.
+- `GOOGLE_CLIENT_ID`: OAuth 2.0 Web application client ID from Google Cloud.
+- `GOOGLE_CLIENT_SECRET`: matching Google OAuth client secret.
+- `MICROSOFT_CLIENT_ID`: application (client) ID from Microsoft Entra.
+- `MICROSOFT_CLIENT_SECRET`: matching client secret.
+- `SLG_EMAIL_TOKEN_ENCRYPTION_KEY`: base64-encoded 32-byte random key used for AES-GCM encryption of per-coach refresh tokens.
+
+Generate the encryption key locally with `openssl rand -base64 32`. Add the resulting value directly to Supabase secrets; never paste it into GitHub, frontend code, or chat.
+
+### Google setup
+
+1. In Google Cloud Console, create/select the project, enable the Gmail API, and configure the OAuth consent screen and audience.
+2. Create an OAuth Client ID of type Web application.
+3. Add this exact Authorized redirect URI: `https://thelaunchera.com/apps/self-love-gym/`.
+4. Request OpenID identity plus Gmail `gmail.modify` and `gmail.send` scopes. Google may require OAuth app verification and additional security review before unrestricted public use because Gmail mailbox access includes restricted scopes. During development, add test users to the consent screen.
+
+### Microsoft setup
+
+1. In Microsoft Entra admin center, register a new application that supports personal Microsoft accounts and work/school accounts.
+2. Add a Web platform redirect URI: `https://thelaunchera.com/apps/self-love-gym/`.
+3. Add delegated Microsoft Graph permissions: `User.Read`, `Mail.ReadWrite`, `Mail.Send`, and OpenID/offline access.
+4. Create a client secret and add it to Supabase. The secret's expiry must be monitored and rotated.
+
+### Runtime and release gates
+
+1. Apply migration `20261202220000_slg_native_email_oauth.sql` and deploy `slg-coach-email` with JWT verification enabled.
+2. Add all five secrets above. Do not configure Nylas secrets.
+3. Test Gmail and Outlook consent, token refresh, send, inbox, threaded reply, disconnect, and per-coach data isolation with dedicated test mailboxes.
+4. Google OAuth verification may be required before coaches outside the configured test-user list can connect. Microsoft publisher verification/consent policies may also affect first-time sign-in.
+5. Keep all follow-up preferences OFF until end-to-end tests pass. New-client, session-reminder and check-in events open editable drafts addressed to the client; no messages are automatically sent. Inquiry follow-ups remain unavailable until coach-specific inquiry leads are connected.
+
+The direct provider integration is not production-ready until the provider app credentials, redirect URIs, Supabase encryption key, OAuth verification/consent requirements, and end-to-end tests are complete.
