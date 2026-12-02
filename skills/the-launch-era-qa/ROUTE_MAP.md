@@ -1905,3 +1905,12 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 - Required before live price/promotion controls and dynamic checkout activate: add `SLG_BILLING_STRIPE_SECRET_KEY` (The Launch Era live key) to Supabase Edge Function Secrets. No price has been changed, no coupon has been created, and no new trial has been activated. Existing live $2.99 Payment Link remains available as fallback. PR #860 is still draft and unmerged; no Pages production deployment.
 
 - Resend templates: six EN/ES Coach Desk welcome, day-2 and day-7 templates are updated and published. The `Self Love Gym — Coach Desk Onboarding EN/ES` automation remains disabled; publishing templates does not send follow-ups until Coach Desk emits the required onboarding event.
+
+
+## 2026-12-02 — Self Love Gym Coach Desk central Resend
+- Replaced the in-branch Gmail/Outlook OAuth UI and function source with a central Resend design. Coach Desk messages use `Self Love Gym <hello@thelaunchera.com>`; replies route to a dedicated inbox `coaching@thelaunchera.com`, separate from CRM `replies@thelaunchera.com`.
+- Created dedicated Resend inbox ID `0b83158f-2c4c-4db8-97ba-8f2d4e041242`. Its receiving/forwarding destination is `d2021805@nupelke.resend.app`. Domain receiving remains disabled; address-level forwarding must be configured at the existing mailbox provider. Do not alter root MX records.
+- Created active Make scenarios: send (7277339), inbox list (7277368), conversation fetch (7277404), and threaded reply (7277371). Routes are stored in Supabase Vault as `slg_coach_email_routes`; the service-role-only RPC is in migration `20261202230000_slg_coach_email_resend_routes.sql`.
+- QA so far: inbox-list webhook returned HTTP 200 with an empty list. A reply test using deliberately invalid thread/email IDs reached Resend and correctly produced the not-found error path; no real email was sent. Real outbound delivery, real inbound forwarding, and a real threaded reply remain unverified.
+- The Edge Function/UI changes are committed to the PR branch only. The deployed `slg-coach-email` function has not been replaced; PR #860 remains draft/unmerged. Do not enable automatic follow-ups or release the frontend until forwarding and end-to-end QA pass.
+- Follow-up preference controls remain off by default; the scheduler/event triggers are not part of this email-provider switch.
