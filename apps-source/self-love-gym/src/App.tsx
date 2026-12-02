@@ -1646,10 +1646,10 @@ function App() {
                     <div className="stripe-connection-summary">
                       <div>
                         <span className="eyebrow">{language === 'es' ? 'MEMBRESÍAS ONLINE' : 'ONLINE MEMBERSHIPS'}</span>
-                        <h2>{language === 'es' ? 'Cobra con tu enlace de Stripe' : 'Get paid with your Stripe link'}</h2>
+                        <h2>{language === 'es' ? 'Comparte tu enlace de pago de Stripe' : 'Share your Stripe payment link'}</h2>
                         <p>{language === 'es'
-                          ? 'Crea un Payment Link en tu propia cuenta de Stripe con un precio recurrente semanal o mensual. Pégalo en la membresía y selecciona la misma frecuencia. Stripe procesa los cobros y las renovaciones y envía los fondos a tu cuenta bancaria configurada.'
-                          : 'Create a Payment Link in your own Stripe account with a recurring weekly or monthly price. Paste it into the membership and select the matching frequency. Stripe processes charges and renewals and pays out to your configured bank account.'}</p>
+                          ? 'Usa un Payment Link de tu propia cuenta de Stripe para cobrar una membresía semanal o mensual. Añade el enlace aquí y selecciona la misma frecuencia para mantener tu registro organizado. Tus clientes pagan directamente en Stripe y los fondos se procesan en la cuenta que configuraste allí.'
+                          : 'Use a Payment Link from your own Stripe account to collect a weekly or monthly membership payment. Add the link here and choose the same billing frequency to keep your records organized. Clients pay directly through Stripe, with funds processed in the account you configured there.'}</p>
                       </div>
                       <span className="stripe-connection-status"><Check size={16}/>{language === 'es' ? 'Cobros por enlace disponibles' : 'Payment Links supported'}</span>
                     </div>
@@ -1665,8 +1665,8 @@ function App() {
                       <summary>{language === 'es' ? 'Cómo funcionan los cobros' : 'How payments work'} <ChevronRight size={17}/></summary>
                       <div className="stripe-manual-body">
                         <p>{language === 'es'
-                          ? 'El enlace debe ser de tu propia cuenta de Stripe y tener un precio recurrente semanal o mensual, no un cobro único. La frecuencia seleccionada en la membresía debe coincidir con la del enlace. El cliente paga en Stripe; allí se administran cobros, renovaciones y transferencias. Coach Desk solo guarda y comparte el enlace: no puede verificar quién es su propietario, su frecuencia ni si el pago se completó.'
-                          : 'The link must come from your own Stripe account and use a recurring weekly or monthly price, not a one-time charge. The membership frequency you select must match the link. Clients pay on Stripe, where charges, renewals and payouts are managed. Coach Desk only stores and shares the link; it cannot verify link ownership, billing frequency or whether a payment succeeded.'}</p>
+                          ? 'El enlace debe pertenecer a tu propia cuenta de Stripe y usar un precio recurrente semanal o mensual. Asegúrate de que la frecuencia coincida con la que guardas aquí. Stripe procesa los pagos y las renovaciones; Coach Desk guarda y comparte el enlace, pero no confirma automáticamente los cobros ni administra cancelaciones o reembolsos.'
+                          : 'The link must belong to your own Stripe account and use a recurring weekly or monthly price. Make sure its billing frequency matches the one saved here. Stripe processes payments and renewals; Coach Desk stores and shares the link but does not automatically confirm charges or manage cancellations or refunds.'}</p>
                       </div>
                     </details>
                   </section>
@@ -1752,7 +1752,7 @@ function App() {
 
               {section === 'Messages' && (
                 <>
-                  <div className="membership-intro message-intro"><div><span className="eyebrow">PERSONAL FOLLOW-UPS</span><h2>Messages with intention.</h2><p>Review automatic drafts and approve each one before it can send. Personal reminders still open your email or SMS composer.</p></div><Bell size={36} /></div>
+                  <div className="membership-intro message-intro"><div><span className="eyebrow">PERSONAL FOLLOW-UPS</span><h2>Messages with intention.</h2><p>{language === 'es' ? 'Revisa los seguimientos preparados automáticamente y aprueba cada mensaje antes de enviarlo. Los recordatorios personales siguen siendo borradores que puedes abrir y enviar desde tu correo o SMS.' : 'Review follow-ups prepared automatically and approve each message before it sends. Personal reminders remain drafts you can open and send from your email or SMS app.'}</p></div><Bell size={36} /></div>
                   {mode === 'account' && (
                     <section className="panel list-panel">
                       <div className="list-toolbar"><div><span className="eyebrow">EMAIL AUTOMATION</span><h2>{language === 'es' ? 'Revisar antes de enviar' : 'Review before sending'}</h2></div><button onClick={() => void loadCoachEmailQueue()} disabled={emailQueueLoading}>{language === 'es' ? 'Actualizar' : 'Refresh'}</button></div>
