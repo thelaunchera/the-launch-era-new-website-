@@ -366,7 +366,7 @@ body{background:var(--canvas);color:var(--ink)}
 <div class="price">$4.99 <small data-en="/ month" data-es="/ mes">/ month</small></div>
 <p class="summary" data-en="Your private coaching workspace for clients, sessions, memberships and manual payment notes. One simple place to stay organized." data-es="Tu espacio privado para clientes, sesiones, membresías y registro manual de pagos. Todo organizado en un solo lugar.">Your private coaching workspace for clients, sessions, memberships and manual payment notes. One simple place to stay organized.</p>
 <div class="actions">
-<a class="btn light" href="#" id="coach-checkout" role="button" data-en="SUBSCRIBE FOR $4.99 / MONTH" data-es="SUSCRIBIRME POR $4.99 / MES">SUBSCRIBE FOR $4.99 / MONTH</a>
+<button class="btn light" type="button" id="coach-checkout" data-en="SUBSCRIBE FOR $4.99 / MONTH" data-es="SUSCRIBIRME POR $4.99 / MES">SUBSCRIBE FOR $4.99 / MONTH</button>
 <button type="button" class="btn outline-light" data-open-coach-demo data-en="VIEW INTERACTIVE DEMO" data-es="VER DEMO INTERACTIVO">VIEW INTERACTIVE DEMO</button>
 </div>
 <p id="coach-checkout-feedback" class="micro" role="status" aria-live="polite"></p>
@@ -449,8 +449,7 @@ const coachCheckoutButton=document.getElementById("coach-checkout");
 const coachCheckoutFeedback=document.getElementById("coach-checkout-feedback");
 coachCheckoutButton.addEventListener("click",async e=>{
  e.preventDefault();
- coachCheckoutButton.setAttribute("aria-disabled","true");
- coachCheckoutButton.style.pointerEvents="none";
+ coachCheckoutButton.disabled=true;
  coachCheckoutFeedback.textContent=lang==="es"?"Preparando el pago seguro…":"Preparing secure checkout…";
  try{
   const response=await fetch("https://atrkarecooxkzmpkxrdu.supabase.co/functions/v1/slg-coach-desk-checkout",{
@@ -462,8 +461,7 @@ coachCheckoutButton.addEventListener("click",async e=>{
   window.location.assign(out.url);
  }catch(error){
   coachCheckoutFeedback.textContent=lang==="es"?"No pudimos abrir el pago. Inténtalo de nuevo en unos minutos.":"We couldn't open checkout. Please try again in a few minutes.";
-  coachCheckoutButton.removeAttribute("aria-disabled");
-  coachCheckoutButton.style.pointerEvents="";
+  coachCheckoutButton.disabled=false;
  }
 });
 
