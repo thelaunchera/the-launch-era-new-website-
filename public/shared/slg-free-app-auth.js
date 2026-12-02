@@ -7,10 +7,10 @@
   const SUPABASE_KEY="sb_publishable_1gFrwfVfMlw1JkA1DRGb6g_eSLokc7H";
   const API=SUPABASE_URL+"/functions/v1/slg-app-email";
   const PENDING_KEY="slg-free-app-optin:"+APP_ID;
-  const state={client:null,session:null,prefs:{marketingConsent:false},busy:false,accountOpen:false,root:null,account:null,handledUser:""};
+  const state={client:null,session:null,prefs:{marketingConsent:false},busy:false,accountOpen:false,root:null,account:null,handledUser:"",paywall:false};
   const copy={
-    en:{eyebrow:"A LITTLE SPACE, JUST FOR YOU",title:"Your free space starts here.",body:"Enter your email and we’ll send you a secure sign-in link. No password to remember.",email:"Email address",consent:"Yes, send me helpful tips, app updates and occasional follow-up emails. I can unsubscribe anytime.",button:"Send my sign-in link",sending:"Sending your link…",sent:"Check your inbox. Open the sign-in link on this device to continue.",note:"Email updates are optional. You can use the app without subscribing.",local:"Your workout history and meal plan stay on this device for now.",account:"Account",signed:"Signed in as",updates:"Helpful tips and follow-up emails",save:"Save preferences",saved:"Your preferences have been saved.",signout:"Sign out",close:"Close",error:"We couldn’t sign you in just now. Please try again.",required:"Enter a valid email address."},
-    es:{eyebrow:"UN ESPACIO SOLO PARA TI",title:"Tu espacio gratuito empieza aquí.",body:"Escribe tu correo y te enviaremos un enlace seguro para entrar. No necesitas recordar una contraseña.",email:"Correo electrónico",consent:"Sí, quiero recibir consejos, novedades de la aplicación y algunos correos de seguimiento. Puedo cancelar cuando quiera.",button:"Enviarme el enlace",sending:"Enviando tu enlace…",sent:"Revisa tu correo. Abre el enlace de acceso en este dispositivo para continuar.",note:"Los correos son opcionales. Puedes usar la aplicación sin suscribirte.",local:"Por ahora, tu historial de entrenamientos y tu plan de comidas se guardan en este dispositivo.",account:"Cuenta",signed:"Sesión iniciada como",updates:"Consejos y correos de seguimiento",save:"Guardar preferencias",saved:"Tus preferencias se guardaron.",signout:"Cerrar sesión",close:"Cerrar",error:"No pudimos iniciar tu sesión. Inténtalo de nuevo.",required:"Escribe un correo válido."}
+    en:{eyebrow:"A LITTLE SPACE, JUST FOR YOU",title:"Your free space starts here.",body:"Enter your email and we’ll send you a secure sign-in link. No password to remember.",email:"Email address",consent:"Yes, send me helpful tips, app updates and occasional follow-up emails. I can unsubscribe anytime.",button:"Send my sign-in link",sending:"Sending your link…",sent:"Check your inbox. Open the sign-in link on this device to continue.",note:"Email updates are optional. You can use the app without subscribing.",local:"Your workout history and meal plan stay on this device for now.",paidTitle:"Your account is ready.",paidBody:"This app now requires an active purchase or subscription. You can unlock access securely with Stripe.",unlock:"Unlock access",signoutGate:"Sign out",account:"Account",signed:"Signed in as",updates:"Helpful tips and follow-up emails",save:"Save preferences",saved:"Your preferences have been saved.",signout:"Sign out",close:"Close",error:"We couldn’t sign you in just now. Please try again.",required:"Enter a valid email address."},
+    es:{eyebrow:"UN ESPACIO SOLO PARA TI",title:"Tu espacio gratuito empieza aquí.",body:"Escribe tu correo y te enviaremos un enlace seguro para entrar. No necesitas recordar una contraseña.",email:"Correo electrónico",consent:"Sí, quiero recibir consejos, novedades de la aplicación y algunos correos de seguimiento. Puedo cancelar cuando quiera.",button:"Enviarme el enlace",sending:"Enviando tu enlace…",sent:"Revisa tu correo. Abre el enlace de acceso en este dispositivo para continuar.",note:"Los correos son opcionales. Puedes usar la aplicación sin suscribirte.",local:"Por ahora, tu historial de entrenamientos y tu plan de comidas se guardan en este dispositivo.",paidTitle:"Tu cuenta está lista.",paidBody:"Esta aplicación ahora requiere una compra o suscripción activa. Puedes desbloquear el acceso de forma segura con Stripe.",unlock:"Desbloquear acceso",signoutGate:"Cerrar sesión",account:"Cuenta",signed:"Sesión iniciada como",updates:"Consejos y correos de seguimiento",save:"Guardar preferencias",saved:"Tus preferencias se guardaron.",signout:"Cerrar sesión",close:"Cerrar",error:"No pudimos iniciar tu sesión. Inténtalo de nuevo.",required:"Escribe un correo válido."}
   };
   const locale=()=>document.documentElement.lang==="es"||localStorage.getItem("better-eating-lang")==="es"||(()=>{try{return JSON.parse(localStorage.getItem("self-love-gym-v1")||"{}").lang==="es"}catch{return false}})()?"es":"en";
   const t=k=>copy[locale()][k]||copy.en[k]||k;
@@ -48,13 +48,13 @@
   function makeRoot(){
     if(state.root)return;styles();
     const root=document.createElement("div");root.id="slg-free-app-auth-root";
-    root.innerHTML='<div id="slg-auth-overlay" role="dialog" aria-modal="true" aria-labelledby="slg-auth-title"><div id="slg-auth-card"><p class="slg-kicker" id="slg-auth-kicker"></p><h1 id="slg-auth-title"></h1><p id="slg-auth-body"></p><form id="slg-auth-form"><label class="slg-email-label" for="slg-auth-email" id="slg-auth-email-label"></label><input id="slg-auth-email" type="email" autocomplete="email" required maxlength="180" placeholder="you@example.com"><label class="slg-consent"><input id="slg-auth-consent" type="checkbox"><span id="slg-auth-consent-copy"></span></label><button class="slg-primary" id="slg-auth-submit" type="submit"></button><p id="slg-auth-message" aria-live="polite"></p></form><p class="slg-fine" id="slg-auth-note"></p><p class="slg-fine" id="slg-auth-local"></p></div></div>';
-    document.body.append(root);state.root=root;root.querySelector("#slg-auth-form").addEventListener("submit",sendLink);renderGate();
+    root.innerHTML='<div id="slg-auth-overlay" role="dialog" aria-modal="true" aria-labelledby="slg-auth-title"><div id="slg-auth-card"><p class="slg-kicker" id="slg-auth-kicker"></p><h1 id="slg-auth-title"></h1><p id="slg-auth-body"></p><form id="slg-auth-form"><label class="slg-email-label" for="slg-auth-email" id="slg-auth-email-label"></label><input id="slg-auth-email" type="email" autocomplete="email" required maxlength="180" placeholder="you@example.com"><label class="slg-consent"><input id="slg-auth-consent" type="checkbox"><span id="slg-auth-consent-copy"></span></label><button class="slg-primary" id="slg-auth-submit" type="submit"></button><p id="slg-auth-message" aria-live="polite"></p></form><button class="slg-primary" id="slg-auth-buy" type="button" hidden></button><button id="slg-auth-signout" type="button" hidden style="margin-top:10px;border:0;background:transparent;color:#6e6863;font:600 12px system-ui"></button><p class="slg-fine" id="slg-auth-note"></p><p class="slg-fine" id="slg-auth-local"></p></div></div>';
+    document.body.append(root);state.root=root;root.querySelector("#slg-auth-form").addEventListener("submit",sendLink);root.querySelector("#slg-auth-buy").addEventListener("click",startCheckout);root.querySelector("#slg-auth-signout").addEventListener("click",()=>state.client.auth.signOut());renderGate();
   }
   function renderGate(){
     if(!state.root)return;const q=id=>state.root.querySelector("#"+id);
-    q("slg-auth-kicker").textContent=t("eyebrow");q("slg-auth-title").textContent=t("title");q("slg-auth-body").textContent=t("body");
-    q("slg-auth-email-label").textContent=t("email");q("slg-auth-consent-copy").textContent=t("consent");
+    q("slg-auth-kicker").textContent=t("eyebrow");q("slg-auth-title").textContent=state.paywall?t("paidTitle"):t("title");q("slg-auth-body").textContent=state.paywall?t("paidBody"):t("body");
+    q("slg-auth-form").hidden=state.paywall;q("slg-auth-buy").hidden=!state.paywall;q("slg-auth-buy").textContent=t("unlock");q("slg-auth-signout").hidden=!state.paywall;q("slg-auth-signout").textContent=t("signoutGate");q("slg-auth-email-label").textContent=t("email");q("slg-auth-consent-copy").textContent=t("consent");
     q("slg-auth-submit").textContent=state.busy?t("sending"):t("button");q("slg-auth-submit").disabled=state.busy;
     q("slg-auth-note").textContent=t("note");q("slg-auth-local").textContent=t("local");
   }
@@ -70,16 +70,31 @@
     }catch(err){sessionStorage.removeItem(PENDING_KEY);msg.textContent=err?.message||t("error");}
     finally{state.busy=false;renderGate();}
   }
+  async function callBilling(payload){
+    const {data}=await state.client.auth.getSession(),session=data?.session;if(!session?.access_token)throw new Error(t("error"));
+    const r=await fetch(SUPABASE_URL+"/functions/v1/slg-app-billing",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({...payload,appId:APP_ID})});
+    const result=await r.json().catch(()=>({}));if(!r.ok)throw new Error(result.error||t("error"));return result;
+  }
+  async function startCheckout(){
+    const button=state.root.querySelector("#slg-auth-buy");button.disabled=true;button.textContent=t("sending");
+    try{const result=await callBilling({action:"checkout"});if(!result.url)throw new Error(t("error"));location.assign(result.url);}
+    catch(err){const message=state.root.querySelector("#slg-auth-message");message.textContent=err?.message||t("error");button.disabled=false;button.textContent=t("unlock");}
+  }
   async function callApi(payload){
     const {data}=await state.client.auth.getSession(),session=data?.session;if(!session?.access_token)throw new Error(t("error"));
     const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+session.access_token},body:JSON.stringify({...payload,appId:APP_ID,locale:locale()})});
     const result=await r.json().catch(()=>({}));if(!r.ok)throw new Error(result.error||t("error"));return result;
   }
   async function handleSession(session){
-    if(!session?.user){state.session=null;state.handledUser="";hideGate(false);return;}
-    state.session=session;const uid=session.user.id;if(state.handledUser===uid){hideGate(true);return;}state.handledUser=uid;
-    try{const consent=sessionStorage.getItem(PENDING_KEY)==="1";sessionStorage.removeItem(PENDING_KEY);state.prefs=await callApi({action:"register",marketingConsent:consent});hideGate(true);renderAccount();}
-    catch(err){state.handledUser="";const message=state.root?.querySelector("#slg-auth-message");if(message)message.textContent=err?.message||t("error");hideGate(false);}
+    if(!session?.user){state.session=null;state.handledUser="";state.paywall=false;hideGate(false);return;}
+    state.session=session;const uid=session.user.id;if(state.handledUser===uid){if(!state.paywall)hideGate(true);return;}state.handledUser=uid;
+    try{
+      const access=await callBilling({action:"access"});
+      if(access.accessMode==="paid"&&!access.allowed){state.paywall=true;hideGate(false);renderGate();state.root.querySelector("#slg-auth-message").textContent=locale()==="es"?"Inicia el pago para activar tu acceso.":"Complete checkout to activate your access.";return;}
+      state.paywall=false;
+      const consent=sessionStorage.getItem(PENDING_KEY)==="1";sessionStorage.removeItem(PENDING_KEY);
+      state.prefs=await callApi({action:"register",marketingConsent:consent});hideGate(true);renderAccount();
+    }catch(err){state.handledUser="";const message=state.root?.querySelector("#slg-auth-message");if(message)message.textContent=err?.message||t("error");hideGate(false);}
   }
   function hideGate(signedIn){const overlay=state.root?.querySelector("#slg-auth-overlay");if(overlay)overlay.hidden=!!signedIn;if(signedIn)renderAccount();else removeAccount();}
   function removeAccount(){state.account?.remove();state.account=null;document.getElementById("slg-account-button")?.remove();document.getElementById("slg-account-panel")?.remove();}
@@ -95,7 +110,7 @@
   async function start(){
     if(!APP_ID||!window.supabase?.createClient)return;makeRoot();
     state.client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"implicit"}});
-    state.client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){state.session=null;state.handledUser="";hideGate(false);return;}if(session&&(event==="SIGNED_IN"||event==="INITIAL_SESSION"))setTimeout(()=>handleSession(session),0);});
+    state.client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){state.session=null;state.handledUser="";state.paywall=false;hideGate(false);return;}if(session&&(event==="SIGNED_IN"||event==="INITIAL_SESSION"))setTimeout(()=>handleSession(session),0);});
     const {data}=await state.client.auth.getSession();if(data?.session)await handleSession(data.session);else hideGate(false);
     new MutationObserver(()=>{if(state.root&&!state.session)renderGate();if(state.account)state.account.textContent=t("account");}).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
   }
