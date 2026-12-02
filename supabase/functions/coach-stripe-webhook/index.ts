@@ -21,7 +21,11 @@ async function verify(raw:string,header:string|null){
  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(WEBHOOK_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
  const digest=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(ts+"."+raw)));
  const expected=Array.from(digest).map(x=>x.toString(16).padStart(2,"0")).join("");
- return signatures.some(s=>s.length===expected.length&&s.toLowerCase()===expected);
+ return signatures.some(s=>{
+  if(s.length!==expected.length)return false;
+  let mismatch=0;for(let i=0;i<expected.length;i++)mismatch|=expected.charCodeAt(i)^s.toLowerCase().charCodeAt(i);
+  return mismatch===0;
+ });
 }
 function subscriptionId(invoice:any){
  const id=invoice?.subscription??invoice?.parent?.subscription_details?.subscription??null;
@@ -60,8 +64,11 @@ Deno.serve(async(req:Request)=>{
     await db("coach_stripe_accounts?stripe_account_id=eq."+encodeURIComponent(accountId),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({details_submitted:!!obj.details_submitted,charges_enabled:!!obj.charges_enabled,payouts_enabled:!!obj.payouts_enabled,requirements_due:obj.requirements?.currently_due??[],disabled_reason:obj.requirements?.disabled_reason??null,updated_at:new Date().toISOString()})});
   }else if(type==="payment_intent.succeeded"||type==="payment_intent.payment_failed"){
     const metadata=obj.metadata??{};
-    const id=String(obj.id??"");if(id){
-      await savePayment(coachId,accountId,{stripe_payment_intent_id:id,client_id:metadata.client_id??null,membership_id:metadata.membership_id??null,amount:Number(type==="payment_intent.succeeded"?obj.amount_received:obj.amount??0),currency:String(obj.currency??"usd"),status:type==="payment_intent.succeeded"?"succeeded":"failed",payment_type:"one_time",customer_email:obj.receipt_email??null,description:"One-time coaching payment",paid_at:type==="payment_intent.succeeded"?new Date((Number(event.created)||Date.now()/1000)*1000).toISOString():null,event_created:Number(event.created)||0},"stripe_payment_intent_id");
+    const id=String(obj.id??"");
+    // Subscription invoices are recorded from invoice.paid; only Checkout-created
+    // one-time payments carry both metadata keys here.
+    if(id&&metadata.client_id&&metadata.membership_id){
+      await savePayment(coachId,accountId,{stripe_payment_intent_id:id,stripe_charge_id:typeof obj.latest_charge==="string"?obj.latest_charge:null,client_id:metadata.client_id,membership_id:metadata.membership_id,amount:Number(type==="payment_intent.succeeded"?obj.amount_received:obj.amount??0),currency:String(obj.currency??"usd"),status:type==="payment_intent.succeeded"?"succeeded":"failed",payment_type:"one_time",customer_email:obj.receipt_email??null,description:"One-time coaching payment",paid_at:type==="payment_intent.succeeded"?new Date((Number(event.created)||Date.now()/1000)*1000).toISOString():null,event_created:Number(event.created)||0},"stripe_payment_intent_id");
     }
   }else if(type==="invoice.paid"||type==="invoice.payment_failed"){
     const subId=subscriptionId(obj);
