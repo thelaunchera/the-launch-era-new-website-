@@ -1,6 +1,20 @@
 name: Deploy Pop & Peel Studio to GitHub Pages
 
 on:
+  pull_request:
+    paths:
+      - "apps-source/self-love-gym/**"
+      - "public/self-love-gym/**"
+      - "public/eating/**"
+      - "public/shared/**"
+      - "public/email-preferences/**"
+      - "public/shared/**"
+      - "public/email-preferences/**"
+      - "public/pop-and-peel/**"
+      - "public/pop-peel-studio/**"
+      - "public/play/**"
+      - "public/digital-stickers/**"
+      - ".github/workflows/pages.yml"
   push:
     branches:
       - main
@@ -56,8 +70,10 @@ jobs:
           cp -a public/play .output/public/play
           mkdir -p .output/public/self-love-gym .output/public/apps/self-love-gym .output/public/demos/self-love-gym-coach-desk
           cp -a public/self-love-gym/. .output/public/self-love-gym/
-          mkdir -p .output/public/eating
+          mkdir -p .output/public/eating .output/public/shared .output/public/email-preferences
           cp -a public/eating/. .output/public/eating/
+          cp -a public/shared/. .output/public/shared/
+          cp -a public/email-preferences/. .output/public/email-preferences/
           cp -a apps-source/self-love-gym/dist/. .output/public/apps/self-love-gym/
           mkdir -p .output/public/demos/self-love-gym-coach-desk
           cat > .output/public/demos/self-love-gym-coach-desk/index.html <<'DEMO'
@@ -93,6 +109,9 @@ jobs:
           test -s .output/public/self-love-gym/photos/contact.png
           test -s .output/public/self-love-gym/studio/index.html
           test -s .output/public/eating/index.html
+          test -s .output/public/shared/slg-free-app-auth.js
+          test -s .output/public/email-preferences/index.html
+          grep -q 'data-app-id="better-eating"' .output/public/eating/index.html
           test -s .output/public/demos/self-love-gym-coach-desk/index.html
           test -s .output/public/play/missing-christmas-star/index.html
           test -s .output/public/play/great-christmas-game/index.html
@@ -117,6 +136,7 @@ jobs:
           path: .output/public
 
   deploy:
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
