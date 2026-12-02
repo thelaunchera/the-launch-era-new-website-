@@ -655,7 +655,7 @@ Deno.serve(async(req:Request)=>{
         const attempts=await api("shop_checkout_attempts?order_id=eq."+param(id)+"&select=analytics_visitor_id,analytics_session_id,analytics_traffic_class,analytics_utm_source,analytics_utm_medium,analytics_utm_campaign,analytics_referrer_host,analytics_device_category,analytics_language");
         const a=attempts?.[0]||{};
         const orders=await api("orders?id=eq."+param(id)+"&select=is_test");
-        const testTraffic=session.livemode!==true||orders?.[0]?.is_test===true;
+        const testTraffic=session.livemode!==true||orders?.[0]?.is_test===true||a.analytics_traffic_class==="test";
         const purchaseEvent={
           event_id:crypto.randomUUID(),
           source_event_id:String(e.id),
