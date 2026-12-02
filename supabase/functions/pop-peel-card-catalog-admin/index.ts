@@ -23,14 +23,14 @@ Deno.serve(async(req:Request)=>{
   if(!admins?.length)return reply({error:"Studio admin access required"},403);
   const form=await req.formData();
   const raw=String(form.get("design_id")||"").trim().toLowerCase();
-  const id=raw.startsWith("vintage-new-")?raw:"vintage-new-"+raw;
+  const slug=raw.replace(/^vintage-new-studio-/,"").replace(/^vintage-new-/,"");const id="vintage-new-studio-"+slug;
   const en=String(form.get("title_en")||"").trim(),es=String(form.get("title_es")||"").trim();
   const category=String(form.get("category")||"");
   const collection=String(form.get("collection")||"The Little Things").trim();
   const bg=String(form.get("bg")||"#f2e6dd"),ink=String(form.get("ink")||"#754358");
-  if(!/^vintage-new-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)||id.length>96||en.length<2||en.length>100||es.length<2||es.length>100||collection.length<2||collection.length>80||!/^#[0-9a-fA-F]{6}$/.test(bg)||!/^#[0-9a-fA-F]{6}$/.test(ink)||!["birthday","friendship","thanks","love","encourage","holiday","baby","graduation","wedding","anniversary","housewarming","invitation","royal"].includes(category))return reply({error:"Check the card ID, bilingual names, category and collection"},400);
-  const existing=await db("shop_card_design_catalog?design_id=eq."+enc(id)+"&select=design_id&limit=1");
-  if(existing.length)return reply({error:"That card ID already exists"},409);
+  if(!/^vintage-new-studio-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)||id.length>96||en.length<2||en.length>100||es.length<2||es.length>100||collection.length<2||collection.length>80||!/^#[0-9a-fA-F]{6}$/.test(bg)||!/^#[0-9a-fA-F]{6}$/.test(ink)||!["birthday","friendship","thanks","love","encourage","holiday","baby","graduation","wedding","anniversary","housewarming","invitation","royal"].includes(category))return reply({error:"Check the card ID, bilingual names, category and collection"},400);
+  const [existing,existingArtwork]=await Promise.all([db("shop_card_design_catalog?design_id=eq."+enc(id)+"&select=design_id&limit=1"),db("shop_vintage_card_artwork?design_id=eq."+enc(id)+"&select=design_id&limit=1")]);
+  if(existing.length||existingArtwork.length)return reply({error:"That card ID already exists"},409);
   const files:any={};
   for(const lang of ["en","es"]){
    const art=form.get("art_"+lang),preview=form.get("preview_"+lang);
