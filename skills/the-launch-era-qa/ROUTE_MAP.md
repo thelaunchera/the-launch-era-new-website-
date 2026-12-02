@@ -1913,3 +1913,11 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 - The authenticated `pop-peel-sticker-commercialize` Edge Function verifies the user session and `studio_admins` membership, validates an existing shop category and PNG bytes, and stores remote Content Lab PNGs or owner-supplied PNGs in the private `pop-peel-originals` bucket. Existing private PNG originals are reused. Drive/SVG/other sources require a PNG upload from the device.
 - New catalog rows start `published=false`, `sale_enabled=false`, `review_state='pending'`, `preview_qa='pending'`; the original is byte-validated and marked `original_verified=true`. Owner must approve in Control de calidad before public listing or sale. The current single-sticker price remains the existing $0.89 storefront price; this change does not alter pricing, checkout, orders, Card Club gifts or customer data.
 - Source changes are on `feature/pop-peel-commercial-sticker-sheets-20261202`; backend function deployed to Pop & Peel production. Private Studio browser/iPhone click-through and public storefront verification remain pending until the UI branch is merged and deployed.
+
+
+## 2026-12-02 — Pop & Peel reusable promotion controls (NO ROUTE CHANGE)
+- Private route remains `/pop-peel-studio/` → Crecimiento → Promociones y descuentos. The existing authenticated, owner-only Studio route and `studio_settings` persistence remain unchanged.
+- Added bulk “Activar todas” / “Pausar todas” controls for non-archived promotion records, per-promotion activate/pause, and archive/restore. Restoring an archived promotion always returns it as paused; the original code, amount, scope, dates, usage limit and selected targets are preserved.
+- Current production record `PEEL50PLUS` was archived before this change; the UI offers restoration without changing its stored state automatically.
+- **Checkout boundary:** these are Studio management states only. Promotion codes remain draft-only and are not applied to public cart totals or Stripe checkout. No public prices, catalog items, checkout or customer data are changed by these controls.
+- Required verification: `node scripts/qa-pop-peel-promotion-controls.mjs`, `node scripts/qa-pop-peel-shared-commerce.mjs`, route-integrity static QA, Studio browser/iPhone check. Public checkout integration remains a separate pending task.
