@@ -56,7 +56,7 @@ Add `SLG_BILLING_STRIPE_SECRET_KEY` (The Launch Era live secret key, `sk_live_..
 
 ## Coach email integration (central Resend)
 
-Coach Desk uses one centrally managed Resend connection through dedicated Make scenarios. Coaches do not connect personal Gmail or Outlook accounts and never enter mailbox passwords. Emails are sent from `Self Love Gym <hello@thelaunchera.com>`; replies are addressed to the dedicated `coaching@thelaunchera.com` inbox. Each coach still sees only their own workspace data, preferences and conversations.
+Coach Desk uses one centrally managed Resend connection through dedicated Make scenarios. Coaches do not connect personal Gmail or Outlook accounts and never enter mailbox passwords. Emails are sent from `Self Love Gym <coaching@thelaunchera.com>`; replies are addressed to the dedicated `coaching@thelaunchera.com` inbox. Each coach still sees only their own workspace data, preferences and conversations.
 
 ### Inbox receiving setup
 
