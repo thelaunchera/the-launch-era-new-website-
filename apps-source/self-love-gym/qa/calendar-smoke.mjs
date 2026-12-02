@@ -23,6 +23,17 @@ try {
   }
   assert(available, 'Vite preview did not start: ' + logs);
   browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+  const loginPage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const loginErrors = [];
+  loginPage.on('pageerror', error => loginErrors.push(error.message));
+  await loginPage.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'domcontentloaded' });
+  await loginPage.locator('input[type="email"]').waitFor({ state: 'visible', timeout: 12000 });
+  assert.equal(await loginPage.locator('[role="alert"]').count(), 0, 'Signed-out visitor must not see an Auth session missing error');
+  await loginPage.getByRole('button', { name: /Forgot your password/i }).waitFor({ state: 'visible' });
+  await loginPage.screenshot({ path: '../../qa-screenshots/self-love-gym-login-iphone-390.png', fullPage: true });
+  assert.equal(loginErrors.length, 0, 'No uncaught login-page browser errors: ' + loginErrors.join('; '));
+  console.log('PASS: Signed-out iPhone login screen renders without a false missing-session error');
+  await loginPage.close();
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
