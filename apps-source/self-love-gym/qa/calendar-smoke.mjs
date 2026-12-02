@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
 const port = 4173;
+mkdirSync('../../qa-screenshots', { recursive: true });
 const server = spawn('./node_modules/.bin/vite', ['preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { stdio: ['ignore','pipe','pipe'] });
 let logs = '';
 server.stdout.on('data', x => { logs += String(x); });
@@ -20,12 +22,24 @@ try {
     await sleep(250);
   }
   assert(available, 'Vite preview did not start: ' + logs);
-  browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--no-sandbox'] });
+  browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+  const loginPage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const loginErrors = [];
+  loginPage.on('pageerror', error => loginErrors.push(error.message));
+  await loginPage.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'domcontentloaded' });
+  await loginPage.locator('input[type="email"]').waitFor({ state: 'visible', timeout: 12000 });
+  assert.equal(await loginPage.locator('[role="alert"]').count(), 0, 'Signed-out visitor must not see an Auth session missing error');
+  await loginPage.getByRole('button', { name: /Forgot your password/i }).waitFor({ state: 'visible' });
+  await loginPage.screenshot({ path: '../../qa-screenshots/self-love-gym-login-iphone-390.png', fullPage: true });
+  assert.equal(loginErrors.length, 0, 'No uncaught login-page browser errors: ' + loginErrors.join('; '));
+  console.log('PASS: Signed-out iPhone login screen renders without a false missing-session error');
+  await loginPage.close();
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${port}/?demo=1`, { waitUntil: 'domcontentloaded' });
   await page.locator('.bottom-nav').waitFor({ state: 'visible', timeout: 12000 });
+  await page.screenshot({ path: '../../qa-screenshots/self-love-gym-iphone-390.png', fullPage: true });
   assert.equal(await page.locator('.bottom-nav button').count(), 5, 'Five mobile navigation tabs');
   await page.locator('.bottom-nav button').filter({ hasText: 'Calendar' }).click();
   await page.locator('.coach-calendar-grid').waitFor({ state: 'visible' });
@@ -57,11 +71,36 @@ try {
   await page.locator('.coach-profile-hero-actions button.accent').click();
   await page.locator('.modal input[type="time"]').waitFor({ state: 'visible' });
   assert.equal(await page.locator('.modal input[type="time"]').count(), 1, 'Session form has a time picker');
-  console.log('PASS: Add session opens time-aware mobile bottom sheet');
+  await page.locator('.modal input[type="time"]').fill('16:15');
+  await page.locator('.modal textarea').fill('QA save smoke');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.locator('.modal').waitFor({ state: 'detached' });
+  const savedDemo = await page.evaluate(() => localStorage.getItem('selflovegym-coachdesk-demo-v1') || '');
+  assert(savedDemo.includes('QA save smoke'), 'Demo session save is persisted to local storage');
+  await page.reload();
+  await page.locator('.bottom-nav').waitFor({ state: 'visible', timeout: 12000 });
+  const restoredDemo = await page.evaluate(() => localStorage.getItem('selflovegym-coachdesk-demo-v1') || '');
+  assert(restoredDemo.includes('QA save smoke'), 'Saved demo session survives page reload');
+  console.log('PASS: Demo session saves locally and survives reload without touching customer data');
   for (const label of ['Calendar day', 'Appointment details', 'Profile form']) {
     const metrics = await page.evaluate(() => ({ bodyWidth: document.body.scrollWidth, viewportWidth: window.innerWidth }));
     assert(metrics.bodyWidth <= metrics.viewportWidth + 4, `${label}: horizontal overflow ${JSON.stringify(metrics)}`);
   }
+  const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const desktopErrors = [];
+  desktop.on('pageerror', error => desktopErrors.push(error.message));
+  await desktop.goto(`http://127.0.0.1:${port}/?demo=1`, { waitUntil: 'domcontentloaded' });
+  await desktop.locator('.sidebar').waitFor({ state: 'visible', timeout: 12000 });
+  await desktop.screenshot({ path: '../../qa-screenshots/self-love-gym-desktop-1440.png', fullPage: true });
+  assert.equal(await desktop.locator('.side-nav button').count(), await desktop.locator('.sidebar .nav-item').count(), 'Desktop sidebar navigation renders');
+  assert.equal(await desktop.locator('.bottom-nav').isVisible(), false, 'Mobile bottom navigation stays hidden on desktop');
+  await desktop.locator('.side-nav button').filter({ hasText: 'Calendar' }).click();
+  await desktop.locator('.coach-calendar-grid').waitFor({ state: 'visible' });
+  const desktopMetrics = await desktop.evaluate(() => ({ bodyWidth: document.body.scrollWidth, viewportWidth: window.innerWidth }));
+  assert(desktopMetrics.bodyWidth <= desktopMetrics.viewportWidth + 4, 'Desktop has no horizontal overflow: ' + JSON.stringify(desktopMetrics));
+  assert.equal(desktopErrors.length, 0, 'No uncaught desktop browser errors: ' + desktopErrors.join('; '));
+  console.log('PASS: Desktop sidebar, calendar navigation and 1440px layout without overflow');
+  await desktop.close();
   assert.equal(errors.length, 0, 'No uncaught browser errors: ' + errors.join('; '));
   console.log('PASS: iPhone viewport has no horizontal overflow or page errors');
 } finally {

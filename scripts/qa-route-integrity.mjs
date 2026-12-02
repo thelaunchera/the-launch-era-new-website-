@@ -74,7 +74,12 @@ function staticChecks(){
  const stickerHome=readFileSync(join(pub,'pop-and-peel/index.html'),'utf8');
  if(!sitemap.includes('<loc>https://thelaunchera.com/</loc>'))errors.push('Sticker storefront homepage missing from sitemap');
  if(!sitemap.includes('<loc>https://thelaunchera.com/es/</loc>'))errors.push('Spanish sticker storefront homepage missing from sitemap');
- if(!stickerHome.includes('<title>Pop &amp; Peel Studio | Digital &amp; Printable Sticker Studio | The Launch Era</title>'))errors.push('Sticker storefront homepage title is not aligned with active SEO');
+ const titleMatch=stickerHome.match(/<title>([\s\S]*?)<\/title>/i);
+ const ogTitleMatch=stickerHome.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i);
+ const twitterTitleMatch=stickerHome.match(/<meta[^>]+name=["']twitter:title["'][^>]+content=["']([^"']+)["']/i);
+ const pageTitle=titleMatch?.[1]?.trim();
+ if(!pageTitle||!pageTitle.includes('Pop &amp; Peel Studio')||ogTitleMatch?.[1]?.trim()!==pageTitle||twitterTitleMatch?.[1]?.trim()!==pageTitle)
+   errors.push('Sticker storefront title, Open Graph title and Twitter title must match the current published brand title');
  if(!stickerHome.includes('rel="canonical" href="https://thelaunchera.com/"'))errors.push('Sticker storefront homepage missing root canonical');
  if(!/<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*index/i.test(stickerHome))errors.push('Sticker storefront homepage must remain indexable');
  for(const retired of ['/booking-bundle/','/try-booking/','/booking-lead-automation','/cleaning-web-app','/website-automation','/virtual-assistant','/free-cleaning-lead-guide','/solutions','/how-it-works','/help']) {

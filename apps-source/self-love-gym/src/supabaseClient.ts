@@ -22,8 +22,17 @@ export const auth = {
   },
   async getUser() {
     const { data, error } = await supabase.auth.getUser();
-    // A temporary connection failure must not be interpreted as a signed-out account.
-    if (error) throw error;
+    // Supabase reports a missing session as an AuthSessionMissingError for signed-out visitors.
+    // That is the normal sign-in state, not a workspace failure. Keep real network/auth errors visible.
+    if (error) {
+      const authError = error as { name?: string; code?: string; message?: string };
+      const noSession =
+        authError.name === 'AuthSessionMissingError' ||
+        authError.code === 'session_not_found' ||
+        authError.message === 'Auth session missing!';
+      if (noSession) return null;
+      throw error;
+    }
     if (!data.user) return null;
     const { data: approved, error: approvalError } = await supabase.rpc('coach_is_approved');
     if (approvalError) throw approvalError;
@@ -147,4 +156,95 @@ export const ownerAccess = {
     const { error } = await supabase.from('coach_invites').delete().eq('email', email);
     if (error) throw error;
   }
+};
+
+export type CoachInquiry = {
+  id: string;
+  email: string;
+  full_name: string;
+  status: string;
+  locale: 'en' | 'es';
+  created_at: string;
+  assigned_coach_id: string | null;
+};
+export type CoachAssignmentOption = { coach_id: string; email: string; provider: 'google' | 'microsoft' };
+
+export type CoachEmailQueueItem = {
+  id: string;
+  event_type: 'inquiry' | 'new_client' | 'session_reminder' | 'checkin_reminder';
+  recipient: string;
+  subject: string;
+  body: string;
+  locale: 'en' | 'es';
+  status: 'pending' | 'needs_review' | 'failed' | 'sending';
+  scheduled_at: string;
+  created_at: string;
+  approved_at: string | null;
+  approved_by: string | null;
+  attempt_count: number;
+  last_error: string | null;
+  locked_at: string | null;
+};
+
+async function coachEmailRequest(payload: Record<string, unknown>) {
+  const { data, error } = await supabase.functions.invoke('slg-coach-email', { body: payload });
+  if (error) throw error;
+  if (!data?.ok) throw new Error(data?.error || 'Coach email action failed.');
+  return data;
+}
+
+export const coachEmailQueue = {
+  async list(): Promise<CoachEmailQueueItem[]> {
+    const data = await coachEmailRequest({ action: 'queue-list' });
+    return Array.isArray(data.items) ? data.items as CoachEmailQueueItem[] : [];
+  },
+  async update(item: Pick<CoachEmailQueueItem, 'id' | 'recipient' | 'subject' | 'body' | 'locale'>) {
+    await coachEmailRequest({ action: 'queue-update', ...item, message: item.body });
+  },
+  async approve(id: string) {
+    await coachEmailRequest({ action: 'queue-approve', id });
+  },
+  async cancel(id: string) {
+    await coachEmailRequest({ action: 'queue-cancel', id });
+  },
+  async inquiries(): Promise<{ isAdmin: boolean; inquiries: CoachInquiry[]; coaches: CoachAssignmentOption[] }> {
+    const data = await coachEmailRequest({ action: 'inquiry-list' });
+    return { isAdmin: Boolean(data.isAdmin), inquiries: Array.isArray(data.inquiries) ? data.inquiries as CoachInquiry[] : [], coaches: Array.isArray(data.coaches) ? data.coaches as CoachAssignmentOption[] : [] };
+  },
+  async assignInquiry(id: string, coachId: string) {
+    await coachEmailRequest({ action: 'inquiry-assign', id, coachId });
+  },
+};
+
+export const coachEmailMailbox = {
+  async status() {
+    const data = await coachEmailRequest({ action: 'status' });
+    return { connected: Boolean(data.connected), email: data.email as string | undefined, provider: data.provider as string | undefined };
+  },
+  async connectUrl(provider: 'google' | 'microsoft'): Promise<string> {
+    const data = await coachEmailRequest({ action: 'connect-url', provider });
+    if (typeof data.url !== 'string' || !data.url.startsWith('https://')) throw new Error('The mailbox connection link is unavailable.');
+    return data.url;
+  },
+  async completeConnect(code: string, state: string) {
+    await coachEmailRequest({ action: 'complete-connect', code, state });
+  },
+  async disconnect() {
+    await coachEmailRequest({ action: 'disconnect' });
+  },
+  async inbox(): Promise<CoachEmailInboxItem[]> {
+    const data = await coachEmailRequest({ action: 'inbox', limit: 25 });
+    return Array.isArray(data.messages) ? data.messages as CoachEmailInboxItem[] : [];
+  },
+  async send(to: string, subject: string, body: string, replyToMessageId?: string, locale: 'en' | 'es' = 'en') {
+    await coachEmailRequest({ action: 'send', to, subject, body, replyToMessageId, locale, eventKey: 'reply' });
+  },
+};
+
+export type CoachEmailInboxItem = {
+  id: string;
+  subject?: string;
+  snippet?: string;
+  from?: { email?: string; name?: string }[];
+  receivedAt?: string;
 };

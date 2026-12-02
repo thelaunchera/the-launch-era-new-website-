@@ -31,8 +31,8 @@ import {
 import CoachCalendar, { formatStart } from './CoachCalendar';
 import VisitResponse from './VisitResponse';
 import ClientProfile from './ClientProfile';
-import { api, auth, ownerAccess, visitConfirmation } from './supabaseClient';
-import type { VisitStatus } from './supabaseClient';
+import { api, auth, ownerAccess, visitConfirmation, coachEmailQueue, coachEmailMailbox } from './supabaseClient';
+import type { VisitStatus, CoachEmailQueueItem, CoachEmailInboxItem, CoachInquiry, CoachAssignmentOption } from './supabaseClient';
 import { translateUi } from './i18n';
 import type { Language } from './i18n';
 
@@ -342,6 +342,20 @@ function App() {
   const [visitUrls, setVisitUrls] = useState<Record<string, string>>({});
   const [visitBusy, setVisitBusy] = useState<string | null>(null);
   const [visitNotice, setVisitNotice] = useState('');
+  // Automatic follow-ups remain in review until this coach explicitly approves them.
+  const [emailQueue, setEmailQueue] = useState<CoachEmailQueueItem[]>([]);
+  const [emailQueueLoading, setEmailQueueLoading] = useState(false);
+  const [emailQueueBusy, setEmailQueueBusy] = useState<string | null>(null);
+  const [emailQueueNotice, setEmailQueueNotice] = useState('');
+  const [emailConnection, setEmailConnection] = useState<{ connected: boolean; email?: string; provider?: string }>({ connected: false });
+  const [emailConnectionBusy, setEmailConnectionBusy] = useState(false);
+  const [emailConnectionNotice, setEmailConnectionNotice] = useState('');
+  const [emailInbox, setEmailInbox] = useState<CoachEmailInboxItem[]>([]);
+  const [coachInquiries, setCoachInquiries] = useState<CoachInquiry[]>([]);
+  const [assignmentCoaches, setAssignmentCoaches] = useState<CoachAssignmentOption[]>([]);
+  const [isCoachAdmin, setIsCoachAdmin] = useState(false);
+  const [inquiryAssignBusy, setInquiryAssignBusy] = useState<string | null>(null);
+  const [emailReply, setEmailReply] = useState<{ to: string; subject: string; body: string; replyToMessageId: string } | null>(null);
   const visitorToken = new URLSearchParams(window.location.search).get('visit');
 
   useEffect(() => {
@@ -386,8 +400,12 @@ function App() {
         setMode('demo');
       }
     } catch (cause) {
-      setErrorMessage(cause instanceof Error ? cause.message : 'Your workspace could not load. Please retry before making changes.'
-      );
+      const authError = cause as { name?: string; code?: string; message?: string };
+      const missingSession =
+        authError?.name === 'AuthSessionMissingError' ||
+        authError?.code === 'session_not_found' ||
+        authError?.message === 'Auth session missing!';
+      setErrorMessage(missingSession ? '' : (cause instanceof Error ? cause.message : 'Your workspace could not load. Please retry before making changes.'));
       setAccount(null);
       setWorkspace(withDefaults({ revision: 0, clients: [], sessions: [], payments: [], checkins: [], memberships: [], reminders: [] }));
       setMode('demo');
@@ -414,6 +432,24 @@ function App() {
     return () => window.clearInterval(handle);
   }, [account, mode, visitorToken]);
 
+  useEffect(() => {
+    if (section === 'Messages' && account && mode === 'account') void loadCoachEmailQueue();
+  }, [section, account?.userId, mode]);
+
+  useEffect(() => {
+    if (!account || mode !== 'account') return;
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code'), state = params.get('state');
+    if (!code || !state) return;
+    void coachEmailMailbox.completeConnect(code, state).then(async () => {
+      params.delete('code'); params.delete('state');
+      const query = params.toString();
+      window.history.replaceState({}, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+      setEmailConnectionNotice(language === 'es' ? 'Correo conectado correctamente.' : 'Mailbox connected successfully.');
+      await loadCoachEmailQueue();
+    }).catch(cause => setEmailConnectionNotice(cause instanceof Error ? cause.message : 'Mailbox connection could not be completed.'));
+  }, [account?.userId, mode]);
+
   function visitFor(session: Session): VisitStatus | undefined {
     return visitStatuses.find(row =>
       row.sessionId === session.id &&
@@ -426,6 +462,105 @@ function App() {
   async function loadVisitStatuses() {
     try { setVisitStatuses(await visitConfirmation.list()); }
     catch { setErrorMessage('Could not refresh appointment confirmations. Try again.'); }
+  }
+
+  async function loadCoachEmailQueue() {
+    if (!account || mode !== 'account') { setEmailQueue([]); setEmailConnection({ connected: false }); setEmailInbox([]); setCoachInquiries([]); setAssignmentCoaches([]); setIsCoachAdmin(false); return; }
+    setEmailQueueLoading(true);
+    try {
+      const [items, connection, assignment] = await Promise.all([coachEmailQueue.list(), coachEmailMailbox.status(), coachEmailQueue.inquiries()]);
+      setEmailQueue(items);
+      setEmailConnection(connection);
+      setEmailInbox(connection.connected ? await coachEmailMailbox.inbox() : []);
+      setCoachInquiries(assignment.inquiries);
+      setAssignmentCoaches(assignment.coaches);
+      setIsCoachAdmin(assignment.isAdmin);
+      setEmailQueueNotice('');
+    } catch (cause) {
+      setEmailQueueNotice(cause instanceof Error ? cause.message : 'Could not load automatic email drafts.');
+    } finally { setEmailQueueLoading(false); }
+  }
+
+  function updateEmailQueueItem(id: string, patch: Partial<Pick<CoachEmailQueueItem, 'recipient' | 'subject' | 'body' | 'locale'>>) {
+    setEmailQueue(current => current.map(item => item.id === id ? { ...item, ...patch } : item));
+  }
+
+  async function saveEmailQueueItem(item: CoachEmailQueueItem) {
+    setEmailQueueBusy(item.id);
+    try {
+      await coachEmailQueue.update({ id: item.id, recipient: item.recipient, subject: item.subject, body: item.body, locale: item.locale });
+      await loadCoachEmailQueue();
+      setEmailQueueNotice(language === 'es' ? 'Borrador guardado. Necesita una nueva aprobación.' : 'Draft saved. It needs approval again.');
+    } catch (cause) { setEmailQueueNotice(cause instanceof Error ? cause.message : 'Could not save this draft.'); }
+    finally { setEmailQueueBusy(null); }
+  }
+
+  async function approveEmailQueueItem(item: CoachEmailQueueItem) {
+    setEmailQueueBusy(item.id);
+    try {
+      await coachEmailQueue.approve(item.id);
+      await loadCoachEmailQueue();
+      setEmailQueueNotice(language === 'es' ? 'Correo aprobado y programado.' : 'Email approved and queued.');
+    } catch (cause) { setEmailQueueNotice(cause instanceof Error ? cause.message : 'Could not approve this email.'); }
+    finally { setEmailQueueBusy(null); }
+  }
+
+  async function cancelEmailQueueItem(item: CoachEmailQueueItem) {
+    setEmailQueueBusy(item.id);
+    try {
+      await coachEmailQueue.cancel(item.id);
+      setEmailQueue(current => current.filter(row => row.id !== item.id));
+      setEmailQueueNotice(language === 'es' ? 'Correo cancelado antes del envío.' : 'Email cancelled before sending.');
+    } catch (cause) { setEmailQueueNotice(cause instanceof Error ? cause.message : 'Could not cancel this email.'); }
+    finally { setEmailQueueBusy(null); }
+  }
+
+  async function connectCoachMailbox(provider: 'google' | 'microsoft') {
+    setEmailConnectionBusy(true);
+    setEmailConnectionNotice('');
+    try { const url = await coachEmailMailbox.connectUrl(provider); window.location.assign(url); }
+    catch (cause) { setEmailConnectionNotice(cause instanceof Error ? cause.message : 'Could not start mailbox connection.'); setEmailConnectionBusy(false); }
+  }
+
+  async function disconnectCoachMailbox() {
+    setEmailConnectionBusy(true);
+    try { await coachEmailMailbox.disconnect(); setEmailConnection({ connected: false }); setEmailInbox([]); await loadCoachEmailQueue(); }
+    catch (cause) { setEmailConnectionNotice(cause instanceof Error ? cause.message : 'Could not disconnect this mailbox.'); }
+    finally { setEmailConnectionBusy(false); }
+  }
+
+  function startEmailReply(message: CoachEmailInboxItem) {
+    const to = message.from?.[0]?.email ?? '';
+    if (!to) { setEmailQueueNotice(language === 'es' ? 'No encontramos el correo del remitente.' : 'The sender email address is unavailable.'); return; }
+    const subject = (message.subject ?? '').startsWith('Re:') ? message.subject ?? '' : 'Re: ' + (message.subject ?? '');
+    setEmailReply({ to, subject, body: '', replyToMessageId: message.id });
+  }
+
+  async function sendEmailReply() {
+    if (!emailReply) return;
+    setEmailConnectionBusy(true);
+    try {
+      await coachEmailMailbox.send(emailReply.to, emailReply.subject, emailReply.body, emailReply.replyToMessageId, language);
+      setEmailReply(null);
+      await loadCoachEmailQueue();
+      setEmailQueueNotice(language === 'es' ? 'Respuesta enviada.' : 'Reply sent.');
+    } catch (cause) { setEmailQueueNotice(cause instanceof Error ? cause.message : 'Could not send this reply.'); }
+    finally { setEmailConnectionBusy(false); }
+  }
+
+  function updateInquiryAssignment(id: string, coachId: string) {
+    setCoachInquiries(current => current.map(item => item.id === id ? { ...item, assigned_coach_id: coachId || null } : item));
+  }
+
+  async function assignInquiryToCoach(inquiry: CoachInquiry) {
+    if (!inquiry.assigned_coach_id) return;
+    setInquiryAssignBusy(inquiry.id);
+    try {
+      await coachEmailQueue.assignInquiry(inquiry.id, inquiry.assigned_coach_id);
+      await loadCoachEmailQueue();
+      setEmailQueueNotice(language === 'es' ? 'Consulta asignada. Los seguimientos usarán únicamente este coach.' : 'Inquiry assigned. Follow-ups will use only this coach.');
+    } catch (cause) { setEmailQueueNotice(cause instanceof Error ? cause.message : 'Could not assign this inquiry.'); }
+    finally { setInquiryAssignBusy(null); }
   }
 
   async function issueVisit(session: Session) {
@@ -1616,7 +1751,75 @@ function App() {
 
               {section === 'Messages' && (
                 <>
-                  <div className="membership-intro message-intro"><div><span className="eyebrow">PERSONAL FOLLOW-UPS</span><h2>Messages with intention.</h2><p>Plan a reminder, then open the email or SMS composer when it is time. You review and send it yourself. Messages are not sent automatically.</p></div><Bell size={36} /></div>
+                  <div className="membership-intro message-intro"><div><span className="eyebrow">PERSONAL FOLLOW-UPS</span><h2>Messages with intention.</h2><p>Review automatic drafts and approve each one before it can send. Personal reminders still open your email or SMS composer.</p></div><Bell size={36} /></div>
+                  {mode === 'account' && (
+                    <section className="panel list-panel">
+                      <div className="list-toolbar"><div><span className="eyebrow">EMAIL AUTOMATION</span><h2>{language === 'es' ? 'Revisar antes de enviar' : 'Review before sending'}</h2></div><button onClick={() => void loadCoachEmailQueue()} disabled={emailQueueLoading}>{language === 'es' ? 'Actualizar' : 'Refresh'}</button></div>
+                      <p className="section-note">{language === 'es' ? 'Nada se envía hasta que lo apruebes. Cuando un mensaje empieza a procesarse, ya no se puede cancelar.' : 'Nothing sends until you approve it. Once a message starts processing, it can no longer be cancelled.'}</p>
+                      <div className="row-actions" style={{ flexWrap: 'wrap', marginBottom: 14 }}>
+                        {emailConnection.connected ? <><span className="helper">{language === 'es' ? 'Conectado:' : 'Connected:'} {emailConnection.email} · {emailConnection.provider === 'google' ? 'Gmail' : 'Outlook'}</span><button onClick={() => void disconnectCoachMailbox()} disabled={emailConnectionBusy}>{language === 'es' ? 'Desconectar' : 'Disconnect'}</button></> : <><button onClick={() => void connectCoachMailbox('google')} disabled={emailConnectionBusy}>{language === 'es' ? 'Conectar Gmail' : 'Connect Gmail'}</button><button onClick={() => void connectCoachMailbox('microsoft')} disabled={emailConnectionBusy}>{language === 'es' ? 'Conectar Outlook' : 'Connect Outlook'}</button></>}
+                      </div>
+                      {emailConnectionNotice && <p role="status">{emailConnectionNotice}</p>}
+                      {emailQueueNotice && <p role="status">{emailQueueNotice}</p>}
+                      {emailQueueLoading ? <div className="empty-large">{language === 'es' ? 'Cargando borradores…' : 'Loading drafts…'}</div> : emailQueue.length ? emailQueue.map(item => {
+                        const locked = Boolean(item.locked_at) || item.status === 'sending';
+                        const approved = Boolean(item.approved_at);
+                        const busy = emailQueueBusy === item.id;
+                        return <div className="record-row" key={item.id}>
+                          <div className="record-icon peach"><Mail size={20} /></div>
+                          <div className="record-main" style={{ flex: 1, minWidth: 0 }}>
+                            <strong>{item.event_type.replaceAll('_', ' ')} · {item.status.replaceAll('_', ' ')}</strong>
+                            <small>{prettyDate(item.scheduled_at.slice(0, 10), language)} · {approved ? (language === 'es' ? 'Aprobado' : 'Approved') : (language === 'es' ? 'Requiere aprobación' : 'Needs approval')}</small>
+                            <div className="field"><label>{language === 'es' ? 'Para' : 'To'}</label><input type="email" value={item.recipient} disabled={locked} onChange={event => updateEmailQueueItem(item.id, { recipient: event.target.value })} /></div>
+                            <div className="field"><label>{language === 'es' ? 'Asunto' : 'Subject'}</label><input value={item.subject} disabled={locked} onChange={event => updateEmailQueueItem(item.id, { subject: event.target.value })} /></div>
+                            <div className="field"><label>{language === 'es' ? 'Mensaje' : 'Message'}</label><textarea rows={3} value={item.body} disabled={locked} onChange={event => updateEmailQueueItem(item.id, { body: event.target.value })} /></div>
+                            {item.last_error && <small role="alert">{item.last_error}</small>}
+                            {locked && <small>{language === 'es' ? 'El worker ya está procesando este mensaje.' : 'The worker is already processing this message.'}</small>}
+                          </div>
+                          <div className="row-actions membership-actions" style={{ alignSelf: 'flex-start', flexWrap: 'wrap' }}>
+                            <button onClick={() => void saveEmailQueueItem(item)} disabled={locked || busy}>{language === 'es' ? 'Guardar' : 'Save draft'}</button>
+                            <button onClick={() => void approveEmailQueueItem(item)} disabled={locked || busy || approved || !emailConnection.connected}>{approved ? (language === 'es' ? 'Aprobado' : 'Approved') : (language === 'es' ? 'Aprobar y enviar' : 'Approve & queue')}</button>
+                            <button onClick={() => void cancelEmailQueueItem(item)} disabled={locked || busy}>{language === 'es' ? 'Cancelar' : 'Cancel'}</button>
+                          </div>
+                        </div>;
+                      }) : <div className="empty-large">{language === 'es' ? 'No hay borradores automáticos pendientes.' : 'No automatic drafts are waiting for review.'}</div>}
+                    </section>
+                  )}
+                  {mode === 'account' && isCoachAdmin && (
+                    <section className="panel list-panel">
+                      <div className="list-toolbar"><div><span className="eyebrow">INQUIRY ROUTING</span><h2>{language === 'es' ? 'Asignar consultas a coaches' : 'Assign inquiries to coaches'}</h2></div><button onClick={() => void loadCoachEmailQueue()}>{language === 'es' ? 'Actualizar' : 'Refresh'}</button></div>
+                      <p className="section-note">{language === 'es' ? 'Solo las consultas asignadas generan seguimientos. Elige un coach con Gmail u Outlook conectado.' : 'Only assigned inquiries generate follow-ups. Choose a coach with Gmail or Outlook connected.'}</p>
+                      {!assignmentCoaches.length && <p className="helper">{language === 'es' ? 'Todavía no hay coaches con buzones conectados.' : 'No coaches have connected mailboxes yet.'}</p>}
+                      {coachInquiries.length ? coachInquiries.map(inquiry => <div className="record-row" key={inquiry.id}>
+                        <div className="record-icon peach"><Mail size={20} /></div>
+                        <div className="record-main" style={{ flex: 1, minWidth: 0 }}>
+                          <strong>{inquiry.full_name}</strong>
+                          <small>{inquiry.email} · {inquiry.status}</small>
+                          <select value={inquiry.assigned_coach_id ?? ''} onChange={event => updateInquiryAssignment(inquiry.id, event.target.value)} disabled={!assignmentCoaches.length} style={{ width: '100%', minHeight: 42, marginTop: 8 }}>
+                            <option value="">{language === 'es' ? 'Sin asignar' : 'Unassigned'}</option>
+                            {assignmentCoaches.map(coach => <option key={coach.coach_id} value={coach.coach_id}>{coach.email} · {coach.provider === 'google' ? 'Gmail' : 'Outlook'}</option>)}
+                          </select>
+                        </div>
+                        <div className="row-actions"><button onClick={() => void assignInquiryToCoach(inquiry)} disabled={!inquiry.assigned_coach_id || inquiryAssignBusy === inquiry.id}>{inquiryAssignBusy === inquiry.id ? (language === 'es' ? 'Guardando…' : 'Saving…') : (language === 'es' ? 'Asignar' : 'Assign')}</button></div>
+                      </div>) : <div className="empty-large">{language === 'es' ? 'No hay consultas abiertas para asignar.' : 'No open inquiries to assign.'}</div>}
+                    </section>
+                  )}
+                  {mode === 'account' && emailConnection.connected && (
+                    <section className="panel list-panel">
+                      <div className="list-toolbar"><div><span className="eyebrow">CONNECTED MAILBOX</span><h2>{language === 'es' ? 'Bandeja de entrada' : 'Inbox'}</h2></div><button onClick={() => void loadCoachEmailQueue()}>{language === 'es' ? 'Actualizar' : 'Refresh'}</button></div>
+                      {emailInbox.length ? emailInbox.map(message => <div className="record-row" key={message.id}>
+                        <div className="record-icon peach"><Mail size={20} /></div>
+                        <div className="record-main"><strong>{message.subject || (language === 'es' ? 'Sin asunto' : 'No subject')}</strong><span>{message.from?.[0]?.email || 'Unknown sender'}</span><small>{message.snippet || ''}</small></div>
+                        <div className="row-actions"><button onClick={() => startEmailReply(message)}>{language === 'es' ? 'Responder' : 'Reply'}</button></div>
+                      </div>) : <div className="empty-large">{language === 'es' ? 'No hay mensajes en la bandeja.' : 'No messages in this inbox yet.'}</div>}
+                      {emailReply && <form className="panel" onSubmit={event => { event.preventDefault(); void sendEmailReply(); }} style={{ marginTop: 14 }}>
+                        <div className="field"><label>{language === 'es' ? 'Para' : 'To'}</label><input type="email" value={emailReply.to} onChange={event => setEmailReply(current => current ? { ...current, to: event.target.value } : current)} required /></div>
+                        <div className="field"><label>{language === 'es' ? 'Asunto' : 'Subject'}</label><input value={emailReply.subject} onChange={event => setEmailReply(current => current ? { ...current, subject: event.target.value } : current)} required /></div>
+                        <div className="field"><label>{language === 'es' ? 'Mensaje' : 'Message'}</label><textarea rows={4} value={emailReply.body} onChange={event => setEmailReply(current => current ? { ...current, body: event.target.value } : current)} required /></div>
+                        <div className="row-actions"><button type="button" onClick={() => setEmailReply(null)}>{language === 'es' ? 'Cerrar' : 'Cancel'}</button><button type="submit" disabled={emailConnectionBusy || !emailReply.body.trim()}>{language === 'es' ? 'Enviar respuesta' : 'Send reply'}</button></div>
+                      </form>}
+                    </section>
+                  )}
                   <section className="panel list-panel"><div className="list-toolbar"><div><span className="eyebrow">REMINDER LIST</span><h2>Planned messages</h2></div><span className="helper">{`${pendingReminders.filter(item => item.due <= today()).length} due today or earlier`}</span></div>
                     {sortedReminders.length ? sortedReminders.map(item => {
                       const client = workspace.clients.find(row => row.id === item.clientId);

@@ -1,0 +1,26 @@
+/self-love-gym/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/self-love-gym/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/apps/self-love-gym/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/apps/self-love-gym/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/eating/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/eating/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/email-preferences/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/email-preferences/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/shared/*
+  Cache-Control: no-cache, must-revalidate

@@ -4,6 +4,7 @@ on:
     paths:
       - 'scripts/prepare-homepage-seo.mjs'
       - 'scripts/qa-production-homepage-seo.mjs'
+      - 'scripts/qa-route-integrity.mjs'
       - '.github/workflows/pages.yml'
       - '.github/workflows/seo-homepage-qa.yml'
   workflow_dispatch:
