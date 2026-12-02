@@ -104,9 +104,36 @@ Deno.serve(async(req:Request)=>{
       const rows=await db("slg_product_settings?select=id,name,description,app_url,price_usd,access_mode,billing_period,public_status,access_requires_auth&public_status=eq.published&order=name");
       return json(req,{ok:true,products:rows??[]});
     }
+    if(action==="first_login"){
+      const user=await userFrom(req),id=String(body.appId??""),locale=body.locale==="es"?"es":"en",p=await product(id);
+      if(!user.email_confirmed_at)throw new Error("Confirm your email before receiving app onboarding.");
+      const prefs=await db("slg_app_email_preferences?select=marketing_consent,followups_enabled,locale,welcome_sent_at&user_id=eq."+user.id+"&app_id=eq."+encodeURIComponent(id)+"&limit=1");
+      const existing=prefs?.[0];
+      if(existing?.welcome_sent_at)return json(req,{ok:true,alreadyWelcomed:true});
+      const queued=await db("slg_app_email_events?on_conflict=user_id,app_id,event_type",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify({user_id:user.id,app_id:id,event_type:"welcome",status:"queued"})});
+      if(!Array.isArray(queued)||!queued.length)return json(req,{ok:true,alreadyWelcomed:true});
+      if(p.welcome_email_enabled!==false){
+        const hook=await db("rpc/slg_make_freebie_webhook_url",{method:"POST",body:"{}"});
+        if(typeof hook!=="string"||!hook.startsWith("https://hook."))throw new Error("Welcome email delivery is not configured.");
+        const es=locale==="es",appUrl=p.app_url;
+        const subject=es?"Te damos la bienvenida a "+p.name:"Welcome to "+p.name;
+        const html=es?'<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#191919"><p style="letter-spacing:2px">THE LAUNCH ERA</p><h1>¡Te damos la bienvenida!</h1><p>Tu cuenta ya está lista. Puedes volver a tu aplicación cuando quieras.</p><p><a href="'+appUrl+'" style="display:inline-block;background:#191919;color:#fff;padding:14px 22px;border-radius:8px;text-decoration:none">ABRIR MI APLICACIÓN</a></p><p>Gracias por estar aquí.</p></div>':'<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#191919"><p style="letter-spacing:2px">THE LAUNCH ERA</p><h1>Welcome — your account is ready.</h1><p>Your account is set up. You can return to your app whenever you are ready.</p><p><a href="'+appUrl+'" style="display:inline-block;background:#191919;color:#fff;padding:14px 22px;border-radius:8px;text-decoration:none">OPEN MY APP</a></p><p>Thanks for being here.</p></div>';
+        const sent=await fetch(hook,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"slg_freebie_delivery",source:"self_love_gym",campaign:"app_"+id+"_welcome",customer_email:user.email,email_subject:subject,email_html:html,locale,order_id:queued[0].id})});
+        if(!sent.ok)throw new Error("Welcome email provider did not accept the message.");
+        await db("slg_app_email_events?id=eq."+queued[0].id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:"sent",sent_at:new Date().toISOString()})});
+        await db("slg_app_email_preferences?on_conflict=user_id,app_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:user.id,app_id:id,locale,welcome_sent_at:new Date().toISOString(),updated_at:new Date().toISOString()})});
+      }
+      return json(req,{ok:true,welcomeSent:p.welcome_email_enabled!==false});
+    }
     if(action==="set_email_preferences"){
       const user=await userFrom(req),id=String(body.appId??""),locale=body.locale==="es"?"es":"en",consent=body.marketingConsent===true,followups=consent&&body.followupsEnabled===true;
-      await db("slg_app_email_preferences",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:user.id,app_id:id,locale,marketing_consent:consent,followups_enabled:followups,updated_at:new Date().toISOString()})});
+      await db("slg_app_email_preferences?on_conflict=user_id,app_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:user.id,app_id:id,locale,marketing_consent:consent,followups_enabled:followups,updated_at:new Date().toISOString()})});
+      if(followups){
+        const now=Date.now();
+        await db("slg_app_email_events?on_conflict=user_id,app_id,event_type",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify([{user_id:user.id,app_id:id,event_type:"day_1",scheduled_at:new Date(now+86400000).toISOString()},{user_id:user.id,app_id:id,event_type:"day_3",scheduled_at:new Date(now+3*86400000).toISOString()}])});
+      }else{
+        await db("slg_app_email_events?user_id=eq."+user.id+"&app_id=eq."+encodeURIComponent(id)+"&event_type=in.(day_1,day_3)&status=eq.queued",{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:"skipped"})});
+      }
       return json(req,{ok:true,marketingConsent:consent,followupsEnabled:followups});
     }
     return json(req,{error:"Unknown action."},400);
