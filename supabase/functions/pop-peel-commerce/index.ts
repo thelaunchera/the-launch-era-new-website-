@@ -19,7 +19,7 @@ const sha=async(s:string)=>hex(await crypto.subtle.digest("SHA-256",enc.encode(s
 const hkey=async(secret:string)=>{const material=secret||ENV("SUPABASE_SERVICE_ROLE_KEY");if(!material)throw Error("Commerce signing secret is not configured");return crypto.subtle.importKey("raw",enc.encode(material),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"])};
 async function accessSecret(){const env=ENV("POP_PEEL_ACCESS_SECRET");if(env.length>=32)return env;const rows=await api("pop_peel_access_config?id=eq.true&select=access_secret&limit=1");const secret=String(rows?.[0]?.access_secret||"");if(secret.length<64)throw Error("Private game access signing is not configured");return secret;}
 async function tokenFor(id:string){const b=await crypto.subtle.sign("HMAC",await hkey(await accessSecret()),enc.encode("pop-peel-v1:"+id));return btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
-async function api(path:string,method="GET",data?:unknown){const r=await fetch(project+"/rest/v1/"+path,{method,headers:{...headers,"Prefer":"return=representation"},body:data===undefined?undefined:JSON.stringify(data)});if(!r.ok)throw Error("Database request failed: "+r.status);return r.status===204?null:await r.json()}
+async function api(path:string,method="GET",data?:unknown,prefer="return=representation"){const r=await fetch(project+"/rest/v1/"+path,{method,headers:{...headers,"Prefer":prefer},body:data===undefined?undefined:JSON.stringify(data)});if(!r.ok)throw Error("Database request failed: "+r.status);return r.status===204?null:await r.json()}
 const rpc=(name:string,data:unknown)=>api("rpc/"+name,"POST",data);
 
 const b64url=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
@@ -368,6 +368,22 @@ async function notifyAdmin(eventKey:string,eventType:"purchase"|"freebie",email:
   } catch(e) { console.error("Studio admin notification failed",e instanceof Error?e.message:"unknown"); }
 }
 const param=(s:string)=>encodeURIComponent(s);
+function checkoutAnalytics(value:any){
+  if(!value||typeof value!=="object"||Array.isArray(value))return null;
+  const v=value;
+  const ref=cleanText(v.referrer_host,160);
+  return {
+    analytics_visitor_id:uuid.test(v.visitor_id||"")?v.visitor_id:null,
+    analytics_session_id:uuid.test(v.session_id||"")?v.session_id:null,
+    analytics_traffic_class:["visitor","internal","test"].includes(v.traffic_class)?v.traffic_class:"unclassified",
+    analytics_utm_source:cleanText(v.utm_source),
+    analytics_utm_medium:cleanText(v.utm_medium),
+    analytics_utm_campaign:cleanText(v.utm_campaign),
+    analytics_referrer_host:ref&&/^[a-z0-9.-]+$/i.test(ref)?ref.toLowerCase():null,
+    analytics_device_category:["mobile","tablet","desktop"].includes(v.device_category)?v.device_category:"unknown",
+    analytics_language:["en","es"].includes(v.language)?v.language:null
+  };
+}
 async function stripe(path:string,method="GET",data?:URLSearchParams,idempotency?:string){const r=await fetch("https://api.stripe.com/v1/"+path,{method,headers:{"Authorization":"Bearer "+ENV("STRIPE_SECRET_KEY"),...(data?{"Content-Type":"application/x-www-form-urlencoded"}:{}),...(idempotency?{"Idempotency-Key":idempotency}:{})},body:data});if(!r.ok)throw Error("Stripe request failed: "+r.status);return await r.json()}
 function secretsReady(){return !!(key&&project&&ENV("STRIPE_SECRET_KEY")&&ENV("STRIPE_WEBHOOK_SECRET")&&ENV("MAKE_API_TOKEN")&&ENV("POP_PEEL_ACCESS_SECRET").length>=32&&ENV("POP_PEEL_RETRY_SECRET").length>=32)}
 function paymentMode(){const k=ENV("STRIPE_SECRET_KEY");return /^[sr]k_live_/.test(k)?"live":/^[sr]k_test_/.test(k)?"test":"unconfigured"}
@@ -586,7 +602,7 @@ Deno.serve(async(req:Request)=>{
       if(!await enabled())return response({error:"Checkout not available yet"},503);
       if(req.headers.get("origin")!==origin)return response({error:"Invalid origin"},403);
       const raw=await req.text();if(raw.length>1000000)return response({error:"Invalid selection"},400);
-      const d=JSON.parse(raw);if(d.return_key!==undefined&&!tokenPattern.test(d.return_key||""))return response({error:"Invalid return credential"},400);const returnHash=d.return_key?await sha(d.return_key):null;const bindReturn=async()=>returnHash?await rpc("pp_bind_checkout_return",{p_request:d.request_id,p_hash:returnHash})===true:false;const cards=d.cards===undefined?[]:d.cards;if(!Array.isArray(cards)||cards.length>100)return response({error:"Invalid cards"},400);if(cards.length){const rows=await api("studio_settings?key=eq.pop_peel_card_pricing&select=value");if(rows?.[0]?.value?.checkout_enabled!==true)return response({error:"Card checkout is not available yet"},409);try{await rpc("shop_quote_cards",{p_cards:cards})}catch{return response({error:"Invalid card selection"},409);}}const singles=d.singles,packs=d.packs,checkoutLang=d.locale==="es"?"es":d.locale==="en"?"en":"auto";
+      const d=JSON.parse(raw);const analytics=checkoutAnalytics(d.analytics_context);if(d.return_key!==undefined&&!tokenPattern.test(d.return_key||""))return response({error:"Invalid return credential"},400);const returnHash=d.return_key?await sha(d.return_key):null;const bindReturn=async()=>returnHash?await rpc("pp_bind_checkout_return",{p_request:d.request_id,p_hash:returnHash})===true:false;const cards=d.cards===undefined?[]:d.cards;if(!Array.isArray(cards)||cards.length>100)return response({error:"Invalid cards"},400);if(cards.length){const rows=await api("studio_settings?key=eq.pop_peel_card_pricing&select=value");if(rows?.[0]?.value?.checkout_enabled!==true)return response({error:"Card checkout is not available yet"},409);try{await rpc("shop_quote_cards",{p_cards:cards})}catch{return response({error:"Invalid card selection"},409);}}const singles=d.singles,packs=d.packs,checkoutLang=d.locale==="es"?"es":d.locale==="en"?"en":"auto";
       if(!uuid.test(d.request_id||"")||!Array.isArray(singles)||!Array.isArray(packs)||![...singles,...packs].every(x=>typeof x==="string"&&slug.test(x)))return response({error:"Invalid selection"},400);
       const planners=d.planners??[];if(!Array.isArray(planners)||planners.length>9||!planners.every(x=>typeof x==="string"&&/^(wedding-party-bundle|collection|(everyday|wellness|creative|money)-(pdf|full))$/.test(x)))return response({error:"Invalid planners"},400);
       const games=d.games??[];if(!Array.isArray(games)||games.length>10||!games.every(x=>typeof x==="string"&&/^game-(missing-christmas-star|great-christmas-game|wedding-guest-quest|sticker-quest)$/.test(x))||new Set(games).size!==games.length)return response({error:"Invalid games"},400);
@@ -605,14 +621,14 @@ Deno.serve(async(req:Request)=>{
         }
         if(gifts.length){try{if(await rpc("shop_stage_auto_gift",{p_request:d.request_id,p_gifts:gifts})!==true)return response({error:"Automatic gift delivery unavailable"},503)}catch{return response({error:"Automatic gift delivery unavailable"},503)}}
       }
-      const bridge=await bridgeConfig();if(bridge){const r=await fetch(bridge.endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:checkoutLang==="es"?"checkout_es":checkoutLang==="en"?"checkout_en":"checkout",selection_json:JSON.stringify(selection)}),signal:AbortSignal.timeout(30000)});if(!r.ok)return response({error:"Checkout unavailable"},503);const b=await r.json();if(typeof b.url!=="string"||!/^https:\/\/checkout\.stripe\.com\//.test(b.url))return response({error:"Selection or pricing not available"},409);let return_ready=false;try{return_ready=await bindReturn()}catch{}return response({url:b.url,return_ready})}
+      const bridge=await bridgeConfig();if(bridge){const r=await fetch(bridge.endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:checkoutLang==="es"?"checkout_es":checkoutLang==="en"?"checkout_en":"checkout",selection_json:JSON.stringify(selection)}),signal:AbortSignal.timeout(30000)});if(!r.ok)return response({error:"Checkout unavailable"},503);const b=await r.json();if(typeof b.url!=="string"||!/^https:\/\/checkout\.stripe\.com\//.test(b.url))return response({error:"Selection or pricing not available"},409);if(analytics){try{await api("shop_checkout_attempts?checkout_request_id=eq."+param(d.request_id),"PATCH",analytics)}catch(e){console.error("Checkout analytics attribution save failed")}}let return_ready=false;try{return_ready=await bindReturn()}catch{}return response({url:b.url,return_ready})}
       if(planners.includes("wedding-party-bundle")&&games.length)return response({error:"Please place other games in a separate order from the Wedding & Party bundle."},409);
       let order;try{order=planners.includes("wedding-party-bundle")?await rpc("shop_prepare_wedding_bundle_checkout",{...selection,p_expected_total:d.expected_total}):await rpc("shop_prepare_mixed_checkout",selection)}catch{return response({error:"Selection or pricing not available. Review your pack."},409)}
       const form=new URLSearchParams({mode:"payment",success_url:origin+"/pop-and-peel/thank-you/"+(checkoutLang==="auto"?"":"?lang="+checkoutLang),cancel_url:origin+"/#all",locale:checkoutLang==="es"?"es-419":checkoutLang,"branding_settings[display_name]":"Pop & Peel Studio","branding_settings[background_color]":"#FFF8EF","branding_settings[button_color]":"#79425C","branding_settings[border_style]":"rounded","branding_settings[logo][type]":"url","branding_settings[logo][url]":origin+"/pop-and-peel/assets/checkout-logo.png",client_reference_id:order.order_id,"metadata[store]":"pop-peel","metadata[order_id]":order.order_id,"payment_intent_data[metadata][store]":"pop-peel","payment_intent_data[metadata][order_id]":order.order_id,"adaptive_pricing[enabled]":"false"});
       order.lines.forEach((line:any,i:number)=>{const k="line_items["+i+"]";form.set(k+"[quantity]","1");form.set(k+"[price_data][currency]","usd");form.set(k+"[price_data][unit_amount]",String(line.amount));form.set(k+"[price_data][product_data][name]",line.name)});
       const session=await stripe("checkout/sessions","POST",form,"pop-peel-"+order.order_id);
       if(!session.id||!session.url||!/^https:\/\/checkout\.stripe\.com\//.test(session.url))throw Error("Invalid checkout response");
-      await api("shop_checkout_attempts?order_id=eq."+param(order.order_id),"PATCH",{stripe_session_id:session.id});
+      await api("shop_checkout_attempts?order_id=eq."+param(order.order_id),"PATCH",{stripe_session_id:session.id,...(analytics||{})});
       let return_ready=false;try{return_ready=await bindReturn()}catch{}return response({url:session.url,return_ready});
     }
     if(route==="stripe-webhook"){
@@ -635,6 +651,32 @@ Deno.serve(async(req:Request)=>{
       const live=/^[sr]k_live_/.test(ENV("STRIPE_SECRET_KEY"));if(session.livemode!==live||e.livemode!==live)return response({error:"Payment mode mismatch"},400);
       const token=await tokenFor(id);
       await rpc("shop_confirm_payment",{p_event:e.id,p_order:id,p_session:session.id,p_intent:session.payment_intent,p_amount:session.amount_total,p_currency:session.currency,p_email:session.customer_details?.email,p_token_hash:await sha(token)});
+      try{
+        const attempts=await api("shop_checkout_attempts?order_id=eq."+param(id)+"&select=analytics_visitor_id,analytics_session_id,analytics_traffic_class,analytics_utm_source,analytics_utm_medium,analytics_utm_campaign,analytics_referrer_host,analytics_device_category,analytics_language");
+        const a=attempts?.[0]||{};
+        const orders=await api("orders?id=eq."+param(id)+"&select=is_test");
+        const testTraffic=session.livemode!==true||orders?.[0]?.is_test===true;
+        const purchaseEvent={
+          event_id:crypto.randomUUID(),
+          source_event_id:String(e.id),
+          session_id:uuid.test(a.analytics_session_id||"")?a.analytics_session_id:crypto.randomUUID(),
+          visitor_id:uuid.test(a.analytics_visitor_id||"")?a.analytics_visitor_id:null,
+          traffic_class:testTraffic?"test":(["visitor","internal"].includes(a.analytics_traffic_class)?a.analytics_traffic_class:"unclassified"),
+          event_name:"purchase",
+          page_path:"/pop-and-peel/thank-you/",
+          referrer_host:a.analytics_referrer_host||null,
+          utm_source:a.analytics_utm_source||null,
+          utm_medium:a.analytics_utm_medium||null,
+          utm_campaign:a.analytics_utm_campaign||null,
+          device_category:a.analytics_device_category||"unknown",
+          language:a.analytics_language||null,
+          entity_type:"order",
+          entity_id:id,
+          order_id:id,
+          event_value_cents:Number.isSafeInteger(session.amount_total)?session.amount_total:null
+        };
+        await api("pp_analytics_events?on_conflict=source_event_id","POST",purchaseEvent,"resolution=ignore-duplicates,return=minimal");
+      }catch(e){console.error("Purchase analytics event could not be recorded")}
       const purchasedGames=await api("shop_order_games?order_id=eq."+param(id)+"&select=game_slug,game_title");const gameSummary=(purchasedGames||[]).map((g:any)=>g.game_title||g.game_slug).join(", ");await notifyAdmin("purchase:"+id,"purchase",session.customer_details?.email||session.customer_email||null,gameSummary?"A customer completed a paid order including: "+gameSummary+".":"A customer completed a paid order.",Number.isSafeInteger(session.amount_total)?session.amount_total:null,session.currency||"USD",{order_id:id,payment_intent:session.payment_intent||null,games:(purchasedGames||[]).map((g:any)=>g.game_slug)});
       // A failed Make call remains recorded and Stripe will retry this signed event.
       if(!ENV("MAKE_API_TOKEN"))return response({error:"Delivery not configured"},503);
