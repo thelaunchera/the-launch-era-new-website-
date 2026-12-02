@@ -31,9 +31,10 @@ import {
 import CoachCalendar, { formatStart } from './CoachCalendar';
 import VisitResponse from './VisitResponse';
 import ClientProfile from './ClientProfile';
-import { api, auth, ownerAccess, visitConfirmation } from './supabaseClient';
-import type { VisitStatus } from './supabaseClient';
+import { api, auth, coachStripe, ownerAccess, visitConfirmation } from './supabaseClient';
+import type { CoachStripeStatus, VisitStatus } from './supabaseClient';
 import { translateUi } from './i18n';
+import { StripeConnectPanel, StripePaymentsPanel } from './StripeConnectPanel';
 import type { Language } from './i18n';
 
 type Client = {
@@ -70,7 +71,10 @@ type Membership = {
   clientId: string;
   name: string;
   amount: number;
-  interval: 'Monthly' | 'Weekly';
+  interval: 'Monthly' | 'Weekly' | 'One-time';
+  stripeProductId?: string;
+  stripePriceId?: string;
+  stripePriceVersion?: number;
   nextDue: string;
   status: 'Active' | 'Paused';
   paymentLink: string;
@@ -338,6 +342,8 @@ function App() {
   const [language, setLanguage] = useState<Language>(() => localStorage.getItem('selflovegym-language') === 'es' ? 'es' : 'en');
   const [moreOpen, setMoreOpen] = useState(false);
   const [copiedPaymentLink, setCopiedPaymentLink] = useState<string | null>(null);
+  const [stripeStatus, setStripeStatus] = useState<CoachStripeStatus | null>(null);
+  const [checkoutBusy, setCheckoutBusy] = useState<string | null>(null);
   const [visitStatuses, setVisitStatuses] = useState<VisitStatus[]>([]);
   const [visitUrls, setVisitUrls] = useState<Record<string, string>>({});
   const [visitBusy, setVisitBusy] = useState<string | null>(null);
@@ -421,6 +427,30 @@ function App() {
       row.date === session.date &&
       row.startTime === session.startTime
     );
+  }
+
+  async function createCheckoutForMembership(item: Membership) {
+    if (mode !== 'account' || !item.stripePriceId) return;
+    setCheckoutBusy(item.id);
+    try {
+      const result = await coachStripe.createCheckout({ membershipId: item.id, clientId: item.clientId });
+      const next = structuredClone(workspace);
+      next.memberships = next.memberships.map(row => row.id === item.id ? { ...row, paymentLink: result.url } : row);
+      await save(next);
+    } catch (cause) {
+      setErrorMessage(cause instanceof Error ? cause.message : (language === 'es' ? 'No se pudo crear el cobro.' : 'Could not create checkout.'));
+    } finally { setCheckoutBusy(null); }
+  }
+
+  async function syncPriceForMembership(item: Membership) {
+    setCheckoutBusy(item.id);
+    try {
+      const synced = await coachStripe.syncMembershipPrice({ membershipId: item.id, name: item.name, amount: item.amount, interval: item.interval });
+      const next = structuredClone(workspace);
+      next.memberships = next.memberships.map(row => row.id === item.id ? { ...row, stripeProductId: synced.productId, stripePriceId: synced.priceId, stripePriceVersion: synced.version, paymentLink: '' } : row);
+      await save(next);
+    } catch (cause) { setErrorMessage(cause instanceof Error ? cause.message : 'Could not sync the Stripe price.'); }
+    finally { setCheckoutBusy(null); }
   }
 
   async function loadVisitStatuses() {
@@ -557,7 +587,7 @@ function App() {
       });
     } else if (kind === 'membership') {
       const current = item as Membership | undefined;
-      setForm({ id: current?.id ?? '', clientId: current?.clientId ?? clientId ?? workspace.clients[0]?.id ?? '', name: current?.name ?? '', amount: String(current?.amount ?? ''), interval: current?.interval ?? 'Monthly', nextDue: current?.nextDue ?? today(), status: current?.status ?? 'Active', paymentLink: current?.paymentLink ?? '' });
+      setForm({ id: current?.id ?? '', clientId: current?.clientId ?? clientId ?? workspace.clients[0]?.id ?? '', name: current?.name ?? '', amount: String(current?.amount ?? ''), interval: current?.interval ?? 'Monthly', nextDue: current?.nextDue ?? today(), status: current?.status ?? 'Active', paymentLink: current?.paymentLink ?? '', stripeProductId: current?.stripeProductId ?? '', stripePriceId: current?.stripePriceId ?? '', stripePriceVersion: String(current?.stripePriceVersion ?? '') });
     } else if (kind === 'reminder') {
       const current = item as Reminder | undefined;
       setForm({ id: current?.id ?? '', clientId: current?.clientId ?? clientId ?? workspace.clients[0]?.id ?? '', subject: current?.subject ?? '', message: current?.message ?? '', due: current?.due ?? today(), status: current?.status ?? 'Pending' });
@@ -614,7 +644,7 @@ function App() {
       setFormError('Enter a membership name and a valid price.');
       return;
     }
-    if (modal === 'membership' && form.paymentLink && !/^https:\/\/buy\.stripe\.com\/[a-zA-Z0-9]+$/.test(form.paymentLink.trim())) {
+    if (modal === 'membership' && form.paymentLink && !/^https:\/\/(?:buy|checkout)\.stripe\.com\/[a-zA-Z0-9/_-]+$/.test(form.paymentLink.trim())) {
       setFormError('Paste a Stripe Payment Link starting with https://buy.stripe.com/.');
       return;
     }
@@ -631,6 +661,20 @@ function App() {
       return;
     }
     const recordId = form.id || uid();
+    let syncedStripePrice: { productId: string; priceId: string; version: number } | null = null;
+    if (modal === 'membership' && mode === 'account' && stripeStatus?.chargesEnabled && stripeStatus?.payoutsEnabled) {
+      setSaving(true);
+      try {
+        const synced = await coachStripe.syncMembershipPrice({ membershipId: recordId, name: form.name.trim(), amount: Number(form.amount), interval: form.interval as 'Monthly' | 'Weekly' | 'One-time' });
+        syncedStripePrice = { productId: synced.productId, priceId: synced.priceId, version: synced.version };
+      } catch (cause) {
+        setFormError(cause instanceof Error ? cause.message : (language === 'es' ? 'No se pudo sincronizar el precio con Stripe.' : 'Could not sync this price with Stripe.'));
+        setSaving(false);
+        return;
+      } finally {
+        setSaving(false);
+      }
+    }
     const next: Workspace = structuredClone(workspace);
     if (modal === 'client') {
       const item: Client = {
@@ -674,7 +718,7 @@ function App() {
         ? next.payments.map(row => (row.id === form.id ? item : row))
         : [...next.payments, item];
     } else if (modal === 'membership') {
-      const item: Membership = { id: recordId, clientId: form.clientId, name: form.name.trim(), amount: Number(form.amount), interval: form.interval as Membership['interval'], nextDue: form.nextDue, status: form.status as Membership['status'], paymentLink: form.paymentLink.trim() };
+      const item: Membership = { id: recordId, clientId: form.clientId, name: form.name.trim(), amount: Number(form.amount), interval: form.interval as Membership['interval'], nextDue: form.nextDue, status: form.status as Membership['status'], paymentLink: syncedStripePrice ? '' : form.paymentLink.trim(), stripeProductId: syncedStripePrice?.productId ?? form.stripeProductId ?? undefined, stripePriceId: syncedStripePrice?.priceId ?? form.stripePriceId ?? undefined, stripePriceVersion: syncedStripePrice?.version ?? (form.stripePriceVersion ? Number(form.stripePriceVersion) : undefined) };
       next.memberships = form.id ? next.memberships.map(row => row.id === form.id ? item : row) : [...next.memberships, item];
     } else if (modal === 'reminder') {
       const item: Reminder = { id: recordId, clientId: form.clientId, subject: form.subject.trim(), message: form.message.trim(), due: form.due, status: form.status as Reminder['status'] };
@@ -1496,39 +1540,14 @@ function App() {
 
               {section === 'Memberships' && (
                 <>
-                  <section className="stripe-connection-panel" aria-label={language === 'es' ? 'Cobrar con Stripe' : 'Collect payments with Stripe'}>
-                    <div className="stripe-connection-summary">
-                      <div>
-                        <span className="eyebrow">{language === 'es' ? 'MEMBRESÍAS ONLINE' : 'ONLINE MEMBERSHIPS'}</span>
-                        <h2>{language === 'es' ? 'Cobra con tu enlace de Stripe' : 'Get paid with your Stripe link'}</h2>
-                        <p>{language === 'es'
-                          ? 'Crea un enlace de suscripción recurrente en tu propia cuenta de Stripe, pégalo en la membresía y compártelo con tu cliente. Stripe realizará los cobros recurrentes y enviará tus fondos a la cuenta bancaria que tengas configurada en Stripe.'
-                          : 'Create a recurring subscription link in your own Stripe account, paste it into a membership and share it with your client. Stripe will handle recurring charges and pay out to the bank account configured in your Stripe account.'}</p>
-                      </div>
-                      <span className="stripe-connection-status"><Check size={16}/>{language === 'es' ? 'Cobros por enlace disponibles' : 'Payment Links supported'}</span>
-                    </div>
-                    <div className="stripe-manual-actions stripe-primary-actions">
-                      <button type="button" className="primary-button" onClick={() => openModal('membership')} disabled={!workspace.clients.length}>
-                        {language === 'es' ? 'Añadir enlace a una membresía' : 'Add link to a membership'} <Plus size={16}/>
-                      </button>
-                      <a className="secondary-button" href="https://dashboard.stripe.com/payment-links/create/standard-pricing" target="_blank" rel="noopener noreferrer">
-                        {language === 'es' ? 'Crear enlace en Stripe' : 'Create link in Stripe'} <ExternalLink size={16}/>
-                      </a>
-                    </div>
-                    <details className="stripe-manual-details">
-                      <summary>{language === 'es' ? 'Cómo funcionan los cobros' : 'How payments work'} <ChevronRight size={17}/></summary>
-                      <div className="stripe-manual-body">
-                        <p>{language === 'es'
-                          ? 'El enlace debe pertenecer a tu cuenta de Stripe y usar un precio recurrente (semanal o mensual), no un cobro único. El cliente paga en una página segura de Stripe. El cobro, las renovaciones y las transferencias se administran en Stripe. Coach Desk guarda y comparte el enlace, pero no verifica pagos ni conecta directamente cuentas bancarias.'
-                          : 'The link must belong to your Stripe account and use a recurring weekly or monthly price, not a one-time price. Your client pays on Stripe’s secure checkout page. Stripe manages the payment, renewals and payouts. Coach Desk stores and shares the link but does not verify charges or directly connect bank accounts.'}</p>
-                      </div>
-                    </details>
-                  </section>
+                  <StripeConnectPanel mode={mode} language={language} onStatusChange={setStripeStatus} />
                   <section className="panel list-panel"><div className="list-toolbar"><div><span className="eyebrow">YOUR PLANS</span><h2>Client memberships</h2></div><span className="helper">{language === 'es' ? 'Los pagos se reciben directamente en tu Stripe' : 'Payments go directly to your Stripe account'}</span></div>
                     {sortedMemberships.length ? sortedMemberships.map(item => {
                       const client = workspace.clients.find(row => row.id === item.clientId);
                       return <div className="record-row" key={item.id}><div className="record-icon lavender"><CreditCard size={20} /></div><div className="record-main"><strong>{item.name} · {client?.name ?? 'Client'}</strong><span>{money(item.amount)} / {item.interval.toLowerCase()} · Next review {prettyDate(item.nextDue, language)} · {item.status}</span></div>
                         <div className="row-actions membership-actions">
+                          {mode === 'account' && stripeStatus?.chargesEnabled && stripeStatus?.payoutsEnabled && !item.stripePriceId && <button type="button" disabled={checkoutBusy === item.id} onClick={() => void syncPriceForMembership(item)}>{checkoutBusy === item.id ? (language === 'es' ? 'Sincronizando…' : 'Syncing…') : (language === 'es' ? 'Sincronizar precio' : 'Sync price')}</button>}
+                          {mode === 'account' && stripeStatus?.chargesEnabled && stripeStatus?.payoutsEnabled && item.stripePriceId && <button type="button" disabled={checkoutBusy === item.id} onClick={() => void createCheckoutForMembership(item)}>{checkoutBusy === item.id ? (language === 'es' ? 'Creando…' : 'Creating…') : (language === 'es' ? 'Crear cobro' : 'Create checkout')}</button>}
                           {item.paymentLink && mode === 'account' ? <>
                             <a href={item.paymentLink} target="_blank" rel="noopener noreferrer">{language === 'es' ? 'Abrir cobro' : 'Open checkout'}</a>
                             <button type="button" onClick={async () => {
@@ -1552,6 +1571,8 @@ function App() {
               )}
 
               {section === 'Payments' && (
+                <>
+                <StripePaymentsPanel mode={mode} language={language} />
                 <section className="panel list-panel">
                   <div className="list-toolbar">
                     <div>
@@ -1602,6 +1623,7 @@ function App() {
                     </div>
                   )}
                 </section>
+                </>
               )}
 
               {section === 'Messages' && (
@@ -1992,7 +2014,7 @@ function App() {
                       </p>
                     </>
                   )}
-                  {modal === 'membership' && <><label>Membership name<input maxLength={80} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} placeholder="e.g. Strong Start" required /></label><div className="form-grid"><label>Price (USD)<input type="number" step="0.01" min="0.01" max="100000" value={form.amount} onChange={event => setForm({ ...form, amount: event.target.value })} required /></label><label>Frequency<select value={form.interval} onChange={event => setForm({ ...form, interval: event.target.value })}><option>Monthly</option><option>Weekly</option></select></label></div><div className="form-grid"><label>Next review date<input type="date" value={form.nextDue} onChange={event => setForm({ ...form, nextDue: event.target.value })} required /></label><label>Status<select value={form.status} onChange={event => setForm({ ...form, status: event.target.value })}><option>Active</option><option>Paused</option></select></label></div><label>Stripe Payment Link (recurring subscription)<input type="url" maxLength={500} value={form.paymentLink} onChange={event => setForm({ ...form, paymentLink: event.target.value })} placeholder="https://buy.stripe.com/..." /></label><p className="form-hint">Paste a recurring subscription link from your own Stripe account. When clients pay, Stripe charges them and pays out to your configured bank. Coach Desk does not verify payments automatically.</p></>}
+                  {modal === 'membership' && <><label>{language === 'es' ? 'Nombre del servicio o membresía' : 'Service or membership name'}<input maxLength={80} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} placeholder="e.g. Strong Start" required /></label><div className="form-grid"><label>{language === 'es' ? 'Precio (USD)' : 'Price (USD)'}<input type="number" step="0.01" min="0.01" max="100000" value={form.amount} onChange={event => setForm({ ...form, amount: event.target.value })} required /></label><label>{language === 'es' ? 'Frecuencia' : 'Frequency'}<select value={form.interval} onChange={event => setForm({ ...form, interval: event.target.value })}><option>Monthly</option><option>Weekly</option><option>One-time</option></select></label></div><div className="form-grid"><label>{language === 'es' ? 'Próxima revisión' : 'Next review date'}<input type="date" value={form.nextDue} onChange={event => setForm({ ...form, nextDue: event.target.value })} required /></label><label>{language === 'es' ? 'Estado' : 'Status'}<select value={form.status} onChange={event => setForm({ ...form, status: event.target.value })}><option>Active</option><option>Paused</option></select></label></div>{stripeStatus?.chargesEnabled && stripeStatus?.payoutsEnabled ? <p className="form-hint">{language === 'es' ? 'Al guardar, Coach Desk sincroniza este precio con tu Stripe. Si cambias el importe, se crea un precio nuevo. Las suscripciones existentes conservan su precio hasta que decidas cambiarlas.' : 'When you save, Coach Desk syncs this price to your Stripe account. Changing the amount creates a new price. Existing subscriptions keep their current price unless you choose to change them.'}</p> : <><label>{language === 'es' ? 'Enlace de pago antiguo (opcional)' : 'Legacy Stripe payment link (optional)'}<input type="url" maxLength={500} value={form.paymentLink} onChange={event => setForm({ ...form, paymentLink: event.target.value })} placeholder="https://buy.stripe.com/..." /></label><p className="form-hint">{language === 'es' ? 'Conecta Stripe para crear cobros desde Coach Desk y recibir confirmaciones automáticas. Los enlaces antiguos no se verifican automáticamente.' : 'Connect Stripe to create checkouts from Coach Desk and receive automatic confirmations. Legacy links are not automatically verified.'}</p></>}</>}
                   {modal === 'reminder' && <><label>Subject<input maxLength={100} value={form.subject} onChange={event => setForm({ ...form, subject: event.target.value })} placeholder="e.g. Session tomorrow" required /></label><label>Message<textarea maxLength={1000} value={form.message} onChange={event => setForm({ ...form, message: event.target.value })} placeholder="Write a personal note..." required /></label><label>Remind me on<input type="date" value={form.due} onChange={event => setForm({ ...form, due: event.target.value })} required /></label><label>Status<select value={form.status} onChange={event => setForm({ ...form, status: event.target.value })}><option>Pending</option><option>Done</option></select></label><p className="form-hint">Appears in your reminder list. You must open the email or text composer and send it yourself.</p></>}
                   {modal === 'checkin' && (
                     <>
