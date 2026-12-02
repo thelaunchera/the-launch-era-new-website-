@@ -5,6 +5,7 @@ const products = JSON.parse(readFileSync("public/self-love-gym/studio-products.j
 const webhook = readFileSync("supabase/functions/coach-desk-stripe-webhook/index.ts", "utf8");
 const checkout = readFileSync("supabase/functions/slg-coach-desk-checkout/index.ts", "utf8");
 const coachApp = readFileSync("apps-source/self-love-gym/src/App.tsx", "utf8");
+const authLink = readFileSync("supabase/functions/slg-app-auth-link/index.ts", "utf8");
 const landing = readFileSync("public/self-love-gym/index.html", "utf8");
 const coach = products.products.find(item => item.id === "self-love-gym-coach-desk");
 const livePriceId = "price_1UiItsCnlGzKRSIMKSW16RXl";
@@ -28,6 +29,8 @@ assert.ok(checkout.includes('price.status==="active"&&price.billing_interval==="
 assert.ok(checkout.includes("checkoutReady});"), "Public checkout config must expose readiness to the landing page");
 assert.ok(landing.includes('id="coach-desk-subscribe" type="button" disabled'), "Landing checkout button must remain disabled until config is verified");
 assert.ok(!landing.includes("buy.stripe.com/"), "Public Coach Desk subscription must not fall back to a hard-coded Payment Link");
+assert.ok(authLink.includes("normalizedReturnUrl"), "Magic-link auth must normalize and validate its redirect destination");
+assert.ok(authLink.includes("actualRedirect") && authLink.includes("Supabase Auth returned the wrong app destination"), "Magic-link auth must block localhost or unapproved redirect destinations before email delivery");
 
 assert.ok(webhook.includes('const LEGACY_PRICE="' + legacyPriceId + '";'), "Webhook must retain the retired Price only for historical events");
 assert.ok(webhook.includes('const LEGACY_PAYMENT_LINK="' + legacyPaymentLink + '";'), "Webhook must retain the retired Payment Link only for historical events");
@@ -45,4 +48,4 @@ assert.ok(webhook.includes('type==="invoice.paid"||type==="invoice.payment_faile
 assert.ok(webhook.includes("created<Number(old.last_stripe_event_created"), "Webhook must reject stale subscription events");
 assert.ok(webhook.includes("on_conflict=stripe_subscription_id"), "Subscription writes must be idempotent");
 
-console.log("Coach Desk billing regression passed: $4.99 monthly metadata, verified LIVE Price ID, dynamic registry, legacy-event guard, signature verification, live-mode gate, paid checkout, invoice lifecycle and idempotent updates.");
+console.log("Coach Desk regression passed: $4.99 monthly metadata, verified LIVE Price ID, manual Stripe Payment Links, safe checkout, redirect-validated magic links, dynamic registry, legacy-event guard, signature verification, live-mode gate, paid checkout, invoice lifecycle and idempotent updates.");
