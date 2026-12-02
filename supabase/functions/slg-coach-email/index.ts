@@ -38,7 +38,7 @@ async function unseal(value:string) {
   return new TextDecoder().decode(plain);
 }
 async function coach(req:Request) {
-  const token=(req.headers.get("authorization")??"").replace(/^Bearer\\s+/i,"");
+  const token=(req.headers.get("authorization")??"").replace(/^Bearer\s+/i,"");
   if(!token) throw new Error("Sign in required");
   const r=await fetch(PROJECT+"/auth/v1/user",{headers:{apikey:SERVICE_KEY,Authorization:"Bearer "+token}});
   if(!r.ok) throw new Error("Sign in required");
