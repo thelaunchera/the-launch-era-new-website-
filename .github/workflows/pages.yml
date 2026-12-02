@@ -7,7 +7,7 @@ on:
     paths:
       - "apps-source/self-love-gym/**"
       - "supabase/functions/coach-stripe-*/**"
-      - "supabase/migrations/20261202*_coach_stripe*.sql"
+      - "supabase/migrations/20261202*.sql"
       - "public/self-love-gym/**"
       - "public/pop-and-peel/**"
       - "public/pop-peel-studio/**"
