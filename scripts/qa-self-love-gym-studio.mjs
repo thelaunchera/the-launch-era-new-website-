@@ -15,7 +15,7 @@ for (const [label, pattern] of [
   ["admin-only Supabase table access", /slg_product_settings/],
   ["price change scope note", /Price changes apply to new subscriptions/],
 ]) assert.match(html, pattern, label);
-const productFile = file.replace(/index\.html$/, "studio-products.json");
+const productFile = file.replace(/index\.html$/, "../studio-products.json");
 const productData = JSON.parse(readFileSync(productFile, "utf8"));
 const productIds = new Set(productData.products.map(product => product.id));
 assert.ok(productIds.has("self-love-gym-free"), "Free Workout App must remain in Studio product settings");
