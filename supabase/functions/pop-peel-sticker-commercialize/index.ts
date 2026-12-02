@@ -41,6 +41,13 @@ Deno.serve(async req=>{
   if(!existingRes.ok)return reply({error:"Could not check the commercial catalog"},503);
   const existing=(await existingRes.json())[0];
   if(existing)return reply({error:"This sticker already has a commercial listing",existing},409);
+  const sourcePath=String(sticker.storage_path||"");
+  if(sourcePath&&! (suppliedFile instanceof File)){
+   const linkedRes=await fetch(project+"/rest/v1/shop_catalog?select=public_id,sticker_id,review_state,published,sale_enabled&storage_path=eq."+encodeURIComponent(sourcePath),{headers:authHeaders(),signal:AbortSignal.timeout(15000)});
+   if(!linkedRes.ok)return reply({error:"Could not verify whether this original is already in the shop"},503);
+   const linked=(await linkedRes.json())[0];
+   if(linked&&linked.sticker_id!==stickerId)return reply({error:"This original is already linked to another shop listing. Choose a different sticker so the store does not receive a duplicate.",existing:linked},409);
+  }
   let bytes:Uint8Array|null=null,storagePath="",uploadedPath="";
   if(suppliedFile instanceof File){
    if(suppliedFile.size>50*1024*1024)return reply({error:"PNG must be 50 MB or smaller"},413);
