@@ -71,7 +71,17 @@ try {
   await page.locator('.coach-profile-hero-actions button.accent').click();
   await page.locator('.modal input[type="time"]').waitFor({ state: 'visible' });
   assert.equal(await page.locator('.modal input[type="time"]').count(), 1, 'Session form has a time picker');
-  console.log('PASS: Add session opens time-aware mobile bottom sheet');
+  await page.locator('.modal input[type="time"]').fill('16:15');
+  await page.locator('.modal textarea').fill('QA save smoke');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.locator('.modal').waitFor({ state: 'detached' });
+  const savedDemo = await page.evaluate(() => localStorage.getItem('selflovegym-coachdesk-demo-v1') || '');
+  assert(savedDemo.includes('QA save smoke'), 'Demo session save is persisted to local storage');
+  await page.reload();
+  await page.locator('.bottom-nav').waitFor({ state: 'visible', timeout: 12000 });
+  const restoredDemo = await page.evaluate(() => localStorage.getItem('selflovegym-coachdesk-demo-v1') || '');
+  assert(restoredDemo.includes('QA save smoke'), 'Saved demo session survives page reload');
+  console.log('PASS: Demo session saves locally and survives reload without touching customer data');
   for (const label of ['Calendar day', 'Appointment details', 'Profile form']) {
     const metrics = await page.evaluate(() => ({ bodyWidth: document.body.scrollWidth, viewportWidth: window.innerWidth }));
     assert(metrics.bodyWidth <= metrics.viewportWidth + 4, `${label}: horizontal overflow ${JSON.stringify(metrics)}`);
