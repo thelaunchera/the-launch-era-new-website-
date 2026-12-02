@@ -65,6 +65,7 @@
   function renderGate(){
     if(!state.root)return;const q=id=>state.root.querySelector("#"+id);
     q("slg-auth-kicker").textContent=t("eyebrow");q("slg-auth-title").textContent=state.paywall?t("paidTitle"):t("title");q("slg-auth-body").textContent=state.paywall?t("paidBody"):t("body");
+    const visualCaption=q("slg-auth-visual-caption");if(visualCaption)visualCaption.textContent=APP_ID==="better-eating"?(locale()==="es"?"Un plan sencillo. Una semana mejor.":"A little plan. A better week."):(locale()==="es"?"Muévete a tu ritmo.":"Move at your own pace.");
     q("slg-auth-form").hidden=state.paywall;q("slg-auth-buy").hidden=!state.paywall;q("slg-auth-buy").textContent=t("unlock");q("slg-auth-signout").hidden=!state.paywall;q("slg-auth-signout").textContent=t("signoutGate");q("slg-auth-email-label").textContent=t("email");q("slg-auth-consent-copy").textContent=t("consent");
     const cooling=state.cooldownUntil>Date.now();q("slg-auth-submit").textContent=state.busy?t("sending"):(cooling?t("wait"):t("button"));q("slg-auth-submit").disabled=state.busy||cooling;
     q("slg-auth-note").textContent=t("note");q("slg-auth-local").textContent=t("local");
