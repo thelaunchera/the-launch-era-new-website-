@@ -336,7 +336,29 @@ body{background:var(--canvas);color:var(--ink)}
 .meal-art-card strong{font:400 clamp(47px,5.2vw,68px)/.95 "Anton",Impact,sans-serif;letter-spacing:-.02em;color:#263b30}
 .meal-art-card strong em{font-style:normal;color:#c75c7c}
 .meal-art-note{font:italic 18px "Instrument Serif",serif;color:#78685f}
-@media(max-width:720px){.faq-section{padding:43px 0}.faq-shell h2{font-size:46px}.faq-shell details{padding:15px 1px}.meal-art{min-height:300px;padding:18px}.meal-art-card{min-height:270px;padding:22px}.hero .actions{grid-template-columns:1fr 1fr}.hero .actions .btn:last-child{grid-column:1/-1}}
+.cart-trigger{display:inline-flex;align-items:center;gap:8px;border:1px solid #b98b9a;border-radius:999px;background:#fffaf7;color:#4b122b;padding:8px 13px;font-size:10px;font-weight:900;letter-spacing:.08em}
+.cart-trigger span:last-child{display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:50%;background:#8e123f;color:#fff;font-size:10px}
+.cart-dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(460px,100vw);height:100dvh;max-height:none;padding:0;border:0;background:#faf6ef;color:#191919;box-shadow:-18px 0 70px #0003}
+.cart-dialog::backdrop{background:#1711169c}
+.cart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:28px 25px 20px;border-bottom:1px solid #e6d5d9}
+.cart-head .kicker{color:#8e123f;font-size:10px}
+.cart-head h2{font:400 42px/1.02 "Anton",Impact,sans-serif;margin:9px 0 0}
+.cart-close{width:39px;height:39px;border:1px solid #cdb5bd;border-radius:50%;background:#fff;color:#4b122b;font-size:21px}
+.cart-body{padding:24px 25px;display:flex;flex-direction:column;gap:18px}
+.cart-empty{padding:28px 20px;border:1px dashed #d5bdc5;border-radius:14px;text-align:center;color:#6e5960;font-size:13px}
+.cart-item{display:flex;justify-content:space-between;gap:15px;padding:18px;border:1px solid #e4cfd6;border-radius:14px;background:#fffaf7}
+.cart-item strong{font-size:15px}.cart-item p{font-size:12px;color:#6e5960;margin:5px 0}.cart-item small{font-size:11px;color:#8e123f;font-weight:800}
+.cart-item-price{font-weight:900;white-space:nowrap}
+.cart-note{font-size:11px;color:#76676b;line-height:1.7;margin:0}
+.cart-total{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-top:1px solid #e1cbd2;border-bottom:1px solid #e1cbd2;font-size:13px}
+.cart-total strong{font-size:16px}
+.cart-body .btn{width:100%;background:#8e123f;border-color:#8e123f;color:#fff}
+.cart-body .btn:disabled{opacity:.65;cursor:wait}
+.cart-feedback{font-size:12px;color:#8e123f;min-height:0;margin:0}
+.cart-feedback:empty{display:none}
+.cart-continue{border:0;background:transparent;color:#6b4050;text-decoration:underline;text-underline-offset:4px;font-size:12px;font-weight:800;padding:8px}
+.cart-hidden{display:none!important}
+@media(max-width:720px){.cart-trigger{padding:7px 10px;font-size:9px}.nav{gap:8px}.cart-head{padding:23px 19px 17px}.cart-body{padding:20px 19px}.cart-head h2{font-size:38px}}
 
 </style>
 </head>
@@ -349,6 +371,7 @@ body{background:var(--canvas);color:var(--ink)}
 <a href="#better-eating" data-en="Meal planner" data-es="Plan de comidas">Meal planner</a>
 <a href="#coach" data-en="Coach Desk" data-es="Coach Desk">Coach Desk</a>
 <a href="#contact" data-en="Contact" data-es="Contacto">Contact</a>
+<button class="cart-trigger" id="cart-open" type="button" aria-label="Open shopping cart"><span data-en="CART" data-es="CARRITO">CART</span><span id="cart-count">0</span></button>
 <div class="lang" aria-label="Language"><button type="button" data-language="en" aria-pressed="true">EN</button><button type="button" data-language="es" aria-pressed="false">ES</button></div>
 </nav></div></header>
 <main id="main">
@@ -421,10 +444,9 @@ body{background:var(--canvas);color:var(--ink)}
 <div class="price">$4.99 <small data-en="/ month" data-es="/ mes">/ month</small></div>
 <p class="summary" data-en="Your private coaching workspace for clients, sessions, memberships and manual payment notes. One simple place to stay organized." data-es="Tu espacio privado para clientes, sesiones, membresías y registro manual de pagos. Todo organizado en un solo lugar.">Your private coaching workspace for clients, sessions, memberships and manual payment notes. One simple place to stay organized.</p>
 <div class="actions">
-<button class="btn light" type="button" id="coach-checkout" data-en="SUBSCRIBE FOR $4.99 / MONTH" data-es="SUSCRIBIRME POR $4.99 / MES">SUBSCRIBE FOR $4.99 / MONTH</button>
+<button class="btn light" type="button" id="coach-add-to-cart" data-en="ADD TO CART · $4.99 / MONTH" data-es="AÑADIR AL CARRITO · $4.99 / MES">ADD TO CART · $4.99 / MONTH</button>
 <button type="button" class="btn outline-light" data-open-coach-demo data-en="VIEW INTERACTIVE DEMO" data-es="VER DEMO INTERACTIVO">VIEW INTERACTIVE DEMO</button>
 </div>
-<p id="coach-checkout-feedback" class="micro" role="status" aria-live="polite"></p>
 <p class="micro" data-en="Applicable sales tax is calculated at checkout. Register using the same email you paid with. An active subscription unlocks access automatically." data-es="Stripe calcula los impuestos aplicables al pagar. Regístrate con el mismo correo de compra. La suscripción activa habilita tu acceso automáticamente.">Applicable sales tax is calculated at checkout. Register using the same email you paid with. An active subscription unlocks access automatically.</p>
 <a class="sign-in" href="https://thelaunchera.com/apps/self-love-gym/" target="_blank" rel="noopener" data-en="Already subscribed? Sign in" data-es="¿Ya te suscribiste? Iniciar sesión">Already subscribed? Sign in</a>
 </div>
@@ -434,7 +456,7 @@ body{background:var(--canvas);color:var(--ink)}
 <h2 data-en="Your coaching questions, <i>answered.</i>" data-es="Tus dudas sobre Coach Desk, <i>resueltas.</i>">Your coaching questions, <i>answered.</i></h2>
 <details><summary data-en="How much does Coach Desk cost?" data-es="¿Cuánto cuesta Coach Desk?">How much does Coach Desk cost?</summary><p data-en="Coach Desk is $4.99 per month, plus applicable sales tax. The free Workout App and Better Eating Meal Planner remain free." data-es="Coach Desk cuesta $4.99 al mes, más los impuestos aplicables. Workout App y Better Eating siguen siendo gratis.">Coach Desk is $4.99 per month, plus applicable sales tax. The free Workout App and Better Eating Meal Planner remain free.</p></details>
 <details><summary data-en="Who is Coach Desk for?" data-es="¿Para quién es Coach Desk?">Who is Coach Desk for?</summary><p data-en="It is a private workspace for fitness coaches who want to organize clients, sessions, memberships and payment notes." data-es="Es un espacio privado para entrenadores que desean organizar clientes, sesiones, membresías y notas de pagos.">It is a private workspace for fitness coaches who want to organize clients, sessions, memberships and payment notes.</p></details>
-<details><summary data-en="What happens after I subscribe?" data-es="¿Qué sucede después de suscribirme?">What happens after I subscribe?</summary><p data-en="Complete checkout, then register or sign in with the same email address used for your purchase. An active subscription unlocks Coach Desk access." data-es="Completa el pago y luego regístrate o inicia sesión con el mismo correo que utilizaste al comprar. Una suscripción activa habilita el acceso a Coach Desk.">Complete checkout, then register or sign in with the same email address used for your purchase. An active subscription unlocks Coach Desk access.</p></details>
+<details><summary data-en="What happens after I subscribe?" data-es="¿Qué sucede después de suscribirme?">What happens after I subscribe?</summary><p data-en="After checkout, we’ll email you the next steps. Your private Coach Desk workspace becomes available once your subscription is active." data-es="Después del pago, te enviaremos por correo los próximos pasos. Tu espacio privado de Coach Desk estará disponible cuando la suscripción esté activa.">After checkout, we’ll email you the next steps. Your private Coach Desk workspace becomes available once your subscription is active.</p></details>
 <details><summary data-en="Can I try it before subscribing?" data-es="¿Puedo probarlo antes de suscribirme?">Can I try it before subscribing?</summary><p data-en="Yes. Open the interactive demo to explore a sample workspace. The demo uses sample data and does not require payment." data-es="Sí. Abre el demo interactivo para explorar un espacio de ejemplo. Utiliza datos ficticios y no requiere pago.">Yes. Open the interactive demo to explore a sample workspace. The demo uses sample data and does not require payment.</p></details>
 </div></section>
 <section class="contact" id="contact"><div class="shell contact-grid">
@@ -449,6 +471,20 @@ body{background:var(--canvas);color:var(--ink)}
 </main>
 <footer class="footer"><div class="shell footer-content"><span>SELF LOVE GYM · POWERED BY THE LAUNCH ERA</span>
 <div><a href="https://thelaunchera.com/apps/self-love-gym/terms.html" target="_blank" rel="noopener" data-en="Terms" data-es="Términos">Terms</a><a href="https://thelaunchera.com/apps/self-love-gym/privacy.html" target="_blank" rel="noopener" data-en="Privacy" data-es="Privacidad">Privacy</a><a href="mailto:hello@thelaunchera.com" data-en="Support" data-es="Ayuda">Support</a></div></div></footer>
+<dialog class="cart-dialog" id="cart-dialog" aria-label="Shopping cart" aria-modal="true">
+  <div class="cart-head"><div><span class="kicker" data-en="SELF LOVE GYM / YOUR CART" data-es="SELF LOVE GYM / TU CARRITO">SELF LOVE GYM / YOUR CART</span><h2 data-en="Your next step." data-es="Tu próximo paso.">Your next step.</h2></div><button class="cart-close" id="cart-close" type="button" aria-label="Close cart">×</button></div>
+  <div class="cart-body">
+    <p class="cart-empty" id="cart-empty" data-en="Your cart is empty. Add Coach Desk to continue." data-es="Tu carrito está vacío. Añade Coach Desk para continuar.">Your cart is empty. Add Coach Desk to continue.</p>
+    <div id="cart-content" class="cart-hidden">
+      <div class="cart-item"><div><strong>Coach Desk</strong><p data-en="Private coaching workspace" data-es="Espacio privado para entrenadores">Private coaching workspace</p><small data-en="Monthly subscription" data-es="Suscripción mensual">Monthly subscription</small></div><span class="cart-item-price">$4.99</span></div>
+      <p class="cart-note" data-en="One Coach Desk subscription · $4.99 per month. Applicable sales tax is calculated at checkout." data-es="Una suscripción a Coach Desk · $4.99 al mes. Los impuestos aplicables se calculan al pagar.">One Coach Desk subscription · $4.99 per month. Applicable sales tax is calculated at checkout.</p>
+      <div class="cart-total"><span data-en="Monthly subtotal" data-es="Subtotal mensual">Monthly subtotal</span><strong>$4.99 / <span data-en="month" data-es="mes">month</span></strong></div>
+      <button class="btn light" type="button" id="coach-checkout" data-en="CONTINUE TO SECURE CHECKOUT" data-es="CONTINUAR AL PAGO SEGURO">CONTINUE TO SECURE CHECKOUT</button>
+      <p id="coach-checkout-feedback" class="cart-feedback" role="status" aria-live="polite"></p>
+    </div>
+    <button class="cart-continue" id="cart-continue" type="button" data-en="Continue browsing" data-es="Seguir explorando">Continue browsing</button>
+  </div>
+</dialog>
 <dialog class="contact-dialog" id="contact-dialog" aria-label="Contact Self Love Gym">
 <div class="contact-modal-head"><div><span class="kicker" data-en="SELF LOVE GYM / CONTACT" data-es="SELF LOVE GYM / CONTACTO">SELF LOVE GYM / CONTACT</span><h2 data-en="LET'S <i>talk.</i>" data-es="HABLEMOS <i>hoy.</i>">LET'S <i>talk.</i></h2></div>
 <button type="button" id="close-contact" aria-label="Close contact form">X</button></div>
@@ -508,10 +544,39 @@ contactDialog.addEventListener("click",e=>{if(e.target===contactDialog)contactDi
 contactDialog.addEventListener("close",()=>contactTrigger?.focus());
 
 
+const cartDialog=document.getElementById("cart-dialog");
+const cartOpen=document.getElementById("cart-open");
+const cartClose=document.getElementById("cart-close");
+const cartContinue=document.getElementById("cart-continue");
+const cartCount=document.getElementById("cart-count");
+const cartEmpty=document.getElementById("cart-empty");
+const cartContent=document.getElementById("cart-content");
+const addCoachToCart=document.getElementById("coach-add-to-cart");
 const coachCheckoutButton=document.getElementById("coach-checkout");
 const coachCheckoutFeedback=document.getElementById("coach-checkout-feedback");
+let coachDeskInCart=false;
+let lastCartTrigger=null;
+function refreshCart(){
+ cartCount.textContent=coachDeskInCart?"1":"0";
+ cartEmpty.classList.toggle("cart-hidden",coachDeskInCart);
+ cartContent.classList.toggle("cart-hidden",!coachDeskInCart);
+ cartOpen.setAttribute("aria-label",lang==="es"?"Carrito, "+(coachDeskInCart?"1 producto":"vacío"):"Cart, "+(coachDeskInCart?"1 item":"empty"));
+}
+function openCart(trigger){
+ lastCartTrigger=trigger||document.activeElement;
+ refreshCart();
+ if(typeof cartDialog.showModal==="function")cartDialog.showModal();
+ else cartDialog.setAttribute("open","");
+}
+cartOpen.addEventListener("click",()=>openCart(cartOpen));
+addCoachToCart.addEventListener("click",()=>{coachDeskInCart=true;refreshCart();openCart(addCoachToCart)});
+cartClose.addEventListener("click",()=>cartDialog.close());
+cartContinue.addEventListener("click",()=>cartDialog.close());
+cartDialog.addEventListener("click",e=>{if(e.target===cartDialog)cartDialog.close()});
+cartDialog.addEventListener("close",()=>lastCartTrigger?.focus());
 coachCheckoutButton.addEventListener("click",async e=>{
  e.preventDefault();
+ if(!coachDeskInCart)return;
  coachCheckoutButton.disabled=true;
  coachCheckoutFeedback.textContent=lang==="es"?"Preparando el pago seguro…":"Preparing secure checkout…";
  try{
@@ -523,10 +588,11 @@ coachCheckoutButton.addEventListener("click",async e=>{
   if(!response.ok||!out?.ok||!out.url)throw new Error(out?.error||"checkout_unavailable");
   window.location.assign(out.url);
  }catch(error){
-  coachCheckoutFeedback.textContent=lang==="es"?"No pudimos abrir el pago. Inténtalo de nuevo en unos minutos.":"We couldn't open checkout. Please try again in a few minutes.";
+  coachCheckoutFeedback.textContent=lang==="es"?"No pudimos preparar el pago seguro. Inténtalo de nuevo o escríbenos a hello@thelaunchera.com.":"We couldn't prepare secure checkout. Please try again or email hello@thelaunchera.com.";
   coachCheckoutButton.disabled=false;
  }
 });
+refreshCart();
 
 // Optional email delivery for the free app. The app remains publicly accessible without signup.
 const freebieForm=document.getElementById("slg-freebie-form");
