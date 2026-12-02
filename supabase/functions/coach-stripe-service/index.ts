@@ -72,9 +72,26 @@ Deno.serve(async(req:Request)=>{
   const priceParams=new URLSearchParams();priceParams.set("product",productId);priceParams.set("currency","usd");priceParams.set("unit_amount",String(amountCents));priceParams.set("metadata[coach_user_id]",user.id);priceParams.set("metadata[coach_membership_id]",membershipId);priceParams.set("metadata[version]",String(version));
   if(billingInterval!=="one_time")priceParams.set("recurring[interval]",billingInterval);
   const price=await stripe("/v1/prices","POST",priceParams,account.stripe_account_id,"coach-price-"+user.id+"-"+membershipId+"-"+version+"-"+amountCents+"-"+billingInterval);
-  const inserted=await db("coach_services",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify({coach_id:user.id,membership_id:membershipId,name,description,amount:amountCents,currency:"usd",billing_interval:billingInterval,stripe_product_id:productId,stripe_price_id:price.id,version,active:true})});
+  // The database enforces one active price per offer. Retire the previous row
+  // before inserting the new version, then compensate if the insert fails.
   if(existing){
     await db("coach_services?id=eq."+encodeURIComponent(existing.id),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({active:false,updated_at:new Date().toISOString()})});
+  }
+  let inserted:any[]|null=null;
+  try{
+    inserted=await db("coach_services",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify({coach_id:user.id,membership_id:membershipId,name,description,amount:amountCents,currency:"usd",billing_interval:billingInterval,stripe_product_id:productId,stripe_price_id:price.id,version,active:true})});
+  }catch(insertError){
+    if(existing){
+      const activeRows=await db("coach_services?coach_id=eq."+encodeURIComponent(user.id)+"&membership_id=eq."+encodeURIComponent(membershipId)+"&active=eq.true&select=id&limit=1");
+      if(!activeRows?.length){
+        await db("coach_services?id=eq."+encodeURIComponent(existing.id),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({active:true,updated_at:new Date().toISOString()})});
+      }
+    }
+    const inactiveNewPrice=new URLSearchParams();inactiveNewPrice.set("active","false");
+    try{await stripe("/v1/prices/"+encodeURIComponent(price.id),"POST",inactiveNewPrice,account.stripe_account_id);}catch{}
+    throw insertError;
+  }
+  if(existing){
     const inactive=new URLSearchParams();inactive.set("active","false");
     await stripe("/v1/prices/"+encodeURIComponent(existing.stripe_price_id),"POST",inactive,account.stripe_account_id);
   }
