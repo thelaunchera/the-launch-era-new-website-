@@ -1,1 +1,2 @@
-[functions.coach-stripe-webhook]\nverify_jwt = false\n
+[functions.coach-stripe-webhook]
+verify_jwt = false
