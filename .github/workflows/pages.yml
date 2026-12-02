@@ -7,6 +7,7 @@ on:
     paths:
       - "apps-source/self-love-gym/**"
       - "public/self-love-gym/**"
+      - "public/eating/**"
       - "public/pop-and-peel/**"
       - "public/pop-peel-studio/**"
       - "public/play/**"
@@ -55,6 +56,8 @@ jobs:
           cp -a public/play .output/public/play
           mkdir -p .output/public/self-love-gym .output/public/apps/self-love-gym .output/public/demos/self-love-gym-coach-desk
           cp -a public/self-love-gym/. .output/public/self-love-gym/
+          mkdir -p .output/public/eating
+          cp -a public/eating/. .output/public/eating/
           cp -a apps-source/self-love-gym/dist/. .output/public/apps/self-love-gym/
           mkdir -p .output/public/demos/self-love-gym-coach-desk
           cat > .output/public/demos/self-love-gym-coach-desk/index.html <<'DEMO'
@@ -89,6 +92,7 @@ jobs:
           test -s .output/public/self-love-gym/photos/how.png
           test -s .output/public/self-love-gym/photos/contact.png
           test -s .output/public/self-love-gym/studio/index.html
+          test -s .output/public/eating/index.html
           test -s .output/public/demos/self-love-gym-coach-desk/index.html
           test -s .output/public/play/missing-christmas-star/index.html
           test -s .output/public/play/great-christmas-game/index.html
@@ -96,7 +100,8 @@ jobs:
           test -s .output/public/pop-and-peel/analytics.js
           test -s .output/public/sitemap.xml
           ! find .output/public -iname '*cleaning*' | grep -q .
-          echo "All required public routes verified."
+          node scripts/qa-better-eating.mjs
+          echo "All required public routes verified, including Better Eating."
 
       - name: Preserve custom domain
         run: |
