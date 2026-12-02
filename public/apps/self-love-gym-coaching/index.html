@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#19141e">
+<title>Coach Desk | Self Love Gym</title>
+<meta name="description" content="Private coaching workspace for Self Love Gym trainers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./coach-desk.css?v=1">
+<script defer src="/command-center/vendor/supabase-js-v2.57.0.umd.js"></script>
+<script defer src="./coach-desk.js?v=1"></script>
+</head>
+<body>
+<div id="app">
+  <section class="auth-wrap" id="authView">
+    <div class="auth-card">
+      <div class="brand-lockup"><span class="brand-mark">slg</span><span>SELF LOVE GYM<small>COACH DESK</small></span></div>
+      <p class="eyebrow">YOUR COACHING SPACE</p>
+      <h1>Good coaching starts with <em>being present.</em></h1>
+      <p class="auth-intro">A calmer place to care for your clients, plan sessions and stay connected.</p>
+      <form id="signInForm">
+        <label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="username" required placeholder="you@example.com">
+        <label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Your password">
+        <button class="btn btn-dark full" type="submit">Sign in to Coach Desk</button>
+      </form>
+      <button class="text-button" id="forgotPassword" type="button">Forgot your password?</button>
+      <p class="auth-note" id="authMessage" role="status" aria-live="polite">Private access for approved Self Love Gym coaches.</p>
+      <div class="auth-foot">SELF LOVE GYM <span>·</span> POWERED BY THE LAUNCH ERA</div>
+    </div>
+  </section>
+  <section id="blockedView" class="auth-wrap hidden">
+    <div class="auth-card">
+      <div class="brand-lockup"><span class="brand-mark">slg</span><span>SELF LOVE GYM<small>COACH DESK</small></span></div>
+      <p class="eyebrow">ACCESS CHECK</p><h1>Your coaching space is <em>almost ready.</em></h1>
+      <p class="auth-intro" id="blockedMessage">This account does not currently have active Coach Desk access.</p>
+      <button class="btn btn-dark full" id="signOutBlocked">Sign out</button>
+      <div class="auth-foot">SELF LOVE GYM <span>·</span> POWERED BY THE LAUNCH ERA</div>
+    </div>
+  </section>
+  <div id="deskView" class="desk hidden">
+    <aside class="sidebar">
+      <div class="side-brand"><span class="brand-mark">slg</span><span>SELF LOVE GYM<small>COACH DESK</small></span></div>
+      <div class="coach-chip"><span class="avatar" id="coachInitial">C</span><span><b id="coachEmail">Coach</b><small>Private workspace</small></span></div>
+      <nav id="sideNav" aria-label="Coach Desk navigation">
+        <button class="nav-item active" data-page="overview"><span>◫</span>Overview</button>
+        <button class="nav-item" data-page="clients"><span>♡</span>Clients</button>
+        <button class="nav-item" data-page="sessions"><span>▦</span>Sessions</button>
+        <button class="nav-item" data-page="checkins"><span>◷</span>Check-ins</button>
+        <button class="nav-item" data-page="email"><span>✉</span>Email Studio</button>
+        <button class="nav-item" data-page="settings"><span>⚙</span>Settings</button>
+      </nav>
+      <div class="side-bottom"><p>Small steps. Real progress.</p><button class="nav-item" id="signOut">↗ Sign out</button></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><p class="eyebrow" id="pageEyebrow">YOUR COACHING SPACE</p><h1 id="pageTitle">Good morning.</h1></div><div class="top-actions"><button class="lang-toggle" id="langToggle" type="button">ES</button><span class="today" id="todayLabel"></span></div></header>
+      <div id="notice" class="notice hidden" role="status"></div>
+      <section id="pageContent" aria-live="polite"></section>
+      <footer class="desk-footer">SELF LOVE GYM <span>·</span> A LITTLE MORE CARE, EVERY DAY</footer>
+    </main>
+    <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
+      <button class="active" data-page="overview">Home</button><button data-page="clients">Clients</button><button data-page="sessions">Sessions</button><button data-page="checkins">Check-ins</button><button data-page="email">Email</button>
+    </nav>
+  </div>
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-card"><button class="modal-close" id="modalClose" aria-label="Close">×</button><h2 id="modalTitle"></h2><div id="modalBody"></div></div></div>
+</div>
+</body>
+</html>
