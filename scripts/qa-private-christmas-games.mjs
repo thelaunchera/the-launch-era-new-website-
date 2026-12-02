@@ -13,7 +13,6 @@ const studio=read('public/pop-peel-studio/index.html');
 const manager=read('public/pop-peel-studio/games-manager.js');
 const analytics=read('public/pop-and-peel/analytics.js');
 const analyticsEndpoint=read('supabase/functions/pop-peel-analytics/index.ts');
-const commerce=read('supabase/functions/pop-peel-commerce/index.ts');
 const stickerChallenge=read('private-games/sticker-quest/index.html');
 const weddingQuest=read('public/play/wedding-guest-quest-preview/index.html');
 const stickerRoute=read('public/play/sticker-studio-challenge/index.html');
