@@ -21,6 +21,7 @@ export default function CoachEmailPanel({ language, onPreferencesChange }: Props
     const [connection, prefs, inbox] = await Promise.all([coachEmail.status(), coachEmail.preferences(), coachEmail.inbox(15).catch(() => ({messages:[]}))]);
     setStatus(connection);
     setPreferences(prefs);
+    onPreferencesChange?.(prefs);
     setMessages(Array.isArray(inbox.messages) ? inbox.messages : []);
   }
   useEffect(() => {
