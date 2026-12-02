@@ -13,6 +13,7 @@ const required = [
   'public/shared/slg-free-app-auth.js',
   'public/email-preferences/index.html',
   'public/self-love-gym/studio-products.json',
+  'public/_headers',
   'supabase/functions/slg-coach-automation-worker/index.ts',
   'supabase/functions/slg-coach-email/index.ts',
   'supabase/functions/slg-app-auth-link/index.ts',
@@ -27,6 +28,17 @@ assert(pages.includes('test -s .output/public/apps/self-love-gym/index.html'), '
 assert(pages.includes('test -s .output/public/shared/slg-free-app-auth.js'), 'Shared auth asset is not verified in the artifact.');
 assert(pages.includes("if: github.event_name != 'pull_request'"), 'PR builds must never deploy to production.');
 assert(!pages.includes('self-love-gym-coaching'), 'A second Coach Desk route must not be published.');
+
+const landing = read('public/self-love-gym/index.html');
+assert(!/no password|sin contraseña/i.test(landing), 'Public Self Love Gym landing must not mention passwords in customer-facing access copy.');
+assert(landing.includes('Sign in with your email to keep your weekly plan saved on your device.'), 'Better Eating landing copy must explain the practical email-access and saved-plan behavior.');
+const cacheHeaders = read('public/_headers');
+for (const route of ['/self-love-gym/', '/apps/self-love-gym/', '/eating/', '/email-preferences/', '/shared/*']) {
+  assert(cacheHeaders.includes(route), `Cache revalidation policy is missing ${route}.`);
+}
+assert(cacheHeaders.includes('no-cache, no-store, must-revalidate'), 'Self Love Gym HTML routes must revalidate rather than rely on version query parameters.');
+const appSource = read('apps-source/self-love-gym/src/App.tsx');
+assert(appSource.includes("authError?.message === 'Auth session missing!'") || appSource.includes("authError?.message === 'Auth session missing!'"), 'Coach Desk restore must treat the ordinary missing-session state as signed out.');
 
 const eating = read('public/eating/index.html');
 assert(eating.includes('data-app-id="better-eating"'), 'Better Eating does not declare its own auth app ID.');
