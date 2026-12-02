@@ -1,3 +1,4 @@
+// Pop & Peel analytics funnel release: 2026-12-02
 (()=>{"use strict";
 const endpoint="https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-analytics";
 const ownHosts=new Set(["thelaunchera.com","www.thelaunchera.com"]);
