@@ -35,11 +35,19 @@ function periodEnd(sub:any){
  const sec=sub?.current_period_end??sub?.items?.data?.[0]?.current_period_end??null;
  return typeof sec==="number"?new Date(sec*1000).toISOString():null;
 }
-async function upsertSubscription(coachId:string,accountId:string,sub:any,metadata:any,customerId:string|null,latestInvoice:string|null){
- const row={coach_id:coachId,stripe_account_id:accountId,stripe_subscription_id:sub.id,stripe_customer_id:customerId,client_id:metadata?.client_id??null,membership_id:metadata?.membership_id??null,status:sub.status??"incomplete",current_period_end:periodEnd(sub),cancel_at_period_end:!!sub.cancel_at_period_end,latest_invoice_id:latestInvoice,updated_at:new Date().toISOString()};
+async function upsertSubscription(coachId:string,accountId:string,sub:any,metadata:any,customerId:string|null,latestInvoice:string|null,eventCreated:number){
+ const oldRows=await db("coach_client_subscriptions?stripe_subscription_id=eq."+encodeURIComponent(sub.id)+"&select=event_created&limit=1");
+ if(oldRows?.[0]&&Number(oldRows[0].event_created??0)>eventCreated)return;
+ const row={coach_id:coachId,stripe_account_id:accountId,stripe_subscription_id:sub.id,stripe_customer_id:customerId,client_id:metadata?.client_id??null,membership_id:metadata?.membership_id??null,status:sub.status??"incomplete",current_period_end:periodEnd(sub),cancel_at_period_end:!!sub.cancel_at_period_end,latest_invoice_id:latestInvoice,event_created:eventCreated,updated_at:new Date().toISOString()};
  await db("coach_client_subscriptions?on_conflict=stripe_subscription_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(row)});
 }
 async function savePayment(coachId:string,accountId:string,row:any,conflict:string){
+ const value=row[conflict];
+ if(value){
+  const oldRows=await db("coach_payments?"+conflict+"=eq."+encodeURIComponent(value)+"&select=event_created,status&limit=1");
+  const old=oldRows?.[0];
+  if(old&&Number(old.event_created??0)>Number(row.event_created??0))return;
+ }
  await db("coach_payments?on_conflict="+conflict,{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({...row,coach_id:coachId,stripe_account_id:accountId,updated_at:new Date().toISOString()})});
 }
 Deno.serve(async(req:Request)=>{
@@ -61,7 +69,10 @@ Deno.serve(async(req:Request)=>{
   }
   const obj=event.data?.object??{};
   if(type==="account.updated"){
-    await db("coach_stripe_accounts?stripe_account_id=eq."+encodeURIComponent(accountId),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({details_submitted:!!obj.details_submitted,charges_enabled:!!obj.charges_enabled,payouts_enabled:!!obj.payouts_enabled,requirements_due:obj.requirements?.currently_due??[],disabled_reason:obj.requirements?.disabled_reason??null,updated_at:new Date().toISOString()})});
+    const oldAccount=await db("coach_stripe_accounts?stripe_account_id=eq."+encodeURIComponent(accountId)+"&select=last_event_created&limit=1");
+    if(!oldAccount?.[0]||Number(oldAccount[0].last_event_created??0)<=Number(event.created??0)){
+      await db("coach_stripe_accounts?stripe_account_id=eq."+encodeURIComponent(accountId),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({details_submitted:!!obj.details_submitted,charges_enabled:!!obj.charges_enabled,payouts_enabled:!!obj.payouts_enabled,requirements_due:obj.requirements?.currently_due??[],disabled_reason:obj.requirements?.disabled_reason??null,last_event_created:Number(event.created)||0,updated_at:new Date().toISOString()})});
+    }
   }else if(type==="payment_intent.succeeded"||type==="payment_intent.payment_failed"){
     const metadata=obj.metadata??{};
     const id=String(obj.id??"");
@@ -77,21 +88,44 @@ Deno.serve(async(req:Request)=>{
       const metadata=sub.metadata??{};
       const amount=Number(type==="invoice.paid"?obj.amount_paid:obj.amount_due??0);
       await savePayment(coachId,accountId,{stripe_invoice_id:obj.id,stripe_payment_intent_id:typeof obj.payment_intent==="string"?obj.payment_intent:null,stripe_subscription_id:subId,client_id:metadata.client_id??null,membership_id:metadata.membership_id??null,amount,currency:String(obj.currency??"usd"),status:type==="invoice.paid"?"succeeded":"failed",payment_type:"subscription",customer_email:obj.customer_email??null,description:"Coaching membership payment",paid_at:type==="invoice.paid"?new Date((Number(event.created)||Date.now()/1000)*1000).toISOString():null,event_created:Number(event.created)||0},"stripe_invoice_id");
-      await upsertSubscription(coachId,accountId,sub,metadata,typeof obj.customer==="string"?obj.customer:null,obj.id??null);
+      await upsertSubscription(coachId,accountId,sub,metadata,typeof obj.customer==="string"?obj.customer:null,obj.id??null,Number(event.created)||0);
     }
   }else if(type.startsWith("customer.subscription.")){
     const sub=obj;const metadata=sub.metadata??{};
-    await upsertSubscription(coachId,accountId,sub,metadata,typeof sub.customer==="string"?sub.customer:null,typeof sub.latest_invoice==="string"?sub.latest_invoice:null);
+    await upsertSubscription(coachId,accountId,sub,metadata,typeof sub.customer==="string"?sub.customer:null,typeof sub.latest_invoice==="string"?sub.latest_invoice:null,Number(event.created)||0);
   }else if(type==="checkout.session.completed"&&obj.mode==="subscription"&&obj.subscription){
     const metadata=obj.metadata??{};
     const sub=await stripeGet("/v1/subscriptions/"+encodeURIComponent(typeof obj.subscription==="string"?obj.subscription:obj.subscription.id),accountId);
-    await upsertSubscription(coachId,accountId,sub,metadata,typeof obj.customer==="string"?obj.customer:null,typeof obj.invoice==="string"?obj.invoice:null);
+    await upsertSubscription(coachId,accountId,sub,metadata,typeof obj.customer==="string"?obj.customer:null,typeof obj.invoice==="string"?obj.invoice:null,Number(event.created)||0);
   }else if(type==="charge.refunded"){
     const paymentIntent=typeof obj.payment_intent==="string"?obj.payment_intent:null;
     const chargeId=String(obj.id??"");
-    const patch={amount_refunded:Number(obj.amount_refunded??0),status:obj.refunded?"refunded":"partially_refunded",refunded_at:new Date((Number(event.created)||Date.now()/1000)*1000).toISOString(),event_created:Number(event.created)||0,updated_at:new Date().toISOString()};
-    if(paymentIntent)await db("coach_payments?stripe_payment_intent_id=eq."+encodeURIComponent(paymentIntent),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify(patch)});
-    else if(chargeId)await db("coach_payments?stripe_charge_id=eq."+encodeURIComponent(chargeId),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify(patch)});
+    const eventCreated=Number(event.created)||0;
+    const patch={amount_refunded:Number(obj.amount_refunded??0),status:obj.refunded?"refunded":"partially_refunded",refunded_at:new Date((eventCreated||Date.now()/1000)*1000).toISOString(),event_created:eventCreated,updated_at:new Date().toISOString()};
+    let existing:any[]=[];
+    if(paymentIntent)existing=await db("coach_payments?stripe_payment_intent_id=eq."+encodeURIComponent(paymentIntent)+"&select=event_created&limit=1");
+    else if(chargeId)existing=await db("coach_payments?stripe_charge_id=eq."+encodeURIComponent(chargeId)+"&select=event_created&limit=1");
+    if(existing.length){
+      if(Number(existing[0].event_created??0)<=eventCreated){
+        const field=paymentIntent?"stripe_payment_intent_id":"stripe_charge_id";
+        const value=paymentIntent??chargeId;
+        await db("coach_payments?"+field+"=eq."+encodeURIComponent(value),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify(patch)});
+      }
+    }else if(paymentIntent){
+      // Webhooks can arrive out of order. Rebuild the payment context from Stripe
+      // so a refund event received first still creates the correct final record.
+      const intent=await stripeGet("/v1/payment_intents/"+encodeURIComponent(paymentIntent),accountId);
+      let metadata=intent.metadata??{};let invoiceId=typeof intent.invoice==="string"?intent.invoice:intent.invoice?.id??null;let subId:string|null=null;let paymentType="one_time";
+      if(invoiceId){
+        const invoice=await stripeGet("/v1/invoices/"+encodeURIComponent(invoiceId),accountId);
+        subId=subscriptionId(invoice);
+        if(subId){const sub=await stripeGet("/v1/subscriptions/"+encodeURIComponent(subId),accountId);metadata=sub.metadata??{};paymentType="subscription";}
+      }
+      if(metadata.client_id&&metadata.membership_id){
+        const row={stripe_payment_intent_id:paymentIntent,stripe_charge_id:chargeId||null,stripe_invoice_id:invoiceId,stripe_subscription_id:subId,client_id:metadata.client_id,membership_id:metadata.membership_id,amount:Number(intent.amount_received??obj.amount??0),amount_refunded:Number(obj.amount_refunded??0),currency:String(intent.currency??obj.currency??"usd"),status:obj.refunded?"refunded":"partially_refunded",payment_type:paymentType,customer_email:intent.receipt_email??null,description:paymentType==="subscription"?"Coaching membership payment":"One-time coaching payment",paid_at:new Date((Number(event.created)||Date.now()/1000)*1000).toISOString(),refunded_at:new Date((Number(event.created)||Date.now()/1000)*1000).toISOString(),event_created:eventCreated};
+        await savePayment(coachId,accountId,row,invoiceId?"stripe_invoice_id":"stripe_payment_intent_id");
+      }
+    }
   }
   await db("coach_stripe_events?stripe_event_id=eq."+encodeURIComponent(eventId),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:"processed",processed_at:new Date().toISOString(),error_code:null})});
   return json({received:true});
