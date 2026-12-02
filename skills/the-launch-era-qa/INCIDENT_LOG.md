@@ -1,3 +1,8 @@
+## 2026-12-02 — CI checkpoint for canonical Self Love Gym integration
+- Workout app PR #284: syntax checks and the cross-browser release gate completed successfully.
+- Canonical website PR #874: Better Eating integration regression checks passed, including local-storage key preservation, shared email auth metadata and $4.99 Coach Desk product metadata. Static route integrity then failed on an unrelated Pop & Peel storefront homepage title assertion; Coach Desk build and Stripe regression steps were skipped. Do not change Pop & Peel content to mask this unrelated failure; keep brand separation and resolve the existing SEO assertion separately.
+- The Cloudflare/Pages artifact build and production deployment have not been run. PR #874 remains unmerged. The release is not approved.
+
 ## 2026-12-02 — Coach Desk email review and shared free-app auth integration (NOT RELEASED)
 - Added a canonical React Messages workflow for Gmail/Outlook connection, inbox/reply and review/edit/approve/cancel of automatic queue messages. Queue API actions are scoped to the authenticated coach ID. Editing clears `approved_at`; approving requires a valid connected mailbox; cancellation/edit/approval reject a locked or processing message.
 - Worker schema mapping now accepts both the canonical React fields and legacy snake_case names. Inquiry follow-ups require `assigned_coach_id`; there is no fallback broadcast to all admins. 24h and 72h inquiry follow-ups have separate idempotency keys.
