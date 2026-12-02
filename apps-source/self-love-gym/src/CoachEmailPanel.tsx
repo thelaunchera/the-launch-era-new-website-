@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { coachEmail } from './supabaseClient';
 
-type Props = { language: 'en' | 'es' };
+type Props = { language: 'en' | 'es'; onPreferencesChange?: (preferences: Preferences) => void };
 type Preferences = { inquiry_followups: boolean; new_client_followups: boolean; session_reminders: boolean; checkin_reminders: boolean };
-const triggersReady = false; // Release gate: event triggers are not wired yet.
+const triggerEnabled = (key: keyof Preferences) => key === 'new_client_followups' || key === 'session_reminders' || key === 'checkin_reminders';
 const defaults: Preferences = { inquiry_followups:false, new_client_followups:false, session_reminders:false, checkin_reminders:false };
 
-export default function CoachEmailPanel({ language }: Props) {
+export default function CoachEmailPanel({ language, onPreferencesChange }: Props) {
   const es = language === 'es';
   const [status, setStatus] = useState<{ connected:boolean; email?:string; provider?:string|null }>({ connected:false });
   const [preferences, setPreferences] = useState<Preferences>(defaults);
@@ -56,15 +56,15 @@ export default function CoachEmailPanel({ language }: Props) {
     finally { setBusy(false); }
   }
   async function toggle(key: keyof Preferences, value: boolean) {
-    const next = { ...preferences, [key]:value }; setPreferences(next); setError('');
+    const next = { ...preferences, [key]:value }; setPreferences(next); onPreferencesChange?.(next); setError('');
     try { await coachEmail.preferences({ [key]:value }); }
-    catch (cause) { setPreferences(preferences); setError(cause instanceof Error ? cause.message : 'Could not save this setting.'); }
+    catch (cause) { setPreferences(preferences); onPreferencesChange?.(preferences); setError(cause instanceof Error ? cause.message : 'Could not save this setting.'); }
   }
 
   const labels: {key:keyof Preferences; title:string; detail:string}[] = [
-    {key:'inquiry_followups',title:es?'Nuevos inquiries':'New inquiries',detail:es?'Preparar seguimiento para un prospecto cuando llegue una consulta.':'Prepare a prospect follow-up when a new inquiry is received.'},
-    {key:'new_client_followups',title:es?'Bienvenida a nuevos clientes':'New client welcome',detail:es?'Preparar el correo de bienvenida cuando se crea un cliente.':'Prepare a welcome email when a client is created.'},
-    {key:'session_reminders',title:es?'Recordatorios de sesiones':'Session reminders',detail:es?'Recordatorios dirigidos al cliente antes de su sesión.':'Send reminders to the client before their session.'},
+    {key:'inquiry_followups',title:es?'Nuevos inquiries':'New inquiries',detail:es?'Disponible cuando las consultas estén conectadas al espacio de cada coach.':'Inquiry follow-up is unavailable until inquiry leads are connected to each coach's workspace.'},
+    {key:'new_client_followups',title:es?'Bienvenida a nuevos clientes':'New client welcome',detail:es?'Preparar un correo de bienvenida editable al añadir un cliente nuevo.':'Prepare an editable welcome email when you add a new client.'},
+    {key:'session_reminders',title:es?'Recordatorios de sesiones':'Session reminders',detail:es?'Preparar un correo editable al crear un recordatorio para el cliente.':'Prepare an editable email when you create a client reminder.'},
     {key:'checkin_reminders',title:es?'Recordatorios de check-in':'Check-in reminders',detail:es?'Seguimientos dirigidos al cliente según su día de check-in.':'Follow up with clients on their check-in day.'},
   ];
   return <section className="panel settings-panel coach-email-panel" style={{gridColumn:'1 / -1'}}>
@@ -77,7 +77,7 @@ export default function CoachEmailPanel({ language }: Props) {
     </div>
     {notice && <p role="status">{notice}</p>}{error && <p role="alert" className="form-error">{error}</p>}
     <div className="coach-email-pref-heading"><h3>{es?'Activar seguimientos':'Turn on follow-ups'}</h3><small>{es?'Todos comienzan apagados. Solo se envían a clientes o prospectos.':'All are off by default. Messages go only to clients or prospects.'}</small></div>
-    <div className="coach-email-preferences">{labels.map(item=><label key={item.key} className="coach-email-pref"><span><strong>{item.title}</strong><small>{item.detail}</small></span><input type="checkbox" checked={preferences[item.key]} disabled={!status.connected || busy || !triggersReady} onChange={e=>toggle(item.key,e.target.checked)} /></label>)}</div>
+    <div className="coach-email-preferences">{labels.map(item=><label key={item.key} className="coach-email-pref"><span><strong>{item.title}</strong><small>{item.detail}</small></span><input type="checkbox" checked={preferences[item.key]} disabled={!status.connected || busy || !triggerEnabled(item.key)} onChange={e=>toggle(item.key,e.target.checked)} /></label>)}</div>
     <div className="coach-email-pref-heading"><h3>{es?'Bandeja reciente':'Recent inbox'}</h3><button type="button" className="secondary-button" disabled={!status.connected || busy} onClick={()=>refresh().catch(cause=>setError(cause.message))}>{es?'Actualizar':'Refresh'}</button></div>
     {!status.connected ? <p className="settings-hint">{es?'Conecta tu correo para ver las respuestas de tus clientes aquí.':'Connect your mailbox to see client replies here.'}</p> : messages.length ? <div className="coach-email-inbox">{messages.map((m:any)=>{const sender=m.from?.[0]?.email||'';return <article key={m.id}><strong>{m.subject || (es?'Sin asunto':'No subject')}</strong><small>{sender || m.from?.[0]?.name || '—'} · {m.date ? new Date(m.date*1000).toLocaleString() : ''}</small><p>{String(m.snippet || m.body || '').replace(/<[^>]*>/g,' ').slice(0,220)}</p>{sender && <button type="button" className="secondary-button" onClick={()=>setReplyDraft({to:sender,subject:/^re:/i.test(m.subject||'')?(m.subject||''):'Re: '+(m.subject||''),body:'',replyToMessageId:m.id})}>{es?'Responder':'Reply'}</button>}</article>})}</div> : <p className="settings-hint">{es?'No hay mensajes recientes para mostrar.':'No recent messages to show.'}</p>}
     {replyDraft && <form className="coach-email-reply" onSubmit={async event=>{event.preventDefault();setReplyBusy(true);setError('');try{await coachEmail.send(replyDraft.to,replyDraft.subject,replyDraft.body,'inbox_reply',replyDraft.replyToMessageId);setReplyDraft(null);setNotice(es?'Respuesta enviada desde tu correo.':'Reply sent from your mailbox.');await refresh();}catch(cause){setError(cause instanceof Error?cause.message:'Could not send reply.');}finally{setReplyBusy(false);}}}><h3>{es?'Responder al cliente':'Reply to client'}</h3><small>{replyDraft.to}</small><input required maxLength={200} value={replyDraft.subject} onChange={e=>setReplyDraft({...replyDraft,subject:e.target.value})}/><textarea required rows={5} maxLength={12000} value={replyDraft.body} onChange={e=>setReplyDraft({...replyDraft,body:e.target.value})} placeholder={es?'Escribe tu respuesta…':'Write your reply…'}/><div><button type="button" className="secondary-button" onClick={()=>setReplyDraft(null)} disabled={replyBusy}>{es?'Cancelar':'Cancel'}</button><button type="submit" className="primary-button" disabled={replyBusy}>{replyBusy?(es?'Enviando…':'Sending…'):(es?'Enviar respuesta':'Send reply')}</button></div></form>}
