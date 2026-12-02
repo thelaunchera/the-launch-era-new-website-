@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./coach-desk.css?v=1">
+<link rel="stylesheet" href="./coach-desk.css?v=2">
 <script defer src="/command-center/vendor/supabase-js-v2.57.0.umd.js"></script>
-<script defer src="./coach-desk.js?v=1"></script>
+<script defer src="./coach-desk.js?v=2"></script>
 </head>
 <body>
 <div id="app">
@@ -50,7 +50,10 @@
         <button class="nav-item active" data-page="overview"><span>◫</span>Overview</button>
         <button class="nav-item" data-page="clients"><span>♡</span>Clients</button>
         <button class="nav-item" data-page="sessions"><span>▦</span>Sessions</button>
-        <button class="nav-item" data-page="checkins"><span>◷</span>Check-ins</button>
+        <button class="nav-item" data-page="checkins">Check-ins</button>
+        <button class="nav-item" data-page="payments">Payments</button>
+        <button class="nav-item" data-page="memberships">Memberships</button>
+        <button class="nav-item" data-page="reminders">Reminders</button>
         <button class="nav-item" data-page="email"><span>✉</span>Email Studio</button>
         <button class="nav-item" data-page="settings"><span>⚙</span>Settings</button>
       </nav>
@@ -63,7 +66,7 @@
       <footer class="desk-footer">SELF LOVE GYM <span>·</span> A LITTLE MORE CARE, EVERY DAY</footer>
     </main>
     <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
-      <button class="active" data-page="overview">Home</button><button data-page="clients">Clients</button><button data-page="sessions">Sessions</button><button data-page="checkins">Check-ins</button><button data-page="email">Email</button><button data-page="settings">Settings</button>
+      <button class="active" data-page="overview">Home</button><button data-page="clients">Clients</button><button data-page="sessions">Sessions</button><button data-page="checkins">Check-ins</button><button data-page="payments">Payments</button><button data-page="memberships">Plans</button><button data-page="reminders">Tasks</button><button data-page="email">Email</button><button data-page="settings">Settings</button>
     </nav>
   </div>
   <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-card"><button class="modal-close" id="modalClose" aria-label="Close">×</button><h2 id="modalTitle"></h2><div id="modalBody"></div></div></div>
