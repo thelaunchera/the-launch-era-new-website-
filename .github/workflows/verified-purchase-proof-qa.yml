@@ -12,6 +12,7 @@ on:
       - 'supabase/functions/tle-public-purchase-proof/**'
       - 'src/routes/__root.tsx'
       - 'scripts/qa-verified-purchase-proof.mjs'
+      - 'scripts/qa-route-integrity.mjs'
       - 'scripts/qa-live-verified-purchase-proof.mjs'
       - 'skills/the-launch-era-qa/**'
       - '.github/workflows/verified-purchase-proof-qa.yml'
