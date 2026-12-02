@@ -8,6 +8,10 @@ on:
       - "public/pop-and-peel/**"
       - "public/self-love-gym/**"
       - "public/eating/**"
+      - "public/apps/self-love-gym-coaching/**"
+      - "public/shared/**"
+      - "public/email-preferences/**"
+      - "public/command-center/vendor/supabase-js-v2.57.0.umd.js"
       - "public/pop-peel-studio/**"
       - "public/play/**"
       - "private-games/**"
@@ -75,6 +79,11 @@ jobs:
           cp -a self-love-gym-published/public/self-love-gym/. .output/public/self-love-gym/
           mkdir -p .output/public/eating
           cp -a public/eating/. .output/public/eating/
+          mkdir -p .output/public/apps/self-love-gym-coaching .output/public/shared .output/public/email-preferences .output/public/command-center/vendor
+          cp -a public/apps/self-love-gym-coaching/. .output/public/apps/self-love-gym-coaching/
+          cp -a public/shared/. .output/public/shared/
+          cp -a public/email-preferences/. .output/public/email-preferences/
+          cp public/command-center/vendor/supabase-js-v2.57.0.umd.js .output/public/command-center/vendor/supabase-js-v2.57.0.umd.js
           cp -a self-love-gym-published/public/apps/self-love-gym/. .output/public/apps/self-love-gym/
           cp -a self-love-gym-published/public/demos/self-love-gym-coach-desk/. .output/public/demos/self-love-gym-coach-desk/
           if [ -d public/digital-stickers ]; then
@@ -101,6 +110,13 @@ jobs:
           test -s .output/public/apps/self-love-gym/index.html
           test -s .output/public/self-love-gym/index.html
           test -s .output/public/eating/index.html
+          test -s .output/public/apps/self-love-gym-coaching/index.html
+          test -s .output/public/apps/self-love-gym-coaching/coach-desk.js
+          test -s .output/public/apps/self-love-gym-coaching/coach-desk.css
+          test -s .output/public/shared/slg-free-app-auth.js
+          test -s .output/public/email-preferences/index.html
+          test -s .output/public/command-center/vendor/supabase-js-v2.57.0.umd.js
+          grep -q 'data-app-id="better-eating"' .output/public/eating/index.html
           test -s .output/public/self-love-gym/photos/hero.png
           test -s .output/public/self-love-gym/photos/workouts.png
           test -s .output/public/self-love-gym/photos/coach.png
