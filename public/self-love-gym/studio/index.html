@@ -590,6 +590,20 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
  .marketing-assets{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
+
+.slg-pricing-panel{margin-top:18px;overflow:hidden}
+.slg-pricing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:16px 18px}
+.slg-pricing-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:15px;min-width:0}
+.slg-pricing-card h3{font:400 22px "Anton",sans-serif;margin:0 0 5px}
+.slg-pricing-card .mini-note{margin:0 0 12px}
+.slg-pricing-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.slg-pricing-fields label{display:grid;gap:6px;font-size:10px;font-weight:800;color:#756970}
+.slg-pricing-fields input,.slg-pricing-fields select{width:100%;min-width:0;min-height:42px;padding:9px 10px;border:1px solid #ded2d8;border-radius:9px;background:#fff;color:var(--ink)}
+.slg-pricing-save{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}
+.slg-pricing-save a{font-size:11px;font-weight:800;color:var(--berry)}
+.slg-pricing-state{font-size:10px;font-weight:800;color:#6d5962;margin-top:10px}
+.slg-pricing-note{margin:0 18px 17px;padding:12px 14px;border-radius:10px;background:#fbf1f4;color:#795365;font-size:11px;line-height:1.6}
+@media(max-width:750px){.slg-pricing-grid{grid-template-columns:1fr;padding:12px}.slg-pricing-note{margin:0 12px 12px}.slg-pricing-fields{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -653,9 +667,15 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 <div class="products">
 <div class="product"><div class="eyebrow">PUBLIC WEBSITE</div><strong>Self Love Gym</strong><p>Main landing page with the free workout offer, email access form and Coach Desk information.</p><a href="https://thelaunchera.com/self-love-gym/" target="_blank" rel="noopener">Open landing</a></div>
 <div class="product"><div class="eyebrow">FREE APP</div><strong>Free Workout App · FREE</strong><p>Beginner-friendly workout app. This is the actual app link, separate from the marketing landing page.</p><a href="https://app.thelaunchera.com/self-love-gym/" target="_blank" rel="noopener">Open free app</a></div>
+<div class="product"><div class="eyebrow">FREE MEAL PLANNER</div><strong>Better Eating · FREE</strong><p>A separate meal-prep planner with weekly planning, simple recipes and a grocery list.</p><a href="https://thelaunchera.com/eating/" target="_blank" rel="noopener">Open Better Eating</a></div>
 <div class="product"><div class="eyebrow">MONTHLY SUBSCRIPTION</div><strong>Coach Desk · $2.99</strong><p>Private coaching workspace, billed through Stripe plus applicable taxes.</p><a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Open Stripe</a></div>
 <div class="product"><div class="eyebrow">INTERACTIVE SAMPLE</div><strong>Coach Desk demo</strong><p>Public demonstration with sample data. No client information.</p><a href="https://thelaunchera.com/apps/self-love-gym/?demo=1" target="_blank" rel="noopener">Open demo</a></div>
 </div>
+<section class="panel slg-pricing-panel" id="slg-product-pricing">
+ <div class="panel-head"><div><h2>App pricing settings</h2><small>Manage pricing for your free apps</small></div><small id="product-pricing-status" role="status">Open this section to load settings.</small></div>
+ <div class="slg-pricing-grid" id="product-pricing-list"><p class="mini-note">Pricing settings load after you open Products &amp; links.</p></div>
+ <p class="slg-pricing-note">Saving a paid price here only creates a draft. It does not enable checkout, charge customers or lock either free app. Before charging, connect the app to Stripe and verify paid access.</p>
+</section>
 <div class="tip">Your new Studio handles Self Love Gym inquiries. It does not replace the separate Studio used for your other brand projects.</div>
 </section>
 <section id="page-analytics" hidden>
@@ -783,7 +803,19 @@ const studioDictionary={
  "Welcome back.":"Qué bueno tenerte de vuelta.","Use your existing Self Love Gym administrator email and password. There is no public signup for Studio.":"Inicia sesión con el correo y la contraseña de administradora de Self Love Gym. El Studio no tiene registro público.",
  "Email":"Correo electrónico","Password":"Contraseña","Your password":"Tu contraseña","OPEN MY STUDIO":"ENTRAR A MI STUDIO","Your private workspace uses the same account as Coach Desk admin. Customer subscriptions do not grant Studio access.":"Tu espacio privado utiliza la misma cuenta de administración de Coach Desk. Las suscripciones de clientes no dan acceso al Studio.",
  "Back to Self Love Gym":"Volver a Self Love Gym","Open marketing site":"Abrir sitio web","Exit":"Salir","Refresh":"Actualizar","Refreshing…":"Actualizando…",
- "Overview":"Resumen","Your overview.":"Tu resumen.","Your inquiries.":"Tus consultas.","Products":"Productos","Your analytics.":"Tus estadísticas.","Your checkouts.":"Tus checkouts.","Daily Coach Desk checkouts":"Checkouts diarios de Coach Desk","Review completed, paid Coach Desk subscriptions from Stripe. Archiving saves a private snapshot; it never cancels or deletes a subscription.":"Revisa las suscripciones de Coach Desk completadas y pagadas mediante Stripe. Archivar guarda una copia privada; no cancela ni elimina suscripciones.","Archive today's checkouts":"Archivar los checkouts de hoy","VERIFIED CHECKOUTS TODAY":"CHECKOUTS VERIFICADOS HOY","ARCHIVED TODAY":"ARCHIVADOS HOY","TOTAL ARCHIVED":"TOTAL ARCHIVADO","LATEST ARCHIVE":"ÚLTIMO ARCHIVO","Today's checkouts":"Checkouts de hoy","Archive history":"Historial de archivos","Automatic archiving runs once daily shortly after midnight. Records are grouped by the America/New_York calendar day and remain available here.":"El archivo automático se ejecuta una vez al día poco después de medianoche. Los registros se agrupan por fecha del Este y permanecen disponibles aquí.","No verified checkouts today.":"No hay checkouts verificados hoy.","No archived checkouts yet.":"Todavía no hay checkouts archivados.","Archived":"Archivado","Ready to archive":"Pendiente de archivar","Archive completed.":"Archivo completado.","No new checkouts needed archiving.":"No había checkouts nuevos para archivar.","Loading today's checkouts…":"Cargando los checkouts de hoy…","Loading archive history…":"Cargando el historial de archivos…","Coach Desk customer":"Cliente de Coach Desk","Automatic":"Automático","Manual":"Manual","Could not load checkouts.":"No se pudieron cargar los checkouts.","Could not load archive history.":"No se pudo cargar el historial de archivos.","Your checkouts.":"Tus checkouts.","Freebie orders.":"Solicitudes gratuitas.","Your notifications.":"Tus notificaciones.",
+ "Overview":"Resumen","Your overview.":"Tu resumen.","Your inquiries.":"Tus consultas.","Products":"Productos",
+ "FREE MEAL PLANNER":"PLANIFICADOR GRATUITO DE COMIDAS","Better Eating · FREE":"Better Eating · GRATIS",
+ "A separate meal-prep planner with weekly planning, simple recipes and a grocery list.":"Un planificador de comidas independiente con planificación semanal, recetas sencillas y lista de compras.",
+ "Open Better Eating":"Abrir Better Eating","App pricing settings":"Configuración de precios de las aplicaciones","Manage pricing for your free apps":"Administra los precios de tus aplicaciones gratuitas",
+ "Open this section to load settings.":"Abre esta sección para cargar la configuración.","Pricing settings load after you open Products & links.":"La configuración de precios se carga al abrir Productos y enlaces.",
+ "Saving a paid price here only creates a draft. It does not enable checkout, charge customers or lock either free app. Before charging, connect the app to Stripe and verify paid access.":"Guardar un precio de pago aquí solo crea un borrador. No activa el checkout, no cobra a los clientes ni bloquea ninguna de las aplicaciones gratuitas. Antes de cobrar, conecta la aplicación con Stripe y verifica el acceso de pago.",
+ "Pricing mode":"Modalidad de precio","Free · live":"Gratis · activa","Paid price draft · checkout off":"Precio de pago en borrador · checkout desactivado",
+ "Price (USD)":"Precio (USD)","Billing period":"Período de facturación","One-time":"Pago único","Monthly":"Mensual","Yearly":"Anual","Save price":"Guardar precio",
+ "Open app":"Abrir aplicación","FREE · LIVE":"GRATIS · ACTIVA","PAID PRICE DRAFT · CHECKOUT OFF":"PRECIO EN BORRADOR · CHECKOUT DESACTIVADO",
+ "Loading pricing settings…":"Cargando configuración de precios…","Pricing settings loaded.":"Configuración de precios cargada.",
+ "Could not load product pricing settings.":"No se pudo cargar la configuración de precios.","Saved. Checkout remains off.":"Guardado. El checkout sigue desactivado.",
+ "Could not save this price.":"No se pudo guardar este precio.","Enter a price greater than zero.":"Introduce un precio mayor que cero.",
+ "Admin pricing controls":"Controles de precios de administración","Your analytics.":"Tus estadísticas.","Your checkouts.":"Tus checkouts.","Daily Coach Desk checkouts":"Checkouts diarios de Coach Desk","Review completed, paid Coach Desk subscriptions from Stripe. Archiving saves a private snapshot; it never cancels or deletes a subscription.":"Revisa las suscripciones de Coach Desk completadas y pagadas mediante Stripe. Archivar guarda una copia privada; no cancela ni elimina suscripciones.","Archive today's checkouts":"Archivar los checkouts de hoy","VERIFIED CHECKOUTS TODAY":"CHECKOUTS VERIFICADOS HOY","ARCHIVED TODAY":"ARCHIVADOS HOY","TOTAL ARCHIVED":"TOTAL ARCHIVADO","LATEST ARCHIVE":"ÚLTIMO ARCHIVO","Today's checkouts":"Checkouts de hoy","Archive history":"Historial de archivos","Automatic archiving runs once daily shortly after midnight. Records are grouped by the America/New_York calendar day and remain available here.":"El archivo automático se ejecuta una vez al día poco después de medianoche. Los registros se agrupan por fecha del Este y permanecen disponibles aquí.","No verified checkouts today.":"No hay checkouts verificados hoy.","No archived checkouts yet.":"Todavía no hay checkouts archivados.","Archived":"Archivado","Ready to archive":"Pendiente de archivar","Archive completed.":"Archivo completado.","No new checkouts needed archiving.":"No había checkouts nuevos para archivar.","Loading today's checkouts…":"Cargando los checkouts de hoy…","Loading archive history…":"Cargando el historial de archivos…","Coach Desk customer":"Cliente de Coach Desk","Automatic":"Automático","Manual":"Manual","Could not load checkouts.":"No se pudieron cargar los checkouts.","Could not load archive history.":"No se pudo cargar el historial de archivos.","Your checkouts.":"Tus checkouts.","Freebie orders.":"Solicitudes gratuitas.","Your notifications.":"Tus notificaciones.",
  "NEW INQUIRIES":"CONSULTAS NUEVAS","TOTAL MESSAGES":"TOTAL DE MENSAJES","IN PROGRESS":"EN PROCESO","RESOLVED":"RESUELTAS",
  "Recent inquiries":"Consultas recientes","View all":"Ver todas","Inquiry details":"Detalles de la consulta","Choose a message":"Selecciona un mensaje","All inquiries from the Contact Me form arrive here. Sign-in and stored messages are protected by Supabase permissions, not by hiding this page.":"Todas las consultas del formulario de contacto llegan aquí. El acceso y los mensajes están protegidos por permisos, no solo por ocultar esta página.",
  "Search inquiries":"Buscar consultas","All statuses":"Todos los estados","New":"Nueva","Contacted":"Contactada","In progress":"En proceso","Resolved":"Resuelta",
@@ -1347,5 +1379,71 @@ window.addEventListener("focus",()=>{if(ownerReady)refresh()});
 setInterval(()=>{if(ownerReady&&document.visibilityState==="visible")refresh()},45000);
 if(innerWidth<=750)$("mobile-logout").style.display="inline-flex";
 try{const {data}=await client.auth.getSession();if(data.session)await verifyOwner()}catch(e){setError("login-error","Please sign in to open your Studio.")}
+
+// Owner-only pricing drafts for both currently free Self Love Gym apps.
+const slgPricedApps=[
+ {id:"self-love-gym-free",name:"Self Love Gym · Free Workout App",url:"https://app.thelaunchera.com/self-love-gym/",description:"Beginner-friendly workout app."},
+ {id:"better-eating",name:"Better Eating · Meal Prep Planner",url:"https://thelaunchera.com/eating/",description:"Weekly meal planner, recipes and grocery list."}
+];
+function slgPricingStatus(mode){return mode==="paid"?tr("PAID PRICE DRAFT · CHECKOUT OFF","PRECIO EN BORRADOR · CHECKOUT DESACTIVADO"):tr("FREE · LIVE","GRATIS · ACTIVA")}
+async function loadProductPricingSettings(){
+ if(!ownerReady)return;
+ const target=$("product-pricing-list"),status=$("product-pricing-status");
+ if(!target||!status)return;
+ status.textContent=tr("Loading pricing settings…","Cargando configuración de precios…");
+ target.replaceChildren();
+ try{
+  const ids=slgPricedApps.map(p=>p.id);
+  const {data,error}=await client.from("slg_product_settings").select("id,name,price_usd,access_mode,billing_period,public_status,updated_at").in("id",ids);
+  if(error)throw error;
+  const byId=new Map((data||[]).map(row=>[row.id,row]));
+  for(const product of slgPricedApps){
+   const saved=byId.get(product.id);
+   const card=make("article","slg-pricing-card");
+   card.append(make("h3","",product.name));
+   card.append(make("p","mini-note",product.description));
+   const fields=make("div","slg-pricing-fields");
+   const modeLabel=make("label","",tr("Pricing mode","Modalidad de precio"));
+   const mode=document.createElement("select");
+   for(const [value,label] of [["free",tr("Free · live","Gratis · activa")],["paid",tr("Paid price draft · checkout off","Precio de pago en borrador · checkout desactivado")]]){const opt=document.createElement("option");opt.value=value;opt.textContent=label;mode.append(opt)}
+   modeLabel.append(mode);
+   const priceLabel=make("label","",tr("Price (USD)","Precio (USD)"));
+   const price=document.createElement("input");price.type="number";price.min="0";price.max="99999";price.step="0.01";price.inputMode="decimal";price.value=Number(saved?.price_usd||0).toFixed(2);priceLabel.append(price);
+   const billingLabel=make("label","",tr("Billing period","Período de facturación"));
+   const billing=document.createElement("select");
+   for(const [value,label] of [["one_time",tr("One-time","Pago único")],["month",tr("Monthly","Mensual")],["year",tr("Yearly","Anual")]]){const opt=document.createElement("option");opt.value=value;opt.textContent=label;billing.append(opt)}
+   billingLabel.append(billing);
+   fields.append(modeLabel,priceLabel,billingLabel);
+   const actions=make("div","slg-pricing-save");
+   const save=make("button","btn pink small",tr("Save price","Guardar precio"));save.type="button";
+   const open=document.createElement("a");open.href=product.url;open.target="_blank";open.rel="noopener";open.textContent=tr("Open app","Abrir aplicación");
+   const state=make("div","slg-pricing-state",saved?slgPricingStatus(saved.access_mode):tr("Unavailable","No disponible"));
+   if(!saved){mode.disabled=price.disabled=billing.disabled=save.disabled=true;state.textContent=tr("Pricing record missing. Contact support.","Falta el registro de precios. Contacta con soporte.");}
+   else{
+    mode.value=saved.access_mode;billing.value=saved.billing_period||"one_time";
+    price.disabled=saved.access_mode!=="paid";billing.disabled=saved.access_mode!=="paid";
+    mode.addEventListener("change",()=>{const paid=mode.value==="paid";price.disabled=billing.disabled=!paid;if(!paid){price.value="0.00";billing.value="one_time"}});
+    save.addEventListener("click",async()=>{
+     const nextMode=mode.value,nextPrice=Number(price.value);
+     if(nextMode==="paid"&&(!Number.isFinite(nextPrice)||nextPrice<=0)){state.textContent=tr("Enter a price greater than zero.","Introduce un precio mayor que cero.");return}
+     save.disabled=true;state.textContent=tr("Saving…","Guardando…");
+     try{
+      const payload={name:saved.name,access_mode:nextMode,price_usd:nextMode==="paid"?Number(nextPrice.toFixed(2)):0,billing_period:nextMode==="paid"?billing.value:null,updated_at:new Date().toISOString(),updated_by:activeUser.id};
+      const {data:updated,error:updateError}=await client.from("slg_product_settings").update(payload).eq("id",product.id).select("id,price_usd,access_mode,billing_period,updated_at").single();
+      if(updateError||!updated)throw updateError||new Error("No pricing row updated.");
+      state.textContent=slgPricingStatus(updated.access_mode);
+      status.textContent=tr("Saved. Checkout remains off.","Guardado. El checkout sigue desactivado.");
+     }catch(err){state.textContent=tr("Could not save this price.","No se pudo guardar este precio.")+" "+(err.message||"")}
+     finally{save.disabled=false}
+    });
+   }
+   actions.append(save,open);card.append(fields,actions,state);target.append(card);
+  }
+  status.textContent=tr("Pricing settings loaded.","Configuración de precios cargada.");
+ }catch(err){status.textContent=tr("Could not load product pricing settings.","No se pudo cargar la configuración de precios.")+" "+(err.message||"")}
+}
+document.querySelector('[data-page="products"]').addEventListener("click",()=>{if(ownerReady)loadProductPricingSettings()});
+$("refresh").addEventListener("click",()=>{if(ownerReady&&currentPage==="products")loadProductPricingSettings()});
+
 </script>
 </body></html>
