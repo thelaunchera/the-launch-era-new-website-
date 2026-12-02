@@ -15,7 +15,7 @@ Deno.serve(async(req:Request)=>{
  try{
   const body=await req.json().catch(()=>({}));const action=String(body.action??"config");
   const {settings,price}=await getConfig();
-  if(action==="config")return json(req,{ok:true,amount:price.amount,currency:price.currency,interval:price.billing_interval,trialPeriodDays:settings.trial_period_days,allowPromotionCodes:settings.allow_promotion_codes});
+  if(action==="config")return json(req,{ok:true,amount:price.amount,currency:price.currency,interval:price.billing_interval,trialPeriodDays:settings.trial_period_days,allowPromotionCodes:settings.allow_promotion_codes,checkoutReady:STRIPE_KEY.startsWith("sk_live_")});
   if(action!=="create")return json(req,{error:"Unknown checkout action."},400);
   if(!STRIPE_KEY.startsWith("sk_live_"))return json(req,{error:"Checkout is temporarily unavailable."},503);
   const requestId=String(body.requestId??"");
