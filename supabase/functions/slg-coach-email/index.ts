@@ -206,7 +206,7 @@ Deno.serve(async(req:Request)=>{
     }
     if(action==="queue-update") {
       const id=String(body.id??""),recipient=String(body.recipient??"").trim().toLowerCase(),subject=String(body.subject??"").trim(),message=String(body.message??"").trim(),locale=body.locale==="es"?"es":"en";
-      if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipient)||!subject||subject.length>200||!message||message.length>12000) throw new Error("Enter a valid recipient, subject and message.");
+      if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||!subject||subject.length>200||!message||message.length>12000) throw new Error("Enter a valid recipient, subject and message.");
       const rows=await db("coach_email_queue?id=eq."+encodeURIComponent(id)+"&coach_id=eq."+encodeURIComponent(user.id)+"&locked_at=is.null&status=in.(pending,needs_review,failed)&select=id,status",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({recipient,subject,body:message,locale,status:"needs_review",approved_at:null,approved_by:null,last_error:"Draft edited. Explicit coach approval is required again."})});
       if(!Array.isArray(rows)||!rows.length) return json(req,{error:"This message is already processing or is no longer available."},409);
       return json(req,{ok:true,item:rows[0],requires_approval:true});
