@@ -56,7 +56,7 @@ jobs:
           node-version: 22
 
       - name: Build Cloudflare static asset bundle
-        run: npm install --no-audit --no-fund && npm run build
+        run: npm install --legacy-peer-deps --no-audit --no-fund && npm run build
 
       - name: Verify Cloudflare shared app assets
         run: |
