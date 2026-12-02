@@ -1121,7 +1121,7 @@ function renderMarketingCalendar(){
   const cell=make("div","marketing-calendar-day");
   if(year===today.getFullYear()&&month===today.getMonth()&&day===today.getDate())cell.classList.add("today");
   const number=make("button","",String(day));number.type="button";number.setAttribute("aria-label",marketingText("Add content on ","Añadir contenido el ")+day);
-  number.addEventListener("click",()=>{resetMarketingForm();$("marketing-date").value=new Date(year,month,day,9,0,0).toISOString().slice(0,16);$("marketing-form").hidden=false;$("marketing-title").focus();$("marketing-form").scrollIntoView({behavior:"smooth",block:"start"})});
+  number.addEventListener("click",()=>{resetMarketingForm();$("marketing-date").value=year+"-"+String(month+1).padStart(2,"0")+"-"+String(day).padStart(2,"0")+"T09:00";$("marketing-form").hidden=false;$("marketing-title").focus();$("marketing-form").scrollIntoView({behavior:"smooth",block:"start"})});
   cell.append(number);
   const dateKey=year+"-"+String(month+1).padStart(2,"0")+"-"+String(day).padStart(2,"0");
   marketingRows.filter(r=>r.scheduled_for&&new Date(r.scheduled_for).getFullYear()===year&&new Date(r.scheduled_for).getMonth()===month&&new Date(r.scheduled_for).getDate()===day).slice(0,3).forEach(row=>{
