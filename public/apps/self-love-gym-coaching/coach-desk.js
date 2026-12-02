@@ -2,6 +2,7 @@
 const SUPABASE_URL='https://atrkarecooxkzmpkxrdu.supabase.co';
 const SUPABASE_KEY='sb_publishable_1gFrwfVfMlw1JkA1DRGb6g_eSLokc7H';
 const APP_URL='https://thelaunchera.com/apps/self-love-gym-coaching/';
+const AUTH_REDIRECT_URL='https://thelaunchera.com/apps/self-love-gym/';
 const EMAIL_FN=SUPABASE_URL+'/functions/v1/slg-coach-email';
 const $=id=>document.getElementById(id);
 const state={client:null,user:null,workspace:null,page:'overview',lang:'en',emailStatus:null,prefs:{},templateKey:'inquiry',templateLang:'en',search:'',busy:false,inbox:[],replyMessage:null};
@@ -117,7 +118,7 @@ function openReply(id){const m=state.inbox.find(x=>x.id===id);if(!m)return;state
 async function disconnectEmail(){if(!confirm('Disconnect the connected mailbox?'))return;try{await emailAction({action:'disconnect'});await refreshEmailStatus();render();notify('Mailbox disconnected.')}catch(e){notify(e.message,true)}}
 async function signOut(){await state.client.auth.signOut();state.user=null;showAuth()}
 $('signInForm').addEventListener('submit',async e=>{e.preventDefault();if(state.busy)return;state.busy=true;const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;setAuthMessage('Signing in…');try{const {error}=await state.client.auth.signInWithPassword({email:$('loginEmail').value.trim().toLowerCase(),password:$('loginPassword').value});if(error)throw error;setAuthMessage('Signed in. Opening your workspace…')}catch(err){setAuthMessage(err.message||'Sign in failed.',true)}finally{state.busy=false;btn.disabled=false}});
-$('forgotPassword').addEventListener('click',async()=>{const email=$('loginEmail').value.trim().toLowerCase();if(!email){setAuthMessage('Enter your account email first.',true);return}try{const {error}=await state.client.auth.resetPasswordForEmail(email,{redirectTo:APP_URL});if(error)throw error;setAuthMessage('If this email has an account, a password reset link will arrive shortly.')}catch(e){setAuthMessage(e.message,true)}});
+$('forgotPassword').addEventListener('click',async()=>{const email=$('loginEmail').value.trim().toLowerCase();if(!email){setAuthMessage('Enter your account email first.',true);return}try{const {error}=await state.client.auth.resetPasswordForEmail(email,{redirectTo:AUTH_REDIRECT_URL});if(error)throw error;setAuthMessage('If this email has an account, a password reset link will arrive shortly.')}catch(e){setAuthMessage(e.message,true)}});
 $('signOut').addEventListener('click',signOut);$('signOutBlocked').addEventListener('click',signOut);$('modalClose').addEventListener('click',closeModal);$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 init();
 })();
