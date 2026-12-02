@@ -1,3 +1,7 @@
+## 2026-12-02 — Analytics source-event idempotency and bot attribution follow-up
+- The Stripe webhook uses `source_event_id` as the PostgREST upsert conflict target. Its unique index is deliberately non-partial so `on_conflict=source_event_id` can infer it; nullable values still allow multiple browser events with no Stripe source ID.
+- Checkout-attribution constraints also permit `bot` so automated checkout events can remain separated. Customer purchases in the Studio require `visitor` attribution; internal, test, bot and unclassified paid orders are shown separately.
+
 ## 2026-12-02 — Pop & Peel analytics traffic classification and funnel events (FEATURE BRANCH)
 - No public or private route changed. Storefront remains `/pop-and-peel/`; owner analytics remain in the private `/pop-peel-studio/` → Estadísticas y ventas panel.
 - Analytics events distinguish page views, item selection, confirmed product-detail views, cart views, cart additions/removals, checkout start, checkout session creation, and server-confirmed purchase. A product click is no longer counted as a product view; `view_item` is emitted after the preview/detail reader successfully loads.
