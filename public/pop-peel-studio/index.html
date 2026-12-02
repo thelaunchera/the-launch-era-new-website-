@@ -486,7 +486,7 @@ async function renderRoadmap(run){const rows=await studioSetting('pop_peel_produ
 async function renderStudioAnalytics(run){
  const since=new Date(Date.now()-30*86400000).toISOString();
  const [orders,attempts,assets,catalog,eventResult,dailyArchiveResult]=await Promise.all([
-  read('orders'),orderRead('shop_checkout_attempts','order_id,payment_confirmed_at,stripe_session_id','order_id'),
+  read('orders'),orderRead('shop_checkout_attempts','order_id,payment_confirmed_at,stripe_session_id,analytics_traffic_class','order_id'),
   orderRead('shop_order_assets','order_id,public_id,title,quantity','public_id'),catalogRows('shop_catalog','public_id'),
   sb.from('pp_analytics_events').select('event_name,session_id,visitor_id,traffic_class,order_id,event_value_cents,page_path,referrer_host,utm_source,utm_medium,utm_campaign,device_category,entity_type,entity_id,created_at').eq('is_archived',false).gte('created_at',since).order('created_at',{ascending:false}).limit(10000),
   sb.from('pp_analytics_daily_archive').select('day,page_views,sessions,product_views,add_to_cart,checkouts,freebies').order('day',{ascending:false}).limit(3650)
@@ -495,13 +495,15 @@ async function renderStudioAnalytics(run){
  view.replaceChildren();header('Estadísticas y ventas','Visitas, comportamiento y ventas verificadas · Pop & Peel Studio');
  const attemptMap=new Map(attempts.map(x=>[x.order_id,x]));
  const paid=orders.filter(o=>!o.is_test&&['paid','fulfilled'].includes(o.status)&&attemptMap.get(o.id)?.payment_confirmed_at&&attemptMap.get(o.id)?.stripe_session_id);
- const paidIds=new Set(paid.map(o=>o.id));
- const paid30=paid.filter(o=>Date.parse(attemptMap.get(o.id).payment_confirmed_at)>=Date.now()-30*86400000);
+ const paidCustomer=paid.filter(o=>attemptMap.get(o.id)?.analytics_traffic_class==='visitor');
+ const paidInternal=paid.filter(o=>attemptMap.get(o.id)?.analytics_traffic_class==='internal');
+ const paidUnclassified=paid.filter(o=>!['visitor','internal'].includes(attemptMap.get(o.id)?.analytics_traffic_class));
+ const paid30=paidCustomer.filter(o=>Date.parse(attemptMap.get(o.id).payment_confirmed_at)>=Date.now()-30*86400000);
  const todayKey=easternDay(Date.now());
  const today=paid.filter(o=>easternDay(attemptMap.get(o.id).payment_confirmed_at)===todayKey);
  const total=paid.reduce((n,o)=>n+Number(o.total_cents||0),0);
  const todayTotal=today.reduce((n,o)=>n+Number(o.total_cents||0),0);
- studioMetrics([[money(todayTotal),'Cobros confirmados hoy · ET'],[money(total),'Ingresos brutos confirmados'],[paid.length,'Pedidos pagados verificados'],[paid.length?money(total/paid.length):'—','Ticket medio']]);
+ studioMetrics([[money(todayTotal),'Cobros verificados hoy · ET'],[money(total),'Ingresos brutos verificados'],[paid.length,'Pedidos pagados verificados'],[paidCustomer.length,'Compras de visitantes'],[paidInternal.length,'Compras internas'],[paidUnclassified.length,'Compras sin origen clasificado'],[paid.length?money(total/paid.length):'—','Ticket medio · todos los cobros']]);
  const allEvents=eventResult.error?[]:(eventResult.data||[]);
  const events=allEvents.filter(e=>e.traffic_class==='visitor');
  const trafficCounts={internal:allEvents.filter(e=>e.traffic_class==='internal').length,test:allEvents.filter(e=>e.traffic_class==='test').length,bots:allEvents.filter(e=>e.traffic_class==='bot').length,unclassified:allEvents.filter(e=>e.traffic_class==='unclassified'||!e.traffic_class).length};
