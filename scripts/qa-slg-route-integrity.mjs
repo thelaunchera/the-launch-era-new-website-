@@ -74,7 +74,7 @@ const coach = products.products.find((item) => item.id === 'self-love-gym-coach-
 assert(coach?.price_usd === 4.99 && coach.subscription_price_id === 'price_1UiItsCnlGzKRSIMKSW16RXl', 'Coach Desk metadata must match the active $4.99 price.');
 assert(coach.billing_status === 'stripe_live_dynamic_checkout_configured' && coach.checkout_mode === 'server_created_stripe_checkout_session', 'Coach Desk must identify its live dynamic checkout route.');
 assert(!coach.checkout_url, 'Do not publish the inactive legacy $2.99 payment link as a checkout URL.');
-assert(coach.tax_registration_status === 'none_configured', 'Tax registration state must remain explicit until registrations are confirmed.');
+assert(coach.tax_registration_status === 'florida_state_sales_tax_active' && coach.stripe_tax_registration_id === 'taxreg_1UiL0ZCnlGzKRSIMus4UKtDn', 'Coach Desk Studio metadata must match the active Florida Stripe Tax registration.');
 assert(read('public/self-love-gym/studio/index.html').includes('Coach Desk · $4.99'), 'Studio does not show the $4.99 Coach Desk price.');
 
 const webhook = read('supabase/functions/coach-desk-stripe-webhook/index.ts');
