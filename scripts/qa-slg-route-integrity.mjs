@@ -35,6 +35,9 @@ assert(eating.includes('../shared/slg-free-app-auth.js?v=2'), 'Better Eating doe
 const sharedAuth = read('public/shared/slg-free-app-auth.js');
 assert(sharedAuth.includes('/functions/v1/slg-app-auth-link'), 'Free apps do not use the shared auth-link endpoint.');
 assert(!sharedAuth.includes('signInWithOtp('), 'Legacy OTP path remains in the shared auth script.');
+const authLink = read('supabase/functions/slg-app-auth-link/index.ts');
+assert(authLink.includes('normalizedReturnUrl(actualRedirect)'), 'Auth-link generator must reject unexpected redirects such as localhost.');
+assert(authLink.includes('redirect allowlist'), 'Auth-link generator must explain how to fix a rejected production redirect.');
 
 const products = JSON.parse(read('public/self-love-gym/studio-products.json'));
 for (const id of ['self-love-gym-free', 'better-eating']) {
