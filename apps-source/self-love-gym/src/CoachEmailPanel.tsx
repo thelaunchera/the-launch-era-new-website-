@@ -84,8 +84,8 @@ export default function CoachEmailPanel({ language, onPreferencesChange }: Props
       <span className="coach-email-status">{status.connected ? (es?'Envío conectado':'Sending connected') : (es?'No conectado':'Not connected')}</span>
     </div>
     {!status.inboundReady && <div className="coach-email-forwarding" role="note">
-      <strong>{es?'Falta activar la recepción de respuestas':'One inbox step remains for incoming replies'}</strong>
-      <p>{es?'En el proveedor donde recibes el correo de coaching@thelaunchera.com, configura el reenvío de esa dirección a esta dirección segura de Resend:':'In the email provider that receives coaching@thelaunchera.com, forward that address to this Resend receiving address:'}</p>
+      <strong>{es?'Recepción de respuestas':'Incoming reply routing'}</strong>
+      <p>{es?'Si todavía no lo has hecho, configura en tu proveedor de correo el reenvío de coaching@thelaunchera.com a esta dirección segura de Resend:':'If you have not already, set up forwarding for coaching@thelaunchera.com at your email provider to this Resend receiving address:'}</p>
       <code>{status.receivingAddress || 'd2021805@nupelke.resend.app'}</code>
       <small>{es?'No cambies los registros MX del dominio. Solo configura el reenvío de esa dirección.':'Do not change the domain MX records. Set up forwarding for this address only.'}</small>
     </div>}
