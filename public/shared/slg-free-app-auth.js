@@ -123,6 +123,7 @@
   }
   async function start(){
     if(!APP_ID||!window.supabase?.createClient)return;makeRoot();
+    if(state.cooldownUntil>Date.now()){state.cooldownTimer=setTimeout(()=>{state.cooldownUntil=0;sessionStorage.removeItem(COOLDOWN_KEY);renderGate();},state.cooldownUntil-Date.now()+100);}
     state.client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"implicit"}});
     state.client.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){state.session=null;state.handledUser="";state.paywall=false;hideGate(false);return;}if(session&&(event==="SIGNED_IN"||event==="INITIAL_SESSION"))setTimeout(()=>handleSession(session),0);});
     const {data}=await state.client.auth.getSession();if(data?.session)await handleSession(data.session);else hideGate(false);
