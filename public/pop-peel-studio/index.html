@@ -276,38 +276,58 @@ async function renderCardGifts(run){
  if(run!==epoch||tab!=='card-gifts')return;
  const current=(catalogResult.data||[]).map(x=>x.public_id);
  const eligible=rows.filter(r=>r.published&&r.sale_enabled&&r.original_verified&&r.preview_qa==='passed'&&r.review_state==='qualified'&&r.storage_path).sort((a,b)=>a.title.localeCompare(b.title));
- const byId=new Map(rows.map(r=>[r.public_id,r]));const eligibleIds=new Set(eligible.map(r=>r.public_id));let selected=new Set(current.filter(id=>eligibleIds.has(id)));
- view.replaceChildren();header('Card Club · Gift Stickers','Elige los 10 stickers que aparecen como regalo en el editor de tarjetas. El comprador seguirá escogiendo exactamente 2.');
+ const byId=new Map(rows.map(r=>[r.public_id,r]));const eligibleIds=new Set(eligible.map(r=>r.public_id));
+ // Keep every currently-live ID visible in the editable selection, including IDs
+ // that are no longer eligible, so the Studio owner can explicitly remove them.
+ let selected=new Set(current);
+ view.replaceChildren();header('Card Club · Gift Stickers','Administra los 10 stickers gratuitos del editor. Puedes quitar cualquiera de los actuales y sustituirlo por otro diseño elegible. El comprador seguirá escogiendo exactamente 2.');
  const metrics=el('div','metrics');
- for(const [n,l] of [[current.length,'Stickers actuales'],[eligible.length,'Diseños elegibles'],[Math.max(0,10-current.length),'Espacios por completar'],[2,'Regalos por comprador']]){const m=el('div','metric');m.append(el('strong','',n),el('small','',l));metrics.append(m)}
+ for(const [n,l] of [[current.length,'Stickers actualmente activos'],[eligible.length,'Diseños elegibles'],[Math.max(0,10-selected.size),'Espacios disponibles'],[2,'Regalos por comprador']]){const m=el('div','metric');m.append(el('strong','',n),el('small','',l));metrics.append(m)}
  view.append(metrics);
- const note=section('Colección gratuita del Card Club');note.append(el('p','muted','Solo puedes seleccionar diseños que ya estén publicados, tengan original verificado y preview aprobado. Guardar reemplaza la selección vigente de 10; no cambia precios ni pedidos anteriores.'));
+ const note=section('Gestionar los 10 stickers gratuitos');
+ note.append(el('p','muted','Primero quita los stickers que quieras reemplazar en “Selección que estás preparando”. Después añade nuevos diseños desde la galería y guarda. Los cambios no afectan la selección pública hasta que guardes los 10.'));
  const controls=el('div','bar'),count=el('strong','',selected.size+' / 10 seleccionados');
+ const clear=button('Quitar todos',()=>{selected.clear();draw()},false);
  const save=button('Guardar los 10 stickers',async()=>{
-  const ids=[...selected];if(ids.length!==10){message('#notice','Selecciona exactamente 10 stickers.');return}
+  const ids=[...selected];
+  if(ids.length!==10){message('#notice','Debes dejar exactamente 10 stickers seleccionados.');return}
+  if(ids.some(id=>!eligibleIds.has(id))){message('#notice','Quita los stickers marcados como no elegibles y sustitúyelos por diseños aprobados.');return}
   save.disabled=true;
   try{const {data,error}=await sb.rpc('studio_set_card_bonus_catalog',{p_public_ids:ids});if(error)throw error;if(Number(data)!==10)throw Error('La selección no se confirmó.');message('#notice','Los 10 stickers de regalo se actualizaron.','ok');await renderCardGifts(epoch)}
   catch(e){message('#notice',e.message||'No se pudo guardar la selección.')}
   finally{save.disabled=false}
  },true);
- save.disabled=selected.size!==10;controls.append(count,save);note.append(controls);
- const search=el('input');search.type='search';search.placeholder='Buscar stickers…';search.setAttribute('aria-label','Buscar stickers elegibles');note.append(search);
+ controls.append(count,clear,save);note.append(controls);
+ const selectedPanel=section('Selección que estás preparando');
+ const selectedGrid=el('div','library-grid');selectedPanel.append(selectedGrid);note.append(selectedPanel);
+ const search=el('input');search.type='search';search.placeholder='Buscar nuevos stickers…';search.setAttribute('aria-label','Buscar stickers elegibles');note.append(search);
+ note.append(el('p','muted','La galería muestra solo diseños publicados, con original verificado y preview aprobado.'));
  const grid=el('div','library-grid');note.append(grid);
  function draw(){
-  count.textContent=selected.size+' / 10 seleccionados';save.disabled=selected.size!==10;
-  const q=normalize(search.value);grid.replaceChildren();
-  for(const r of eligible.filter(x=>normalize(x.title+' '+x.category+' '+x.public_id).includes(q))){
-   const c=el('article','sticker-card'),art=el('div','sticker-art'),img=el('img');img.loading='lazy';img.alt=r.title;img.src=PREVIEW_BASE+encodeURIComponent(r.public_id)+'?v=5';img.onerror=()=>art.replaceChildren(el('span','','Preview no disponible'));art.append(img);
-   const info=el('div','sticker-info'),check=el('input');check.type='checkbox';check.checked=selected.has(r.public_id);check.setAttribute('aria-label','Incluir '+r.title);
-   check.onchange=()=>{if(check.checked){if(selected.size>=10){check.checked=false;message('#notice','Ya tienes 10 seleccionados. Quita uno antes de añadir otro.');return}selected.add(r.public_id)}else selected.delete(r.public_id);draw()};
-   info.append(check,el('h3','',r.title),el('small','',r.category));c.append(art,info);grid.append(c);
+  count.textContent=selected.size+' / 10 seleccionados';
+  const valid=selected.size===10&&[...selected].every(id=>eligibleIds.has(id));
+  save.disabled=!valid;clear.disabled=selected.size===0;
+  const prepared=[...selected];selectedGrid.replaceChildren();
+  if(!prepared.length)selectedGrid.append(empty('Todavía no has seleccionado stickers. Añade diseños desde la galería.'));
+  for(const id of prepared){
+   const r=byId.get(id),isEligible=eligibleIds.has(id),c=el('article','sticker-card');
+   const art=el('div','sticker-art');
+   if(r?.public_id){const img=el('img');img.loading='lazy';img.alt=r.title||id;img.src=PREVIEW_BASE+encodeURIComponent(id)+'?v=5';img.onerror=()=>art.replaceChildren(el('span','','Preview no disponible'));art.append(img)}
+   else art.append(el('span','','Sin preview'));
+   const info=el('div','sticker-info');info.append(el('h3','',r?.title||id),el('small','',isEligible?(r.category||'Elegible'):'No elegible · quítalo para sustituirlo'));
+   const remove=button('Quitar',()=>{selected.delete(id);draw()},false);info.append(remove);c.append(art,info);selectedGrid.append(c);
   }
-  if(!grid.children.length)grid.append(empty('No hay diseños elegibles para este filtro.'));
+  const q=normalize(search.value);grid.replaceChildren();
+  for(const r of eligible.filter(x=>!selected.has(x.public_id)&&normalize(x.title+' '+x.category+' '+x.public_id).includes(q))){
+   const c=el('article','sticker-card'),art=el('div','sticker-art'),img=el('img');img.loading='lazy';img.alt=r.title;img.src=PREVIEW_BASE+encodeURIComponent(r.public_id)+'?v=5';img.onerror=()=>art.replaceChildren(el('span','','Preview no disponible'));art.append(img);
+   const info=el('div','sticker-info'),add=button('Añadir',()=>{if(selected.size>=10){message('#notice','Ya tienes 10 seleccionados. Quita uno arriba antes de añadir otro.');return}selected.add(r.public_id);draw()},true);
+   info.append(el('h3','',r.title),el('small','',r.category),add);c.append(art,info);grid.append(c);
+  }
+  if(!grid.children.length)grid.append(empty('No hay más diseños elegibles para este filtro.'));
  }
  search.oninput=draw;draw();
- const unavailable=current.filter(id=>!eligible.some(r=>r.public_id===id));
- if(unavailable.length){const warning=section('Selección anterior no disponible');warning.append(el('p','muted',unavailable.length+' sticker(s) ya no cumplen los requisitos de publicación. No se cambiarán hasta que guardes una nueva selección de 10.'));for(const id of unavailable)warning.append(el('p','muted',(byId.get(id)?.title||id)+' · conserva su estado actual hasta guardar.'))}
 }
+
 async function renderPurchaseBonuses(run){
  const {data,error}=await sb.from('pp_purchase_bonus_resources').select('*').order('resource_key').order('language');
  if(error)throw error;
