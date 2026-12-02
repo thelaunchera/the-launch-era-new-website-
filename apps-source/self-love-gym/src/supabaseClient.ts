@@ -205,4 +205,19 @@ export const coachEmailMailbox = {
   async disconnect() {
     await coachEmailRequest({ action: 'disconnect' });
   },
+  async inbox(): Promise<CoachEmailInboxItem[]> {
+    const data = await coachEmailRequest({ action: 'inbox', limit: 25 });
+    return Array.isArray(data.messages) ? data.messages as CoachEmailInboxItem[] : [];
+  },
+  async send(to: string, subject: string, body: string, replyToMessageId?: string, locale: 'en' | 'es' = 'en') {
+    await coachEmailRequest({ action: 'send', to, subject, body, replyToMessageId, locale, eventKey: 'reply' });
+  },
+};
+
+export type CoachEmailInboxItem = {
+  id: string;
+  subject?: string;
+  snippet?: string;
+  from?: { email?: string; name?: string }[];
+  receivedAt?: string;
 };
