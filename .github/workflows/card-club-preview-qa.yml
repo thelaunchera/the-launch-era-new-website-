@@ -38,7 +38,8 @@ jobs:
                   const order=await page.evaluate(()=>['#editor > .previewpanel','#ppEditorHeading','#ppFormatChoice'].map(q=>document.querySelector(q).getBoundingClientRect().top));
                   assert(order[0]<order[1]&&order[1]<order[2],(width<=640?'mobile':'tablet')+' editor: Live Preview first, then heading and customization');
                   const boxes=await page.evaluate(()=>['#editor > .previewpanel','#ppEditorHeading','#ppFormatChoice'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return {left:r.left,right:r.right,width:r.width}}));
-                  assert(boxes.every(b=>b.left>=-1&&b.right<=innerWidth+1),'mobile/tablet editor panels fit viewport');
+                  const viewportWidth=await page.evaluate(()=>innerWidth);
+                  assert(boxes.every(b=>b.left>=-1&&b.right<=viewportWidth+1),'mobile/tablet editor panels fit viewport');
                 }
                 for (let i=0;i<4 && await page.locator('#catalogMore').isVisible();i++) {
                   const previous=await page.locator('#gallery [data-pick]').count();
