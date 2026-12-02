@@ -46,6 +46,7 @@ jobs:
         run: |
           node scripts/qa-better-eating.mjs
           node scripts/qa-slg-route-integrity.mjs
+          node apps-source/self-love-gym/qa/billing-regression.mjs
           node scripts/qa-route-integrity.mjs --static
       - name: Install Chromium for responsive Coach Desk QA
         working-directory: apps-source/self-love-gym
