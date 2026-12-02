@@ -17,7 +17,7 @@ const required = [
   'supabase/functions/slg-coach-automation-worker/index.ts',
   'supabase/functions/slg-coach-email/index.ts',
   'supabase/functions/slg-app-auth-link/index.ts',
-  'supabase/migrations/20261202210000_slg_inquiry_coach_assignment.sql',
+  'supabase/migrations/20261202225721_slg_inquiry_coach_assignment.sql',
 ];
 for (const file of required) assert(exists(file), `Missing Self Love Gym release resource: ${file}`);
 
@@ -109,7 +109,7 @@ for (const field of ['client?.joined', 'session?.clientId', 'session?.startTime'
 assert(worker.includes('!item.approved_at'), 'Worker must keep the explicit approval gate before delivery.');
 assert(!worker.includes('app_admins?select=user_id'), 'Inquiry follow-ups must not broadcast to every admin.');
 
-const migration = read('supabase/migrations/20261202210000_slg_inquiry_coach_assignment.sql');
+const migration = read('supabase/migrations/20261202225721_slg_inquiry_coach_assignment.sql');
 assert(migration.includes('assigned_coach_id') && migration.includes('ON DELETE SET NULL'), 'Inquiry assignment migration is incomplete.');
 
 console.log('Self Love Gym route, shared auth, live $4.99 dynamic Stripe checkout metadata, worker mapping and approval/cancel checks passed.');
