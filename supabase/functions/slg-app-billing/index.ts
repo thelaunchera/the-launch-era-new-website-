@@ -109,7 +109,7 @@ Deno.serve(async(req:Request)=>{
       if(!user.email_confirmed_at)throw new Error("Confirm your email before receiving app onboarding.");
       const prefs=await db("slg_app_email_preferences?select=marketing_consent,followups_enabled,locale,welcome_sent_at&user_id=eq."+user.id+"&app_id=eq."+encodeURIComponent(id)+"&limit=1");
       const existing=prefs?.[0];
-      const followupsEnabled=existing?existing.marketing_consent===true&&existing.followups_enabled===true:body.marketingConsent===true&&body.followupsEnabled===true;
+      const followupsEnabled=(existing?.marketing_consent===true&&existing?.followups_enabled===true)||(body.marketingConsent===true&&body.followupsEnabled===true);
       await db("slg_app_email_preferences?on_conflict=user_id,app_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:user.id,app_id:id,locale,marketing_consent:followupsEnabled,followups_enabled:followupsEnabled,updated_at:new Date().toISOString()})});
       if(existing?.welcome_sent_at)return json(req,{ok:true,alreadyWelcomed:true});
       const queued=await db("slg_app_email_events?on_conflict=user_id,app_id,event_type",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify({user_id:user.id,app_id:id,event_type:"welcome",status:"queued"})});
