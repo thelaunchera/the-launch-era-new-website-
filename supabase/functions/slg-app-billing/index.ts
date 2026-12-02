@@ -109,19 +109,29 @@ Deno.serve(async(req:Request)=>{
       if(!user.email_confirmed_at)throw new Error("Confirm your email before receiving app onboarding.");
       const prefs=await db("slg_app_email_preferences?select=marketing_consent,followups_enabled,locale,welcome_sent_at&user_id=eq."+user.id+"&app_id=eq."+encodeURIComponent(id)+"&limit=1");
       const existing=prefs?.[0];
+      const followupsEnabled=existing?existing.marketing_consent===true&&existing.followups_enabled===true:body.marketingConsent===true&&body.followupsEnabled===true;
+      await db("slg_app_email_preferences?on_conflict=user_id,app_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:user.id,app_id:id,locale,marketing_consent:followupsEnabled,followups_enabled:followupsEnabled,updated_at:new Date().toISOString()})});
       if(existing?.welcome_sent_at)return json(req,{ok:true,alreadyWelcomed:true});
       const queued=await db("slg_app_email_events?on_conflict=user_id,app_id,event_type",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify({user_id:user.id,app_id:id,event_type:"welcome",status:"queued"})});
       if(!Array.isArray(queued)||!queued.length)return json(req,{ok:true,alreadyWelcomed:true});
       if(p.welcome_email_enabled!==false){
         const hook=await db("rpc/slg_make_freebie_webhook_url",{method:"POST",body:"{}"});
         if(typeof hook!=="string"||!hook.startsWith("https://hook."))throw new Error("Welcome email delivery is not configured.");
-        const es=locale==="es",appUrl=p.app_url;
+        const es=locale==="es",appUrl=p.app_url,now=Date.now();
         const subject=es?"Te damos la bienvenida a "+p.name:"Welcome to "+p.name;
+        const day1Subject=es?"¿Ya pudiste probar "+p.name+"?":"Have you had a chance to try "+p.name+"?";
+        const day3Subject=es?"Un pequeño recordatorio de "+p.name:"A little reminder from "+p.name;
+        const day1Html=es?'<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#191919"><h1>Un pequeño paso cuenta.</h1><p>Queríamos recordarte que '+p.name+' está aquí cuando quieras volver.</p><p><a href="'+appUrl+'">Abrir '+p.name+'</a></p><p>Si prefieres no recibir estos recordatorios, puedes cambiar tus preferencias desde tu cuenta.</p></div>':'<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#191919"><h1>A small step counts.</h1><p>A gentle reminder that '+p.name+' is here whenever you want to return.</p><p><a href="'+appUrl+'">Open '+p.name+'</a></p><p>You can change your email preferences from your account at any time.</p></div>';
+        const day3Html=es?'<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#191919"><h1>Seguimos aquí cuando quieras.</h1><p>¿Cómo te ha ido con '+p.name+'? Puedes retomarlo a tu ritmo.</p><p><a href="'+appUrl+'">Volver a la aplicación</a></p><p>Puedes desactivar los recordatorios desde tus preferencias.</p></div>':'<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#191919"><h1>We are here when you are ready.</h1><p>How has '+p.name+' been going? You can pick it up at your own pace.</p><p><a href="'+appUrl+'">Return to the app</a></p><p>You can turn off reminders in your preferences.</p></div>';
         const html=es?'<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#191919"><p style="letter-spacing:2px">THE LAUNCH ERA</p><h1>¡Te damos la bienvenida!</h1><p>Tu cuenta ya está lista. Puedes volver a tu aplicación cuando quieras.</p><p><a href="'+appUrl+'" style="display:inline-block;background:#191919;color:#fff;padding:14px 22px;border-radius:8px;text-decoration:none">ABRIR MI APLICACIÓN</a></p><p>Gracias por estar aquí.</p></div>':'<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#191919"><p style="letter-spacing:2px">THE LAUNCH ERA</p><h1>Welcome — your account is ready.</h1><p>Your account is set up. You can return to your app whenever you are ready.</p><p><a href="'+appUrl+'" style="display:inline-block;background:#191919;color:#fff;padding:14px 22px;border-radius:8px;text-decoration:none">OPEN MY APP</a></p><p>Thanks for being here.</p></div>';
-        const sent=await fetch(hook,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"slg_freebie_delivery",source:"self_love_gym",campaign:"app_"+id+"_welcome",customer_email:user.email,email_subject:subject,email_html:html,locale,order_id:queued[0].id})});
+        const sent=await fetch(hook,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"slg_app_welcome",source:"self_love_gym",campaign:"app_"+id+"_welcome",customer_email:user.email,email_subject:subject,email_html:html,locale,order_id:queued[0].id,followups_enabled:followupsEnabled,day_1_subject:day1Subject,day_3_subject:day3Subject,day_1_html:day1Html,day_3_html:day3Html,day_1_scheduled_at:new Date(now+86400000).toISOString(),day_3_scheduled_at:new Date(now+3*86400000).toISOString()})});
         if(!sent.ok)throw new Error("Welcome email provider did not accept the message.");
         await db("slg_app_email_events?id=eq."+queued[0].id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:"sent",sent_at:new Date().toISOString()})});
-        await db("slg_app_email_preferences?on_conflict=user_id,app_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:user.id,app_id:id,locale,welcome_sent_at:new Date().toISOString(),updated_at:new Date().toISOString()})});
+        await db("slg_app_email_preferences?on_conflict=user_id,app_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:user.id,app_id:id,locale,welcome_sent_at:new Date().toISOString(),marketing_consent:followupsEnabled,followups_enabled:followupsEnabled,updated_at:new Date().toISOString()})});
+        if(followupsEnabled){
+          const base=Date.now();
+          await db("slg_app_email_events?on_conflict=user_id,app_id,event_type",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify([{user_id:user.id,app_id:id,event_type:"day_1",scheduled_at:new Date(base+86400000).toISOString()},{user_id:user.id,app_id:id,event_type:"day_3",scheduled_at:new Date(base+3*86400000).toISOString()}])});
+        }
       }
       return json(req,{ok:true,welcomeSent:p.welcome_email_enabled!==false});
     }
