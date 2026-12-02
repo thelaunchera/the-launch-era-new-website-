@@ -1,0 +1,31 @@
+name: Better Eating — standalone app and Studio QA
+on:
+  pull_request:
+    branches: [archive/self-love-gym]
+    paths:
+      - 'public/eating/**'
+      - 'public/self-love-gym/**'
+      - 'apps-source/self-love-gym/supabase/**'
+      - 'scripts/qa-better-eating.mjs'
+      - '.github/workflows/better-eating-qa.yml'
+  push:
+    branches: [archive/self-love-gym]
+    paths:
+      - 'public/eating/**'
+      - 'public/self-love-gym/**'
+      - 'apps-source/self-love-gym/supabase/**'
+      - 'scripts/qa-better-eating.mjs'
+      - '.github/workflows/better-eating-qa.yml'
+permissions:
+  contents: read
+jobs:
+  standalone-and-studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate Better Eating, landing, Studio and RLS migration
+        run: node scripts/qa-better-eating.mjs
