@@ -74,15 +74,15 @@ function staticChecks(){
  const popPeelHome=readFileSync(join(pub,'pop-and-peel/index.html'),'utf8');
  if(!sitemap.includes('<loc>https://thelaunchera.com/</loc>'))errors.push('Pop & Peel storefront homepage missing from sitemap');
  if(!sitemap.includes('<loc>https://thelaunchera.com/es/</loc>'))errors.push('Spanish Pop & Peel storefront homepage missing from sitemap');
- const titleMatch=popPeelHome.match(/<title>([\\s\\S]*?)<\\/title>/i);
+ const titleMatch=popPeelHome.match(/<title>([\s\S]*?)<\/title>/i);
  const pageTitle=titleMatch?.[1]?.trim();
- const metaTags=[...popPeelHome.matchAll(/<meta\\b[^>]*>/gi)].map(match=>match[0]);
- const metaContent=(attribute,value)=>metaTags.find(tag=>tag.includes(attribute+'="'+value+'"'))?.match(/\\bcontent=(["'])(.*?)\\1/i)?.[2]?.trim();
+ const metaTags=[...popPeelHome.matchAll(/<meta\b[^>]*>/gi)].map(match=>match[0]);
+ const metaContent=(attribute,value)=>metaTags.find(tag=>tag.includes(attribute+'="'+value+'"'))?.match(/\bcontent=(["'])(.*?)\1/i)?.[2]?.trim();
  const decodeSeo=value=>value?.replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
  const decodedTitle=decodeSeo(pageTitle);
  if(!decodedTitle||!decodedTitle.includes('Pop & Peel Studio')||decodeSeo(metaContent('property','og:title'))!==decodedTitle||decodeSeo(metaContent('name','twitter:title'))!==decodedTitle)
   errors.push('Pop & Peel title, Open Graph title and Twitter title must match');
- const schemaMatch=popPeelHome.match(/<script[^>]*id=["']ppSeoSchema["'][^>]*>([\\s\\S]*?)<\\/script>/i);
+ const schemaMatch=popPeelHome.match(/<script[^>]*id=["']ppSeoSchema["'][^>]*>([\s\S]*?)<\/script>/i);
  if(schemaMatch){try{const graph=JSON.parse(schemaMatch[1])["@graph"];const catalog=graph.find(item=>item["@type"]==="CollectionPage");if(!catalog||decodeSeo(catalog.name)!==decodedTitle)errors.push('Pop & Peel structured-data name must match its SEO title');}catch{errors.push('Pop & Peel structured data must contain valid JSON-LD');}}
  else errors.push('Pop & Peel structured data is missing');
  if(!popPeelHome.includes('rel="canonical" href="https://thelaunchera.com/"'))errors.push('Pop & Peel storefront homepage missing root canonical');
