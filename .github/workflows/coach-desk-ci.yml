@@ -1,6 +1,14 @@
 name: Self Love Gym Coach Desk CI
 
 on:
+  push:
+    branches:
+      - integration/self-love-gym
+    paths:
+      - "apps-source/self-love-gym/**"
+      - "supabase/functions/coach-stripe-*/**"
+      - "supabase/migrations/20261202*.sql"
+      - ".github/workflows/coach-desk-ci.yml"
   pull_request:
     branches:
       - integration/self-love-gym
