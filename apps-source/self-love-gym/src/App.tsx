@@ -332,6 +332,7 @@ function App() {
   const [calendarFocusDate, setCalendarFocusDate] = useState(today());
   const [modal, setModal] = useState<Kind | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
+  const sessionStartTimeRef = useRef<HTMLInputElement>(null);
   const [formError, setFormError] = useState('');
   const [search, setSearch] = useState('');
   const [clientFilter, setClientFilter] = useState<'all' | 'active' | 'paused'>('all');
@@ -713,6 +714,7 @@ function App() {
   async function submitForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!modal) return;
+    const startTimeValue = modal === 'session' ? (sessionStartTimeRef.current?.value || form.startTime || '') : (form.startTime || '');
     if (modal === 'client' && !form.name?.trim()) {
       setFormError('Enter a client name.');
       return;
@@ -721,11 +723,11 @@ function App() {
       setFormError('Add a client first.');
       return;
     }
-    if (modal === 'session' && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(form.startTime || '')) && !form.id) {
+    if (modal === 'session' && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(startTimeValue)) && !form.id) {
       setFormError('Choose a start time to place this session on the calendar.');
       return;
     }
-    if (modal === 'session' && form.startTime && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(form.startTime)) {
+    if (modal === 'session' && startTimeValue && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(startTimeValue)) {
       setFormError('Enter a valid session start time.');
       return;
     }
@@ -786,7 +788,7 @@ function App() {
         id: recordId,
         clientId: form.clientId,
         date: form.date,
-        startTime: form.startTime || undefined,
+        startTime: startTimeValue || undefined,
         minutes: Number(form.minutes),
         type: form.type,
         note: form.note.trim(),
@@ -2101,15 +2103,8 @@ function App() {
                           <input
                             type="time"
                             step="900"
-                            value={form.startTime || ''}
-                            onInput={event => {
-                              const value = event.currentTarget.value;
-                              setForm(current => ({ ...current, startTime: value }));
-                            }}
-                            onChange={event => {
-                              const value = event.currentTarget.value;
-                              setForm(current => ({ ...current, startTime: value }));
-                            }}
+                            ref={sessionStartTimeRef}
+                            defaultValue={form.startTime || ''}
                             required={!form.id}
                           />
                         </label>
