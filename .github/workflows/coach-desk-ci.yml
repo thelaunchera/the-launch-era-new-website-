@@ -41,6 +41,13 @@ jobs:
           node-version: 22
       - name: Run Better Eating integration regression checks
         run: node scripts/qa-better-eating.mjs
+      - name: Build Cloudflare static asset bundle
+        run: npm install --no-audit --no-fund && npm run build
+      - name: Verify Cloudflare free-app assets
+        run: |
+          test -s dist/shared/slg-free-app-auth.js
+          test -s dist/email-preferences/index.html
+          test -s dist/eating/index.html
       - name: Build Coach Desk
         working-directory: apps-source/self-love-gym
         run: npm install --no-audit --no-fund && npm run build
