@@ -1,3 +1,13 @@
+## 2026-12-02 — Self Love Gym unified release routes (IN REVIEW; NOT PUBLISHED)
+- Public bilingual landing: `/self-love-gym/` → `public/self-love-gym/index.html`.
+- Private owner Studio: `/self-love-gym/studio/` → `public/self-love-gym/studio/index.html`; owner/admin Supabase authorization is required.
+- Free Workout destination: `https://app.thelaunchera.com/self-love-gym/`; access is delivered by the existing Self Love Gym free-app flow.
+- Free Better Eating planner: `/eating/` → `public/eating/index.html`; separate app, email access flow, no paid subscription.
+- Canonical Coach Desk: `/apps/self-love-gym/` → built from `apps-source/self-love-gym/`; this is the only Coach Desk route. Public demo query: `/apps/self-love-gym/?demo=1`.
+- Legacy demo redirect: `/demos/self-love-gym-coach-desk/` → `/apps/self-love-gym/?demo=1`.
+- Shared auth asset: `/shared/slg-free-app-auth.js`; email preferences: `/email-preferences/`; confirmation page: `/self-love-gym/thanks.html`.
+- Release verification state: Better Eating static regression now passes; Coach Desk build passed in the latest integration QA run, but its browser smoke is still pending. Static route-integrity currently fails on an unrelated Pop & Peel storefront SEO title assertion. Production shared-auth/email-preferences routes and unversioned cache behavior have not been verified live. Keep all routes in review until the complete release gate passes.
+
 ## 2026-12-01 — General interactive-games FAQ and home-screen shortcut guidance
 - Replaced the wedding-specific storefront FAQ with general Pop & Peel coverage for all interactive browser games and digital sticker products, in English and Spanish; aligned FAQ structured data and broadened storefront metadata.
 - Clarified that buyers may use a browser-provided Add to Home Screen / Install option to create a device icon or shortcut when supported. Explicitly states this remains a browser-based web game, is not an app-store download, and still requires internet. No claim of native app, offline mode, or universal install support.
