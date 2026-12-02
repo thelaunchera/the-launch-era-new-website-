@@ -664,6 +664,7 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 <div class="products">
 <div class="product"><div class="eyebrow">PUBLIC WEBSITE</div><strong>Self Love Gym</strong><p>Main landing page with the free workout offer, email access form and Coach Desk information.</p><a href="https://thelaunchera.com/self-love-gym/" target="_blank" rel="noopener">Open landing</a></div>
 <div class="product"><div class="eyebrow">FREE APP</div><strong>Free Workout App · FREE</strong><p>Beginner-friendly workout app. This is the actual app link, separate from the marketing landing page.</p><a href="https://app.thelaunchera.com/self-love-gym/" target="_blank" rel="noopener">Open free app</a></div>
+<div class="product"><div class="eyebrow">FREE MEAL PLANNER</div><strong>Better Eating · FREE</strong><p>A separate meal-prep planner with weekly planning, simple recipes and a grocery list.</p><a href="https://thelaunchera.com/eating/" target="_blank" rel="noopener">Open Better Eating</a></div>
 <div class="product"><div class="eyebrow">MONTHLY SUBSCRIPTION</div><strong>Coach Desk · $2.99</strong><p>Private coaching workspace, billed through Stripe plus applicable taxes.</p><a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Open Stripe</a></div>
 <div class="product"><div class="eyebrow">INTERACTIVE SAMPLE</div><strong>Coach Desk demo</strong><p>Public demonstration with sample data. No client information.</p><a href="https://thelaunchera.com/apps/self-love-gym/?demo=1" target="_blank" rel="noopener">Open demo</a></div>
 </div>
@@ -1379,7 +1380,8 @@ Object.assign(studioDictionary,{
  "Pricing settings loaded.":"Configuración de precio cargada.","Saved. Checkout is still disabled.":"Guardado. El checkout sigue desactivado.",
  "Enter a price greater than zero for the paid price draft.":"Introduce un precio mayor que cero para el borrador de pago.",
  "Could not load Better Eating pricing.":"No se pudo cargar el precio de Better Eating.",
- "Could not save pricing settings.":"No se pudo guardar la configuración de precio."
+ "Could not save pricing settings.":"No se pudo guardar la configuración de precio.",
+ "FREE MEAL PLANNER":"PLANIFICADOR GRATUITO DE COMIDAS","Better Eating · FREE":"Better Eating · GRATIS","A separate meal-prep planner with weekly planning, simple recipes and a grocery list.":"Un planificador de comidas independiente con planificación semanal, recetas sencillas y lista de compras."
 });
 function betterEatingStatus(mode){
  return mode==="paid"?(studioLang==="es"?"BORRADOR DE PRECIO · CHECKOUT DESACTIVADO":"PAID PRICE DRAFT · CHECKOUT OFF"):(studioLang==="es"?"GRATIS · ACTIVO":"FREE · LIVE");
@@ -1391,7 +1393,7 @@ async function loadBetterEatingSettings(){
   const {data,error}=await client.from("slg_product_settings").select("id,name,price_usd,access_mode,billing_period,public_status,updated_at").eq("id","better-eating").maybeSingle();
   if(error)throw error;if(!data)throw new Error("Product settings are not available.");
   $("be-mode").value=data.access_mode;$("be-price").value=Number(data.price_usd||0).toFixed(2);$("be-billing").value=data.billing_period||"one_time";
-  $("be-live-status").textContent=betterEatingStatus(data.access_mode);
+  $("be-live-status").textContent=betterEatingStatus(data.access_mode);const bePaid=data.access_mode==="paid";$("be-price").disabled=!bePaid;$("be-billing").disabled=!bePaid;
   status.textContent=studioLang==="es"?"Configuración de precio cargada.":"Pricing settings loaded.";
  }catch(e){$("be-live-status").textContent=studioLang==="es"?"No disponible":"Unavailable";status.textContent=(studioLang==="es"?"No se pudo cargar el precio de Better Eating.":"Could not load Better Eating pricing.")+" "+(e.message||"");}
 }
