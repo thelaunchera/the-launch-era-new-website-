@@ -1839,3 +1839,25 @@ h2{color:#191919;letter-spacing:-.035em;font-weight:750}
 .client-payment-shortcut button:hover{background:rgba(25,25,25,.13)}
 .client-payment-shortcut button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:760px){.client-payment-shortcuts{max-width:100%;width:100%;padding:8px 0}.client-payment-shortcut{flex:1 1 100%;justify-content:space-between}}
+
+
+/* Connected email experience */
+.coach-email-panel .coach-email-connection{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;border-top:1px solid var(--line,#e9e4dc);border-bottom:1px solid var(--line,#e9e4dc);margin:18px 0}
+.coach-email-connection>div,.coach-email-pref>span{display:grid;gap:5px;min-width:0}
+.coach-email-connection strong{overflow-wrap:anywhere}
+.coach-email-connection small,.coach-email-pref small,.coach-email-pref-heading small,.coach-email-inbox small{color:var(--muted,#777);font-size:12px;line-height:1.5}
+.coach-email-pref-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 10px}
+.coach-email-pref-heading h3{margin:0;font-size:16px}
+.coach-email-preferences{display:grid;gap:0;border-top:1px solid var(--line,#e9e4dc)}
+.coach-email-pref{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 2px;border-bottom:1px solid var(--line,#e9e4dc);cursor:pointer}
+.coach-email-pref strong{font-size:14px}
+.coach-email-pref input{width:20px;height:20px;accent-color:#191919;flex:0 0 auto}
+.coach-email-inbox{display:grid;gap:10px}
+.coach-email-inbox article{padding:13px 0;border-bottom:1px solid var(--line,#e9e4dc);display:grid;gap:5px}
+.coach-email-inbox article p{margin:0;color:var(--muted,#777);font-size:13px;line-height:1.5}
+.coach-email-compose{width:min(620px,calc(100vw - 28px));max-height:min(88vh,850px);overflow:auto;display:grid;gap:14px}
+.coach-email-compose label{display:grid;gap:6px;font-size:13px;font-weight:600}
+.coach-email-compose input,.coach-email-compose textarea{width:100%;border:1px solid var(--line,#ddd6cc);border-radius:12px;padding:12px;background:#fff;color:#191919;font:inherit}
+.coach-email-compose textarea{resize:vertical;min-height:170px;line-height:1.55}
+.coach-email-compose .modal-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+@media(max-width:600px){.coach-email-connection{align-items:flex-start!important;flex-direction:column}.coach-email-connection button{width:100%}.coach-email-pref{align-items:flex-start}.coach-email-pref input{margin-top:2px}}
