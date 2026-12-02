@@ -50,7 +50,7 @@ Deno.serve(async req=>{
    if(/^(?:catalog|recovered-lab)\/[A-Za-z0-9_-]+\.png$/i.test(source)){
     const originalRes=await fetch(objectUrl(source),{headers:authHeaders(),signal:AbortSignal.timeout(30000)});
     if(!originalRes.ok)return reply({error:"The private original could not be opened. Upload its PNG from your device."},422);
-    bytes=new Uint8Array(await originalRes.arrayBuffer());storagePath=source;
+    bytes=new Uint8Array(await originalRes.arrayBuffer());
    }else if(source.startsWith("https://raw.githubusercontent.com/thelaunchera/todavia-estoy-a-tiempo/main/content-lab/public/resources/")&&/\.png$/i.test(source)&&!source.includes("..")){
     const remoteRes=await fetch(source,{redirect:"error",signal:AbortSignal.timeout(30000),headers:{Accept:"image/png"}});
     if(!remoteRes.ok)return reply({error:"The Content Lab PNG could not be retrieved. Upload its PNG from your device."},422);
