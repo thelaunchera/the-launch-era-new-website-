@@ -644,7 +644,7 @@ function App() {
       setFormError('Enter a membership name and a valid price.');
       return;
     }
-    if (modal === 'membership' && form.paymentLink && !/^https:\/\/(?:buy|checkout)\.stripe\.com\/[a-zA-Z0-9/_-]+$/.test(form.paymentLink.trim())) {
+    if (modal === 'membership' && form.paymentLink && !/^https:\/\/(?:buy|checkout)\.stripe\.com\/[^\s]+$/.test(form.paymentLink.trim())) {
       setFormError('Paste a Stripe Payment Link starting with https://buy.stripe.com/.');
       return;
     }
