@@ -41,3 +41,14 @@ The project already supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to E
 ### Required platform billing secret
 
 Add `SLG_BILLING_STRIPE_SECRET_KEY` (The Launch Era live secret key, `sk_live_...`) to Supabase Edge Function Secrets for the Self Love Gym project. This is separate from the test-mode `STRIPE_SECRET_KEY` used for coach Connect QA. Never add either key to frontend code or GitHub. Until the live billing key is present, Studio shows the current price but disables live price and promotion changes; the existing live Payment Link remains the checkout fallback.
+
+
+### Per-client payment links
+
+- Each client row and profile exposes two independent options: one-time payment and recurring membership.
+- The coach sets a separate USD price for each option. Memberships default to monthly billing; weekly billing remains available in the membership editor.
+- Saving an offer syncs an immutable Stripe Price into that coach's connected account. Editing the amount creates a new Price version and does not silently change existing client subscriptions.
+- The coach generates a secure Checkout link for the selected client, then copies it or opens an email/SMS draft. Each generated Checkout Session is intended for that client and can be regenerated when another payment is needed.
+- One-time Checkout uses a PaymentIntent; membership Checkout creates a Stripe subscription. The signed connected-account webhook reconciles successful/failed charges, invoices, refunds and subscription status into coach_payments and coach_client_subscriptions.
+- The Payments section shows Stripe-confirmed transactions separately from manually recorded cash/check payments. Client names are resolved from the coach's private workspace; rows are isolated by coach account.
+- This flow is not production-ready until Connect functions, the connected-account webhook secret, and live/test mode are configured and the full end-to-end QA passes.
