@@ -1624,7 +1624,7 @@ function App() {
                         <div className="row-actions membership-actions">
                           {mode === 'account' && stripeStatus?.chargesEnabled && stripeStatus?.payoutsEnabled && !item.stripePriceId && <button type="button" disabled={checkoutBusy === item.id} onClick={() => void syncPriceForMembership(item)}>{checkoutBusy === item.id ? (language === 'es' ? 'Sincronizando…' : 'Syncing…') : (language === 'es' ? 'Sincronizar precio' : 'Sync price')}</button>}
                           {mode === 'account' && stripeStatus?.chargesEnabled && stripeStatus?.payoutsEnabled && item.stripePriceId && <button type="button" disabled={checkoutBusy === item.id} onClick={() => void createCheckoutForMembership(item)}>{checkoutBusy === item.id ? (language === 'es' ? 'Creando…' : 'Creating…') : (language === 'es' ? 'Crear cobro' : 'Create checkout')}</button>}
-                          {item.paymentLink && mode === 'account' ? <>
+                          {item.paymentLink && item.stripePriceId && mode === 'account' ? <>
                             <a href={item.paymentLink} target="_blank" rel="noopener noreferrer">{language === 'es' ? 'Abrir cobro' : 'Open checkout'}</a>
                             <button type="button" onClick={async () => {
                               try {
