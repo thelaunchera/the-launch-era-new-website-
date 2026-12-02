@@ -1,5 +1,5 @@
-## 2026-12-02 — Free-app sign-in delivery and redirect correction (FIX IN REVIEW)
-- Workout remains `https://app.thelaunchera.com/self-love-gym/` (`app_id=self-love-gym-free`); Better Eating remains `https://thelaunchera.com/eating/` (`app_id=better-eating`). Both load `/shared/slg-free-app-auth.js?v=3` (app-specific photo-led login UI is rendered by the shared script).
+## 2026-12-02 — Free-app sign-in delivery and redirect correction (FIX PUBLISHED)
+- Workout remains `https://app.thelaunchera.com/self-love-gym/` (`app_id=self-love-gym-free`); Better Eating remains `https://thelaunchera.com/eating/` (`app_id=better-eating`). Both load `/shared/slg-free-app-auth.js?v=4` (app-specific photo-led login UI and a bilingual email-sent confirmation card are rendered by the shared script).
 - Shared sign-in now calls the origin-allowlisted, unauthenticated `slg-app-auth-link` Edge Function rather than Supabase `signInWithOtp`. The function looks up the published product's exact HTTPS `app_url`, creates the secure sign-in action link with that redirect, and sends through the configured Make/Resend delivery route with `hello@thelaunchera.com` as reply-to. Post-login registration/preferences continue through authenticated `slg-app-email`.
 - Client guard persists a 60-second cooldown per app, extends to 15 minutes on HTTP 429, and displays localized rate-limit feedback. Server guard limits each app/email pair to three link requests per 15 minutes. No local app-progress keys change.
 
