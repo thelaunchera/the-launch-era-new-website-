@@ -23,7 +23,7 @@ Deno.serve(async req => {
   if (req.method !== "POST" || req.headers.get("origin") !== origin) return reply({ error: "Unavailable" }, 403);
   try {
     const authorization = req.headers.get("authorization") || "";
-    if (!/^Bearer\\s+\\S+$/i.test(authorization) || !service) return reply({ error: "Studio sign-in required" }, 401);
+    if (!/^Bearer\s+\S+$/i.test(authorization) || !service) return reply({ error: "Studio sign-in required" }, 401);
     const auth = await fetch(project + "/auth/v1/user", { headers: { apikey: service, Authorization: authorization } });
     if (!auth.ok) return reply({ error: "Studio sign-in required" }, 401);
     const identity = await auth.json();
