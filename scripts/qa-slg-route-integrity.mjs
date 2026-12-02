@@ -56,7 +56,7 @@ for (const action of ['queue-list', 'queue-update', 'queue-approve', 'queue-canc
   assert(client.includes(action), `Coach email client is missing ${action}.`);
 }
 const emailApi = read('supabase/functions/slg-coach-email/index.ts');
-for (const action of ['queue-list', 'queue-update', 'queue-approve', 'queue-cancel']) {
+for (const action of ['queue-list', 'queue-update', 'queue-approve', 'queue-cancel', 'inquiry-list', 'inquiry-assign']) {
   assert(emailApi.includes(`action==="${action}"`), `Coach email API is missing ${action}.`);
 }
 assert(emailApi.includes('locked_at=is.null'), 'Queue changes must reject items already locked by the worker.');
