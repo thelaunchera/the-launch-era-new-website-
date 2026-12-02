@@ -1913,3 +1913,10 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 - The authenticated `pop-peel-sticker-commercialize` Edge Function verifies the user session and `studio_admins` membership, validates an existing shop category and PNG bytes, and stores remote Content Lab PNGs or owner-supplied PNGs in the private `pop-peel-originals` bucket. Existing private PNG originals are reused. Drive/SVG/other sources require a PNG upload from the device.
 - New catalog rows start `published=false`, `sale_enabled=false`, `review_state='pending'`, `preview_qa='pending'`; the original is byte-validated and marked `original_verified=true`. Owner must approve in Control de calidad before public listing or sale. The current single-sticker price remains the existing $0.89 storefront price; this change does not alter pricing, checkout, orders, Card Club gifts or customer data.
 - Source changes are on `feature/pop-peel-commercial-sticker-sheets-20261202`; backend function deployed to Pop & Peel production. Private Studio browser/iPhone click-through and public storefront verification remain pending until the UI branch is merged and deployed.
+
+
+## 2026-12-02 — Studio save refresh preserves the current screen (FIX CANDIDATE)
+- No routes or destinations changed. Shared private Studio route remains `/pop-peel-studio/`.
+- Shared refresh keeps the current rendered view mounted while data reloads, then restores the previous page/window, main-content and sidebar scroll positions when the same tab finishes rendering. Generic edit/create saves and other areas using the shared `load()` refresh inherit the behavior.
+- No database, catalog, prices, checkout, permissions, original assets or customer records are changed by this UI-only fix. Intentional game-launch navigation remains unchanged.
+- Branch `fix/studio-save-preserve-screen-20261202`; pending CI, static route-integrity QA, Pages publication and authenticated iPhone Safari acceptance.
