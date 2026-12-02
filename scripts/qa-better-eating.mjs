@@ -12,7 +12,7 @@ const requireText=(source,needle,label)=>{if(!source.includes(needle))throw new 
 requireText(app,"<title>Better Eating | Free Meal Prep Planner</title>","Better Eating title");
 requireText(app,'rel="canonical" href="https://thelaunchera.com/eating/"',"canonical URL");
 for(const feature of ["Meal planner","Recipe corner","Shopping list","Weekly reset"])requireText(app,feature,"app feature");
-requireText(app,'const storageKey="better-eating-planner-v1"',"local plan storage");
+requireText(app,'let storageKey="better-eating-planner-v1"',"local plan storage");
 if(app.includes('class="brand-mark"'))throw new Error("Do not add an unapproved generic logo mark");
 if(/stripe|checkout/i.test(app))throw new Error("Better Eating must remain independent from payment and checkout code");
 requireText(app,"state.checked[state.weekStart]","week-scoped grocery checks");
