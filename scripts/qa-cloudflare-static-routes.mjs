@@ -1,7 +1,7 @@
 import { access } from "node:fs/promises";
 import { resolve } from "node:path";
 
-const roots=[resolve(process.cwd(),"dist"),resolve(process.cwd(),"dist/client")];
+const roots=[resolve(process.cwd(),"dist"),resolve(process.cwd(),"dist/client"),resolve(process.cwd(),".output/public")];
 const required=[
   "apps/self-love-gym-coaching/index.html",
   "apps/self-love-gym-coaching/coach-desk.js",
