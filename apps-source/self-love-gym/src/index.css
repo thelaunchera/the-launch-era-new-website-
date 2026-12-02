@@ -1869,3 +1869,17 @@ h2{color:#191919;letter-spacing:-.035em;font-weight:750}
 .coach-email-reply textarea{resize:vertical;min-height:120px}.coach-email-reply>div{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 
 .coach-email-provider-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.coach-email-provider-actions button{min-width:132px}@media(max-width:600px){.coach-email-provider-actions{display:grid;width:100%;grid-template-columns:1fr}.coach-email-provider-actions button{width:100%}}
+
+.coach-email-status{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--line,#e9e4dc);border-radius:999px;color:var(--ink,#191919);font-size:12px;font-weight:650;white-space:nowrap}
+.coach-email-forwarding{display:grid;gap:7px;margin:14px 0;padding:14px 16px;background:#fffdf7;border:1px solid #e8dfc8;border-radius:12px}
+.coach-email-forwarding p,.coach-email-forwarding small{margin:0;color:var(--muted,#777);font-size:13px;line-height:1.55}
+.coach-email-forwarding code{display:block;overflow-wrap:anywhere;padding:9px 11px;background:#f5f1e7;border-radius:8px;color:#191919;font-size:13px}
+.coach-email-thread{display:grid;gap:12px;margin:16px 0;padding:16px;border:1px solid var(--line,#e9e4dc);border-radius:14px;background:#fff}
+.coach-email-thread-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.coach-email-thread-heading h3{margin:0;font-size:16px}
+.coach-email-thread article{padding:12px 0;border-bottom:1px solid var(--line,#eee8df)}
+.coach-email-thread article:last-of-type{border-bottom:0}
+.coach-email-thread article strong,.coach-email-thread article small{display:block}
+.coach-email-thread article small{margin-top:3px;color:var(--muted,#777);font-size:11px}
+.coach-email-thread article p{margin:8px 0 0;color:var(--ink,#191919);font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+@media(max-width:600px){.coach-email-status{white-space:normal}.coach-email-thread{padding:12px}.coach-email-thread-heading{align-items:flex-start;flex-direction:column}.coach-email-thread-heading button{width:100%}}
