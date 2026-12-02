@@ -74,13 +74,7 @@ try {
   const sessionDate = await page.locator('.modal input[type="date"]').inputValue();
   await page.locator('.modal input[type="date"]').fill(sessionDate);
   const startTimeInput = page.locator('.modal input[type="time"]');
-  await startTimeInput.evaluate(element => {
-    const input = element;
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-    setter?.call(input, '16:15');
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-  });
+  await startTimeInput.fill('16:15');
   assert.equal(await startTimeInput.inputValue(), '16:15', 'Session start time is entered');
   await page.locator('.modal input[type="number"]').fill('30');
   await page.locator('.modal textarea').fill('QA save smoke');

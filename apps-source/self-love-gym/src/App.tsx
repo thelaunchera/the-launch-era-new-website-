@@ -2102,8 +2102,14 @@ function App() {
                             type="time"
                             step="900"
                             value={form.startTime || ''}
-                            onInput={event => setForm(current => ({ ...current, startTime: event.currentTarget.value }))}
-                            onChange={event => setForm(current => ({ ...current, startTime: event.currentTarget.value }))}
+                            onInput={event => {
+                              const value = event.currentTarget.value;
+                              setForm(current => ({ ...current, startTime: value }));
+                            }}
+                            onChange={event => {
+                              const value = event.currentTarget.value;
+                              setForm(current => ({ ...current, startTime: value }));
+                            }}
                             required={!form.id}
                           />
                         </label>
