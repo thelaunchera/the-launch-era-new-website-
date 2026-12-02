@@ -437,6 +437,7 @@ function App() {
       const next = structuredClone(workspace);
       next.memberships = next.memberships.map(row => row.id === item.id ? { ...row, paymentLink: result.url } : row);
       await save(next);
+      setCopiedPaymentLink(null);
     } catch (cause) {
       setErrorMessage(cause instanceof Error ? cause.message : (language === 'es' ? 'No se pudo crear el cobro.' : 'Could not create checkout.'));
     } finally { setCheckoutBusy(null); }
@@ -645,7 +646,7 @@ function App() {
       return;
     }
     if (modal === 'membership' && form.paymentLink && !/^https:\/\/(?:buy|checkout)\.stripe\.com\/[^\s]+$/.test(form.paymentLink.trim())) {
-      setFormError('Paste a Stripe Payment Link starting with https://buy.stripe.com/.');
+      setFormError('Paste a valid Stripe link from your connected account.');
       return;
     }
     if (modal === 'reminder' && (!form.subject?.trim() || !form.message?.trim())) {
@@ -661,12 +662,12 @@ function App() {
       return;
     }
     const recordId = form.id || uid();
-    let syncedStripePrice: { productId: string; priceId: string; version: number } | null = null;
+    let syncedStripePrice: { productId: string; priceId: string; version: number; reused: boolean } | null = null;
     if (modal === 'membership' && mode === 'account' && stripeStatus?.chargesEnabled && stripeStatus?.payoutsEnabled) {
       setSaving(true);
       try {
         const synced = await coachStripe.syncMembershipPrice({ membershipId: recordId, name: form.name.trim(), amount: Number(form.amount), interval: form.interval as 'Monthly' | 'Weekly' | 'One-time' });
-        syncedStripePrice = { productId: synced.productId, priceId: synced.priceId, version: synced.version };
+        syncedStripePrice = { productId: synced.productId, priceId: synced.priceId, version: synced.version, reused: Boolean(synced.reused) };
       } catch (cause) {
         setFormError(cause instanceof Error ? cause.message : (language === 'es' ? 'No se pudo sincronizar el precio con Stripe.' : 'Could not sync this price with Stripe.'));
         setSaving(false);
@@ -718,7 +719,7 @@ function App() {
         ? next.payments.map(row => (row.id === form.id ? item : row))
         : [...next.payments, item];
     } else if (modal === 'membership') {
-      const item: Membership = { id: recordId, clientId: form.clientId, name: form.name.trim(), amount: Number(form.amount), interval: form.interval as Membership['interval'], nextDue: form.nextDue, status: form.status as Membership['status'], paymentLink: syncedStripePrice ? '' : form.paymentLink.trim(), stripeProductId: syncedStripePrice?.productId ?? form.stripeProductId ?? undefined, stripePriceId: syncedStripePrice?.priceId ?? form.stripePriceId ?? undefined, stripePriceVersion: syncedStripePrice?.version ?? (form.stripePriceVersion ? Number(form.stripePriceVersion) : undefined) };
+      const item: Membership = { id: recordId, clientId: form.clientId, name: form.name.trim(), amount: Number(form.amount), interval: form.interval as Membership['interval'], nextDue: form.nextDue, status: form.status as Membership['status'], paymentLink: syncedStripePrice && !syncedStripePrice.reused ? '' : form.paymentLink.trim(), stripeProductId: syncedStripePrice?.productId ?? form.stripeProductId ?? undefined, stripePriceId: syncedStripePrice?.priceId ?? form.stripePriceId ?? undefined, stripePriceVersion: syncedStripePrice?.version ?? (form.stripePriceVersion ? Number(form.stripePriceVersion) : undefined) };
       next.memberships = form.id ? next.memberships.map(row => row.id === form.id ? item : row) : [...next.memberships, item];
     } else if (modal === 'reminder') {
       const item: Reminder = { id: recordId, clientId: form.clientId, subject: form.subject.trim(), message: form.message.trim(), due: form.due, status: form.status as Reminder['status'] };
