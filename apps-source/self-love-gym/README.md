@@ -8,7 +8,7 @@ Private coaching workspace. GitHub Pages hosts the frontend; Supabase handles au
 - Client checkouts and recurring memberships are created in that connected account using direct charges.
 - Stripe fees are collected from the connected account; Stripe is configured as the losses collector for connected-account risk.
 - Service price edits create a new immutable Stripe Price. Existing subscriptions are not silently repriced.
-- The Connect webhook records payment, invoice, refund, subscription and account updates. It is separate from the existing webhook for the $2.99 Coach Desk subscription.
+- The Connect webhook records payment, invoice, refund, subscription, account-status and account-disconnection updates. The Payments view displays confirmed payments separately from active/canceled client subscriptions. It is separate from the existing webhook for the $2.99 Coach Desk subscription.
 - The Coach Desk SaaS subscription remains billed to The Launch Era's platform Stripe account.
 
 ### Required Supabase Edge Function secrets
