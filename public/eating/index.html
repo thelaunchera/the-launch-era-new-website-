@@ -28,12 +28,14 @@
 @media(max-width:680px){.wrap{width:calc(100% - 24px)}.top-inner{height:60px}.free-label{font-size:9px;padding:7px 9px}.hero{display:flex;flex-direction:column;align-items:stretch;gap:18px;padding:28px 0 18px}.hero h1{font-size:60px;margin:10px 0}.hero p{font-size:13px}.hero-art{height:210px;min-height:210px}.workspace{border-radius:17px;margin-bottom:35px}.workspace-head{padding:15px}.workspace-head h2{font-size:27px}.view{padding:14px 12px 18px}.tabs{padding:9px 10px}.tab{padding:9px 12px;font-size:10px}.week-controls{width:100%;justify-content:space-between}.week-label{min-width:0;flex:1}.day-grid{grid-template-columns:1fr}.recipe-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.recipe img{height:112px}.recipe-body{padding:9px}.recipe h4{font-size:11px}.recipe p{font-size:9px;min-height:38px}.recipe-meta{font-size:8px}.recipe-actions{gap:5px}.primary{padding:8px 9px;font-size:9px}.shopping-layout,.reset-grid{grid-template-columns:1fr}.section-intro{align-items:flex-start;flex-direction:column}.filters{width:100%}.filters input{flex:1;width:auto}.dialog{padding:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="../self-love-gym/app-billing-guard.js" data-app-id="better-eating"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Better Eating uses the same free-app email sign-in as Workout, with its own app ID. -->
+<script defer src="../shared/slg-free-app-auth.js?v=1" data-app-id="better-eating" data-app-name="Better Eating"></script>
 </head>
 <body>
 <header class="top"><div class="wrap top-inner">
 <a class="brand" href="https://thelaunchera.com/self-love-gym/" aria-label="Self Love Gym home"><span class="brand-name">SELF LOVE GYM<small>THE LAUNCH ERA</small></span></a>
-<div class="top-right"><span class="free-label" id="free-label">FREE TOOL</span><a href="./account.html" style="font-size:11px;font-weight:800;text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:8px 12px" data-account-link>Account</a><div class="lang"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="es" aria-pressed="false">ES</button></div></div>
+<div class="top-right"><span class="free-label" id="free-label">FREE TOOL</span><div class="lang"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="es" aria-pressed="false">ES</button></div></div>
 </div></header>
 <main class="wrap">
 <section class="hero"><div><div class="eyebrow" data-t="eyebrow">A SELF LOVE GYM RESOURCE</div><h1 data-t="heroTitle">A little plan.<br><em>A better week.</em></h1><p data-t="heroCopy">Make room for meals that feel good, fit your week and work with your real life. Plan a few favorites, build your grocery list and keep it simple.</p></div><div class="hero-art"><img src="https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1200&q=85" alt="Colorful fresh meal ingredients on a table"><div class="hero-note" data-t="heroNote">No strict rules. Just a little more intention.</div></div></section>
