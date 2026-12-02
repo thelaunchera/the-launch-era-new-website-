@@ -106,7 +106,9 @@ Deno.serve(async (req: Request) => {
     if (action === "status" && !accountId) return json(req,{ok:true,connected:false,status:"not_connected",chargesEnabled:false,payoutsEnabled:false,detailsSubmitted:false,requirementsDue:[]});
     if (action === "onboard") {
       if (!accountId) {
-        const created = await stripeV2("/v2/core/accounts","POST",{
+        const include = new URLSearchParams();
+        ["configuration.merchant","identity","requirements","defaults"].forEach(value => include.append("include[]",value));
+        const created = await stripeV2("/v2/core/accounts?"+include.toString(),"POST",{
           contact_email:user.email ?? undefined,
           identity:{country:"US"},
           dashboard:"full",
@@ -114,8 +116,7 @@ Deno.serve(async (req: Request) => {
           configuration:{merchant:{capabilities:{
             card_payments:{requested:true},
             stripe_balance:{payouts:{requested:true}}
-          }}},
-          include:["configuration.merchant","identity","requirements","defaults"]
+          }}}
         },"coach-connect-"+user.id);
         accountId = created.id;
         await db("coach_stripe_accounts?on_conflict=coach_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({coach_id:user.id,stripe_account_id:accountId,country:"US",livemode:EXPECT_LIVE,updated_at:new Date().toISOString()})});
