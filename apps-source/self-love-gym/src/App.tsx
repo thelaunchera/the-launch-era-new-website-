@@ -31,6 +31,7 @@ import {
 import CoachCalendar, { formatStart } from './CoachCalendar';
 import VisitResponse from './VisitResponse';
 import ClientProfile from './ClientProfile';
+import CoachEmailPanel from './CoachEmailPanel';
 import { api, auth, coachStripe, ownerAccess, visitConfirmation } from './supabaseClient';
 import type { CoachStripeStatus, VisitStatus } from './supabaseClient';
 import { translateUi } from './i18n';
@@ -1752,6 +1753,7 @@ function App() {
 
               {section === 'Settings' && (
                 <div className="settings-grid">
+                  {mode === 'account' && <CoachEmailPanel language={language} />}
                   {false && isOwner && <section className="panel settings-panel" style={{ gridColumn: '1 / -1' }}>
                     <span className="eyebrow">OWNER · ADMIN ACCESS</span>
                     <h2>{language === 'es' ? 'Controla quién puede entrar' : 'Control who can join'}</h2>
