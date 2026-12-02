@@ -1,0 +1,3 @@
+create or replace function public.slg_app_billing_webhook_secret() returns text language sql stable security definer set search_path='' as $$ select decrypted_secret from vault.decrypted_secrets where name='slg_app_billing_stripe_webhook_live' order by created_at desc limit 1; $$;
+revoke all on function public.slg_app_billing_webhook_secret() from public,anon,authenticated;
+grant execute on function public.slg_app_billing_webhook_secret() to service_role;
