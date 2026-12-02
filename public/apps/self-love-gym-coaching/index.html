@@ -28,7 +28,7 @@
         <label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Your password">
         <button class="btn btn-dark full" type="submit">Sign in to Coach Desk</button>
       </form>
-      <button class="text-button" id="forgotPassword" type="button">Forgot your password?</button>
+      <form id="resetForm" class="hidden"><p class="auth-intro">Choose a new password for your Coach Desk account.</p><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required><label for="confirmPassword">Confirm password</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required><button class="btn btn-dark full" type="submit">Update password</button></form><button class="text-button" id="forgotPassword" type="button">Forgot your password?</button>
       <p class="auth-note" id="authMessage" role="status" aria-live="polite">Private access for approved Self Love Gym coaches.</p>
       <div class="auth-foot">SELF LOVE GYM <span>·</span> POWERED BY THE LAUNCH ERA</div>
     </div>
