@@ -139,8 +139,17 @@ Deno.serve(async(req:Request)=>{
       const user=await userFrom(req),id=String(body.appId??""),locale=body.locale==="es"?"es":"en",consent=body.marketingConsent===true,followups=consent&&body.followupsEnabled===true;
       await db("slg_app_email_preferences?on_conflict=user_id,app_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:user.id,app_id:id,locale,marketing_consent:consent,followups_enabled:followups,updated_at:new Date().toISOString()})});
       if(followups){
-        const now=Date.now();
-        await db("slg_app_email_events?on_conflict=user_id,app_id,event_type",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify([{user_id:user.id,app_id:id,event_type:"day_1",scheduled_at:new Date(now+86400000).toISOString()},{user_id:user.id,app_id:id,event_type:"day_3",scheduled_at:new Date(now+3*86400000).toISOString()}])});
+        const now=Date.now(),productRow=await product(id);
+        const queued=await db("slg_app_email_events?on_conflict=user_id,app_id,event_type",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify([{user_id:user.id,app_id:id,event_type:"day_1",scheduled_at:new Date(now+86400000).toISOString()},{user_id:user.id,app_id:id,event_type:"day_3",scheduled_at:new Date(now+3*86400000).toISOString()}])});
+        if(Array.isArray(queued)&&queued.length){
+          const hook=await db("rpc/slg_make_freebie_webhook_url",{method:"POST",body:"{}"});
+          if(typeof hook!=="string"||!hook.startsWith("https://hook."))throw new Error("Follow-up email delivery is not configured.");
+          const es=locale==="es",appUrl=productRow.app_url,name=productRow.name;
+          const day1Html=es?'<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#191919"><h1>Un pequeño paso cuenta.</h1><p>Un recordatorio amable: '+name+' está aquí cuando quieras volver.</p><p><a href="'+appUrl+'">Abrir '+name+'</a></p></div>':'<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#191919"><h1>A small step counts.</h1><p>A gentle reminder: '+name+' is here whenever you want to return.</p><p><a href="'+appUrl+'">Open '+name+'</a></p></div>';
+          const day3Html=es?'<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#191919"><h1>Seguimos aquí cuando quieras.</h1><p>Retoma '+name+' a tu ritmo.</p><p><a href="'+appUrl+'">Volver a la aplicación</a></p></div>':'<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#191919"><h1>We are here when you are ready.</h1><p>Pick up '+name+' again at your own pace.</p><p><a href="'+appUrl+'">Return to the app</a></p></div>';
+          const sent=await fetch(hook,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"slg_app_followups",source:"self_love_gym",campaign:"app_"+id+"_followups",customer_email:user.email,locale,followups_enabled:true,day_1_subject:es?"Un pequeño paso cuenta":"A small step counts",day_3_subject:es?"Seguimos aquí":"We are here when you are ready",day_1_html:day1Html,day_3_html:day3Html,day_1_scheduled_at:new Date(now+86400000).toISOString(),day_3_scheduled_at:new Date(now+3*86400000).toISOString()})});
+          if(!sent.ok)throw new Error("Follow-up email provider did not accept the schedule.");
+        }
       }else{
         await db("slg_app_email_events?user_id=eq."+user.id+"&app_id=eq."+encodeURIComponent(id)+"&event_type=in.(day_1,day_3)&status=eq.queued",{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:"skipped"})});
       }
