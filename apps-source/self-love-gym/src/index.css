@@ -1861,3 +1861,9 @@ h2{color:#191919;letter-spacing:-.035em;font-weight:750}
 .coach-email-compose textarea{resize:vertical;min-height:170px;line-height:1.55}
 .coach-email-compose .modal-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 @media(max-width:600px){.coach-email-connection{align-items:flex-start!important;flex-direction:column}.coach-email-connection button{width:100%}.coach-email-pref{align-items:flex-start}.coach-email-pref input{margin-top:2px}}
+
+
+.coach-email-reply{display:grid;gap:10px;padding:16px;margin:14px 0;background:#faf8f3;border:1px solid var(--line,#e9e4dc);border-radius:14px}
+.coach-email-reply h3{margin:0;font-size:15px}.coach-email-reply small{color:var(--muted,#777)}
+.coach-email-reply input,.coach-email-reply textarea{width:100%;border:1px solid var(--line,#ddd6cc);border-radius:10px;padding:11px;background:#fff;color:#191919;font:inherit}
+.coach-email-reply textarea{resize:vertical;min-height:120px}.coach-email-reply>div{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
