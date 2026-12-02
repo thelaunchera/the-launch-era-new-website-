@@ -149,6 +149,17 @@ export const ownerAccess = {
   }
 };
 
+export type CoachInquiry = {
+  id: string;
+  email: string;
+  full_name: string;
+  status: string;
+  locale: 'en' | 'es';
+  created_at: string;
+  assigned_coach_id: string | null;
+};
+export type CoachAssignmentOption = { coach_id: string; email: string; provider: 'google' | 'microsoft' };
+
 export type CoachEmailQueueItem = {
   id: string;
   event_type: 'inquiry' | 'new_client' | 'session_reminder' | 'checkin_reminder';
@@ -186,6 +197,13 @@ export const coachEmailQueue = {
   },
   async cancel(id: string) {
     await coachEmailRequest({ action: 'queue-cancel', id });
+  },
+  async inquiries(): Promise<{ isAdmin: boolean; inquiries: CoachInquiry[]; coaches: CoachAssignmentOption[] }> {
+    const data = await coachEmailRequest({ action: 'inquiry-list' });
+    return { isAdmin: Boolean(data.isAdmin), inquiries: Array.isArray(data.inquiries) ? data.inquiries as CoachInquiry[] : [], coaches: Array.isArray(data.coaches) ? data.coaches as CoachAssignmentOption[] : [] };
+  },
+  async assignInquiry(id: string, coachId: string) {
+    await coachEmailRequest({ action: 'inquiry-assign', id, coachId });
   },
 };
 
