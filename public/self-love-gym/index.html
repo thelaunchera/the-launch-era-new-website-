@@ -449,7 +449,7 @@ async function loadCoachBilling(){
  try{
   const response=await fetch(BILLING_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":BILLING_KEY},body:JSON.stringify({action:"config"})});
   const data=await response.json().catch(()=>null);
-  if(!response.ok||!data?.ok)return;
+  if(!response.ok||!data?.ok||!data.checkoutReady)return;
   coachBillingConfig=data;applyCoachBillingLanguage(lang);
  }catch(_){/* The existing Stripe Payment Link remains the safe fallback until dynamic billing is ready. */}
 }
