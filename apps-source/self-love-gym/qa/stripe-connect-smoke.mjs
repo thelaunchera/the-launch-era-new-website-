@@ -90,7 +90,15 @@ assert.match(studio, /billing-offer-form/);
 assert.match(studio, /billing-trial-form/);
 assert.match(landing, /slg-coach-desk-checkout/);
 assert.match(landing, /coach-desk-subscribe/);
-assert.match(landing, /buy\.stripe\.com/);
+assert.match(landing, /checkoutReady/);
+assert.match(landing, /\\$4\\.99/);
+assert.doesNotMatch(landing, /buy\\.stripe\\.com/);
+assert.match(studio, /\\$4\\.99/);
+assert.match(studio, /value=\"4\\.99\"/);
+assert.match(migration, /price_1UiItsCnlGzKRSIMKSW16RXl/);
+assert.match(migration, /499, 'usd', 'month', 'active'/);
+assert.match(migration, /price_1UeFfsCnlGzKRSIMSwIvk1Y4/);
+assert.match(migration, /299, 'usd', 'month', 'legacy'/);
 assert.doesNotMatch([client, app, panel, connect, service, checkout, webhook].join('\n'), /sk_(?:test|live)_[A-Za-z0-9]+/);
 
 assert.match(app, /CoachEmailPanel/);
