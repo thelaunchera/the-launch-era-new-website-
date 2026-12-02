@@ -314,7 +314,31 @@ body{background:var(--canvas);color:var(--ink)}
 .contact-modal-head h2{font-size:48px}
 .contact-form-actions{display:grid}.contact-form-actions .btn{width:100%}
 }
-.slg-freebie-box input:focus{outline:2px solid #d6487a;outline-offset:2px}.slg-freebie-box .btn{width:100%;background:#751d42;color:#fff}.slg-freebie-box .btn:disabled{opacity:.6;cursor:wait}@media(max-width:720px){.slg-freebie-box{padding:16px!important;margin-top:18px!important}}</style>
+.slg-freebie-box input:focus{outline:2px solid #d6487a;outline-offset:2px}.slg-freebie-box .btn{width:100%;background:#751d42;color:#fff}.slg-freebie-box .btn:disabled{opacity:.6;cursor:wait}@media(max-width:720px){.slg-freebie-box{padding:16px!important;margin-top:18px!important}}
+/* Product-specific FAQs and free meal planner */
+.faq-section{padding:58px 0;background:#f3efed}
+.faq-shell{max-width:900px}
+.faq-shell h2{font:400 clamp(40px,5vw,64px)/1.04 "Anton",Impact,sans-serif;letter-spacing:-.015em;margin:10px 0 25px}
+.faq-shell h2 i{font:inherit;font-style:normal;color:var(--hot)}
+.faq-shell details{border-top:1px solid #d5cdca;padding:17px 2px}
+.faq-shell details:last-child{border-bottom:1px solid #d5cdca}
+.faq-shell summary{cursor:pointer;list-style:none;font-size:14px;font-weight:800;display:flex;justify-content:space-between;gap:16px}
+.faq-shell summary::-webkit-details-marker{display:none}
+.faq-shell summary:after{content:"+";font-size:21px;line-height:1;color:var(--hot)}
+.faq-shell details[open] summary:after{content:"−"}
+.faq-shell details p{max-width:740px;color:#625b58;font-size:13px;line-height:1.8;margin:12px 0 0}
+.coach-faq{background:#f8edf1;color:#191919}
+.coach-faq .faq-shell details{border-color:#ddc7cf}
+.meal-feature{align-items:center}
+.meal-art{min-height:410px;width:100%;display:grid;place-items:center;background:linear-gradient(145deg,#dbe8dc,#f4e4d6 58%,#efcbd4);padding:28px}
+.meal-art-card{width:min(100%,370px);min-height:350px;background:#fffaf4;border:1px solid #e5d8ca;border-radius:22px;padding:29px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 20px 50px #5c4d4018}
+.meal-art-label{font-size:9px;letter-spacing:.13em;font-weight:800;color:#6c7666}
+.meal-art-card strong{font:400 clamp(47px,5.2vw,68px)/.95 "Anton",Impact,sans-serif;letter-spacing:-.02em;color:#263b30}
+.meal-art-card strong em{font-style:normal;color:#c75c7c}
+.meal-art-note{font:italic 18px "Instrument Serif",serif;color:#78685f}
+@media(max-width:720px){.faq-section{padding:43px 0}.faq-shell h2{font-size:46px}.faq-shell details{padding:15px 1px}.meal-art{min-height:300px;padding:18px}.meal-art-card{min-height:270px;padding:22px}.hero .actions{grid-template-columns:1fr 1fr}.hero .actions .btn:last-child{grid-column:1/-1}}
+
+</style>
 </head>
 <body>
 <a class="skip" href="#main" data-en="Skip to content" data-es="Ir al contenido">Skip to content</a>
@@ -322,6 +346,7 @@ body{background:var(--canvas);color:var(--ink)}
 <a class="logo" href="#top" aria-label="Self Love Gym"><span class="logo-symbol">SL</span><span>SELF LOVE <em>GYM</em></span></a>
 <nav class="nav" aria-label="Navigation">
 <a href="#free-app" data-en="Free workouts" data-es="Ejercicios gratis">Free workouts</a>
+<a href="#better-eating" data-en="Meal planner" data-es="Plan de comidas">Meal planner</a>
 <a href="#coach" data-en="Coach Desk" data-es="Coach Desk">Coach Desk</a>
 <a href="#contact" data-en="Contact" data-es="Contacto">Contact</a>
 <div class="lang" aria-label="Language"><button type="button" data-language="en" aria-pressed="true">EN</button><button type="button" data-language="es" aria-pressed="false">ES</button></div>
@@ -333,7 +358,7 @@ body{background:var(--canvas);color:var(--ink)}
 <div class="kicker" data-en="FITNESS THAT FITS YOUR LIFE" data-es="FITNESS A TU MANERA">FITNESS THAT FITS YOUR LIFE</div>
 <h1 data-en="MOVE YOUR WAY.<span>FEEL YOUR BEST.</span><strong>SELF LOVE GYM.</strong>" data-es="A TU RITMO.<span>SIÉNTETE BIEN.</span><strong>SELF LOVE GYM.</strong>">MOVE YOUR WAY.<span>FEEL YOUR BEST.</span><strong>SELF LOVE GYM.</strong></h1>
 <p class="intro" data-en="Start with free workouts at your own pace. For trainers, Coach Desk keeps your business organized for $4.99/month plus applicable tax." data-es="Empieza con ejercicios gratuitos a tu ritmo. Si eres entrenador o entrenadora, organiza tu negocio con Coach Desk por $4.99 al mes, más los impuestos aplicables.">Start with free workouts at your own pace. For trainers, Coach Desk keeps your business organized for $4.99/month plus applicable tax.</p>
-<div class="actions"><a class="btn light" href="#coach" data-en="COACH DESK · $4.99/MONTH" data-es="COACH DESK · $4.99/MES">COACH DESK · $4.99/MONTH</a><a class="btn outline-light" href="#free-app" data-en="FREE WORKOUT APP" data-es="APP GRATUITA DE EJERCICIOS">FREE WORKOUT APP</a></div>
+<div class="actions"><a class="btn light" href="#coach" data-en="COACH DESK · $4.99/MONTH" data-es="COACH DESK · $4.99/MES">COACH DESK · $4.99/MONTH</a><a class="btn outline-light" href="#free-app" data-en="FREE WORKOUT APP" data-es="APP GRATUITA DE EJERCICIOS">FREE WORKOUT APP</a><a class="btn outline-light" href="#better-eating" data-en="FREE MEAL PLANNER" data-es="PLAN DE COMIDAS GRATIS">FREE MEAL PLANNER</a></div>
 <p class="price-note" data-en="Only Coach Desk requires a paid subscription." data-es="Solo Coach Desk requiere una suscripción de pago.">Only Coach Desk requires a paid subscription.</p>
 </div>
 </section>
@@ -349,7 +374,7 @@ body{background:var(--canvas);color:var(--ink)}
  <form id="slg-freebie-form" style="display:grid;gap:9px">
   <label style="display:grid;gap:5px;font-size:11px;font-weight:800"><span data-en="Your name (optional)" data-es="Tu nombre (opcional)">Your name (optional)</span><input name="name" maxlength="120" autocomplete="name" style="min-height:44px;border:1px solid #d8c7ce;border-radius:8px;padding:10px 12px"></label>
   <label style="display:grid;gap:5px;font-size:11px;font-weight:800"><span data-en="Email address" data-es="Correo electrónico">Email address</span><input name="email" type="email" required maxlength="180" autocomplete="email" placeholder="you@example.com" style="min-height:44px;border:1px solid #d8c7ce;border-radius:8px;padding:10px 12px"></label>
-  <label style="display:flex;gap:9px;align-items:flex-start;font-size:11px;line-height:1.5"><input name="consent" type="checkbox" required style="margin-top:2px"><span data-en="Email me the free app link and occasional Self Love Gym updates. I can unsubscribe anytime." data-es="Envíame el enlace de la app gratuita y novedades ocasionales de Self Love Gym. Puedo cancelar cuando quiera.">Email me the free app link and occasional Self Love Gym updates. I can unsubscribe anytime.</span></label>
+  <label style="display:flex;gap:9px;align-items:flex-start;font-size:11px;line-height:1.5"><input name="consent" type="checkbox" required style="margin-top:2px"><span data-en="I agree to receive the free app access link at this email address." data-es="Acepto recibir en este correo el enlace de acceso a la app gratuita.">I agree to receive the free app access link at this email address.</span></label>
   <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px">
   <button class="btn" type="submit" id="slg-freebie-submit" style="border:0" data-en="EMAIL ME THE FREE ACCESS" data-es="ENVIARME EL ACCESO GRATUITO">EMAIL ME THE FREE ACCESS</button>
   <p id="slg-freebie-feedback" role="status" aria-live="polite" style="font-size:12px;margin:0;color:#751d42"></p>
@@ -358,10 +383,40 @@ body{background:var(--canvas);color:var(--ink)}
 </div>
 <img class="feature-image" src="/self-love-gym/photos/workouts.png" alt="Woman doing gentle movement on a workout mat" loading="lazy" decoding="async">
 </div></section>
+<section class="section faq-section" id="workout-faq"><div class="shell faq-shell">
+<div class="kicker label" data-en="FREE WORKOUT APP / FAQ" data-es="APP GRATUITA DE EJERCICIOS / PREGUNTAS">FREE WORKOUT APP / FAQ</div>
+<h2 data-en="A few things to <i>know.</i>" data-es="Lo que necesitas <i>saber.</i>">A few things to <i>know.</i></h2>
+<details><summary data-en="Is the Workout App really free?" data-es="¿La app de ejercicios es realmente gratis?">Is the Workout App really free?</summary><p data-en="Yes. The beginner workout app is free. You do not need a paid Coach Desk subscription to use it." data-es="Sí. La app de ejercicios para principiantes es gratis. No necesitas pagar Coach Desk para utilizarla.">Yes. The beginner workout app is free. You do not need a paid Coach Desk subscription to use it.</p></details>
+<details><summary data-en="Do I need to be experienced?" data-es="¿Necesito tener experiencia?">Do I need to be experienced?</summary><p data-en="No. It is designed for beginners, with simple guidance so you can move at your own pace." data-es="No. Está pensada para principiantes, con instrucciones sencillas para que avances a tu ritmo.">No. It is designed for beginners, with simple guidance so you can move at your own pace.</p></details>
+<details><summary data-en="How do I get access?" data-es="¿Cómo recibo el acceso?">How do I get access?</summary><p data-en="Request your access link by email. Open the secure link in your inbox to sign in; no password is needed." data-es="Solicita tu enlace por correo. Abre el enlace seguro que recibirás para iniciar sesión; no necesitas contraseña.">Request your access link by email. Open the secure link in your inbox to sign in; no password is needed.</p></details>
+<details><summary data-en="Will my workout progress be saved?" data-es="¿Se guarda mi progreso?">Will my workout progress be saved?</summary><p data-en="Your app progress is saved on the device you use. Keep using the same device and browser to continue where you left off." data-es="Tu progreso se guarda en el dispositivo que utilizas. Usa el mismo dispositivo y navegador para continuar donde lo dejaste.">Your app progress is saved on the device you use. Keep using the same device and browser to continue where you left off.</p></details>
+</div></section>
+<section class="section" id="better-eating"><div class="shell feature meal-feature">
+<div class="feature-content">
+<div class="kicker label" data-en="02 / FREE MEAL PLANNER" data-es="02 / PLANIFICADOR DE COMIDAS GRATIS">02 / FREE MEAL PLANNER</div>
+<h2 data-en="A BETTER WEEK, <i>one meal at a time.</i>" data-es="UNA MEJOR SEMANA, <i>comida a comida.</i>">A BETTER WEEK, <i>one meal at a time.</i></h2>
+<p class="summary" data-en="Plan your meals, save simple recipe ideas, build a grocery list and make a gentle weekly reset. Flexible, beginner-friendly and completely free." data-es="Organiza tus comidas, guarda ideas de recetas sencillas, crea tu lista de compras y prepara tu semana con calma. Flexible, fácil de usar y completamente gratis.">Plan your meals, save simple recipe ideas, build a grocery list and make a gentle weekly reset. Flexible, beginner-friendly and completely free.</p>
+<div class="feature-line" data-en="Weekly meal planner · Recipe corner · Shopping list" data-es="Plan semanal · Recetas · Lista de compras">Weekly meal planner · Recipe corner · Shopping list</div>
+<div class="feature-line" data-en="Secure email sign-in · No password · No subscription" data-es="Acceso seguro por correo · Sin contraseña · Sin suscripción">Secure email sign-in · No password · No subscription</div>
+<a class="btn" href="https://thelaunchera.com/eating/" target="_blank" rel="noopener" data-en="OPEN THE FREE MEAL PLANNER" data-es="ABRIR EL PLANIFICADOR GRATIS">OPEN THE FREE MEAL PLANNER</a>
+<p class="micro" data-en="Your weekly plan stays saved on your device. Meal Planner access is free and separate from Coach Desk." data-es="Tu plan semanal se guarda en tu dispositivo. El planificador es gratis e independiente de Coach Desk.">Your weekly plan stays saved on your device. Meal Planner access is free and separate from Coach Desk.</p>
+</div>
+<div class="meal-art" role="img" aria-label="Meal planning illustration">
+<div class="meal-art-card"><span class="meal-art-label">SELF LOVE GYM / BETTER EATING</span><strong>PLAN.<br>PREP.<br><em>ENJOY.</em></strong><span class="meal-art-note" data-en="A softer kind of weekly reset." data-es="Una forma más amable de organizar tu semana.">A softer kind of weekly reset.</span></div>
+</div>
+</div></section>
+<section class="section faq-section" id="meal-faq"><div class="shell faq-shell">
+<div class="kicker label" data-en="FREE MEAL PLANNER / FAQ" data-es="PLANIFICADOR GRATIS / PREGUNTAS">FREE MEAL PLANNER / FAQ</div>
+<h2 data-en="Good to <i>know.</i>" data-es="Es bueno <i>saberlo.</i>">Good to <i>know.</i></h2>
+<details><summary data-en="Is Better Eating free?" data-es="¿Better Eating es gratis?">Is Better Eating free?</summary><p data-en="Yes. The meal planner is a free Self Love Gym tool. It does not require a paid subscription." data-es="Sí. El planificador de comidas es una herramienta gratuita de Self Love Gym. No requiere suscripción de pago.">Yes. The meal planner is a free Self Love Gym tool. It does not require a paid subscription.</p></details>
+<details><summary data-en="What can I do in the planner?" data-es="¿Qué puedo hacer en el planificador?">What can I do in the planner?</summary><p data-en="Plan meals for the week, explore easy recipe ideas, build a shopping list and use the weekly reset checklist." data-es="Puedes planificar las comidas de la semana, explorar recetas sencillas, crear una lista de compras y usar la lista de preparación semanal.">Plan meals for the week, explore easy recipe ideas, build a shopping list and use the weekly reset checklist.</p></details>
+<details><summary data-en="Do I need a password or a subscription?" data-es="¿Necesito contraseña o suscripción?">Do I need a password or a subscription?</summary><p data-en="No paid subscription or password is needed. Enter your email and use the secure sign-in link sent to your inbox." data-es="No necesitas suscripción de pago ni contraseña. Introduce tu correo y utiliza el enlace seguro que recibirás en tu bandeja de entrada.">No paid subscription or password is needed. Enter your email and use the secure sign-in link sent to your inbox.</p></details>
+<details><summary data-en="Where is my meal plan saved?" data-es="¿Dónde se guarda mi plan de comidas?">Where is my meal plan saved?</summary><p data-en="Your meal plan is saved on your device for now. Use the same device and browser to see your saved week." data-es="Por ahora, tu plan se guarda en tu dispositivo. Utiliza el mismo dispositivo y navegador para ver tu semana guardada.">Your meal plan is saved on your device for now. Use the same device and browser to see your saved week.</p></details>
+</div></section>
 <section class="section coach" id="coach"><div class="shell feature">
 <img class="feature-image" src="/self-love-gym/photos/coach.png" alt="Fitness coach planning client sessions at her desk" loading="lazy" decoding="async">
 <div class="feature-content">
-<div class="kicker" data-en="02 / COACH DESK · PAID SUBSCRIPTION" data-es="02 / COACH DESK · SUSCRIPCIÓN DE PAGO">02 / COACH DESK · PAID SUBSCRIPTION</div>
+<div class="kicker" data-en="03 / COACH DESK · PAID SUBSCRIPTION" data-es="03 / COACH DESK · SUSCRIPCIÓN DE PAGO">03 / COACH DESK · PAID SUBSCRIPTION</div>
 <h2 data-en="THE COACH <i>DESK.</i>" data-es="TU PANEL <i>PARA ENTRENADORES.</i>">THE COACH <i>DESK.</i></h2>
 <div class="price">$4.99 <small data-en="/ month" data-es="/ mes">/ month</small></div>
 <p class="summary" data-en="Your private coaching workspace for clients, sessions, memberships and manual payment notes. One simple place to stay organized." data-es="Tu espacio privado para clientes, sesiones, membresías y registro manual de pagos. Todo organizado en un solo lugar.">Your private coaching workspace for clients, sessions, memberships and manual payment notes. One simple place to stay organized.</p>
@@ -373,6 +428,14 @@ body{background:var(--canvas);color:var(--ink)}
 <p class="micro" data-en="Applicable sales tax is calculated at checkout. Register using the same email you paid with. An active subscription unlocks access automatically." data-es="Stripe calcula los impuestos aplicables al pagar. Regístrate con el mismo correo de compra. La suscripción activa habilita tu acceso automáticamente.">Applicable sales tax is calculated at checkout. Register using the same email you paid with. An active subscription unlocks access automatically.</p>
 <a class="sign-in" href="https://thelaunchera.com/apps/self-love-gym/" target="_blank" rel="noopener" data-en="Already subscribed? Sign in" data-es="¿Ya te suscribiste? Iniciar sesión">Already subscribed? Sign in</a>
 </div>
+</div></section>
+<section class="section faq-section coach-faq" id="coach-faq"><div class="shell faq-shell">
+<div class="kicker" data-en="COACH DESK / FAQ" data-es="COACH DESK / PREGUNTAS">COACH DESK / FAQ</div>
+<h2 data-en="Your coaching questions, <i>answered.</i>" data-es="Tus dudas sobre Coach Desk, <i>resueltas.</i>">Your coaching questions, <i>answered.</i></h2>
+<details><summary data-en="How much does Coach Desk cost?" data-es="¿Cuánto cuesta Coach Desk?">How much does Coach Desk cost?</summary><p data-en="Coach Desk is $4.99 per month, plus applicable sales tax. The free Workout App and Better Eating Meal Planner remain free." data-es="Coach Desk cuesta $4.99 al mes, más los impuestos aplicables. Workout App y Better Eating siguen siendo gratis.">Coach Desk is $4.99 per month, plus applicable sales tax. The free Workout App and Better Eating Meal Planner remain free.</p></details>
+<details><summary data-en="Who is Coach Desk for?" data-es="¿Para quién es Coach Desk?">Who is Coach Desk for?</summary><p data-en="It is a private workspace for fitness coaches who want to organize clients, sessions, memberships and payment notes." data-es="Es un espacio privado para entrenadores que desean organizar clientes, sesiones, membresías y notas de pagos.">It is a private workspace for fitness coaches who want to organize clients, sessions, memberships and payment notes.</p></details>
+<details><summary data-en="What happens after I subscribe?" data-es="¿Qué sucede después de suscribirme?">What happens after I subscribe?</summary><p data-en="Complete checkout, then register or sign in with the same email address used for your purchase. An active subscription unlocks Coach Desk access." data-es="Completa el pago y luego regístrate o inicia sesión con el mismo correo que utilizaste al comprar. Una suscripción activa habilita el acceso a Coach Desk.">Complete checkout, then register or sign in with the same email address used for your purchase. An active subscription unlocks Coach Desk access.</p></details>
+<details><summary data-en="Can I try it before subscribing?" data-es="¿Puedo probarlo antes de suscribirme?">Can I try it before subscribing?</summary><p data-en="Yes. Open the interactive demo to explore a sample workspace. The demo uses sample data and does not require payment." data-es="Sí. Abre el demo interactivo para explorar un espacio de ejemplo. Utiliza datos ficticios y no requiere pago.">Yes. Open the interactive demo to explore a sample workspace. The demo uses sample data and does not require payment.</p></details>
 </div></section>
 <section class="contact" id="contact"><div class="shell contact-grid">
 <div class="contact-content">
