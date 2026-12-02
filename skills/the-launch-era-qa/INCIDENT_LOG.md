@@ -1958,3 +1958,10 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Source-level checks passed for app wiring, server-side direct charges, signature verification, webhook idempotency/order, refund/disconnection events, RLS migration and legal copy. A frontend npm build/browser QA has not yet run; GitHub Actions returned no workflow runs for the draft PR.
 - Still blocked from sandbox onboarding/payments: add `STRIPE_SECRET_KEY` (test key) and `STRIPE_CONNECT_WEBHOOK_SECRET` as Supabase Edge Function secrets; enable/confirm Stripe Connect for the platform account; create the connected-account webhook endpoint. No connected account has been created and no test or live charge has been made.
 - Review branch: `feature/self-love-gym-stripe-connect-v2-20261202`; draft PR #860 targets `integration/self-love-gym`. Not merged; no production Pages deployment.
+
+
+## 2026-12-02 — Stripe Accounts v2 refinement
+- Coach onboarding now uses Stripe Accounts v2 and Account Links v2 with API version `2026-11-18.endive`, full Stripe Dashboard access, Stripe as fees collector and losses collector, and direct charges. The removed Account Links v2 `configurations` parameter is not sent.
+- The v1 Connect snapshot webhook remains separate for connected-account direct-charge, invoice, subscription, refund and v1 account status events. Coach account capabilities are also refreshed directly from Accounts v2 when the Stripe panel loads.
+- Latest deployed functions: `coach-stripe-connect` v3 (JWT required) and `coach-stripe-webhook` v3 (JWT disabled; signature verification required). Service and checkout functions remain deployed v2. All four require the test Stripe secret before use.
+- Stripe Accounts v2 must be enabled for the platform account; Stripe test secret and Connect webhook signing secret are still required. No connected account or payment has been created. Draft PR #860 remains unmerged and no Pages deployment has occurred.
