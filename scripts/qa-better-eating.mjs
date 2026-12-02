@@ -23,6 +23,12 @@ requireText(app,"state.checked[state.weekStart]","week-scoped grocery checks");
 requireText(app,"state.custom[state.weekStart]","week-scoped custom groceries");
 requireText(landing,'href="/eating/"',"Self Love Gym landing CTA");
 requireText(landing,'id="better-eating"',"landing feature section");
+requireText(landing,'href="#better-eating" data-en="FREE MEAL PLANNER"',"hero meal planner CTA");
+requireText(landing,"Sign in securely with your email—no password or paid subscription.","accurate Better Eating email access copy");
+requireText(landing,"Entra de forma segura con tu correo, sin contraseña ni suscripción de pago.","Spanish Better Eating email access copy");
+requireText(landing,'data-en="03 / COACH DESK · PAID SUBSCRIPTION" data-es="03 / COACH DESK · SUSCRIPCIÓN DE PAGO"',"Coach Desk section numbering");
+requireText(landing,"I agree to receive the requested free app access link by email.","free app delivery consent is not bundled with marketing consent");
+
 requireText(landing,'id="slg-freebie-form"',"existing free workout access form");
 requireText(landing,'href="https://thelaunchera.com/apps/self-love-gym/"',"existing Coach Desk destination");
 requireText(studio,"Better Eating · FREE","Studio product card");
