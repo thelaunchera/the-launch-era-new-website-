@@ -1,3 +1,10 @@
+## 2026-12-02 — Pop & Peel homepage SEO metadata and regression gate (FIX COMMITTED; CI PENDING)
+- Symptom: Self Love Gym Coach Desk CI failed in the unrelated global route-integrity step because it required an obsolete, hard-coded Pop & Peel homepage title. The live source also used different catalog naming in the homepage JSON-LD than in the document/Open Graph/Twitter titles.
+- Verified root cause: `public/pop-and-peel/index.html` used “Digital Games & Creative Products” in its page/social titles but “Digital & Printable Sticker Studio” in its CollectionPage structured data; `scripts/qa-route-integrity.mjs` asserted a third, stale title verbatim. This made normal content updates fail CI and left search/social metadata inconsistent.
+- Safe correction: aligned the homepage title, Open Graph title, Twitter title and CollectionPage name to “Pop & Peel Studio | Digital Stickers & Interactive Games | The Launch Era”; aligned descriptions. Replaced the stale exact-string assertion with a normalized consistency check across document title, social metadata and valid JSON-LD. Canonical root, hreflang, indexability and sitemap rules remain unchanged.
+- Commits on `integration/self-love-gym`: SEO metadata `49e369a343a1c6081a4027c26f112855dc33b942`; regression gate `bdd5eaa8fd919fbb3492c3b41d09752abe47fc26`.
+- Verification: source was re-fetched after each commit. CI/static route checks and production rollout are pending; do not claim the live SEO or release gate is fully verified until the workflow passes and the published page is checked.
+
 ## 2026-12-01 — Corrected Pop & Peel game policy scope (GENERAL GAMES)
 - Follow-up correction: prior FAQ/legal wording was too focused on Wedding Guest Quest. Store FAQ and policy now apply to all interactive games listed by Pop & Peel Studio, while sticker-specific guidance remains distinct.
 - Added bilingual guidance for adding a game to a device using the browser's Add to Home Screen / Install option when available. Wording describes a home-screen shortcut to the browser game, not a native app or guaranteed offline install. Requires internet and browser/device support.
