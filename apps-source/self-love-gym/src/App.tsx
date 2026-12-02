@@ -466,12 +466,12 @@ function App() {
     finally { setCheckoutBusy(null); }
   }
 
-  function addClientPaymentOffer(interval: 'One-time' | 'Monthly', clientId = selectedClient?.id) {
+  function addClientPaymentOffer(interval: 'One-time' | 'Weekly' | 'Monthly', clientId = selectedClient?.id) {
     if (!clientId) return;
     openModal('membership', undefined, clientId);
     setForm(current => ({
       ...current,
-      name: interval === 'One-time' ? 'One-time coaching session' : 'Monthly coaching membership',
+      name: interval === 'One-time' ? 'One-time coaching session' : interval + ' coaching membership',
       interval,
       status: 'Active',
       nextDue: today(),
@@ -691,10 +691,6 @@ function App() {
       setFormError('Enter a membership name and a valid price.');
       return;
     }
-    if (modal === 'membership' && form.paymentLink && !/^https:\/\/(?:buy|checkout)\.stripe\.com\/[^\s]+$/.test(form.paymentLink.trim())) {
-      setFormError('Paste a valid Stripe link from your connected account.');
-      return;
-    }
     if (modal === 'reminder' && (!form.subject?.trim() || !form.message?.trim())) {
       setFormError('Add a subject and message.');
       return;
@@ -765,7 +761,7 @@ function App() {
         ? next.payments.map(row => (row.id === form.id ? item : row))
         : [...next.payments, item];
     } else if (modal === 'membership') {
-      const item: Membership = { id: recordId, clientId: form.clientId, name: form.name.trim(), amount: Number(form.amount), interval: form.interval as Membership['interval'], nextDue: form.nextDue, status: form.status as Membership['status'], paymentLink: syncedStripePrice && !syncedStripePrice.reused ? '' : form.paymentLink.trim(), stripeProductId: syncedStripePrice?.productId ?? form.stripeProductId ?? undefined, stripePriceId: syncedStripePrice?.priceId ?? form.stripePriceId ?? undefined, stripePriceVersion: syncedStripePrice?.version ?? (form.stripePriceVersion ? Number(form.stripePriceVersion) : undefined) };
+      const item: Membership = { id: recordId, clientId: form.clientId, name: form.name.trim(), amount: Number(form.amount), interval: form.interval as Membership['interval'], nextDue: form.nextDue, status: form.status as Membership['status'], paymentLink: syncedStripePrice ? '' : form.paymentLink.trim(), stripeProductId: syncedStripePrice?.productId ?? form.stripeProductId ?? undefined, stripePriceId: syncedStripePrice?.priceId ?? form.stripePriceId ?? undefined, stripePriceVersion: syncedStripePrice?.version ?? (form.stripePriceVersion ? Number(form.stripePriceVersion) : undefined) };
       next.memberships = form.id ? next.memberships.map(row => row.id === form.id ? item : row) : [...next.memberships, item];
     } else if (modal === 'reminder') {
       const item: Reminder = { id: recordId, clientId: form.clientId, subject: form.subject.trim(), message: form.message.trim(), due: form.due, status: form.status as Reminder['status'] };
@@ -1506,9 +1502,13 @@ function App() {
                           </button>
                         </div>
                         <div className="client-payment-shortcuts" aria-label={language === 'es' ? 'Enlaces de pago del cliente' : 'Client payment links'}>
-                          {(['One-time', 'Monthly'] as const).map(kind => {
-                            const offer = workspace.memberships.find(row => row.clientId === item.id && (kind === 'One-time' ? row.interval === 'One-time' : row.interval !== 'One-time'));
-                            const label = kind === 'One-time' ? (language === 'es' ? 'Pago único' : 'One-time') : (language === 'es' ? 'Membresía' : 'Membership');
+                          {(['One-time', 'Weekly', 'Monthly'] as const).map(kind => {
+                            const offer = workspace.memberships.find(row => row.clientId === item.id && row.interval === kind);
+                            const label = kind === 'One-time'
+                              ? (language === 'es' ? 'Pago único' : 'One-time')
+                              : kind === 'Weekly'
+                                ? (language === 'es' ? 'Membresía semanal' : 'Weekly membership')
+                                : (language === 'es' ? 'Membresía mensual' : 'Monthly membership');
                             return <div className="client-payment-shortcut" key={kind}>
                               <span>{label}{offer ? ` · ${preciseMoney(offer.amount)}` : ''}</span>
                               {!offer
@@ -1516,7 +1516,7 @@ function App() {
                                 : <>
                                     <button type="button" onClick={() => openModal('membership', offer)}>{language === 'es' ? 'Editar' : 'Edit'}</button>
                                     {offer.stripePriceId && stripeStatus?.chargesEnabled && stripeStatus?.payoutsEnabled && <button type="button" disabled={checkoutBusy === offer.id} onClick={() => void createCheckoutForMembership(offer)}>{checkoutBusy === offer.id ? '…' : (language === 'es' ? 'Crear enlace' : 'Create link')}</button>}
-                                    {offer.paymentLink && <button type="button" onClick={() => void copyClientPaymentLink(offer)}>{language === 'es' ? 'Copiar link' : 'Copy link'}</button>}
+                                    {offer.paymentLink && offer.stripePriceId && <button type="button" onClick={() => void copyClientPaymentLink(offer)}>{language === 'es' ? 'Copiar link' : 'Copy link'}</button>}
                                   </>}
                             </div>;
                           })}
@@ -1637,7 +1637,7 @@ function App() {
                             <button type="button" onClick={() => client && compose(client, `Hi ${client.name.split(' ')[0]}! Here is the link for your ${item.name} membership: ${item.paymentLink}`, `${item.name} membership`)}>{language === 'es' ? 'Enviar correo' : 'Email link'}</button>
                             <button type="button" onClick={() => client && compose(client, `Hi ${client.name.split(' ')[0]}! Here is your ${item.name} membership link: ${item.paymentLink}`, '', 'sms')}>{language === 'es' ? 'Enviar SMS' : 'Text link'}</button>
                           </> : mode === 'demo' ? <span className="helper">{language === 'es' ? 'Vista de prueba' : 'Preview only'}</span>
-                          : <button type="button" onClick={() => openModal('membership', item)}>{language === 'es' ? 'Pegar enlace de cobro' : 'Add payment link'}</button>}
+                          : <span className="helper">{language === 'es' ? 'Conecta Stripe para crear un enlace de pago seguro.' : 'Connect Stripe to create a secure checkout link.'}</span>}
                           <button onClick={() => openModal('membership', item)}>Edit</button><button onClick={() => void remove('membership', item.id)} aria-label="Delete membership"><Trash2 size={17} /></button>
                         </div></div>;
                     }) : <div className="empty-large">Create the first membership for a client.</div>}
@@ -2102,7 +2102,13 @@ function App() {
                       </p>
                     </>
                   )}
-                  {modal === 'membership' && <><label>{language === 'es' ? 'Nombre del servicio o membresía' : 'Service or membership name'}<input maxLength={80} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} placeholder="e.g. Strong Start" required /></label><div className="form-grid"><label>{language === 'es' ? 'Precio (USD)' : 'Price (USD)'}<input type="number" step="0.01" min="0.01" max="100000" value={form.amount} onChange={event => setForm({ ...form, amount: event.target.value })} required /></label><label>{language === 'es' ? 'Frecuencia' : 'Frequency'}<select value={form.interval} onChange={event => setForm({ ...form, interval: event.target.value })}><option>Monthly</option><option>Weekly</option><option>One-time</option></select></label></div><div className="form-grid"><label>{language === 'es' ? 'Próxima revisión' : 'Next review date'}<input type="date" value={form.nextDue} onChange={event => setForm({ ...form, nextDue: event.target.value })} required /></label><label>{language === 'es' ? 'Estado' : 'Status'}<select value={form.status} onChange={event => setForm({ ...form, status: event.target.value })}><option>Active</option><option>Paused</option></select></label></div>{stripeStatus?.chargesEnabled && stripeStatus?.payoutsEnabled ? <p className="form-hint">{language === 'es' ? 'Al guardar, Coach Desk sincroniza este precio con tu Stripe. Si cambias el importe, se crea un precio nuevo. Las suscripciones existentes conservan su precio hasta que decidas cambiarlas.' : 'When you save, Coach Desk syncs this price to your Stripe account. Changing the amount creates a new price. Existing subscriptions keep their current price unless you choose to change them.'}</p> : <><label>{language === 'es' ? 'Enlace de pago antiguo (opcional)' : 'Legacy Stripe payment link (optional)'}<input type="url" maxLength={500} value={form.paymentLink} onChange={event => setForm({ ...form, paymentLink: event.target.value })} placeholder="https://buy.stripe.com/..." /></label><p className="form-hint">{language === 'es' ? 'Conecta Stripe para crear cobros desde Coach Desk y recibir confirmaciones automáticas. Los enlaces antiguos no se verifican automáticamente.' : 'Connect Stripe to create checkouts from Coach Desk and receive automatic confirmations. Legacy links are not automatically verified.'}</p></>}</>}
+                  {modal === 'membership' && <><label>{language === 'es' ? 'Nombre del servicio o membresía' : 'Service or membership name'}<input maxLength={80} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} placeholder="e.g. Strong Start" required /></label><div className="form-grid"><label>{language === 'es' ? 'Precio (USD)' : 'Price (USD)'}<input type="number" step="0.01" min="0.01" max="100000" value={form.amount} onChange={event => setForm({ ...form, amount: event.target.value })} required /></label><label>{language === 'es' ? 'Frecuencia' : 'Frequency'}<select value={form.interval} onChange={event => setForm({ ...form, interval: event.target.value })}><option>Monthly</option><option>Weekly</option><option>One-time</option></select></label></div><div className="form-grid"><label>{language === 'es' ? 'Próxima revisión' : 'Next review date'}<input type="date" value={form.nextDue} onChange={event => setForm({ ...form, nextDue: event.target.value })} required /></label><label>{language === 'es' ? 'Estado' : 'Status'}<select value={form.status} onChange={event => setForm({ ...form, status: event.target.value })}><option>Active</option><option>Paused</option></select></label></div>{stripeStatus?.chargesEnabled && stripeStatus?.payoutsEnabled
+                    ? <p className="form-hint">{language === 'es'
+                      ? 'Coach Desk crea el checkout en tu propia cuenta conectada de Stripe. Puedes cobrar una vez o configurar membresías semanales o mensuales. Stripe confirma los pagos mediante notificaciones verificadas.'
+                      : 'Coach Desk creates checkout in your own connected Stripe account. You can charge once or set up weekly or monthly memberships. Payments are confirmed through verified Stripe events.'}</p>
+                    : <p className="form-hint">{language === 'es'
+                      ? 'Conecta y activa tu cuenta de Stripe para crear cobros seguros desde Coach Desk. Ya no necesitas pegar enlaces externos.'
+                      : 'Connect and activate your Stripe account to create secure checkouts from Coach Desk. You no longer need to paste external payment links.'}</p>}
                   {modal === 'reminder' && <><label>Subject<input maxLength={100} value={form.subject} onChange={event => setForm({ ...form, subject: event.target.value })} placeholder="e.g. Session tomorrow" required /></label><label>Message<textarea maxLength={1000} value={form.message} onChange={event => setForm({ ...form, message: event.target.value })} placeholder="Write a personal note..." required /></label><label>Remind me on<input type="date" value={form.due} onChange={event => setForm({ ...form, due: event.target.value })} required /></label><label>Status<select value={form.status} onChange={event => setForm({ ...form, status: event.target.value })}><option>Pending</option><option>Done</option></select></label><p className="form-hint">Appears in your reminder list. You must open the email or text composer and send it yourself.</p></>}
                   {modal === 'checkin' && (
                     <>
