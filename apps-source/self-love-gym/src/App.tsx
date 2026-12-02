@@ -766,10 +766,20 @@ function App() {
       setLoginPassword('');
       await restore();
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'Sign-in failed. Please try again.';
-      setErrorMessage(!creatingAccount && /invalid login credentials/i.test(message)
-        ? (language === 'es' ? 'No pudimos iniciar sesión. Si es tu primera vez, toca «Crear una cuenta nueva». Si ya te registraste, revisa o restablece tu contraseña.' : 'Unable to sign in. If this is your first visit, select “Create a new account”. Otherwise, check your password or reset it.')
-        : message);
+      const message = cause instanceof Error ? cause.message : '';
+      if (/auth session missing|session missing|session_not_found/i.test(message)) {
+        setErrorMessage(language === 'es'
+          ? 'Tu sesión no está disponible. Vuelve a iniciar sesión para continuar.'
+          : 'Your session is unavailable. Please sign in again to continue.');
+      } else if (!creatingAccount && /invalid login credentials/i.test(message)) {
+        setErrorMessage(language === 'es'
+          ? 'No pudimos iniciar sesión. Comprueba tus datos e inténtalo de nuevo.'
+          : 'We couldn’t sign you in. Check your details and try again.');
+      } else {
+        setErrorMessage(language === 'es'
+          ? 'No pudimos completar el acceso. Inténtalo de nuevo.'
+          : 'We couldn’t complete sign-in. Please try again.');
+      }
     }
   }
 
