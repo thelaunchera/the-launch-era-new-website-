@@ -165,6 +165,7 @@ const body=el('div');view.append(body);
 function openSticker(row){const fields=[F('slug','Identificador'),F('title','Nombre'),F('collection_id','Colección','select',[{value:'',label:'Sin colección'},...collections.map(c=>({value:c.id,label:c.name_es+(c.drive_folder_url?' · Originales':' · Catálogo')}))]),F('drive_file_url','Enlace privado del archivo','url'),F('status','Estado','select',['draft','ready','archived'])];openEdit('stickers',row,fields,{collection_id:row?.collection_id??(byId.has(state.collection)?state.collection:null)})}
 function matchesScope(r){if(state.scope==='originals')return !!r.drive_file_url||!!labSource(r)||!!recoveredPath(r);if(state.scope==='lab')return !!labSource(r)||!!recoveredPath(r);if(state.scope==='public')return !!publicMeta(r);if(state.scope==='review')return (allCatalogBySticker.get(r.id)||allCatalogByPath.get(r.storage_path))?.review_state==='pending';if(state.scope==='unlisted')return !allCatalogBySticker.has(r.id)&&!(r.storage_path&&allCatalogByPath.has(r.storage_path));return true}
 function folderCard(c,count,index){const a=el('article','folder-card'),b=button('',()=>{state.collection=c.id;state.query='';input.value='';state.page=1;draw();body.scrollIntoView({block:'start',behavior:'smooth'})});b.className='folder-open';const cover=el('div','folder-cover');const theme=folderThemes[index%folderThemes.length];cover.style.setProperty('--folder-color',theme[0]);cover.append(el('span','folder-symbol',theme[1]));const d=el('div','folder-details');d.append(el('strong','',c.name_es),el('small','',count+' diseños'));b.append(cover,d);a.append(b);const foot=el('div','folder-foot');foot.append(el('span','muted',(c.slug?.startsWith('lab-github-')||c.slug?.startsWith('lab-recovered-'))?'Content Lab':c.drive_folder_url?'Originales':'Catálogo'));if(c.drive_folder_url)foot.append(link('Drive ↗',c.drive_folder_url));a.append(foot);return a}
+function hasDriveOriginal(r){try{const u=new URL(r.drive_file_url||'');return u.protocol==='https:'&&u.hostname==='drive.google.com'&&(u.pathname.includes('/file/d/')||(u.pathname==='/uc'&&!!u.searchParams.get('id')))}catch{return false}}
 function openCommercialSheet(r,cardNode){
  const prior=cardNode.querySelector('.commercial-sheet');if(prior){prior.remove();return}
  const panel=el('div','commercial-sheet');panel.style.cssText='grid-column:1/-1;border:1px solid #e5ddd3;border-radius:14px;padding:14px;background:#fffdf9;display:grid;gap:11px;margin-top:8px';
@@ -172,9 +173,9 @@ function openCommercialSheet(r,cardNode){
  panel.append(el('p','muted','Se prepara como borrador privado. El precio individual actual es $0.89; no se publica ni se habilita la venta hasta aprobar el control de calidad.'));
  const titleLabel=el('label','','Nombre del producto'),title=el('input');title.value=r.title||'';title.maxLength=180;title.required=true;titleLabel.append(title);
  const categoryLabel=el('label','','Categoría de la tienda'),category=el('select');const placeholder=el('option','','Selecciona una categoría…');placeholder.value='';category.append(placeholder);for(const item of categories){const option=el('option','',(item.name_es||item.slug)+' · '+(item.name_en||''));option.value=item.slug;category.append(option)}categoryLabel.append(category);
- const sourceSupported=!!recoveredPath(r)||!!(labSource(r)&&/\.png$/i.test(r.storage_path||''));
- const sourceNote=el('p','muted',sourceSupported?'El original PNG puede copiarse al almacenamiento privado de la tienda.':'Este original necesita que selecciones el PNG desde tu dispositivo para guardarlo de forma privada.');
- const fileLabel=el('label','','Subir PNG original (opcional si el original ya está disponible)'),file=el('input');file.type='file';file.accept='image/png,.png';fileLabel.append(file);
+ const sourceSupported=!!recoveredPath(r)||!!(labSource(r)&&/\.png$/i.test(r.storage_path||''))||hasDriveOriginal(r);
+ const sourceNote=el('p','muted',sourceSupported?'El original disponible (incluido Drive) se copiará al almacenamiento privado de la tienda.':'No encontramos un original accesible; puedes seleccionar el PNG desde tu dispositivo.');
+ const fileLabel=el('label','','Subir PNG original (opcional; se usará el original disponible en Drive o la biblioteca)'),file=el('input');file.type='file';file.accept='image/png,.png';fileLabel.append(file);
  const status=el('p','muted','El sticker seguirá oculto hasta que lo apruebes en Control de calidad.');
  const controls=el('div','sticker-actions');
  const cancel=button('Cancelar',()=>panel.remove());
@@ -195,15 +196,15 @@ function openCommercialSheet(r,cardNode){
 function openBulkCommercialSheet(selectedRows){
  const panel=el('div','panel'),heading=el('h2','','Crear fichas comerciales · '+selectedRows.length+' stickers');
  panel.style.cssText='position:fixed;z-index:1000;inset:3vh 3vw;overflow:auto;background:#fffdf9;border:1px solid #e5ddd3;border-radius:18px;padding:18px;box-shadow:0 18px 70px #19191944;max-width:900px;margin:auto;display:grid;gap:14px';
- panel.append(heading,el('p','muted','Cada sticker tendrá su propia ficha comercial, con nombre, categoría y PNG independiente. Todas se crearán como borradores privados: no se publican ni se habilita la venta.'));
+ panel.append(heading,el('p','muted','Cada sticker tendrá su propia ficha comercial, con nombre y categoría. Se usará su original de Drive o de la biblioteca; solo tendrás que adjuntar un PNG si no se puede recuperar. Todas se crearán como borradores privados: no se publican ni se habilita la venta.'));
  const entries=[];
  for(const r of selectedRows){
   const row=el('section','commercial-bulk-row');row.style.cssText='border:1px solid #e8e0d6;border-radius:12px;padding:12px;display:grid;gap:8px';
   row.append(el('strong','',r.title||'Sticker sin nombre'));
   const titleLabel=el('label','','Nombre de esta ficha'),title=el('input');title.value=r.title||'';title.maxLength=180;title.required=true;titleLabel.append(title);
   const categoryLabel=el('label','','Categoría de esta ficha'),category=el('select');const placeholder=el('option','','Selecciona una categoría…');placeholder.value='';category.append(placeholder);for(const item of categories){const option=el('option','',(item.name_es||item.slug)+' · '+(item.name_en||''));option.value=item.slug;category.append(option)}categoryLabel.append(category);
-  const sourceSupported=!!recoveredPath(r)||!!(labSource(r)&&/\.png$/i.test(r.storage_path||''));
-  const fileLabel=el('label','','PNG original '+(sourceSupported?'(opcional)':'(obligatorio)')),file=el('input');file.type='file';file.accept='image/png,.png';fileLabel.append(file);
+  const sourceSupported=!!recoveredPath(r)||!!(labSource(r)&&/\.png$/i.test(r.storage_path||''))||hasDriveOriginal(r);
+  const fileLabel=el('label','','PNG original (opcional; se usará Drive si está disponible)'),file=el('input');file.type='file';file.accept='image/png,.png';fileLabel.append(file);
   row.append(titleLabel,categoryLabel,fileLabel);panel.append(row);entries.push({r,title,category,file,sourceSupported,row});
  }
  const status=el('p','muted','Selecciona una categoría para cada sticker. Se procesarán una por una para evitar mezclar sus fichas.');

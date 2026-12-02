@@ -32,7 +32,7 @@ Deno.serve(async req=>{
   if(suppliedFile!==null&&!(suppliedFile instanceof File))return reply({error:"The replacement original must be a PNG file"},400);
   const categoryRes=await fetch(project+"/rest/v1/shop_categories?select=slug&slug=eq."+encodeURIComponent(category),{headers:authHeaders(),signal:AbortSignal.timeout(15000)});
   if(!categoryRes.ok||!(await categoryRes.json()).length)return reply({error:"Choose an existing shop category"},400);
-  const stickerRes=await fetch(project+"/rest/v1/stickers?select=id,title,slug,status,storage_path&id=eq."+encodeURIComponent(stickerId),{headers:authHeaders(),signal:AbortSignal.timeout(15000)});
+  const stickerRes=await fetch(project+"/rest/v1/stickers?select=id,title,slug,status,storage_path,drive_file_url&id=eq."+encodeURIComponent(stickerId),{headers:authHeaders(),signal:AbortSignal.timeout(15000)});
   if(!stickerRes.ok)return reply({error:"Could not read the sticker from the private library"},503);
   const sticker=(await stickerRes.json())[0];
   if(!sticker)return reply({error:"Sticker not found in the private library"},404);
@@ -55,6 +55,23 @@ Deno.serve(async req=>{
     const remoteRes=await fetch(source,{redirect:"error",signal:AbortSignal.timeout(30000),headers:{Accept:"image/png"}});
     if(!remoteRes.ok)return reply({error:"The Content Lab PNG could not be retrieved. Upload its PNG from your device."},422);
     bytes=new Uint8Array(await remoteRes.arrayBuffer());
+   }else if(sticker.drive_file_url){
+    let driveId="";
+    try{const driveUrl=new URL(sticker.drive_file_url);if(driveUrl.protocol==="https:"&&driveUrl.hostname==="drive.google.com"){driveId=driveUrl.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)/)?.[1]||(driveUrl.pathname==="/uc"?driveUrl.searchParams.get("id")||"":"");}}catch{}
+    if(!/^[A-Za-z0-9_-]{10,}$/.test(driveId))return reply({error:"The Drive original link is not valid. Upload its PNG from your device."},422);
+    let driveUrl="https://drive.google.com/uc?export=download&id="+encodeURIComponent(driveId),driveRes:Response|null=null;
+    for(let hop=0;hop<4;hop++){
+     const parsed=new URL(driveUrl),host=parsed.hostname;
+     if(parsed.protocol!=="https:"||!(host==="drive.google.com"||host==="drive.usercontent.google.com"||host.endsWith(".googleusercontent.com")))return reply({error:"The Drive download redirected to an untrusted host."},422);
+     const attempt=await fetch(driveUrl,{redirect:"manual",signal:AbortSignal.timeout(30000),headers:{Accept:"image/png,application/octet-stream"}});
+     if(attempt.status>=300&&attempt.status<400){const location=attempt.headers.get("location");await attempt.body?.cancel();if(!location)return reply({error:"Google Drive did not provide a downloadable original. Upload its PNG from your device."},422);driveUrl=new URL(location,driveUrl).toString();continue;}
+     driveRes=attempt;break;
+    }
+    if(!driveRes||!driveRes.ok)return reply({error:"The Drive original could not be downloaded. Check that its file is accessible to the Studio, or upload its PNG."},422);
+    const declaredSize=Number(driveRes.headers.get("content-length")||0);
+    if(declaredSize>50*1024*1024){await driveRes.body?.cancel();return reply({error:"Drive PNG must be 50 MB or smaller."},413);}
+    bytes=new Uint8Array(await driveRes.arrayBuffer());
+    if(bytes.length>50*1024*1024)return reply({error:"Drive PNG must be 50 MB or smaller."},413);
    }else return reply({error:"This source needs a PNG upload from your device before it can become a product."},422);
   }
   if(!bytes||!isPng(bytes))return reply({error:"The original is not a valid PNG. Choose a PNG file."},422);
