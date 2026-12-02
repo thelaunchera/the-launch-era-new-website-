@@ -40,3 +40,30 @@
 .stripe-payment-status.active,.stripe-payment-status.trialing{color:#28784a}
 .stripe-payment-status.past_due,.stripe-payment-status.incomplete,.stripe-payment-status.paused{color:#9a7b3d}
 .stripe-payment-status.canceled,.stripe-payment-status.unpaid,.stripe-payment-status.incomplete_expired{color:#b04a4a}
+
+
+/* Match the Coach Desk premium visual system */
+.stripe-connect-card,.stripe-online-payments{background:#fffdfa;border:1px solid #e8e1da;border-radius:15px;box-shadow:none}
+.stripe-connect-icon{background:#f4e8ec;color:#956176;border-radius:11px}
+.stripe-connect-copy h2,.stripe-online-heading h2{color:#191919;letter-spacing:-.03em}
+.stripe-connect-copy p,.stripe-online-payments>p{color:#776c66}
+.stripe-connect-pill{background:#f2eee9;color:#746a64}
+.stripe-connect-pill.is-active{background:#eaf2ec;color:#376b4d}
+.stripe-connect-pill.is-attention{background:#f7eee7;color:#94684e}
+.stripe-connect-details{border-color:#eee8e2;color:#746a64}
+.stripe-connect-due{color:#94684e}
+.stripe-connect-dashboard{color:#8f5f72}
+.stripe-connect-notice{color:#776c66}
+.stripe-connect-demo{background:#f4f0ea;color:#776c66}
+.stripe-connect-foot{border-color:#eee8e2;color:#8d8079}
+.stripe-online-heading .eyebrow{color:#9b6d7d}
+.stripe-online-row{border-color:#eee8e2}
+.stripe-online-row strong{color:#211c19}
+.stripe-online-row span{color:#80736d}
+.stripe-payment-status.succeeded,.stripe-payment-status.active,.stripe-payment-status.trialing{color:#376b4d}
+.stripe-payment-status.failed,.stripe-payment-status.canceled,.stripe-payment-status.unpaid,.stripe-payment-status.incomplete_expired{color:#9b4d48}
+.stripe-payment-status.refunded,.stripe-payment-status.partially_refunded{color:#8b6374}
+.stripe-payment-status.pending,.stripe-payment-status.past_due,.stripe-payment-status.incomplete,.stripe-payment-status.paused{color:#94684e}
+.stripe-subscription-heading{border-color:#eee8e2;color:#302925}
+.stripe-subscription-heading span{background:#f4e8ec;color:#8f5f72}
+@media(max-width:700px){.stripe-connect-card,.stripe-online-payments{padding:16px 14px;border-radius:13px}}
