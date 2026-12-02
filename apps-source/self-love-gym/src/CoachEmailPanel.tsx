@@ -3,7 +3,8 @@ import { coachEmail } from './supabaseClient';
 
 type Props = { language: 'en' | 'es' };
 type Preferences = { inquiry_followups: boolean; new_client_followups: boolean; session_reminders: boolean; checkin_reminders: boolean };
-const triggersReady = false; // Release gate: event triggers are not wired yet.\nconst defaults: Preferences = { inquiry_followups:false, new_client_followups:false, session_reminders:false, checkin_reminders:false };
+const triggersReady = false; // Release gate: event triggers are not wired yet.
+const defaults: Preferences = { inquiry_followups:false, new_client_followups:false, session_reminders:false, checkin_reminders:false };
 
 export default function CoachEmailPanel({ language }: Props) {
   const es = language === 'es';
