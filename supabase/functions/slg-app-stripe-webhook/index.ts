@@ -13,7 +13,7 @@ Deno.serve(async(req:Request)=>{
   const raw=await req.text(),sig=req.headers.get("stripe-signature")??"",secret=await webhookSecret();
   if(typeof secret!=="string"||!secret.startsWith("whsec_")||!await verify(raw,sig,secret))return json({error:"Invalid Stripe signature"},400);
   const event=JSON.parse(raw),obj=event.data?.object??{},type=String(event.type??"");
-  const claimed=await db("slg_app_billing_events",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify({stripe_event_id:event.id,event_type:type,app_id:obj.metadata?.app_id??obj.subscription_details?.metadata?.app_id??null})});
+  const claimed=await db("slg_app_billing_events?on_conflict=stripe_event_id",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify({stripe_event_id:event.id,event_type:type,app_id:obj.metadata?.app_id??obj.subscription_details?.metadata?.app_id??null})});
   if(!Array.isArray(claimed)||!claimed.length)return json({received:true,duplicate:true});
   if(type==="checkout.session.completed"||type==="checkout.session.async_payment_succeeded"){
    const appId=String(obj.metadata?.app_id??""),userId=String(obj.metadata?.user_id??obj.client_reference_id??"");
