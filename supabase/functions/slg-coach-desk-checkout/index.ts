@@ -6,7 +6,7 @@ const APP="https://thelaunchera.com/self-love-gym/";
 const cors=(req:Request)=>{const origin=req.headers.get("origin")??"";return {"Access-Control-Allow-Origin":ORIGINS.has(origin)?origin:"https://thelaunchera.com","Access-Control-Allow-Headers":"content-type, apikey, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"}};
 const json=(req:Request,body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors(req),"Content-Type":"application/json","Cache-Control":"no-store"}});
 async function db(path:string,init:RequestInit={}){const r=await fetch(PROJECT+"/rest/v1/"+path,{...init,headers:{apikey:SERVICE_KEY,Authorization:"Bearer "+SERVICE_KEY,"Content-Type":"application/json",...init.headers}});const t=await r.text();if(!r.ok)throw new Error("Billing configuration unavailable.");return t?JSON.parse(t):null}
-async function getConfig(){const rows=await db("slg_billing_settings?select=active_price_id,currency,trial_period_days,allow_promotion_codes&singleton=eq.true&limit=1");if(!rows?.[0])throw new Error("Billing configuration unavailable.");const s=rows[0];const prices=await db("slg_billing_prices?select=amount,currency,billing_interval,status&stripe_price_id=eq."+encodeURIComponent(s.active_price_id)+"&limit=1");if(!prices?.[0])throw new Error("Billing price unavailable.");return {settings:s,price:prices[0]}}
+async function getConfig(){const rows=await db("slg_billing_settings?select=active_price_id,currency,trial_period_days,allow_promotion_codes&singleton=eq.true&limit=1");if(!rows?.[0])throw new Error("Billing configuration unavailable.");const s=rows[0];const prices=await db("slg_billing_prices?select=amount,currency,billing_interval,status&stripe_price_id=eq."+encodeURIComponent(s.active_price_id)+"&limit=1");if(!prices?.[0]||prices[0].status!=="active"||prices[0].billing_interval!=="month")throw new Error("Billing price unavailable.");return {settings:s,price:prices[0],checkoutReady:STRIPE_KEY.startsWith("sk_live_")}}
 async function stripeCheckout(params:URLSearchParams,requestId:string){if(!STRIPE_KEY.startsWith("sk_live_"))throw new Error("Checkout is not configured.");const r=await fetch("https://api.stripe.com/v1/checkout/sessions",{method:"POST",headers:{Authorization:"Bearer "+STRIPE_KEY,"Content-Type":"application/x-www-form-urlencoded","Idempotency-Key":"slg-checkout-"+requestId},body:params.toString()});const data=await r.json();if(!r.ok)throw new Error(data?.error?.message??"Checkout could not be created.");return data}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors(req)});
@@ -14,10 +14,10 @@ Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin")??"";if(origin&&!ORIGINS.has(origin))return json(req,{error:"Origin not allowed"},403);
  try{
   const body=await req.json().catch(()=>({}));const action=String(body.action??"config");
-  const {settings,price}=await getConfig();
-  if(action==="config")return json(req,{ok:true,amount:price.amount,currency:price.currency,interval:price.billing_interval,trialPeriodDays:settings.trial_period_days,allowPromotionCodes:settings.allow_promotion_codes,checkoutReady:STRIPE_KEY.startsWith("sk_live_")});
+  const {settings,price,checkoutReady}=await getConfig();
+  if(action==="config")return json(req,{ok:true,amount:price.amount,currency:price.currency,interval:price.billing_interval,trialPeriodDays:settings.trial_period_days,allowPromotionCodes:settings.allow_promotion_codes,checkoutReady});
   if(action!=="create")return json(req,{error:"Unknown checkout action."},400);
-  if(!STRIPE_KEY.startsWith("sk_live_"))return json(req,{error:"Checkout is temporarily unavailable."},503);
+  if(!checkoutReady)return json(req,{error:"Checkout is temporarily unavailable."},503);
   const requestId=String(body.requestId??"");
   if(!/^[a-f0-9-]{20,64}$/i.test(requestId))return json(req,{error:"Refresh the page and try again."},422);
   const priceRows=await db("slg_billing_settings?select=active_price_id,stripe_product_id,currency,trial_period_days,allow_promotion_codes&singleton=eq.true&limit=1");
