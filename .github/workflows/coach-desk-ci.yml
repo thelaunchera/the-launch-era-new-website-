@@ -56,6 +56,13 @@ jobs:
       - name: Run iPhone-sized and desktop Coach Desk smoke tests
         working-directory: apps-source/self-love-gym
         run: node qa/calendar-smoke.mjs
+      - name: Upload Coach Desk responsive QA screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: self-love-gym-responsive-qa
+          path: qa-screenshots/
+          if-no-files-found: ignore
       - name: Confirm Stripe Connect remains out of scope
         run: echo "No client-payment Connect rollout is enabled; Coach Desk subscription billing remains separate."
       - name: Run Self Love Gym route integrity checks
