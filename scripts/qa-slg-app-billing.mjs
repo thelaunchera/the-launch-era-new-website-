@@ -22,7 +22,7 @@ const checks=[
  ['Public Coach Desk FAQ avoids password details',!landing.slice(landing.indexOf('id="coach-faq"'),landing.indexOf('id="contact"')).toLowerCase().includes('password')]
 ];
 for(const [name,ok] of checks){console.log((ok?'PASS ':'FAIL ')+name);if(!ok)process.exitCode=1;}
-const blocks=[...studio.matchAll(/(<script\\b[^>]*>)([\\s\\S]*?)<\\/script>/gi)]
- .filter(m=>!/\\btype\\s*=\\s*["']module["']/i.test(m[1]))
+const blocks=[...studio.matchAll(/(<script\b[^>]*>)([\s\S]*?)<\/script>/gi)]
+ .filter(m=>!m[1].includes('type="module"')&&!m[1].includes("type='module'"))
  .map(m=>m[2]).filter(s=>s.trim());
 for(let i=0;i<blocks.length;i++){try{new vm.Script(blocks[i],{filename:'studio-inline-'+i+'.js'});console.log('PASS Studio classic inline script syntax '+i)}catch(e){console.error('FAIL Studio classic inline script syntax '+i,e.message);process.exitCode=1;}}
