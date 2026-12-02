@@ -1,26 +1,212 @@
-const PROJECT=Deno.env.get("SUPABASE_URL")??"";
-const SERVICE_KEY=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
-const NYLAS_KEY=Deno.env.get("NYLAS_API_KEY")??"";
-const NYLAS_CLIENT_ID=Deno.env.get("NYLAS_CLIENT_ID")??"";
-const NYLAS_BASE=Deno.env.get("NYLAS_API_BASE")??"https://api.us.nylas.com";
-const APP_URL="https://thelaunchera.com/apps/self-love-gym/";
-const REDIRECT_URL=APP_URL;
-const ALLOWED=new Set(["https://thelaunchera.com","https://www.thelaunchera.com","http://localhost:5173"]);
-const cors=(req:Request)=>{const origin=req.headers.get("origin")??"";return {"Access-Control-Allow-Origin":ALLOWED.has(origin)?origin:"https://thelaunchera.com","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};};
-const json=(req:Request,body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors(req),"Content-Type":"application/json","Cache-Control":"no-store"}});
-async function coach(req:Request){const token=(req.headers.get("authorization")??"").replace(/^Bearer\s+/i,"");if(!token)throw new Error("Sign in required");const r=await fetch(PROJECT+"/auth/v1/user",{headers:{apikey:SERVICE_KEY,Authorization:"Bearer "+token}});if(!r.ok)throw new Error("Sign in required");const user=await r.json();const a=await fetch(PROJECT+"/rest/v1/rpc/coach_is_approved",{method:"POST",headers:{apikey:SERVICE_KEY,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:"{}"});if(!a.ok||await a.json()!==true)throw new Error("Active Coach Desk access required");return user;}
-async function db(path:string,init:RequestInit={}){const r=await fetch(PROJECT+"/rest/v1/"+path,{...init,headers:{apikey:SERVICE_KEY,Authorization:"Bearer "+SERVICE_KEY,"Content-Type":"application/json",...init.headers}});const t=await r.text();if(!r.ok)throw new Error("Email data operation failed: "+r.status+" "+t.slice(0,250));return t?JSON.parse(t):null;}
-async function nylas(path:string,method="GET",body?:unknown){if(!NYLAS_KEY)throw new Error("Email connection is not configured yet.");const r=await fetch(NYLAS_BASE+path,{method,headers:{Authorization:"Bearer "+NYLAS_KEY,"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d?.error?.message??d?.message??"Email provider request failed");return d;}
-const hash=async(value:string)=>{const bytes=new TextEncoder().encode(value);const digest=await crypto.subtle.digest("SHA-256",bytes);return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");};
-Deno.serve(async(req:Request)=>{if(req.method==="OPTIONS")return new Response("ok",{headers:cors(req)});if(req.method!=="POST")return json(req,{error:"Method not allowed"},405);const origin=req.headers.get("origin")??"";if(origin&&!ALLOWED.has(origin))return json(req,{error:"Origin not allowed"},403);
-try{const user=await coach(req);const body=await req.json();const action=String(body.action??"");
-if(action==="status"){const rows=await db("coach_email_accounts?coach_id=eq."+encodeURIComponent(user.id)+"&select=email,provider,grant_status,connected_at&limit=1");return json(req,{ok:true,connected:!!rows?.length,...(rows?.[0]??{})});}
-if(action==="connect-url"){if(!NYLAS_CLIENT_ID)throw new Error("Email connection is not configured yet.");const state=crypto.randomUUID()+crypto.randomUUID();const verifier=crypto.randomUUID()+crypto.randomUUID()+crypto.randomUUID();const challengeBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier));const challenge=btoa(String.fromCharCode(...new Uint8Array(challengeBytes))).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");await db("coach_email_oauth_states",{method:"POST",body:JSON.stringify({state_hash:await hash(state),code_verifier:verifier,coach_id:user.id,expires_at:new Date(Date.now()+10*60*1000).toISOString()})});const u=new URL(NYLAS_BASE+"/v3/connect/auth");u.searchParams.set("client_id",NYLAS_CLIENT_ID);u.searchParams.set("redirect_uri",REDIRECT_URL);u.searchParams.set("response_type","code");u.searchParams.set("access_type","offline");u.searchParams.set("state",state);u.searchParams.set("code_challenge",challenge);u.searchParams.set("code_challenge_method","S256");return json(req,{ok:true,url:u.toString()});}
-if(action==="complete-connect"){const code=String(body.code??"");const state=String(body.state??"");if(!code||!state||state.length>200)throw new Error("This email connection link is invalid. Please try again.");const stateHash=await hash(state);const states=await db("coach_email_oauth_states?state_hash=eq."+stateHash+"&coach_id=eq."+encodeURIComponent(user.id)+"&used_at=is.null&expires_at=gt."+encodeURIComponent(new Date().toISOString())+"&select=state_hash,code_verifier&limit=1");if(!states?.length)throw new Error("This email connection request expired or was already used.");await db("coach_email_oauth_states?state_hash=eq."+stateHash,{method:"PATCH",body:JSON.stringify({used_at:new Date().toISOString()})});const token=await fetch(NYLAS_BASE+"/v3/connect/token",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({client_id:NYLAS_CLIENT_ID,client_secret:NYLAS_KEY,code,code_verifier:states[0].code_verifier,redirect_uri:REDIRECT_URL,grant_type:"authorization_code"})});const grant=await token.json();if(!token.ok)throw new Error(grant?.error_description??grant?.message??"Could not connect this email account.");const grantId=String(grant.grant_id??grant.id??"");const email=String(grant.email??"");if(!grantId||!email)throw new Error("The email provider did not return a valid mailbox.");await db("coach_email_accounts?on_conflict=coach_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({coach_id:user.id,grant_id:grantId,email,provider:grant.provider??null,grant_status:"valid",updated_at:new Date().toISOString()})});return json(req,{ok:true,connected:true,email,provider:grant.provider??null});}
-if(action==="preferences"){if(body.update){const allowed=["inquiry_followups","new_client_followups","session_reminders","checkin_reminders"];const patch:Record<string,unknown>={updated_at:new Date().toISOString()};for(const k of allowed)if(typeof body.update[k]==="boolean")patch[k]=body.update[k];await db("coach_email_preferences?on_conflict=coach_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({coach_id:user.id,...patch})});}const rows=await db("coach_email_preferences?coach_id=eq."+encodeURIComponent(user.id)+"&select=*&limit=1");return json(req,{ok:true,preferences:rows?.[0]??{inquiry_followups:false,new_client_followups:false,session_reminders:false,checkin_reminders:false}});}const accounts=await db("coach_email_accounts?coach_id=eq."+encodeURIComponent(user.id)+"&select=grant_id,email,grant_status&limit=1");const account=accounts?.[0];if(!account||account.grant_status!=="valid")return json(req,{error:"Connect a valid email account first."},409);
-if(action==="disconnect"){await nylas("/v3/grants/"+encodeURIComponent(account.grant_id),"DELETE");await db("coach_email_accounts?coach_id=eq."+encodeURIComponent(user.id),{method:"DELETE"});return json(req,{ok:true,connected:false});}
-if(action==="send"){const to=String(body.to??"").trim().toLowerCase();const subject=String(body.subject??"").trim();const message=String(body.body??"").trim();if(!(to.includes("@")&&to.lastIndexOf(".")>to.indexOf("@")+1&&!to.includes(" "))||!subject||!message||subject.length>200||message.length>12000)return json(req,{error:"Enter a valid recipient, subject and message."},400);const payload:Record<string,unknown>={to:[{email:to}],subject,body:message,is_plaintext:true};if(body.replyToMessageId)payload.reply_to_message_id=String(body.replyToMessageId);const response=await nylas("/v3/grants/"+encodeURIComponent(account.grant_id)+"/messages/send","POST",payload);const sent=response.data??response;await db("coach_email_log",{method:"POST",body:JSON.stringify({coach_id:user.id,recipient:to,subject,provider_message_id:sent.id??null,thread_id:sent.thread_id??null,event_key:body.eventKey??null,status:"sent"})});return json(req,{ok:true,id:sent.id,threadId:sent.thread_id});}
-if(action==="inbox"){const limit=Math.max(1,Math.min(50,Number(body.limit)||25));const query=new URLSearchParams({limit:String(limit)});if(body.cursor)query.set("page_token",String(body.cursor));const inbox=await nylas("/v3/grants/"+encodeURIComponent(account.grant_id)+"/messages?"+query.toString());return json(req,{ok:true,messages:inbox.data??[],nextCursor:inbox.next_cursor??null});}
-
-return json(req,{error:"Unknown email action"},400);
-}catch(e){const message=e instanceof Error?e.message:"Email request failed";const status=message==="Sign in required"?401:message==="Active Coach Desk access required"?403:503;return json(req,{error:message},status);}});
+const PROJECT = Deno.env.get("SUPABASE_URL") ?? "";
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const APP_URL = "https://thelaunchera.com/apps/self-love-gym/";
+const GOOGLE_CLIENT_ID = Deno.env.get("GOOGLE_CLIENT_ID") ?? "";
+const GOOGLE_CLIENT_SECRET = Deno.env.get("GOOGLE_CLIENT_SECRET") ?? "";
+const MICROSOFT_CLIENT_ID = Deno.env.get("MICROSOFT_CLIENT_ID") ?? "";
+const MICROSOFT_CLIENT_SECRET = Deno.env.get("MICROSOFT_CLIENT_SECRET") ?? "";
+const TOKEN_KEY = Deno.env.get("SLG_EMAIL_TOKEN_ENCRYPTION_KEY") ?? "";
+const ALLOWED = new Set(["https://thelaunchera.com", "https://www.thelaunchera.com", "http://localhost:5173"]);
+type Provider = "google" | "microsoft";
+type Account = { coach_id:string; provider:Provider; email:string; refresh_token_encrypted:string; grant_status:string };
+const cors = (req:Request) => {
+  const origin = req.headers.get("origin") ?? "";
+  return { "Access-Control-Allow-Origin": ALLOWED.has(origin) ? origin : "https://thelaunchera.com", "Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods":"POST, OPTIONS", "Vary":"Origin" };
+};
+const json = (req:Request, body:unknown, status=200) => new Response(JSON.stringify(body), { status, headers:{...cors(req),"Content-Type":"application/json","Cache-Control":"no-store"} });
+const enc = (bytes:Uint8Array) => btoa(String.fromCharCode(...bytes));
+const dec = (value:string) => Uint8Array.from(atob(value), c=>c.charCodeAt(0));
+const b64url = (value:string) => btoa(value).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
+const sha256 = async (value:string) => new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
+const hash = async (value:string) => [...sha256(value).then(x=>x)].map(x=>x).join("");
+async function digest(value:string) { return [...await sha256(value)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+function encryptionKey() {
+  if (!TOKEN_KEY) throw new Error("Email security is not configured. Add SLG_EMAIL_TOKEN_ENCRYPTION_KEY to Supabase secrets.");
+  const raw=dec(TOKEN_KEY);
+  if(raw.length!==32) throw new Error("SLG_EMAIL_TOKEN_ENCRYPTION_KEY must be a base64-encoded 32-byte key.");
+  return crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["encrypt","decrypt"]);
+}
+async function seal(value:string) {
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await encryptionKey();
+  const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(value));
+  return enc(new Uint8Array([...iv,...new Uint8Array(encrypted)]));
+}
+async function unseal(value:string) {
+  const bytes=dec(value); const iv=bytes.slice(0,12); const ciphertext=bytes.slice(12);
+  const key=await encryptionKey();
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,ciphertext);
+  return new TextDecoder().decode(plain);
+}
+async function coach(req:Request) {
+  const token=(req.headers.get("authorization")??"").replace(/^Bearer\\s+/i,"");
+  if(!token) throw new Error("Sign in required");
+  const r=await fetch(PROJECT+"/auth/v1/user",{headers:{apikey:SERVICE_KEY,Authorization:"Bearer "+token}});
+  if(!r.ok) throw new Error("Sign in required");
+  const user=await r.json();
+  const approval=await fetch(PROJECT+"/rest/v1/rpc/coach_is_approved",{method:"POST",headers:{apikey:SERVICE_KEY,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:"{}"});
+  if(!approval.ok || await approval.json()!==true) throw new Error("Active Coach Desk access required");
+  return user;
+}
+async function db(path:string,init:RequestInit={}) {
+  const r=await fetch(PROJECT+"/rest/v1/"+path,{...init,headers:{apikey:SERVICE_KEY,Authorization:"Bearer "+SERVICE_KEY,"Content-Type":"application/json",...init.headers}});
+  const t=await r.text();
+  if(!r.ok) throw new Error("Email data operation failed: "+r.status+" "+t.slice(0,180));
+  return t?JSON.parse(t):null;
+}
+function providerConfig(provider:Provider) {
+  if(provider==="google") {
+    if(!GOOGLE_CLIENT_ID||!GOOGLE_CLIENT_SECRET) throw new Error("Google email connection is not configured yet.");
+    return {clientId:GOOGLE_CLIENT_ID,clientSecret:GOOGLE_CLIENT_SECRET,authorize:"https://accounts.google.com/o/oauth2/v2/auth",token:"https://oauth2.googleapis.com/token",scopes:["openid","email","profile","https://www.googleapis.com/auth/gmail.modify","https://www.googleapis.com/auth/gmail.send"].join(" ")};
+  }
+  if(!MICROSOFT_CLIENT_ID||!MICROSOFT_CLIENT_SECRET) throw new Error("Outlook email connection is not configured yet.");
+  return {clientId:MICROSOFT_CLIENT_ID,clientSecret:MICROSOFT_CLIENT_SECRET,authorize:"https://login.microsoftonline.com/common/oauth2/v2.0/authorize",token:"https://login.microsoftonline.com/common/oauth2/v2.0/token",scopes:["openid","profile","email","offline_access","User.Read","Mail.ReadWrite","Mail.Send"].join(" ")};
+}
+async function exchange(provider:Provider, params:Record<string,string>) {
+  const cfg=providerConfig(provider);
+  const form=new URLSearchParams({...params,client_id:cfg.clientId,client_secret:cfg.clientSecret});
+  const response=await fetch(cfg.token,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:form});
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.error_description??data.error??"Email authorization failed.");
+  return data;
+}
+async function accessToken(account:Account) {
+  const refresh=await unseal(account.refresh_token_encrypted);
+  const cfg=providerConfig(account.provider);
+  const data=await exchange(account.provider,{grant_type:"refresh_token",refresh_token:refresh,scope:cfg.scopes});
+  const nextRefresh=data.refresh_token??refresh;
+  if(nextRefresh!==refresh) await db("coach_email_accounts?coach_id=eq."+encodeURIComponent(account.coach_id),{method:"PATCH",body:JSON.stringify({refresh_token_encrypted:await seal(nextRefresh),updated_at:new Date().toISOString()})});
+  return String(data.access_token);
+}
+async function api(url:string,token:string,init:RequestInit={}) {
+  const r=await fetch(url,{...init,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json",...init.headers}});
+  const t=await r.text(); const data=t?JSON.parse(t):null;
+  if(!r.ok) throw new Error(data?.error?.message??data?.error_description??data?.message??"Email provider request failed ("+r.status+").");
+  return data;
+}
+async function getAccount(coachId:string):Promise<Account|null> {
+  const rows=await db("coach_email_accounts?coach_id=eq."+encodeURIComponent(coachId)+"&select=coach_id,provider,email,refresh_token_encrypted,grant_status&limit=1");
+  return rows?.[0]??null;
+}
+function mimeHeader(value:string) { return "=?UTF-8?B?"+btoa(unescape(encodeURIComponent(value)))+"?="; }
+function mimeMessage(to:string,subject:string,body:string,reply?:{messageId:string;references:string}) {
+  const lines=["To: "+to,"Subject: "+mimeHeader(subject),"MIME-Version: 1.0","Content-Type: text/plain; charset=UTF-8","Content-Transfer-Encoding: base64"];
+  if(reply?.messageId) lines.push("In-Reply-To: "+reply.messageId);
+  if(reply?.references) lines.push("References: "+reply.references);
+  const raw=lines.join("\\r\\n")+"\\r\\n\\r\\n"+btoa(unescape(encodeURIComponent(body)));
+  return b64url(raw);
+}
+async function gmailSend(token:string,to:string,subject:string,body:string,replyId?:string) {
+  let threadId:string|undefined; let headers:{messageId:string;references:string}|undefined;
+  if(replyId) {
+    const id=replyId.replace(/^gmail:/,"");
+    const original=await api("https://gmail.googleapis.com/gmail/v1/users/me/messages/"+encodeURIComponent(id)+"?format=metadata&metadataHeaders=Message-ID&metadataHeaders=References",token);
+    threadId=original.threadId;
+    const hs=original.payload?.headers??[];
+    const find=(name:string)=>hs.find((h:any)=>String(h.name).toLowerCase()===name.toLowerCase())?.value??"";
+    headers={messageId:find("Message-ID"),references:[find("References"),find("Message-ID")].filter(Boolean).join(" ")};
+  }
+  const result=await api("https://gmail.googleapis.com/gmail/v1/users/me/messages/send",token,{method:"POST",body:JSON.stringify({raw:mimeMessage(to,subject,body,headers),...(threadId?{threadId}:{})})});
+  return {id:"gmail:"+result.id,threadId:result.threadId};
+}
+async function outlookSend(token:string,to:string,subject:string,body:string,replyId?:string) {
+  if(replyId) {
+    const id=replyId.replace(/^outlook:/,"");
+    const draft=await api("https://graph.microsoft.com/v1.0/me/messages/"+encodeURIComponent(id)+"/createReply",token,{method:"POST",body:"{}"});
+    await api("https://graph.microsoft.com/v1.0/me/messages/"+encodeURIComponent(draft.id),token,{method:"PATCH",body:JSON.stringify({body:{contentType:"Text",content:body}})});
+    await api("https://graph.microsoft.com/v1.0/me/messages/"+encodeURIComponent(draft.id)+"/send",token,{method:"POST"});
+    return {id:"outlook:"+draft.id,threadId:draft.conversationId};
+  }
+  await api("https://graph.microsoft.com/v1.0/me/sendMail",token,{method:"POST",body:JSON.stringify({message:{subject,body:{contentType:"Text",content:body},toRecipients:[{emailAddress:{address:to}}]},saveToSentItems:true})});
+  return {id:"outlook:"+crypto.randomUUID(),threadId:null};
+}
+async function inbox(account:Account,token:string,limit:number) {
+  if(account.provider==="google") {
+    const list=await api("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults="+limit+"&q=in%3Ainbox",token);
+    const messages=await Promise.all((list.messages??[]).slice(0,limit).map(async (item:any)=>{
+      const m=await api("https://gmail.googleapis.com/gmail/v1/users/me/messages/"+encodeURIComponent(item.id)+"?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date",token);
+      const hs=m.payload?.headers??[]; const find=(n:string)=>hs.find((h:any)=>String(h.name).toLowerCase()===n.toLowerCase())?.value??"";
+      const from=find("From"); const match=from.match(/<([^>]+)>/) ; const email=match?.[1]??from;
+      return {id:"gmail:"+m.id,threadId:m.threadId,subject:find("Subject"),from:[{email}],snippet:m.snippet??"",date:Math.floor(Number(m.internalDate??Date.now())/1000)};
+    }));
+    return messages;
+  }
+  const data=await api("https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?$top="+limit+"&$select=id,subject,from,bodyPreview,receivedDateTime,conversationId&$orderby=receivedDateTime%20desc",token);
+  return (data.value??[]).map((m:any)=>({id:"outlook:"+m.id,threadId:m.conversationId,subject:m.subject,from:[{email:m.from?.emailAddress?.address??""}],snippet:m.bodyPreview??"",date:Math.floor(new Date(m.receivedDateTime).getTime()/1000)}));
+}
+Deno.serve(async(req:Request)=>{
+  if(req.method==="OPTIONS") return new Response("ok",{headers:cors(req)});
+  if(req.method!=="POST") return json(req,{error:"Method not allowed"},405);
+  const origin=req.headers.get("origin")??"";
+  if(origin&&!ALLOWED.has(origin)) return json(req,{error:"Origin not allowed"},403);
+  try {
+    const user=await coach(req); const body=await req.json(); const action=String(body.action??"");
+    if(action==="status") {
+      const account=await getAccount(user.id);
+      return json(req,{ok:true,connected:!!account&&account.grant_status==="valid",email:account?.email,provider:account?.provider,grant_status:account?.grant_status});
+    }
+    if(action==="connect-url") {
+      const provider=String(body.provider??"") as Provider;
+      if(provider!=="google"&&provider!=="microsoft") throw new Error("Choose Gmail or Outlook to connect.");
+      const cfg=providerConfig(provider); const state=crypto.randomUUID()+crypto.randomUUID(); const verifier=crypto.randomUUID()+crypto.randomUUID()+crypto.randomUUID();
+      const challenge=b64url(await sha256(verifier));
+      await db("coach_email_oauth_states",{method:"POST",body:JSON.stringify({state_hash:await digest(state),code_verifier:verifier,provider,coach_id:user.id,expires_at:new Date(Date.now()+10*60*1000).toISOString()})});
+      const u=new URL(cfg.authorize);
+      u.searchParams.set("client_id",cfg.clientId); u.searchParams.set("redirect_uri",APP_URL); u.searchParams.set("response_type","code"); u.searchParams.set("response_mode","query"); u.searchParams.set("scope",cfg.scopes); u.searchParams.set("state",state); u.searchParams.set("code_challenge",challenge); u.searchParams.set("code_challenge_method","S256");
+      if(provider==="google"){u.searchParams.set("access_type","offline");u.searchParams.set("prompt","consent");}
+      return json(req,{ok:true,url:u.toString()});
+    }
+    if(action==="complete-connect") {
+      const code=String(body.code??""); const state=String(body.state??"");
+      if(!code||!state||state.length>200) throw new Error("This email connection link is invalid. Please try again.");
+      const stateHash=await digest(state);
+      const states=await db("coach_email_oauth_states?state_hash=eq."+stateHash+"&coach_id=eq."+encodeURIComponent(user.id)+"&used_at=is.null&expires_at=gt."+encodeURIComponent(new Date().toISOString())+"&select=state_hash,code_verifier,provider&limit=1");
+      if(!states?.length) throw new Error("This email connection request expired or was already used.");
+      await db("coach_email_oauth_states?state_hash=eq."+stateHash,{method:"PATCH",body:JSON.stringify({used_at:new Date().toISOString()})});
+      const provider=states[0].provider as Provider; const cfg=providerConfig(provider);
+      const tokens=await exchange(provider,{grant_type:"authorization_code",code,redirect_uri:APP_URL,code_verifier:states[0].code_verifier});
+      if(!tokens.refresh_token) throw new Error("The provider did not return a refresh token. Disconnect the app in your provider account settings and connect again.");
+      const bearer=String(tokens.access_token);
+      const profile=provider==="google" ? await api("https://openidconnect.googleapis.com/v1/userinfo",bearer) : await api("https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName",bearer);
+      const email=String(profile.email??profile.mail??profile.userPrincipalName??"");
+      if(!email.includes("@")) throw new Error("The email provider did not return a valid mailbox address.");
+      const existing=await getAccount(user.id);
+      const row={coach_id:user.id,provider,email,refresh_token_encrypted:await seal(tokens.refresh_token),grant_status:"valid",token_expires_at:new Date(Date.now()+Number(tokens.expires_in??3600)*1000).toISOString(),updated_at:new Date().toISOString()};
+      if(existing) await db("coach_email_accounts?coach_id=eq."+encodeURIComponent(user.id),{method:"PATCH",body:JSON.stringify(row)});
+      else await db("coach_email_accounts",{method:"POST",body:JSON.stringify(row)});
+      return json(req,{ok:true,connected:true,email,provider});
+    }
+    if(action==="preferences") {
+      if(body.update) {
+        const allowed=["inquiry_followups","new_client_followups","session_reminders","checkin_reminders"]; const patch:Record<string,unknown>={updated_at:new Date().toISOString()};
+        for(const key of allowed) if(typeof body.update[key]==="boolean") patch[key]=body.update[key];
+        await db("coach_email_preferences?on_conflict=coach_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({coach_id:user.id,...patch})});
+      }
+      const rows=await db("coach_email_preferences?coach_id=eq."+encodeURIComponent(user.id)+"&select=*&limit=1");
+      return json(req,{ok:true,preferences:rows?.[0]??{inquiry_followups:false,new_client_followups:false,session_reminders:false,checkin_reminders:false}});
+    }
+    const account=await getAccount(user.id);
+    if(!account||account.grant_status!=="valid") return json(req,{error:"Connect Gmail or Outlook first."},409);
+    if(action==="disconnect") {
+      await db("coach_email_accounts?coach_id=eq."+encodeURIComponent(user.id),{method:"DELETE"});
+      return json(req,{ok:true,connected:false});
+    }
+    const token=await accessToken(account);
+    if(action==="send") {
+      const to=String(body.to??"").trim().toLowerCase(); const subject=String(body.subject??"").trim(); const message=String(body.body??"").trim();
+      if(!(to.includes("@")&&to.lastIndexOf(".")>to.indexOf("@")+1&&!to.includes(" "))||!subject||!message||subject.length>200||message.length>12000) return json(req,{error:"Enter a valid recipient, subject and message."},400);
+      const sent=account.provider==="google" ? await gmailSend(token,to,subject,message,body.replyToMessageId?String(body.replyToMessageId):undefined) : await outlookSend(token,to,subject,message,body.replyToMessageId?String(body.replyToMessageId):undefined);
+      await db("coach_email_log",{method:"POST",body:JSON.stringify({coach_id:user.id,recipient:to,subject,provider_message_id:sent.id,thread_id:sent.threadId,event_key:body.eventKey??null,status:"sent"})});
+      return json(req,{ok:true,id:sent.id,threadId:sent.threadId});
+    }
+    if(action==="inbox") {
+      const limit=Math.max(1,Math.min(50,Number(body.limit)||25));
+      return json(req,{ok:true,messages:await inbox(account,token,limit)});
+    }
+    return json(req,{error:"Unknown email action"},400);
+  } catch(error) {
+    const message=error instanceof Error?error.message:"Email request failed";
+    const status=message==="Sign in required"?401:message==="Active Coach Desk access required"?403:503;
+    return json(req,{error:message},status);
+  }
+});
