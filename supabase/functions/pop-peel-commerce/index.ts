@@ -375,7 +375,7 @@ function checkoutAnalytics(value:any){
   return {
     analytics_visitor_id:uuid.test(v.visitor_id||"")?v.visitor_id:null,
     analytics_session_id:uuid.test(v.session_id||"")?v.session_id:null,
-    analytics_traffic_class:["visitor","internal","test"].includes(v.traffic_class)?v.traffic_class:"unclassified",
+    analytics_traffic_class:["visitor","internal","test","bot"].includes(v.traffic_class)?v.traffic_class:"unclassified",
     analytics_utm_source:cleanText(v.utm_source),
     analytics_utm_medium:cleanText(v.utm_medium),
     analytics_utm_campaign:cleanText(v.utm_campaign),
