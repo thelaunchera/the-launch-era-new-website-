@@ -5,6 +5,29 @@ const cors={"Access-Control-Allow-Origin":"https://thelaunchera.com","Access-Con
 const reply=(v:unknown,s=200)=>new Response(JSON.stringify(v),{status:s,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
 const authHeaders=()=>({apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"});
 const objectUrl=(p:string)=>project+"/storage/v1/object/pop-peel-originals/"+p.split("/").map(encodeURIComponent).join("/");
+const importDriveOriginal=async(stickerId:string,driveFileUrl:string):Promise<{bytes:Uint8Array;path:string}>=>{
+ let driveId="";
+ try{const u=new URL(driveFileUrl);if(u.protocol==="https:"&&u.hostname==="drive.google.com"){driveId=u.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)/)?.[1]||(u.pathname==="/uc"?u.searchParams.get("id")||"":"");}}catch{}
+ if(!/^[A-Za-z0-9_-]{10,}$/.test(driveId))throw new Error("The Drive original link is not valid.");
+ const secretRes=await fetch(project+"/rest/v1/rpc/get_pop_peel_drive_import_webhook",{method:"POST",headers:authHeaders(),body:"{}",signal:AbortSignal.timeout(15000)});
+ if(!secretRes.ok)throw new Error("The private Drive import connection is unavailable. Upload the PNG or try again.");
+ const hookValue=await secretRes.json(),hook=typeof hookValue==="string"?hookValue:"";
+ let hookUrl:URL;
+ try{hookUrl=new URL(hook)}catch{throw new Error("The private Drive import connection is not configured.")}
+ if(hookUrl.protocol!=="https:"||hookUrl.hostname!=="hook.us2.make.com")throw new Error("The private Drive import endpoint is not trusted.");
+ const catalogId="creator-"+stickerId;
+ const importRes=await fetch(hookUrl.toString(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({drive_id:driveId,catalog_id:catalogId}),signal:AbortSignal.timeout(120000)});
+ if(!importRes.ok)throw new Error("Google Drive could not import this original. Check the Drive connection or upload its PNG.");
+ const result=await importRes.json(),path="catalog/"+catalogId+".png";
+ if(result?.ok!==true||result.storage_key!=="pop-peel-originals/"+path)throw new Error("Drive import did not return the expected private original.");
+ const originalRes=await fetch(objectUrl(path),{headers:authHeaders(),signal:AbortSignal.timeout(30000)});
+ if(!originalRes.ok)throw new Error("The Drive original was not saved to private storage.");
+ const bytes=new Uint8Array(await originalRes.arrayBuffer());
+ if(bytes.length>50*1024*1024)throw new Error("PNG must be 50 MB or smaller.");
+ const updateRes=await fetch(project+"/rest/v1/stickers?id=eq."+encodeURIComponent(stickerId),{method:"PATCH",headers:{...authHeaders(),Prefer:"return=minimal"},body:JSON.stringify({storage_path:path}),signal:AbortSignal.timeout(15000)});
+ if(!updateRes.ok)throw new Error("The original was imported, but its private library path could not be saved.");
+ return {bytes,path};
+};
 const isPng=(b:Uint8Array)=>b.length>=33&&b[0]===137&&b[1]===80&&b[2]===78&&b[3]===71&&b[4]===13&&b[5]===10&&b[6]===26&&b[7]===10;
 const hex=(b:ArrayBuffer)=>Array.from(new Uint8Array(b)).map(v=>v.toString(16).padStart(2,"0")).join("");
 Deno.serve(async req=>{
@@ -42,6 +65,10 @@ Deno.serve(async req=>{
   const existing=(await existingRes.json())[0];
   if(existing)return reply({error:"This sticker already has a commercial listing",existing},409);
   let bytes:Uint8Array|null=null,storagePath="",uploadedPath="";
+  const useDriveOriginal=async()=>{
+   try{const imported=await importDriveOriginal(stickerId,String(sticker.drive_file_url||""));bytes=imported.bytes;storagePath=imported.path;return null;}
+   catch(error){return reply({error:error instanceof Error?error.message:"The Drive original could not be imported."},422);}
+  };
   if(suppliedFile instanceof File){
    if(suppliedFile.size>50*1024*1024)return reply({error:"PNG must be 50 MB or smaller"},413);
    bytes=new Uint8Array(await suppliedFile.arrayBuffer());
@@ -49,30 +76,16 @@ Deno.serve(async req=>{
    const source=String(sticker.storage_path||"");
    if(/^(?:catalog|recovered-lab)\/[A-Za-z0-9_-]+\.png$/i.test(source)){
     const originalRes=await fetch(objectUrl(source),{headers:authHeaders(),signal:AbortSignal.timeout(30000)});
-    if(!originalRes.ok)return reply({error:"The private original could not be opened. Upload its PNG from your device."},422);
-    bytes=new Uint8Array(await originalRes.arrayBuffer());storagePath=source;
+    if(originalRes.ok){bytes=new Uint8Array(await originalRes.arrayBuffer());storagePath=source;}
+    else if(sticker.drive_file_url){const failed=await useDriveOriginal();if(failed)return failed;}
+    else return reply({error:"The private original could not be opened. Upload its PNG from your device."},422);
    }else if(source.startsWith("https://raw.githubusercontent.com/thelaunchera/todavia-estoy-a-tiempo/main/content-lab/public/resources/")&&/\.png$/i.test(source)&&!source.includes("..")){
     const remoteRes=await fetch(source,{redirect:"error",signal:AbortSignal.timeout(30000),headers:{Accept:"image/png"}});
-    if(!remoteRes.ok)return reply({error:"The Content Lab PNG could not be retrieved. Upload its PNG from your device."},422);
-    bytes=new Uint8Array(await remoteRes.arrayBuffer());
-   }else if(sticker.drive_file_url){
-    let driveId="";
-    try{const driveUrl=new URL(sticker.drive_file_url);if(driveUrl.protocol==="https:"&&driveUrl.hostname==="drive.google.com"){driveId=driveUrl.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)/)?.[1]||(driveUrl.pathname==="/uc"?driveUrl.searchParams.get("id")||"":"");}}catch{}
-    if(!/^[A-Za-z0-9_-]{10,}$/.test(driveId))return reply({error:"The Drive original link is not valid. Upload its PNG from your device."},422);
-    let driveUrl="https://drive.google.com/uc?export=download&id="+encodeURIComponent(driveId),driveRes:Response|null=null;
-    for(let hop=0;hop<4;hop++){
-     const parsed=new URL(driveUrl),host=parsed.hostname;
-     if(parsed.protocol!=="https:"||!(host==="drive.google.com"||host==="drive.usercontent.google.com"||host.endsWith(".googleusercontent.com")))return reply({error:"The Drive download redirected to an untrusted host."},422);
-     const attempt=await fetch(driveUrl,{redirect:"manual",signal:AbortSignal.timeout(30000),headers:{Accept:"image/png,application/octet-stream"}});
-     if(attempt.status>=300&&attempt.status<400){const location=attempt.headers.get("location");await attempt.body?.cancel();if(!location)return reply({error:"Google Drive did not provide a downloadable original. Upload its PNG from your device."},422);driveUrl=new URL(location,driveUrl).toString();continue;}
-     driveRes=attempt;break;
-    }
-    if(!driveRes||!driveRes.ok)return reply({error:"The Drive original could not be downloaded. Check that its file is accessible to the Studio, or upload its PNG."},422);
-    const declaredSize=Number(driveRes.headers.get("content-length")||0);
-    if(declaredSize>50*1024*1024){await driveRes.body?.cancel();return reply({error:"Drive PNG must be 50 MB or smaller."},413);}
-    bytes=new Uint8Array(await driveRes.arrayBuffer());
-    if(bytes.length>50*1024*1024)return reply({error:"Drive PNG must be 50 MB or smaller."},413);
-   }else return reply({error:"This source needs a PNG upload from your device before it can become a product."},422);
+    if(remoteRes.ok)bytes=new Uint8Array(await remoteRes.arrayBuffer());
+    else if(sticker.drive_file_url){const failed=await useDriveOriginal();if(failed)return failed;}
+    else return reply({error:"The Content Lab PNG could not be retrieved. Upload its PNG from your device."},422);
+   }else if(sticker.drive_file_url){const failed=await useDriveOriginal();if(failed)return failed;}
+   else return reply({error:"This source needs a PNG upload from your device before it can become a product."},422);
   }
   if(!bytes||!isPng(bytes))return reply({error:"The original is not a valid PNG. Choose a PNG file."},422);
   const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),width=view.getUint32(16),height=view.getUint32(20);
