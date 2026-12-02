@@ -41,6 +41,7 @@ Deno.serve(async(req:Request)=>{
   const membership=Array.isArray(workspace?.memberships)?workspace.memberships.find((row:any)=>row.id===membershipId&&row.clientId===clientId):null;
   const client=Array.isArray(workspace?.clients)?workspace.clients.find((row:any)=>row.id===clientId):null;
   if(!membership||!client)return json(req,{error:"This client membership could not be found in your workspace."},404);
+  if(membership.status!=="Active")return json(req,{error:"This membership is paused. Activate it before creating a checkout."},409);
   const services=await db("coach_services?coach_id=eq."+encodeURIComponent(user.id)+"&membership_id=eq."+encodeURIComponent(membershipId)+"&active=eq.true&order=version.desc&select=*&limit=1");
   const service=services?.[0];
   if(!service||!membership.stripePriceId||service.stripe_price_id!==membership.stripePriceId||Number(service.amount)!==Math.round(Number(membership.amount)*100)){
