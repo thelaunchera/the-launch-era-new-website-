@@ -10,6 +10,7 @@ create table if not exists public.coach_email_accounts (
 create table if not exists public.coach_email_oauth_states (
   state_hash text primary key,
   coach_id uuid not null references auth.users(id) on delete cascade,
+  code_verifier text not null,
   expires_at timestamptz not null,
   used_at timestamptz
 );
