@@ -124,6 +124,84 @@ export const visitConfirmation = {
   },
 };
 
+export type CoachStripeStatus = {
+  ok?: boolean;
+  connected: boolean;
+  status: 'not_connected' | 'onboarding' | 'restricted' | 'active';
+  accountId?: string;
+  chargesEnabled: boolean;
+  payoutsEnabled: boolean;
+  detailsSubmitted: boolean;
+  requirementsDue?: string[];
+  disabledReason?: string | null;
+};
+export type StripeOnlinePayment = {
+  id: string;
+  client_id?: string | null;
+  membership_id?: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+  payment_type: string;
+  customer_email?: string | null;
+  client_name?: string | null;
+  description?: string;
+  created_at: string;
+};
+export type StripeOnlineSubscription = {
+  id: string;
+  client_id?: string | null;
+  membership_id?: string | null;
+  status: string;
+  current_period_end?: string | null;
+  cancel_at_period_end: boolean;
+  created_at: string;
+  client_name?: string | null;
+};
+
+async function invokeCoachStripe(name: string, body: Record<string, unknown>) {
+  const { data, error } = await supabase.functions.invoke(name, { body });
+  if (error) throw new Error(error.message || 'Stripe request failed');
+  if (!data?.ok) throw new Error(data?.error || 'Stripe request failed');
+  return data;
+}
+export const coachStripe = {
+  async status(): Promise<CoachStripeStatus> {
+    return invokeCoachStripe('coach-stripe-connect', { action: 'status' });
+  },
+  async onboard(): Promise<{ url?: string; connected?: boolean }> {
+    return invokeCoachStripe('coach-stripe-connect', { action: 'onboard' });
+  },
+  async syncMembershipPrice(input: { membershipId: string; name: string; amount: number; interval: 'Monthly' | 'Weekly' | 'One-time' }) {
+    return invokeCoachStripe('coach-stripe-service', input);
+  },
+  async createCheckout(input: { membershipId: string; clientId: string }): Promise<{ url: string; sessionId: string }> {
+    return invokeCoachStripe('coach-stripe-checkout', input);
+  },
+  async payments(): Promise<StripeOnlinePayment[]> {
+    const [{ data: payments, error: paymentsError }, { data: workspaceRow, error: workspaceError }] = await Promise.all([
+      supabase.from('coach_payments').select('*').order('created_at', { ascending: false }).limit(50),
+      supabase.from('coach_workspaces').select('workspace').maybeSingle(),
+    ]);
+    if (paymentsError) throw paymentsError;
+    if (workspaceError) throw workspaceError;
+    const clients = Array.isArray(workspaceRow?.workspace?.clients) ? workspaceRow.workspace.clients : [];
+    const names = new Map<string, string>(clients.map((client: { id: string; name: string }) => [client.id, client.name] as const));
+    return (payments ?? []).map((payment: any) => ({ ...payment, client_name: names.get(payment.client_id) ?? null })) as StripeOnlinePayment[];
+  },
+  async subscriptions(): Promise<StripeOnlineSubscription[]> {
+    const [{ data: subscriptions, error: subscriptionsError }, { data: workspaceRow, error: workspaceError }] = await Promise.all([
+      supabase.from('coach_client_subscriptions').select('*').order('updated_at', { ascending: false }).limit(50),
+      supabase.from('coach_workspaces').select('workspace').maybeSingle(),
+    ]);
+    if (subscriptionsError) throw subscriptionsError;
+    if (workspaceError) throw workspaceError;
+    const clients = Array.isArray(workspaceRow?.workspace?.clients) ? workspaceRow.workspace.clients : [];
+    const names = new Map<string, string>(clients.map((client: { id: string; name: string }) => [client.id, client.name] as const));
+    return (subscriptions ?? []).map((subscription: any) => ({ ...subscription, client_name: names.get(subscription.client_id) ?? null })) as StripeOnlineSubscription[];
+  },
+};
+
 export const ownerAccess = {
   async isOwner() {
     const { data: user } = await supabase.auth.getUser();
@@ -147,4 +225,28 @@ export const ownerAccess = {
     const { error } = await supabase.from('coach_invites').delete().eq('email', email);
     if (error) throw error;
   }
+};
+
+export type CoachEmailStatus = { connected: boolean; email?: string; provider?: string; sender?: string; replyInbox?: string; inboundReady?: boolean; receivingAddress?: string };
+export type CoachEmailPreferences = { inquiry_followups: boolean; new_client_followups: boolean; session_reminders: boolean; checkin_reminders: boolean };
+export const coachEmail = {
+  async invoke(action: string, payload: Record<string, unknown> = {}) {
+    const { data, error } = await supabase.functions.invoke('slg-coach-email', { body: { action, ...payload } });
+    if (error) throw new Error(error.message || 'Email integration request failed');
+    if (!data?.ok) throw new Error(data?.error || 'Email integration request failed');
+    return data;
+  },
+  async status(): Promise<CoachEmailStatus> { return this.invoke('status'); },
+  async send(to: string, subject: string, body: string, eventKey?: string, _replyToMessageId?: string) {
+    return this.invoke('send', { to, subject, body, eventKey });
+  },
+  async inbox(limit = 20) { return this.invoke('inbox', { limit }); },
+  async thread(threadId: string) { return this.invoke('thread', { threadId }); },
+  async reply(threadId: string, emailId: string, body: string) {
+    return this.invoke('reply', { threadId, emailId, body });
+  },
+  async preferences(update?: Partial<CoachEmailPreferences>): Promise<CoachEmailPreferences> {
+    const result = await this.invoke('preferences', update ? { update } : {});
+    return result.preferences;
+  },
 };

@@ -1,0 +1,69 @@
+.stripe-connect-card,.stripe-online-payments{background:#fff;border:1px solid #eee3f1;border-radius:20px;padding:22px;margin-bottom:18px;box-shadow:0 8px 20px rgba(65,27,74,.035)}
+.stripe-connect-head{display:flex;align-items:flex-start;gap:14px}
+.stripe-connect-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:#f7edf8;color:#7c3d92;flex:none}
+.stripe-connect-copy{flex:1;min-width:0}
+.stripe-connect-copy h2,.stripe-online-heading h2{font-size:20px;line-height:1.2;margin:5px 0 7px;color:#251b2a}
+.stripe-connect-copy p,.stripe-online-payments>p{font-size:13px;line-height:1.65;color:#756b78;margin:0;max-width:610px}
+.stripe-connect-pill{flex:none;border-radius:999px;padding:6px 10px;background:#f3f0f3;color:#766d78;font-size:11px;font-weight:800;white-space:nowrap}
+.stripe-connect-pill.is-active{background:#e8f6ed;color:#277447}
+.stripe-connect-pill.is-attention{background:#fff4df;color:#94651b}
+.stripe-connect-details{display:flex;gap:10px 18px;flex-wrap:wrap;margin:17px 0 0;padding:13px 0;border-top:1px solid #f0eaf1;border-bottom:1px solid #f0eaf1;color:#655c69;font-size:12px}
+.stripe-connect-details span{display:inline-flex;align-items:center;gap:6px}
+.stripe-connect-details span:first-child{color:#28784a}
+.stripe-connect-due{display:flex;align-items:center;gap:7px;color:#94651b;font-size:12px;margin:12px 0 0}
+.stripe-connect-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:17px}
+.stripe-connect-actions .primary-button,.stripe-connect-actions .secondary-button{display:inline-flex;align-items:center;gap:7px}
+.stripe-connect-dashboard{display:inline-flex;align-items:center;gap:6px;color:#705080;font-size:12px;font-weight:800;text-decoration:none;padding:9px 4px}
+.stripe-connect-notice{font-size:12px;color:#65536d;margin:12px 0 0}
+.stripe-connect-demo{background:#faf6fb;border-radius:12px;padding:12px 14px;color:#766b7b;font-size:12px;margin-top:15px}
+.stripe-connect-foot{font-size:11px;color:#928796;line-height:1.55;margin:17px 0 0;padding-top:13px;border-top:1px solid #f0eaf1}
+.stripe-online-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
+.stripe-online-heading .eyebrow{font-size:10px;font-weight:800;letter-spacing:.14em;color:#9a799f}
+.stripe-online-heading .secondary-button{display:inline-flex;align-items:center;gap:6px}
+.stripe-online-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid #f0eaf1}
+.stripe-online-row>div:first-child{min-width:0;display:flex;flex-direction:column;gap:4px}
+.stripe-online-row strong{font-size:13px;color:#342a37}
+.stripe-online-row span{font-size:11px;color:#857a89;line-height:1.4}
+.stripe-online-amount{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
+.stripe-online-amount strong{font-size:14px}
+.stripe-payment-status{font-weight:800}
+.stripe-payment-status.succeeded{color:#28784a}
+.stripe-payment-status.failed{color:#b04a4a}
+.stripe-payment-status.refunded,.stripe-payment-status.partially_refunded{color:#87658f}
+.stripe-payment-status.pending{color:#9a7b3d}
+.stripe-online-empty,.stripe-online-error{font-size:12px;padding:10px 0;color:#837989}
+.stripe-online-error{color:#a33e3e}
+@media(max-width:700px){.stripe-connect-card,.stripe-online-payments{padding:17px;border-radius:16px}.stripe-connect-head{gap:10px;flex-wrap:wrap}.stripe-connect-copy{flex:1 1 calc(100% - 58px)}.stripe-connect-pill{margin-left:54px}.stripe-connect-actions{align-items:stretch}.stripe-connect-actions .primary-button,.stripe-connect-actions .secondary-button{justify-content:center}.stripe-online-row{align-items:flex-start}.stripe-online-amount strong{font-size:13px}}
+
+.stripe-subscription-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;padding-top:15px;border-top:1px solid #f0eaf1;color:#4b3d50;font-size:12px}
+.stripe-subscription-heading span{display:grid;place-items:center;min-width:23px;height:23px;padding:0 6px;border-radius:99px;background:#f7edf8;color:#7c3d92;font-weight:800}
+.stripe-payment-status.active,.stripe-payment-status.trialing{color:#28784a}
+.stripe-payment-status.past_due,.stripe-payment-status.incomplete,.stripe-payment-status.paused{color:#9a7b3d}
+.stripe-payment-status.canceled,.stripe-payment-status.unpaid,.stripe-payment-status.incomplete_expired{color:#b04a4a}
+
+
+/* Match the Coach Desk premium visual system */
+.stripe-connect-card,.stripe-online-payments{background:#fffdfa;border:1px solid #e8e1da;border-radius:15px;box-shadow:none}
+.stripe-connect-icon{background:#f4e8ec;color:#956176;border-radius:11px}
+.stripe-connect-copy h2,.stripe-online-heading h2{color:#191919;letter-spacing:-.03em}
+.stripe-connect-copy p,.stripe-online-payments>p{color:#776c66}
+.stripe-connect-pill{background:#f2eee9;color:#746a64}
+.stripe-connect-pill.is-active{background:#eaf2ec;color:#376b4d}
+.stripe-connect-pill.is-attention{background:#f7eee7;color:#94684e}
+.stripe-connect-details{border-color:#eee8e2;color:#746a64}
+.stripe-connect-due{color:#94684e}
+.stripe-connect-dashboard{color:#8f5f72}
+.stripe-connect-notice{color:#776c66}
+.stripe-connect-demo{background:#f4f0ea;color:#776c66}
+.stripe-connect-foot{border-color:#eee8e2;color:#8d8079}
+.stripe-online-heading .eyebrow{color:#9b6d7d}
+.stripe-online-row{border-color:#eee8e2}
+.stripe-online-row strong{color:#211c19}
+.stripe-online-row span{color:#80736d}
+.stripe-payment-status.succeeded,.stripe-payment-status.active,.stripe-payment-status.trialing{color:#376b4d}
+.stripe-payment-status.failed,.stripe-payment-status.canceled,.stripe-payment-status.unpaid,.stripe-payment-status.incomplete_expired{color:#9b4d48}
+.stripe-payment-status.refunded,.stripe-payment-status.partially_refunded{color:#8b6374}
+.stripe-payment-status.pending,.stripe-payment-status.past_due,.stripe-payment-status.incomplete,.stripe-payment-status.paused{color:#94684e}
+.stripe-subscription-heading{border-color:#eee8e2;color:#302925}
+.stripe-subscription-heading span{background:#f4e8ec;color:#8f5f72}
+@media(max-width:700px){.stripe-connect-card,.stripe-online-payments{padding:16px 14px;border-radius:13px}}

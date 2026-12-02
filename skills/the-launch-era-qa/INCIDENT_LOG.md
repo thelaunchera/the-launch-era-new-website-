@@ -1943,3 +1943,53 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Resolution: Clear now resets `placed` to `Array(wordData[wordIndex].answer.length).fill(null)`, preserving the active word length. Existing score, round order, stickers, feedback, and game route remain unchanged.
 - Regression coverage: `scripts/qa-private-christmas-games.mjs` now checks initial slot sizing, Clear recovery, next-word slot sizing, and replay initialization. GitHub Pages run `46641182710` built and deployed successfully from commit `6999133988719cdb0df59d7914ac6201cefa1421`; the private-game suite passed 49/49, including all four Wedding Guest Quest regressions. Physical iPhone Safari click-through remains a separate verification step.
 - No checkout, price, catalog, payment, customer data, R2 access or paid-delivery settings changed.
+
+
+## 2026-12-02 — Coach Desk Stripe Connect implementation (CANDIDATE)
+- Owner requested each trainer connect their own Stripe account and receive client payments directly. Added additive tables for connected accounts, versioned service prices, client subscriptions, Stripe-confirmed payments and webhook idempotency; enabled RLS and coach-only read policies. The existing Coach Desk SaaS subscription table and webhook were left separate.
+- Added candidate Edge Functions for hosted onboarding/status, service price sync, connected-account Checkout creation and Connect webhook reconciliation. Added frontend panels and checkout controls in the existing Coach Desk source; manual cash/check ledger remains distinct. Price changes create new immutable Stripe Prices; active subscriptions are not silently repriced.
+- Current implementation is test-mode gated by `STRIPE_LIVEMODE=false`, U.S.-only for onboarding, and requires `STRIPE_SECRET_KEY` plus `STRIPE_CONNECT_WEBHOOK_SECRET` in Supabase Edge Function secrets. Stripe Connect platform enablement has not yet been verified. No test or live charge has been made; no connected account has been created.
+- Static QA script added. Edge Function deployment, CI build, webhook endpoint setup, sandbox onboarding/payment/refund/out-of-order event tests, tenant-isolation checks and mobile browser QA are still required. Do not merge to main or claim ready for customer payments until these checks pass.
+
+
+## 2026-12-02 — Coach Desk Stripe Connect deployment status
+- Additive schema migrations are applied to the Self Love Gym Supabase project. Verified RLS is enabled on all five new tables, coach-only read policies exist on account/service/payment/subscription tables, webhook events have no authenticated read policy, and unique/idempotency indexes are present.
+- Edge Functions deployed ACTIVE at version 2: `coach-stripe-connect`, `coach-stripe-service`, `coach-stripe-checkout` (JWT required) and `coach-stripe-webhook` (Stripe signature validation; JWT verification disabled).
+- Source-level checks passed for app wiring, server-side direct charges, signature verification, webhook idempotency/order, refund/disconnection events, RLS migration and legal copy. A frontend npm build/browser QA has not yet run; GitHub Actions returned no workflow runs for the draft PR.
+- Still blocked from sandbox onboarding/payments: add `STRIPE_SECRET_KEY` (test key) and `STRIPE_CONNECT_WEBHOOK_SECRET` as Supabase Edge Function secrets; enable/confirm Stripe Connect for the platform account; create the connected-account webhook endpoint. No connected account has been created and no test or live charge has been made.
+- Review branch: `feature/self-love-gym-stripe-connect-v2-20261202`; draft PR #860 targets `integration/self-love-gym`. Not merged; no production Pages deployment.
+
+
+## 2026-12-02 — Stripe Accounts v2 refinement
+- Coach onboarding now uses Stripe Accounts v2 and Account Links v2 with API version `2026-11-18.endive`, full Stripe Dashboard access, Stripe as fees collector and losses collector, and direct charges. The removed Account Links v2 `configurations` parameter is not sent.
+- The v1 Connect snapshot webhook remains separate for connected-account direct-charge, invoice, subscription, refund and v1 account status events. Coach account capabilities are also refreshed directly from Accounts v2 when the Stripe panel loads.
+- Latest deployed functions: `coach-stripe-connect` v3 (JWT required) and `coach-stripe-webhook` v3 (JWT disabled; signature verification required). Service and checkout functions remain deployed v2. All four require the test Stripe secret before use.
+- Stripe Accounts v2 must be enabled for the platform account; Stripe test secret and Connect webhook signing secret are still required. No connected account or payment has been created. Draft PR #860 remains unmerged and no Pages deployment has occurred.
+
+
+## 2026-12-02 — Final Accounts v2 API correction
+- Account Links v2 request no longer sends the removed `configurations` field; Accounts v2 response include fields are passed as query parameters. `coach-stripe-connect` redeployed ACTIVE at version 4. `coach-stripe-webhook` remains ACTIVE at version 3; service and checkout functions remain version 2.
+- Static source assertions confirm Accounts v2/Account Links v2 paths, current API version, full dashboard/responsibility configuration, direct-charge Stripe-Account context, signed webhook/idempotency, RLS, and separation from the existing platform billing webhook.
+- Frontend build and browser/mobile QA remain unrun. Connect secrets, platform Accounts v2 enablement and the connected-account snapshot webhook are still required before any coach can connect or accept payments.
+
+
+## 2026-12-02 — Coach Desk Studio billing controls and premium UI
+- Applied migration `slg_coach_desk_pricing_and_offers`: seeded the existing live $2.99/month Price and product, created owner-managed billing settings, versioned price history and offer tables, enabled RLS with no client table access, and updated `coach_is_approved()` to accept active and legacy price IDs. Verified the active seeded price remains $2.99/month and RLS is enabled on all three billing tables.
+- Deployed ACTIVE: `slg-studio-billing` v1 (JWT required), `slg-coach-desk-checkout` v1 (JWT disabled; public endpoint with origin checks), and `coach-desk-stripe-webhook` v4 (signature verification; supports legacy and Studio-managed prices/trials).
+- Added owner-only Studio Pricing & Offers UI for new monthly prices, coupon/promotion codes, expiry/redemption limits, and free-trial days. Public pricing/checkout reads the active settings while retaining the old Payment Link fallback until the live platform secret is configured.
+- Updated six EN/ES onboarding and follow-up email templates and published them. Copy now accurately states: RSVP is not attendance; payment entries are manual; email/SMS opens drafts for the coach to review and send.
+- Refreshed Coach Desk visual styling to an editorial ivory/ink/soft-rose system and restyled Stripe panels. App build/browser/mobile QA has not yet run; GitHub Actions reports no workflow runs for the current draft PR.
+- Required before live price/promotion controls and dynamic checkout activate: add `SLG_BILLING_STRIPE_SECRET_KEY` (The Launch Era live key) to Supabase Edge Function Secrets. No price has been changed, no coupon has been created, and no new trial has been activated. Existing live $2.99 Payment Link remains available as fallback. PR #860 is still draft and unmerged; no Pages production deployment.
+
+- Resend's `Self Love Gym — Coach Desk Onboarding EN/ES` automation is still disabled. The six templates are published, but automatic onboarding/follow-up sending is not active until the app emits the required trigger event. Do not enable the automation before that event is wired and tested.
+
+
+## 2026-12-02 — Coach Desk central Resend switch
+- Retired the draft per-coach Gmail/Microsoft OAuth approach in the PR branch in favor of central Resend + dedicated Make routes. No Gmail/Entra app registrations or coach mailbox credentials are needed.
+- Kept CRM inbox `replies@thelaunchera.com` untouched and created a separate `coaching@thelaunchera.com` inbox. Resend's exact forwarding destination is `d2021805@nupelke.resend.app`; inbound mail will not arrive until forwarding is configured at the current mailbox provider. No MX/DNS records were changed.
+- The Make reply API initially returned a 422 because the request body was mapped as an object; changing it to a JSON string with `text` fixed the API payload. A fake thread/email test now reaches Resend and follows the error handler (expected not-found); no real message was sent.
+- Remaining release blockers: configure forwarding, test a real send/receive/reply, run the Vite build and mobile/desktop QA, and merge/deploy only after review. Production Edge Function remains on the previous implementation; branch source is not yet live.
+
+- A deliberately invalid recipient was used to exercise the send scenario's Resend error handler. The request was rejected (HTTP 502); no real email was sent. All four dedicated scenarios are active and their Resend connection reports healthy.
+
+- Final sender configuration uses `Self Love Gym <coaching@thelaunchera.com>` so Coach Desk mail stays separate from TLE's general `hello@` identity. The dedicated inbox and reply-to remain `coaching@thelaunchera.com`.

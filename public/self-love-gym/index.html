@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#191919">
-<meta name="description" content="Self Love Gym offers a free beginner workout app and Coach Desk for fitness coaches at $2.99 USD per month plus applicable tax.">
+<meta name="description" content="Self Love Gym offers a free beginner workout app and a private coaching workspace for independent fitness coaches.">
 <meta property="og:title" content="Self Love Gym — Free Workouts + Coach Desk">
-<meta property="og:description" content="Move on your terms. Coach with clarity. Free workouts and a $2.99/month coaching workspace.">
+<meta property="og:description" content="Move on your terms. Coach with clarity. Free workouts and a private coaching workspace for independent fitness coaches.">
 <link rel="canonical" href="https://thelaunchera.com/self-love-gym/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -331,8 +331,8 @@ body{background:var(--canvas);color:var(--ink)}
 <div class="hero-content">
 <div class="kicker" data-en="FITNESS THAT FITS YOUR LIFE" data-es="FITNESS A TU MANERA">FITNESS THAT FITS YOUR LIFE</div>
 <h1 data-en="MOVE YOUR WAY.<span>FEEL YOUR BEST.</span><strong>SELF LOVE GYM.</strong>" data-es="A TU RITMO.<span>SIÉNTETE BIEN.</span><strong>SELF LOVE GYM.</strong>">MOVE YOUR WAY.<span>FEEL YOUR BEST.</span><strong>SELF LOVE GYM.</strong></h1>
-<p class="intro" data-en="Start with free workouts at your own pace. For trainers, Coach Desk keeps your business organized for $2.99/month plus applicable tax." data-es="Empieza con ejercicios gratuitos a tu ritmo. Si eres entrenador o entrenadora, organiza tu negocio con Coach Desk por $2.99 al mes, más los impuestos aplicables.">Start with free workouts at your own pace. For trainers, Coach Desk keeps your business organized for $2.99/month plus applicable tax.</p>
-<div class="actions"><a class="btn light" href="#coach" data-en="COACH DESK · $2.99/MONTH" data-es="COACH DESK · $2.99/MES">COACH DESK · $2.99/MONTH</a><a class="btn outline-light" href="#free-app" data-en="FREE WORKOUT APP" data-es="APP GRATUITA DE EJERCICIOS">FREE WORKOUT APP</a></div>
+<p id="coach-price-hero" class="intro" data-en="Start with free workouts at your own pace. For trainers, Coach Desk keeps your business organized for $2.99/month plus applicable tax." data-es="Empieza con ejercicios gratuitos a tu ritmo. Si eres entrenador o entrenadora, organiza tu negocio con Coach Desk por $2.99 al mes, más los impuestos aplicables.">Start with free workouts at your own pace. For trainers, Coach Desk keeps your business organized for $2.99/month plus applicable tax.</p>
+<div class="actions"><a id="coach-price-hero-cta" class="btn light" href="#coach" data-en="COACH DESK · $2.99/MONTH" data-es="COACH DESK · $2.99/MES">COACH DESK · $2.99/MONTH</a><a class="btn outline-light" href="#free-app" data-en="FREE WORKOUT APP" data-es="APP GRATUITA DE EJERCICIOS">FREE WORKOUT APP</a></div>
 <p class="price-note" data-en="Only Coach Desk requires a paid subscription." data-es="Solo Coach Desk requiere una suscripción de pago.">Only Coach Desk requires a paid subscription.</p>
 </div>
 </section>
@@ -362,13 +362,13 @@ body{background:var(--canvas);color:var(--ink)}
 <div class="feature-content">
 <div class="kicker" data-en="02 / COACH DESK · PAID SUBSCRIPTION" data-es="02 / COACH DESK · SUSCRIPCIÓN DE PAGO">02 / COACH DESK · PAID SUBSCRIPTION</div>
 <h2 data-en="THE COACH <i>DESK.</i>" data-es="TU PANEL <i>PARA ENTRENADORES.</i>">THE COACH <i>DESK.</i></h2>
-<div class="price">$2.99 <small data-en="/ month" data-es="/ mes">/ month</small></div>
+<div id="coach-desk-price" class="price">$2.99 <small data-en="/ month" data-es="/ mes">/ month</small></div>
 <p class="summary" data-en="Your private coaching workspace for clients, sessions, memberships and manual payment notes. One simple place to stay organized." data-es="Tu espacio privado para clientes, sesiones, membresías y registro manual de pagos. Todo organizado en un solo lugar.">Your private coaching workspace for clients, sessions, memberships and manual payment notes. One simple place to stay organized.</p>
 <div class="actions">
-<a class="btn light" href="https://buy.stripe.com/8x23cu32L6Dn0lPgDG93y10" target="_blank" rel="noopener" data-en="SUBSCRIBE FOR $2.99 / MONTH" data-es="SUSCRIBIRME POR $2.99 / MES">SUBSCRIBE FOR $2.99 / MONTH</a>
+<a id="coach-desk-subscribe" class="btn light" href="https://buy.stripe.com/8x23cu32L6Dn0lPgDG93y10" target="_blank" rel="noopener" data-en="SUBSCRIBE FOR $2.99 / MONTH" data-es="SUSCRIBIRME POR $2.99 / MES">SUBSCRIBE FOR $2.99 / MONTH</a>
 <button type="button" class="btn outline-light" data-open-coach-demo data-en="VIEW INTERACTIVE DEMO" data-es="VER DEMO INTERACTIVO">VIEW INTERACTIVE DEMO</button>
 </div>
-<p class="micro" data-en="Applicable sales tax is calculated at checkout. Register using the same email you paid with. An active subscription unlocks access automatically." data-es="Stripe calcula los impuestos aplicables al pagar. Regístrate con el mismo correo de compra. La suscripción activa habilita tu acceso automáticamente.">Applicable sales tax is calculated at checkout. Register using the same email you paid with. An active subscription unlocks access automatically.</p>
+<p id="coach-desk-tax-note" class="micro" data-en="Applicable sales tax is calculated at checkout. Register using the same email you paid with. An active subscription unlocks access automatically." data-es="Stripe calcula los impuestos aplicables al pagar. Regístrate con el mismo correo de compra. La suscripción activa habilita tu acceso automáticamente.">Applicable sales tax is calculated at checkout. Register using the same email you paid with. An active subscription unlocks access automatically.</p><p id="coach-checkout-feedback" class="micro" role="status" aria-live="polite"></p>
 <a class="sign-in" href="https://thelaunchera.com/apps/self-love-gym/" target="_blank" rel="noopener" data-en="Already subscribed? Sign in" data-es="¿Ya te suscribiste? Iniciar sesión">Already subscribed? Sign in</a>
 </div>
 </div></section>
@@ -417,8 +417,55 @@ body{background:var(--canvas);color:var(--ink)}
 <script>
 (function(){
 let lang="en";
-function setLanguage(v){lang=v;document.documentElement.lang=v;document.querySelectorAll("[data-en][data-es]").forEach(el=>{el.innerHTML=el.getAttribute("data-"+v)});document.querySelectorAll("[data-language]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.language===v)));document.querySelectorAll("[data-en-placeholder][data-es-placeholder]").forEach(el=>el.setAttribute("placeholder",el.getAttribute("data-"+v+"-placeholder")));try{localStorage.setItem("slg-site-lang",v)}catch(_){}}
+function setLanguage(v){lang=v;document.documentElement.lang=v;document.querySelectorAll("[data-en][data-es]").forEach(el=>{el.innerHTML=el.getAttribute("data-"+v)});document.querySelectorAll("[data-language]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.language===v)));document.querySelectorAll("[data-en-placeholder][data-es-placeholder]").forEach(el=>el.setAttribute("placeholder",el.getAttribute("data-"+v+"-placeholder")));if(window.slgCoachBilling)window.slgCoachBilling.applyLanguage(v);try{localStorage.setItem("slg-site-lang",v)}catch(_){}}
 document.querySelectorAll("[data-language]").forEach(b=>b.addEventListener("click",()=>setLanguage(b.dataset.language)));
+
+const coachSubscribe=document.getElementById("coach-desk-subscribe");
+const coachPrice=document.getElementById("coach-desk-price");
+const coachHero=document.getElementById("coach-price-hero");
+const coachHeroCta=document.getElementById("coach-price-hero-cta");
+const coachTaxNote=document.getElementById("coach-desk-tax-note");
+const coachFeedback=document.getElementById("coach-checkout-feedback");
+const BILLING_URL="https://atrkarecooxkzmpkxrdu.supabase.co/functions/v1/slg-coach-desk-checkout";
+const BILLING_KEY="sb_publishable_1gFrwfVfMlw1JkA1DRGb6g_eSLokc7H";
+let coachBillingConfig=null;
+function money(amount,currency){return new Intl.NumberFormat(lang==="es"?"es-US":"en-US",{style:"currency",currency:(currency||"usd").toUpperCase()}).format(amount/100)}
+function applyCoachBillingLanguage(language){
+ if(!coachBillingConfig)return;
+ const amount=money(coachBillingConfig.amount,coachBillingConfig.currency);
+ const period=language==="es"?"/ mes":"/ month";
+ if(coachPrice)coachPrice.innerHTML=amount+' <small>'+period+'</small>';
+ const heroEn="Start with free workouts at your own pace. For trainers, Coach Desk keeps your business organized for "+amount+"/month plus applicable tax.";
+ const heroEs="Empieza con ejercicios gratuitos a tu ritmo. Si eres entrenador o entrenadora, organiza tu negocio con Coach Desk por "+amount+" al mes, más los impuestos aplicables.";
+ if(coachHero){coachHero.dataset.en=heroEn;coachHero.dataset.es=heroEs;coachHero.textContent=language==="es"?heroEs:heroEn;}
+ const ctaEn="COACH DESK · "+amount+"/MONTH",ctaEs="COACH DESK · "+amount+"/MES";
+ if(coachHeroCta){coachHeroCta.dataset.en=ctaEn;coachHeroCta.dataset.es=ctaEs;coachHeroCta.textContent=language==="es"?ctaEs:ctaEn;}
+ const buyEn="SUBSCRIBE FOR "+amount+" / MONTH",buyEs="SUSCRIBIRME POR "+amount+" / MES";
+ if(coachSubscribe){coachSubscribe.dataset.en=buyEn;coachSubscribe.dataset.es=buyEs;coachSubscribe.textContent=language==="es"?buyEs:buyEn;}
+ if(coachTaxNote&&coachBillingConfig.trialPeriodDays>0){coachTaxNote.textContent=language==="es"?"Incluye "+coachBillingConfig.trialPeriodDays+" días gratis. Se requiere un método de pago; después comienza la suscripción mensual más los impuestos aplicables.":"Includes a "+coachBillingConfig.trialPeriodDays+"-day free trial. A payment method is required; the monthly subscription plus applicable tax begins after the trial.";}
+}
+window.slgCoachBilling={applyLanguage:applyCoachBillingLanguage};
+async function loadCoachBilling(){
+ try{
+  const response=await fetch(BILLING_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":BILLING_KEY},body:JSON.stringify({action:"config"})});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data?.ok||!data.checkoutReady)return;
+  coachBillingConfig=data;applyCoachBillingLanguage(lang);
+ }catch(_){/* The existing Stripe Payment Link remains the safe fallback until dynamic billing is ready. */}
+}
+coachSubscribe?.addEventListener("click",async event=>{
+ if(!coachBillingConfig?.checkoutReady){return;}
+ event.preventDefault();coachFeedback.textContent=lang==="es"?"Preparando el pago seguro…":"Preparing secure checkout…";coachSubscribe.setAttribute("aria-disabled","true");coachSubscribe.style.pointerEvents="none";
+ try{
+  const response=await fetch(BILLING_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":BILLING_KEY},body:JSON.stringify({action:"create",requestId:crypto.randomUUID()})});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data?.ok)throw new Error(data?.error||"checkout_failed");
+  window.location.assign(data.url);
+ }catch(_){coachFeedback.textContent=lang==="es"?"No pudimos abrir el pago en este momento. Inténtalo de nuevo en unos minutos.":"Checkout is temporarily unavailable. Please try again in a few minutes.";}
+ finally{coachSubscribe.removeAttribute("aria-disabled");coachSubscribe.style.pointerEvents="";}
+});
+loadCoachBilling();
+
 try{if(localStorage.getItem("slg-site-lang")==="es")setLanguage("es")}catch(_){}
 const dialog=document.getElementById("coach-demo-dialog");
 const holder=document.getElementById("coach-demo-holder");

@@ -507,6 +507,48 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
  body:has(#app .layout.menu-open){overflow:hidden!important}
 }
 @media(prefers-reduced-motion:reduce){#app:not([hidden]) .sidebar{transition:none!important}}
+
+/* Private billing controls — refined editorial workspace */
+.billing-page-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;margin:0 0 22px;padding:24px 26px;background:linear-gradient(135deg,#fffdfa,#f7edf0);border:1px solid #eadde0;border-radius:18px}
+.billing-page-intro h2{margin:7px 0 8px;font-family:Georgia,"Times New Roman",serif;font-size:30px;font-weight:400;letter-spacing:-.035em;color:#21191d}
+.billing-page-intro p{max-width:690px;margin:0;color:#71646a;font-size:13px;line-height:1.65}
+.billing-mode{flex:0 0 auto;padding:8px 12px;border-radius:99px;background:#f2e6e9;color:#7c3551;font-size:10px;font-weight:800;letter-spacing:.06em}
+.billing-mode.ready{background:#e8f2ec;color:#286344}
+.billing-overview-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1fr);gap:16px;margin-bottom:16px}
+.billing-two-column{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:16px;margin-bottom:16px}
+.billing-card{min-width:0;padding:22px 23px;background:#fff;border:1px solid #e9e0dc;border-radius:16px;box-shadow:0 7px 24px rgba(44,26,31,.035)}
+.billing-current-card{background:#21191d;color:#fff;border-color:#21191d}
+.billing-current-card .eyebrow{color:#e6b7c7}
+.billing-current-price{margin:10px 0 8px;font-family:Georgia,"Times New Roman",serif;font-size:44px;line-height:1.1;letter-spacing:-.04em}
+.billing-current-card p{margin:0;color:#d7cbd0;font-size:12px;line-height:1.6}
+.billing-sub-counts{display:flex;gap:16px;flex-wrap:wrap;margin-top:20px;padding-top:15px;border-top:1px solid #ffffff22;color:#e8dfe2;font-size:10px}
+.billing-sub-counts strong{display:block;margin-bottom:3px;color:#fff;font-size:17px}
+.billing-card h3{margin:7px 0 12px;font-size:17px;letter-spacing:-.025em;color:#261c20}
+.billing-card>p{margin:0 0 14px;color:#75676d;font-size:12px;line-height:1.65}
+.billing-form{display:grid;gap:12px}
+.billing-form label{display:grid;gap:6px;color:#51464b;font-size:11px;font-weight:750}
+.billing-form input,.billing-form select{width:100%;min-width:0;min-height:42px;padding:10px 11px;border:1px solid #e4d8d9;border-radius:9px;background:#fffdfa;color:#241c20;font:inherit;font-size:13px;outline:none}
+.billing-form input:focus,.billing-form select:focus{border-color:#bd7d96;box-shadow:0 0 0 3px #f3e4e9}
+.billing-form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.billing-form .btn{min-height:43px;justify-content:center;border-radius:9px;font-size:11px}
+.billing-footnote{margin:12px 0 0!important;color:#93868b!important;font-size:10px!important;line-height:1.55!important}
+.billing-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.billing-list-head h3{margin:4px 0 0}
+.billing-offers{display:grid;gap:8px}
+.billing-offer-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 14px;border:1px solid #eee6e3;border-radius:11px;background:#fffdfa}
+.billing-offer-copy{display:grid;gap:4px;min-width:0}
+.billing-offer-copy strong{font-size:13px;letter-spacing:.03em;color:#261c20}
+.billing-offer-copy span{font-size:11px;color:#81747a;line-height:1.4}
+.billing-offer-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.billing-offer-state{padding:6px 9px;border-radius:99px;background:#f1e9eb;color:#805064;font-size:9px;font-weight:800}
+.billing-offer-state.active{background:#e9f3ed;color:#2c6948}
+.billing-offer-actions button{border:1px solid #eadde0;border-radius:8px;background:#fff;color:#7e3551;padding:7px 9px;font-size:10px;font-weight:750;cursor:pointer}
+.billing-feedback{min-height:22px;margin:12px 2px;color:#7e3551;font-size:12px;line-height:1.5}
+.billing-safety-note{padding:14px 16px;border:1px solid #e7d9dd;border-left:3px solid #b97891;border-radius:10px;background:#fbf6f4;color:#6c5e63;font-size:11px;line-height:1.6}
+.billing-safety-note strong{color:#302327}
+.product-price{margin:7px 0 12px;color:#302126;font-size:20px;font-weight:800}
+@media(max-width:900px){.billing-overview-grid,.billing-two-column{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.billing-page-intro{display:grid;padding:18px 16px;gap:14px}.billing-page-intro h2{font-size:25px}.billing-card{padding:17px 15px}.billing-current-price{font-size:38px}.billing-form-row{grid-template-columns:minmax(0,1fr)}.billing-offer-row{align-items:flex-start;flex-direction:column}.billing-offer-actions{width:100%;justify-content:space-between}.billing-list-head{align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -533,6 +575,7 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 <button type="button" data-icon="⌂" aria-label="overview" title="overview" data-page="overview" aria-current="page">Overview</button>
 <button type="button" data-icon="✉" aria-label="inquiries" title="inquiries" data-page="inquiries">Inquiries <span id="inquiry-unread" hidden>0</span></button>
 <button type="button" data-icon="◇" aria-label="products" title="products" data-page="products">Products & links</button>
+<button type="button" data-icon="$" aria-label="pricing" title="pricing" data-page="pricing">Pricing & offers</button>
 <button type="button" data-icon="▥" aria-label="analytics" title="analytics" data-page="analytics">Analytics</button>
 <button type="button" data-icon="♡" aria-label="freebies" title="freebies" data-page="freebies">Freebie orders</button>
 <button type="button" data-icon="♢" aria-label="notifications" title="notifications" data-page="notifications">Notifications <span id="notification-unread" hidden>0</span></button>
@@ -568,10 +611,30 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 <div class="products">
 <div class="product"><div class="eyebrow">PUBLIC WEBSITE</div><strong>Self Love Gym</strong><p>Main landing page with the free workout offer, email access form and Coach Desk information.</p><a href="https://thelaunchera.com/self-love-gym/" target="_blank" rel="noopener">Open landing</a></div>
 <div class="product"><div class="eyebrow">FREE APP</div><strong>Free Workout App · FREE</strong><p>Beginner-friendly workout app. This is the actual app link, separate from the marketing landing page.</p><a href="https://thelaunchera.com/apps/self-love-gym/" target="_blank" rel="noopener">Open free app</a></div>
-<div class="product"><div class="eyebrow">MONTHLY SUBSCRIPTION</div><strong>Coach Desk · $2.99</strong><p>Private coaching workspace, billed through Stripe plus applicable taxes.</p><a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Open Stripe</a></div>
+<div class="product"><div class="eyebrow">COACH DESK BILLING</div><strong>Coach Desk subscription</strong><p>Manage your monthly price, discount codes and free-trial offers from this private Studio.</p><div class="product-price" id="studio-product-price">$2.99 / month</div><button type="button" class="btn small" id="open-pricing">Pricing & offers</button></div>
 <div class="product"><div class="eyebrow">INTERACTIVE SAMPLE</div><strong>Coach Desk demo</strong><p>Public demonstration with sample data. No client information.</p><a href="https://thelaunchera.com/apps/self-love-gym/?demo=1" target="_blank" rel="noopener">Open demo</a></div>
 </div>
 <div class="tip">Your new Studio handles Self Love Gym inquiries. It does not replace the separate Studio used for your other brand projects.</div>
+</section>
+<section id="page-pricing" hidden>
+<div class="billing-page-intro"><div><span class="eyebrow">COACH DESK / BILLING CONTROL</span><h2>Pricing that moves with your business.</h2><p>Change what new coaches pay, create private discount codes and offer a free month. Existing subscribers keep their current rate unless you deliberately migrate them.</p></div><span class="billing-mode" id="billing-stripe-status">Checking Stripe…</span></div>
+<div class="billing-overview-grid">
+ <section class="billing-card billing-current-card"><div class="eyebrow">CURRENT MONTHLY PRICE</div><div class="billing-current-price" id="billing-current-price">—</div><p>New subscriptions use this price. Existing subscriptions stay on their original price.</p><div class="billing-sub-counts"><span><strong id="billing-active-count">—</strong> Active</span><span><strong id="billing-trial-count">—</strong> Trialing</span><span><strong id="billing-pastdue-count">—</strong> Past due</span></div></section>
+ <section class="billing-card"><div class="eyebrow">UPDATE YOUR PRICE</div><h3>Monthly subscription</h3><form id="billing-price-form" class="billing-form"><label>New price (USD)<input id="billing-price-amount" type="number" min="0.50" max="10000" step="0.01" value="2.99" required></label><button class="btn pink" id="billing-price-submit" type="submit">Publish new price</button></form><p class="billing-footnote">Stripe creates a new price version. Your current subscribers are not changed or charged differently.</p></section>
+</div>
+<div class="billing-two-column">
+ <section class="billing-card"><div class="eyebrow">INTRODUCTORY ACCESS</div><h3>Offer a free month</h3><p>Set a trial period for new subscriptions. A payment method is collected at checkout; billing starts after the trial.</p><form id="billing-trial-form" class="billing-form"><label>Free trial length (days)<input id="billing-trial-days" type="number" min="0" max="365" step="1" value="0" required></label><button class="btn pink" type="submit">Save trial settings</button></form><p class="billing-footnote">Set 30 days for one free month. Set 0 to turn the trial off. This only affects new sign-ups.</p></section>
+ <section class="billing-card"><div class="eyebrow">PROMOTIONS</div><h3>Create a discount code</h3><form id="billing-offer-form" class="billing-form">
+ <label>Offer name<input id="billing-offer-name" type="text" maxlength="80" placeholder="Launch offer" required></label>
+ <label>Promo code<input id="billing-offer-code" type="text" maxlength="24" placeholder="WELCOME20" required></label>
+ <div class="billing-form-row"><label>Discount type<select id="billing-offer-type"><option value="percent">Percentage</option><option value="amount">Fixed amount (USD)</option></select></label><label>Value<input id="billing-offer-value" type="number" min="0.01" step="0.01" value="20" required></label></div>
+ <div class="billing-form-row"><label>Duration<select id="billing-offer-duration"><option value="once">First invoice only</option><option value="repeating">Multiple months</option><option value="forever">For the subscription lifetime</option></select></label><label id="billing-months-wrap" hidden>Number of months<input id="billing-offer-months" type="number" min="1" max="24" value="2"></label></div>
+ <div class="billing-form-row"><label>Maximum uses (optional)<input id="billing-offer-max" type="number" min="1" step="1" placeholder="Unlimited"></label><label>Expires on (optional)<input id="billing-offer-expiry" type="date"></label></div>
+ <button class="btn pink" id="billing-offer-submit" type="submit">Create discount code</button></form><p class="billing-footnote">A 100% discount for one invoice gives one free billing period. Use the trial setting for a 30-day free trial.</p></section>
+</div>
+<section class="billing-card"><div class="billing-list-head"><div><div class="eyebrow">LIVE PROMOTIONS</div><h3>Your discount codes</h3></div><button class="btn small ghost" type="button" id="billing-refresh">Refresh</button></div><div id="billing-offers" class="billing-offers"><p class="mini-note">Loading offers…</p></div></section>
+<div id="billing-feedback" class="billing-feedback" role="status" aria-live="polite"></div>
+<div class="billing-safety-note"><strong>Important:</strong> Changing the price affects new subscriptions only. Current subscribers remain on their existing Stripe price. Any migration of existing subscriptions must be a separate, deliberate action.</div>
 </section>
 <section id="page-analytics" hidden>
 <div class="panel analytics-controls"><div><strong data-i18n="Traffic overview">Traffic overview</strong><p class="mini-note" data-i18n="See who visits your site and how people find and use Self Love Gym.">See who visits your site and how people find and use Self Love Gym.</p></div><label class="range-label"><span data-i18n="Period">Period</span><select id="analytics-range"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></label></div>
@@ -684,7 +747,8 @@ const studioDictionary={
  "Private coaching workspace, billed through Stripe plus applicable taxes.":"Espacio privado para entrenadores, con cobro mediante Stripe más los impuestos aplicables.",
  "Mark all read":"Marcar todas como leídas","Private workspace · Self Love Gym · Powered by The Launch Era.":"Espacio privado · Self Love Gym · Con tecnología de The Launch Era.",
  "(not recorded)":"Ruta no registrada","Language":"Idioma","Your inbox":"Tu bandeja de consultas"
-,"Sign in required":"Debes iniciar sesión","Studio admin access required":"Se requiere acceso de administración al Studio"
+,"Sign in required":"Debes iniciar sesión","Studio admin access required":"Se requiere acceso de administración al Studio",
+ "Pricing & offers":"Precios y ofertas","Pricing & offers.":"Precios y ofertas.","Pricing that moves with your business.":"Precios que acompañan tu negocio.","Change what new coaches pay, create private discount codes and offer a free month. Existing subscribers keep their current rate unless you deliberately migrate them.":"Cambia el precio para nuevos entrenadores, crea códigos privados y ofrece un mes gratis. Los suscriptores actuales conservan su precio salvo que decidas migrarlos.","CURRENT MONTHLY PRICE":"PRECIO MENSUAL ACTUAL","UPDATE YOUR PRICE":"ACTUALIZAR PRECIO","Monthly subscription":"Suscripción mensual","New price (USD)":"Nuevo precio (USD)","Publish new price":"Publicar nuevo precio","Stripe creates a new price version. Your current subscribers are not changed or charged differently.":"Stripe crea una nueva versión del precio. Tus suscriptores actuales no cambian ni reciben cargos distintos.","INTRODUCTORY ACCESS":"ACCESO DE BIENVENIDA","Offer a free month":"Ofrecer un mes gratis","Set a trial period for new subscriptions. A payment method is collected at checkout; billing starts after the trial.":"Configura un período de prueba para nuevas suscripciones. Se solicita un método de pago al pagar; la facturación comienza al terminar la prueba.","Free trial length (days)":"Duración de la prueba gratis (días)","Save trial settings":"Guardar prueba gratis","Set 30 days for one free month. Set 0 to turn the trial off. This only affects new sign-ups.":"Usa 30 días para ofrecer un mes gratis. Usa 0 para desactivarlo. Solo afecta a nuevas suscripciones.","PROMOTIONS":"PROMOCIONES","Create a discount code":"Crear código de descuento","Offer name":"Nombre de la oferta","Promo code":"Código promocional","Discount type":"Tipo de descuento","Percentage":"Porcentaje","Fixed amount (USD)":"Importe fijo (USD)","Value":"Valor","Duration":"Duración","First invoice only":"Solo la primera factura","Multiple months":"Varios meses","For the subscription lifetime":"Durante toda la suscripción","Number of months":"Cantidad de meses","Maximum uses (optional)":"Usos máximos (opcional)","Unlimited":"Sin límite","Expires on (optional)":"Vence el (opcional)","Create discount code":"Crear código de descuento","A 100% discount for one invoice gives one free billing period. Use the trial setting for a 30-day free trial.":"Un descuento del 100 % en una factura ofrece un período gratis. Usa la prueba de 30 días para ofrecer un mes de prueba.","LIVE PROMOTIONS":"PROMOCIONES ACTIVAS","Your discount codes":"Tus códigos de descuento","Loading offers…":"Cargando ofertas…","Checking Stripe…":"Comprobando Stripe…","Active":"Activas","Trialing":"En prueba","Past due":"Pago pendiente","Active subscriptions":"Suscripciones activas","Trialing subscriptions":"Suscripciones en prueba","Past-due subscriptions":"Suscripciones con pago pendiente","Existing subscribers are not changed.":"Los suscriptores actuales no cambian.","New subscriptions use this price.":"Las nuevas suscripciones usan este precio.","Add the live Stripe secret in Supabase to enable price and discount changes.":"Agrega la clave secreta LIVE de Stripe en Supabase para habilitar cambios de precio y descuentos.","Stripe connection ready":"Conexión con Stripe lista","Stripe key required":"Falta la clave de Stripe","Deactivate":"Desactivar","Active":"Activa","Inactive":"Inactiva","Unlimited":"Sin límite","No discount codes yet.":"Todavía no hay códigos de descuento.","No active offers.":"No hay ofertas activas.","Saved.":"Guardado.","Price updated. Existing subscriptions were left unchanged.":"Precio actualizado. Las suscripciones actuales no se modificaron.","Trial settings saved.":"Configuración de prueba guardada.","Discount code created.":"Código de descuento creado.","Offer deactivated.":"Oferta desactivada.","Enter a valid amount.":"Introduce un importe válido.","Confirm new price":"Confirmar nuevo precio","New subscriptions will use this price. Existing subscriptions will remain unchanged.":"Las nuevas suscripciones usarán este precio. Las suscripciones actuales no cambiarán.","This trial applies only to new subscriptions.":"Esta prueba solo se aplica a nuevas suscripciones.","Could not load billing settings.":"No se pudieron cargar los ajustes de facturación.","Could not save billing settings.":"No se pudieron guardar los ajustes de facturación.","Pricing and offers":"Precios y ofertas","COACH DESK BILLING":"FACTURACIÓN DE COACH DESK","Manage your monthly price, discount codes and free-trial offers from this private Studio.":"Administra el precio mensual, los códigos de descuento y las pruebas gratuitas desde este Studio privado.","Manage price and offers":"Administrar precios y ofertas","Pricing that moves with your business.":"Precios que acompañan tu negocio.","A 30-day free trial requires a payment method.":"Una prueba gratuita de 30 días requiere un método de pago."
 };
 const studioReverse=Object.fromEntries(Object.entries(studioDictionary).map(([en,es])=>[es,en]));
 function translateStudioValue(value){
@@ -717,16 +781,17 @@ function setStudioLanguage(language){
  if(currentPage==="analytics")loadAnalytics();
  if(currentPage==="freebies")loadFreebies();
  if(currentPage==="notifications")loadNotifications();
+ if(currentPage==="pricing"||currentPage==="products")loadBilling();
 }
 const formatDate=v=>new Intl.DateTimeFormat(studioLang==="es"?"es-419":"en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}).format(new Date(v));
 const statusLabels={new:"New",contacted:"Contacted",in_progress:"In progress",resolved:"Resolved"};
 const topicLabels={general:"General question",free_workout:"Free workouts",coach_desk:"Coach Desk",billing:"Billing",other:"Other"};
 function setError(id,text){$(id).textContent=text||""}
 function setBusy(b){loading=b;$("refresh").disabled=b;$("refresh").textContent=b?(studioLang==="es"?"Actualizando…":"Refreshing…"):(studioLang==="es"?"↻ Actualizar":"↻ Refresh")}
-function setPage(page){currentPage=page;for(const p of ["overview","inquiries","products","analytics","freebies","notifications"])$("page-"+p).hidden=p!==page;
+function setPage(page){currentPage=page;for(const p of ["overview","inquiries","products","pricing","analytics","freebies","notifications"])$("page-"+p).hidden=p!==page;
  document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",b.dataset.page===page?"page":"false"));
- const headings=studioLang==="es"?{overview:"Tu <em>resumen.</em>",inquiries:"Tus <em>consultas.</em>",products:"Productos <em>y enlaces.</em>",analytics:"Tus <em>estadísticas.</em>",freebies:"Solicitudes <em>gratuitas.</em>",notifications:"Tus <em>notificaciones.</em>"}:{overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>",analytics:"Your <em>analytics.</em>",freebies:"Freebie <em>orders.</em>",notifications:"Your <em>notifications.</em>"};
- $("page-title").innerHTML=headings[page];if(page==="inquiries")renderList();if(page==="analytics")loadAnalytics();if(page==="freebies")loadFreebies();if(page==="notifications")loadNotifications();
+ const headings=studioLang==="es"?{overview:"Tu <em>resumen.</em>",inquiries:"Tus <em>consultas.</em>",products:"Productos <em>y enlaces.</em>",pricing:"Precios <em>y ofertas.</em>",analytics:"Tus <em>estadísticas.</em>",freebies:"Solicitudes <em>gratuitas.</em>",notifications:"Tus <em>notificaciones.</em>"}:{overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>",pricing:"Pricing <em>& offers.</em>",analytics:"Your <em>analytics.</em>",freebies:"Freebie <em>orders.</em>",notifications:"Your <em>notifications.</em>"};
+ $("page-title").innerHTML=headings[page];if(page==="inquiries")renderList();if(page==="analytics")loadAnalytics();if(page==="freebies")loadFreebies();if(page==="notifications")loadNotifications();if(page==="pricing"){applyStudioLanguage($("page-pricing"));loadBilling();}if(page==="products")loadBilling();
 }
 function labels(v){return topicLabels[v]||"General"}
 function make(tag,cl,txt){const el=document.createElement(tag);if(cl)el.className=cl;if(txt!==undefined)el.textContent=txt;return el}
@@ -819,6 +884,7 @@ async function refresh(){
    if(currentPage==="analytics")await loadAnalytics();
    if(currentPage==="freebies")await loadFreebies();
    if(currentPage==="notifications")await loadNotifications();
+   if(currentPage==="pricing"||currentPage==="products")await loadBilling();
    $("current-date").textContent="Updated "+new Intl.DateTimeFormat(studioLang==="es"?"es-419":"en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"}).format(new Date());
  }catch(e){setError("workspace-alert","Could not load inquiries. "+(e.message||"Please try refreshing."))}
  finally{setBusy(false)}
@@ -954,29 +1020,79 @@ async function loadNotifications(){
 $("freebie-search").addEventListener("input",renderFreebies);$("freebie-status").addEventListener("change",renderFreebies);
 $("mark-notifications-read").addEventListener("click",async()=>{const unread=notificationRows.filter(n=>!n.read_at).map(n=>n.id);if(unread.length){await client.from("slg_studio_notifications").update({read_at:new Date().toISOString()}).in("id",unread);await loadNotifications()}});
 
-// Mobile drawer behavior mirrors Pop & Peel Studio: open, dismiss, lock scroll, and restore focus.
-const studioLayout=document.querySelector("#app .layout");
-const studioSidebar=$("sidebar");
-const studioMenuToggle=$("menu-toggle");
-const studioMenuClose=$("menu-close");
-const studioNavShade=$("nav-shade");
-function setStudioMenuOpen(open){
- const isMobile=window.matchMedia("(max-width: 750px)").matches;
- const shouldOpen=Boolean(open)&&isMobile;
- studioLayout?.classList.toggle("menu-open",shouldOpen);
- studioMenuToggle?.setAttribute("aria-expanded",String(shouldOpen));
- studioSidebar?.setAttribute("aria-hidden",String(isMobile&&!shouldOpen));
- if(studioSidebar)studioSidebar.inert=isMobile&&!shouldOpen;
- document.body.classList.toggle("slg-menu-open",shouldOpen);
- if(!shouldOpen&&isMobile)studioMenuToggle?.focus({preventScroll:true});
+
+let billingConfig=null,billingLoading=false;
+const billingMoney=(cents,currency="usd")=>new Intl.NumberFormat(studioLang==="es"?"es-US":"en-US",{style:"currency",currency:String(currency).toUpperCase()}).format((Number(cents)||0)/100);
+async function billingRequest(action,payload={}){
+ const {data,error}=await client.functions.invoke("slg-studio-billing",{body:{action,...payload}});
+ if(error){let message=error.message||"Could not save billing settings.";try{const response=error.context;const body=await response?.json?.();if(body?.error)message=body.error}catch{}throw new Error(message)}
+ if(!data?.ok&&data?.error)throw new Error(data.error);
+ return data;
 }
-studioMenuToggle?.addEventListener("click",()=>setStudioMenuOpen(true));
-studioMenuClose?.addEventListener("click",()=>setStudioMenuOpen(false));
-studioNavShade?.addEventListener("click",()=>setStudioMenuOpen(false));
-document.querySelectorAll("#app [data-page]").forEach(button=>button.addEventListener("click",()=>setStudioMenuOpen(false)));
-document.addEventListener("keydown",event=>{if(event.key==="Escape"&&studioLayout?.classList.contains("menu-open"))setStudioMenuOpen(false)});
-window.addEventListener("resize",()=>{if(!window.matchMedia("(max-width: 750px)").matches)setStudioMenuOpen(false)});
-if(window.matchMedia("(max-width: 750px)").matches){studioSidebar?.setAttribute("aria-hidden","true");if(studioSidebar)studioSidebar.inert=true}
+function renderBilling(){
+ if(!billingConfig)return;
+ const price=billingConfig.activePrice;
+ $("billing-current-price").textContent=price?billingMoney(price.amount,price.currency)+(studioLang==="es"?" / mes":" / month"):"—";
+ $("studio-product-price").textContent=price?billingMoney(price.amount,price.currency)+(studioLang==="es"?" / mes":" / month"):"—";
+ $("billing-active-count").textContent=billingConfig.subscriptionCounts?.active??0;
+ $("billing-trial-count").textContent=billingConfig.subscriptionCounts?.trialing??0;
+ $("billing-pastdue-count").textContent=billingConfig.subscriptionCounts?.pastDue??0;
+ $("billing-trial-days").value=String(billingConfig.trialPeriodDays??0);
+ const status=$("billing-stripe-status");status.textContent=billingConfig.stripeReady?(studioLang==="es"?"Stripe conectado · LIVE":"Stripe connected · LIVE"):(studioLang==="es"?"Falta clave LIVE de Stripe":"Stripe LIVE key required");status.classList.toggle("ready",Boolean(billingConfig.stripeReady));
+ for(const formId of ["billing-price-form","billing-trial-form","billing-offer-form"]){$(formId).querySelectorAll("input,select,button").forEach(control=>control.disabled=!billingConfig.stripeReady)}
+ $("billing-price-amount").value=price?(Number(price.amount)/100).toFixed(2):"";
+ $("billing-offers").replaceChildren();
+ const offers=billingConfig.offers??[];
+ if(!offers.length){showEmpty($("billing-offers"),studioLang==="es"?"Todavía no hay códigos de descuento.":"No discount codes yet.");return}
+ for(const offer of offers){
+  const row=make("div","billing-offer-row"),copy=make("div","billing-offer-copy");
+  const title=make("strong","",offer.code);
+  const value=offer.discount_type==="percent"?Number(offer.discount_value)+"% off":billingMoney(Math.round(Number(offer.discount_value)*100),offer.currency||"usd")+" off";
+  const duration=offer.duration==="once"?(studioLang==="es"?"primera factura": "first invoice"):offer.duration==="forever"?(studioLang==="es"?"permanente":"forever"):(studioLang==="es"?offer.duration_in_months+" meses":offer.duration_in_months+" months");
+  const detail=make("span","",offer.name+" · "+value+" · "+duration+(offer.max_redemptions?" · "+offer.max_redemptions+" uses":"")+(offer.expires_at?" · "+(studioLang==="es"?"vence ":"expires ")+new Date(offer.expires_at).toLocaleDateString():""));
+  copy.append(title,detail);
+  const actions=make("div","billing-offer-actions"),state=make("span","billing-offer-state"+(offer.active?" active":""),offer.active?(studioLang==="es"?"Activa":"Active"):(studioLang==="es"?"Inactiva":"Inactive"));
+  actions.append(state);
+  if(offer.active&&billingConfig.stripeReady){const button=make("button","",studioLang==="es"?"Desactivar":"Deactivate");button.type="button";button.addEventListener("click",async()=>{if(!confirm(studioLang==="es"?"¿Desactivar este código?":"Deactivate this promotion code?"))return;button.disabled=true;try{billingConfig=await billingRequest("deactivate_offer",{id:offer.id});renderBilling();$("billing-feedback").textContent=studioLang==="es"?"Oferta desactivada.":"Offer deactivated."}catch(e){$("billing-feedback").textContent=e.message}finally{button.disabled=false}});actions.append(button)}
+  row.append(copy,actions);$("billing-offers").append(row);
+ }
+}
+async function loadBilling(){
+ if(!ownerReady||billingLoading)return;
+ billingLoading=true;$("billing-feedback").textContent=studioLang==="es"?"Cargando facturación…":"Loading billing…";
+ try{billingConfig=await billingRequest("get_config");renderBilling();$("billing-feedback").textContent=billingConfig.stripeReady?"":(studioLang==="es"?"Agrega SLG_BILLING_STRIPE_SECRET_KEY (LIVE) en los secretos de Edge Functions de Supabase para activar cambios de precio y códigos.":"Add SLG_BILLING_STRIPE_SECRET_KEY (LIVE) in Supabase Edge Function Secrets to enable price and promotion changes.");}
+ catch(e){$("billing-feedback").textContent=(studioLang==="es"?"No se pudieron cargar los ajustes de facturación. ":"Could not load billing settings. ")+e.message}
+ finally{billingLoading=false}
+}
+$("billing-price-form").addEventListener("submit",async e=>{
+ e.preventDefault();const amountCents=Math.round(Number($("billing-price-amount").value)*100);
+ if(!Number.isInteger(amountCents)||amountCents<50){$("billing-feedback").textContent=studioLang==="es"?"Introduce un importe válido.":"Enter a valid amount.";return}
+ if(!confirm(studioLang==="es"?"Las nuevas suscripciones usarán este precio. Las suscripciones actuales conservarán su tarifa. ¿Continuar?":"New subscriptions will use this price. Existing subscriptions keep their current rate. Continue?"))return;
+ const button=$("billing-price-submit");button.disabled=true;$("billing-feedback").textContent=studioLang==="es"?"Actualizando precio en Stripe…":"Updating Stripe price…";
+ try{billingConfig=await billingRequest("update_price",{amountCents});renderBilling();$("billing-feedback").textContent=studioLang==="es"?"Precio actualizado. Las suscripciones actuales no se modificaron.":"Price updated. Existing subscriptions were left unchanged."}
+ catch(err){$("billing-feedback").textContent=err.message||"Could not update price."}
+ finally{button.disabled=!billingConfig?.stripeReady}
+});
+$("billing-trial-form").addEventListener("submit",async e=>{
+ e.preventDefault();const days=Number($("billing-trial-days").value);if(!Number.isInteger(days)||days<0||days>365)return;
+ if(days>0&&!confirm(studioLang==="es"?"La prueba gratis se aplicará solo a nuevas suscripciones y requiere un método de pago. ¿Guardar?":"The free trial applies only to new subscriptions and requires a payment method. Save?"))return;
+ const button=e.submitter; if(button)button.disabled=true;
+ try{billingConfig=await billingRequest("set_trial",{days});renderBilling();$("billing-feedback").textContent=studioLang==="es"?"Configuración de prueba guardada.":"Trial settings saved."}
+ catch(err){$("billing-feedback").textContent=err.message||"Could not save trial settings."}
+ finally{if(button)button.disabled=false}
+});
+$("billing-offer-form").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const expiry=$("billing-offer-expiry").value;
+ const payload={name:$("billing-offer-name").value.trim(),code:$("billing-offer-code").value.trim().toUpperCase(),discountType:$("billing-offer-type").value,discountValue:Number($("billing-offer-value").value),duration:$("billing-offer-duration").value,durationInMonths:Number($("billing-offer-months").value),maxRedemptions:$("billing-offer-max").value||null,expiresAt:expiry?new Date(expiry+"T23:59:59").toISOString():null};
+ const button=$("billing-offer-submit");button.disabled=true;$("billing-feedback").textContent=studioLang==="es"?"Creando código en Stripe…":"Creating Stripe promotion code…";
+ try{billingConfig=await billingRequest("create_offer",payload);$("billing-offer-form").reset();$("billing-offer-months").value="2";$("billing-months-wrap").hidden=true;renderBilling();$("billing-feedback").textContent=studioLang==="es"?"Código de descuento creado.":"Discount code created."}
+ catch(err){$("billing-feedback").textContent=err.message||"Could not create discount code."}
+ finally{button.disabled=!billingConfig?.stripeReady}
+});
+$("billing-offer-duration").addEventListener("change",()=>{$("billing-months-wrap").hidden=$("billing-offer-duration").value!=="repeating"});
+$("billing-refresh").addEventListener("click",loadBilling);
+$("open-pricing").addEventListener("click",()=>setPage("pricing"));
 
 window.addEventListener("focus",()=>{if(ownerReady)refresh()});
 setInterval(()=>{if(ownerReady&&document.visibilityState==="visible")refresh()},45000);
