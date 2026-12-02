@@ -130,7 +130,6 @@ Deno.serve(async (req: Request) => {
         use_case:{
           type:"account_onboarding",
           account_onboarding:{
-            configurations:["merchant"],
             refresh_url:APP_URL+"?stripe=refresh",
             return_url:APP_URL+"?stripe=return",
             collection_options:{fields:"eventually_due"}
