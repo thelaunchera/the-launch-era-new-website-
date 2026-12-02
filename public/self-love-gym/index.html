@@ -297,7 +297,7 @@ body{background:var(--canvas);color:var(--ink)}
 .contact-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .contact-field{display:grid;gap:8px;margin-bottom:15px}
 .contact-field>span{font-size:10px;letter-spacing:.08em;font-weight:800}
-.contact-field input,.contact-field select,.contact-field textarea{width:100%;background:#fff;border:1px solid #d9cbd0;color:#271e22;border-radius:10px;padding:12px 13px;min-height:46px;font:500 13px "DM Sans",sans-serif;outline:none}
+.contact-field input,.contact-field select,.contact-field textarea{width:100%;background:#fff;border:1px solid #d9cbd0;color:#271e22;border-radius:10px;padding:12px 13px;min-height:46px;font:500 16px "DM Sans",sans-serif;outline:none}
 .contact-field textarea{resize:vertical;min-height:123px}
 .contact-field input:focus,.contact-field select:focus,.contact-field textarea:focus{border-color:#bd3f70;box-shadow:0 0 0 3px #f0d0dc}
 .contact-form-actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
@@ -313,8 +313,8 @@ body{background:var(--canvas);color:var(--ink)}
 .contact-modal-head h2{font-size:48px}
 .contact-form-actions{display:grid}.contact-form-actions .btn{width:100%}
 }
-.slg-freebie-box input:focus{outline:2px solid #d6487a;outline-offset:2px}.slg-freebie-box .btn{width:100%;background:#751d42;color:#fff}.slg-freebie-box .btn:disabled{opacity:.6;cursor:wait}@media(max-width:720px){.slg-freebie-box{padding:16px!important;margin-top:18px!important}}
-.better-eating{background:#f2eee6}.better-eating .feature-image{height:430px;object-position:center 48%;border-radius:18px}.better-eating .feature-content{padding:10px 0}.better-eating .feature-line{border-color:#d7cec2}.better-eating .btn{background:#191919;color:#fff;border-color:#191919}@media(max-width:720px){.better-eating .feature-image{height:270px}}
+.slg-freebie-box input:not([type=checkbox]){font-size:16px!important}.slg-freebie-box input:focus{outline:2px solid #d6487a;outline-offset:2px}.slg-freebie-box .btn{width:100%;background:#751d42;color:#fff}.slg-freebie-box .btn:disabled{opacity:.6;cursor:wait}@media(max-width:720px){.slg-freebie-box{padding:16px!important;margin-top:18px!important}}
+
 </style>
 </head>
 <body>
@@ -323,7 +323,7 @@ body{background:var(--canvas);color:var(--ink)}
 <a class="logo" href="#top" aria-label="Self Love Gym"><span class="logo-symbol">SL</span><span>SELF LOVE <em>GYM</em></span></a>
 <nav class="nav" aria-label="Navigation">
 <a href="#free-app" data-en="Free workouts" data-es="Ejercicios gratis">Free workouts</a>
-<a href="#better-eating" data-en="Better Eating" data-es="Better Eating">Better Eating</a>
+
 <a href="#coach" data-en="Coach Desk" data-es="Coach Desk">Coach Desk</a>
 <a href="#contact" data-en="Contact" data-es="Contacto">Contact</a>
 <div class="lang" aria-label="Language"><button type="button" data-language="en" aria-pressed="true">EN</button><button type="button" data-language="es" aria-pressed="false">ES</button></div>
@@ -334,9 +334,9 @@ body{background:var(--canvas);color:var(--ink)}
 <div class="hero-content">
 <div class="kicker" data-en="FITNESS THAT FITS YOUR LIFE" data-es="FITNESS A TU MANERA">FITNESS THAT FITS YOUR LIFE</div>
 <h1 data-en="MOVE YOUR WAY.<span>FEEL YOUR BEST.</span><strong>SELF LOVE GYM.</strong>" data-es="A TU RITMO.<span>SIÉNTETE BIEN.</span><strong>SELF LOVE GYM.</strong>">MOVE YOUR WAY.<span>FEEL YOUR BEST.</span><strong>SELF LOVE GYM.</strong></h1>
-<p class="intro" data-en="Explore two free tools: beginner-friendly workouts and a simple weekly meal planner. Trainers can organize clients and sessions with Coach Desk for $4.99/month plus applicable tax." data-es="Explora dos herramientas gratuitas: ejercicios para principiantes y un planificador semanal de comidas. Si eres entrenador o entrenadora, organiza clientes y sesiones con Coach Desk por $4.99 al mes, más los impuestos aplicables.">Start with free workouts at your own pace. For trainers, Coach Desk keeps your business organized for $4.99/month plus applicable tax.</p>
-<div class="actions"><a class="btn light" href="#coach" data-en="COACH DESK · $4.99/MONTH" data-es="COACH DESK · $4.99/MES">COACH DESK · $4.99/MONTH</a><a class="btn outline-light" href="#free-app" data-en="FREE WORKOUT APP" data-es="APP GRATUITA DE EJERCICIOS">FREE WORKOUT APP</a><a class="btn outline-light" href="#better-eating" data-en="FREE MEAL PLANNER" data-es="PLANIFICADOR DE COMIDAS GRATIS">FREE MEAL PLANNER</a></div>
-<p class="price-note" data-en="Both apps are free. Email sign-in is required; only Coach Desk requires a paid subscription." data-es="Las dos apps son gratuitas. El acceso requiere iniciar sesión por correo; solo Coach Desk requiere una suscripción de pago.">Only Coach Desk requires a paid subscription.</p>
+<p class="intro" data-en="Explore beginner-friendly workouts and a private coaching workspace for trainers." data-es="Explora ejercicios para principiantes y un espacio privado para entrenadores.">Start with free workouts at your own pace. For trainers, Coach Desk keeps your business organized for $4.99/month plus applicable tax.</p>
+<div class="actions"><a class="btn light" href="#coach" data-en="COACH DESK · $4.99/MONTH" data-es="COACH DESK · $4.99/MES">COACH DESK · $4.99/MONTH</a><a class="btn outline-light" href="#free-app" data-en="FREE WORKOUT APP" data-es="APP GRATUITA DE EJERCICIOS">FREE WORKOUT APP</a></div>
+<p class="price-note" data-en="The workout app is free. Coach Desk requires a paid subscription." data-es="La app de ejercicios es gratuita. Coach Desk requiere una suscripción de pago.">Only Coach Desk requires a paid subscription.</p>
 </div>
 </section>
 <section class="section" id="free-app"><div class="shell feature">
@@ -360,18 +360,7 @@ body{background:var(--canvas);color:var(--ink)}
 </div>
 <img class="feature-image" src="/self-love-gym/photos/workouts.png" alt="Woman doing gentle movement on a workout mat" loading="lazy" decoding="async">
 </div></section>
-<section class="section better-eating" id="better-eating"><div class="shell feature">
-<div class="feature-content">
-<div class="kicker label" data-en="02 / BETTER EATING · FREE MEAL PREP PLANNER" data-es="02 / BETTER EATING · PLANIFICADOR GRATUITO">02 / BETTER EATING · FREE MEAL PREP PLANNER</div>
-<h2 data-en="EAT WELL. <i>Gently.</i>" data-es="COME MEJOR. <i>A tu ritmo.</i>">EAT WELL. <i>Gently.</i></h2>
-<p class="summary" data-en="A free meal planner to organize your week, save easy recipe ideas and build a grocery list. Sign in with your email to keep your weekly plan saved on your device." data-es="Un planificador gratuito para organizar tus comidas, guardar recetas fáciles y crear tu lista de compras. Accede con tu correo para mantener tu plan semanal guardado en tu dispositivo.">A simple, free meal-planning space to organize your week, save easy recipe ideas, build a grocery list and make a little time for yourself. No account or subscription required.</p>
-<div class="feature-line" data-en="A flexible weekly meal planner" data-es="Planificador semanal flexible">A flexible weekly meal planner</div>
-<div class="feature-line" data-en="Simple recipes and a grocery list" data-es="Recetas sencillas y lista de compras">Simple recipes and a grocery list</div>
-<div class="feature-line" data-en="Your plan stays on your device" data-es="Tu plan se guarda en tu dispositivo">Your plan stays on your device</div>
-<div class="actions"><a class="btn" href="/eating/" target="_blank" rel="noopener" data-en="OPEN BETTER EATING" data-es="ABRIR BETTER EATING">OPEN BETTER EATING</a></div>
-</div>
-<img class="feature-image" src="https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1100&q=85" alt="Fresh, colorful meal ingredients arranged for meal preparation" loading="lazy" decoding="async">
-</div></section>
+
 <section class="section coach" id="coach"><div class="shell feature">
 <img class="feature-image" src="/self-love-gym/photos/coach.png" alt="Fitness coach planning client sessions at her desk" loading="lazy" decoding="async">
 <div class="feature-content">
