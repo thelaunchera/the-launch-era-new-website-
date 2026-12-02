@@ -1666,7 +1666,7 @@ function App() {
                       <div className="stripe-manual-body">
                         <p>{language === 'es'
                           ? 'El enlace debe pertenecer a tu propia cuenta de Stripe y usar un precio recurrente semanal o mensual. Asegúrate de que la frecuencia coincida con la que guardas aquí. Stripe procesa los pagos y las renovaciones; Coach Desk guarda y comparte el enlace, pero no confirma automáticamente los cobros ni administra cancelaciones o reembolsos.'
-                          : 'The link must belong to your own Stripe account and use a recurring weekly or monthly price. Make sure its billing frequency matches the one saved here. Stripe processes payments and renewals; Coach Desk stores and shares the link but does not automatically confirm charges or manage cancellations or refunds.'}</p>
+                          : 'The link must belong to your own Stripe account and use a recurring weekly or monthly price. Make sure its billing frequency matches the one saved here. Stripe processes payments and renewals; Coach Desk stores and shares the link but cannot verify link ownership, billing frequency or whether a payment succeeded, and does not manage cancellations or refunds.'}</p>
                       </div>
                     </details>
                   </section>
