@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
 const root = process.cwd();
@@ -19,7 +19,20 @@ const outputRoots = [
   resolve(root, "dist/client"),
 ];
 
+const staticAppAssets = [
+  { source: resolve(root, "public/shared"), target: "shared" },
+  { source: resolve(root, "public/email-preferences"), target: "email-preferences" },
+  { source: resolve(root, "public/eating"), target: "eating" },
+  { source: resolve(root, "public/command-center/vendor/supabase-js-v2.57.0.umd.js"), target: "command-center/vendor/supabase-js-v2.57.0.umd.js" },
+];
+
 for (const outputRoot of outputRoots) {
+  for (const asset of staticAppAssets) {
+    const target = resolve(outputRoot, asset.target);
+    await mkdir(dirname(target), { recursive: true });
+    await cp(asset.source, target, { recursive: true, force: true });
+  }
+
   const gameTarget = resolve(outputRoot, "play/sticker-studio-challenge/index.html");
   const routesTarget = resolve(outputRoot, "_routes.json");
 
@@ -34,6 +47,16 @@ for (const outputRoot of outputRoots) {
     readFile(gameTarget, "utf8"),
     readFile(routesTarget, "utf8"),
   ]);
+
+  for (const relativePath of [
+    "shared/slg-free-app-auth.js",
+    "email-preferences/index.html",
+    "eating/index.html",
+    "command-center/vendor/supabase-js-v2.57.0.umd.js",
+  ]) {
+    const target = resolve(outputRoot, relativePath);
+    await readFile(target);
+  }
 
   if (!deployedHtml.includes("<title>The Sticker Quest")) {
     throw new Error(`Sticker Quest HTML verification failed in ${outputRoot}.`);
