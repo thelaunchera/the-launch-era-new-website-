@@ -2257,11 +2257,7 @@ function App() {
                   className="primary-button"
                   disabled={saving}
                 >
-                  {saving
-                    ? 'Saving…'
-                    : form.id
-                      ? 'Save changes'
-                      : 'Add to workspace'}{' '}
+                  {saving ? 'Saving…' : 'Save changes'}{' '}
                   <ArrowRight size={17} />
                 </button>
               </div>
