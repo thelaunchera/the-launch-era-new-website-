@@ -52,3 +52,18 @@ Add `SLG_BILLING_STRIPE_SECRET_KEY` (The Launch Era live secret key, `sk_live_..
 - One-time Checkout uses a PaymentIntent; membership Checkout creates a Stripe subscription. The signed connected-account webhook reconciles successful/failed charges, invoices, refunds and subscription status into coach_payments and coach_client_subscriptions.
 - The Payments section shows Stripe-confirmed transactions separately from manually recorded cash/check payments. Client names are resolved from the coach's private workspace; rows are isolated by coach account.
 - This flow is not production-ready until Connect functions, the connected-account webhook secret, and live/test mode are configured and the full end-to-end QA passes.
+
+
+## Coach email integration (provider-neutral)
+
+Coach Desk uses Nylas Connect as a single mailbox adapter so each coach can authorize their own existing mailbox. Supported providers include Google/Gmail, Microsoft 365/Outlook, Yahoo, iCloud and IMAP-compatible business mailboxes. The provider's OAuth/credential screen is hosted by Nylas; Coach Desk never asks coaches to paste mailbox passwords into its own forms. Connected grant IDs are stored per coach, and send/inbox operations run server-side.
+
+### Required setup before the feature can be enabled
+
+1. Create a Nylas application and configure provider connectors for Google, Microsoft, Yahoo and IMAP/iCloud as needed.
+2. Set the application redirect URI to `https://thelaunchera.com/apps/self-love-gym/`.
+3. Add Supabase Edge Function secrets: `NYLAS_API_KEY`, `NYLAS_CLIENT_ID`, and `NYLAS_CLIENT_SECRET`. Optional: `NYLAS_API_BASE` (defaults to the US API).
+4. Apply migration `20261202203000_slg_coach_email_integration.sql` and deploy `slg-coach-email` with JWT verification enabled.
+5. Complete provider consent and verify send + inbox/reply flows in a Nylas sandbox before enabling production accounts.
+
+The integration endpoint supports per-coach connection status, one-time OAuth state validation, send-from-connected-mailbox, inbox retrieval, and per-event follow-up preferences. Preferences default OFF. Inquiry and new-client follow-up automation must remain disabled until the corresponding real app events are wired with idempotent event IDs and recipient/consent checks. Do not mark reminders complete until the provider confirms a successful send. This branch is not production-active until Nylas secrets/connectors, migration, deployment, frontend callback, and end-to-end tests are complete.
