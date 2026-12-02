@@ -55,6 +55,16 @@ jobs:
         with:
           node-version: 22
 
+      - name: Build Cloudflare static asset bundle
+        run: npm install --no-audit --no-fund && npm run build
+
+      - name: Verify Cloudflare shared app assets
+        run: |
+          test -s dist/shared/slg-free-app-auth.js
+          test -s dist/email-preferences/index.html
+          test -s dist/eating/index.html
+          echo "Cloudflare static bundle contains shared auth and free-app routes."
+
       - name: Build Self Love Gym Coach Desk from source
         working-directory: apps-source/self-love-gym
         run: npm install --no-audit --no-fund && npm run build
