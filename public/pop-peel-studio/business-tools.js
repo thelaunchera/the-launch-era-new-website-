@@ -38,9 +38,26 @@ async function renderPromotionDesk(run){
  const categories=[...new Set(sellable.map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  const scopes={all:'Toda la tienda',packs:'Todos los packs prediseñados',singles:'Todos los stickers individuales',category:'Colecciones específicas · stickers individuales',selected_packs:'Packs seleccionados',selected_stickers:'Stickers seleccionados',mix_sizes:'Packs personalizados · Mix & Match',singles_over_50:'Solo stickers individuales adicionales después de 50'};
  const opts={category:categories.map(x=>({id:x,title:x})),selected_packs:ready.map(x=>({id:x.slug,title:x.name_es||x.name_en||x.slug,price:x.price_cents})),selected_stickers:sellable.map(x=>({id:x.public_id,title:'#'+String(x.display_number||'')+' · '+x.title+' · '+x.category})),mix_sizes:availableSizes.map(x=>({id:String(x.size),title:x.size+' diseños',price:x.price_cents}))};
- view.replaceChildren();header('Promociones','Decide qué productos tendrán descuento y prepara el código.');
- studioMetrics([[rows.filter(x=>!x.voided).length,'Borradores'],[ready.length,'Packs disponibles'],[sellable.length,'Stickers disponibles']]);
- view.append(el('p','studio-note','Modo borrador: los códigos guardados todavía no se aplican en el carrito ni en Stripe. No se modifica ningún precio público.'));
+ const activeRows=rows.filter(x=>!x.voided),activeCount=activeRows.filter(x=>x.status==='active').length,pausedCount=activeRows.filter(x=>x.status==='paused').length;
+ view.replaceChildren();header('Promociones y descuentos','Crea códigos, pausa campañas y recupéralos cuando quieras.');
+ studioMetrics([[activeCount,'Marcadas activas'],[pausedCount,'Pausadas'],[rows.filter(x=>x.voided).length,'Archivadas'],[sellable.length,'Stickers disponibles']]);
+ view.append(el('p','studio-note','Control de estados del Studio: activar, pausar y restaurar conserva el código y todas sus condiciones. Importante: estos códigos siguen en modo borrador de checkout; todavía no se aplican al carrito ni a Stripe y no cambian los precios públicos.'));
+ const control=section('Control general'),controlCopy=el('p','muted','Puedes activar o pausar todas las promociones guardadas sin borrar su configuración.'),controlButtons=el('div','bar');
+ async function bulkStatus(status){
+  const latest=await peelRows(key),eligible=latest.filter(x=>!x.voided);
+  if(!eligible.length){message('#notice','No hay promociones activas en el historial para cambiar.');return}
+  const label=status==='active'?'activar':'pausar';
+  if(!confirm('¿Quieres '+label+' todas las promociones no archivadas?'))return;
+  try{
+   const next=latest.map(x=>x.voided?x:{...x,status});
+   await saveStudioSetting(key,next);
+   await load();message('#notice',status==='active'?'Todas las promociones quedaron marcadas como activas en el Studio.':'Todas las promociones quedaron pausadas.','ok');
+  }catch(e){message('#notice','No se guardó el cambio: '+e.message)}
+ }
+ const enableAll=button('Activar todas',()=>bulkStatus('active'),true),pauseAll=button('Pausar todas',()=>bulkStatus('paused'));
+ enableAll.disabled=!activeRows.length||activeCount===activeRows.length;
+ pauseAll.disabled=!activeRows.length||pausedCount===activeRows.length;
+ controlButtons.append(enableAll,pauseAll);control.append(controlCopy,controlButtons);view.append(control);
  const p=section('Crear promoción'),form=el('div','grid');p.append(form);
  const name=peelInput(form,'Código promocional');name.placeholder='Ej. CAFECITO20';name.maxLength=30;name.autocapitalize='characters';
  const kind=peelSelect(form,'Tipo de descuento',['Porcentaje','USD fijo']),amount=peelInput(form,'Valor del descuento','number');amount.min='0.01';amount.step='0.01';amount.placeholder='Ej. 20';
@@ -50,14 +67,33 @@ async function renderPromotionDesk(run){
  function eligible(){return scope.value==='all'?sellable.length+ready.length+availableSizes.length:scope.value==='packs'?ready.length:scope.value==='singles'?sellable.length:scope.value==='category'?sellable.filter(x=>selected.has(x.category)).length:scope.value==='singles_over_50'?sellable.length:selected.size;}
  function describe(){const n=Number(amount.value),count=eligible(),text=kind.value==='Porcentaje'?n+'%':money(Math.round(n*100));preview.textContent=scope.value?'Vista previa: '+(n>0?text+' de descuento · ':'')+scopes[scope.value]+' · '+count+' '+(scope.value==='category'?'stickers incluidos':'opciones incluidas')+'. '+(kind.value==='USD fijo'?'Importe fijo sobre el subtotal elegible, una vez por pedido. ':'')+'Sin acumulación con otro código.':'Selecciona el alcance antes de guardar.';if(scope.value==='all')preview.textContent+=' Incluye packs personalizados y prediseñados.';if(scope.value==='singles_over_50')preview.textContent='Regla especial: 20% solo sobre stickers individuales a partir de la unidad 51. Las primeras 50 unidades conservan su precio normal. Los packs y bundles quedan excluidos. Sin fecha de vencimiento.';}
  function renderPicker(){details.replaceChildren();if(!opts[scope.value]){describe();return;}const input=el('input');input.placeholder='Buscar productos o colecciones';input.value=search;input.setAttribute('aria-label','Buscar productos');const tally=el('p','muted'),list=el('div');list.style.cssText='max-height:320px;overflow:auto;border:1px solid #dedbd5;border-radius:14px;padding:8px;';details.append(input,tally,list);
- function draw(){list.replaceChildren();const matches=opts[scope.value].filter(x=>x.title.toLowerCase().includes(search.toLowerCase()));const cap=matches.slice(0,100);for(const x of cap){const l=el('label');l.style.cssText='display:flex;align-items:center;gap:10px;padding:9px 4px;';const cb=el('input');cb.type='checkbox';cb.style.cssText='width:20px;height:20px;flex:none;margin:0;';cb.checked=selected.has(x.id);cb.onchange=()=>{cb.checked?selected.add(x.id):selected.delete(x.id);tally.textContent=selected.size+' seleccionados';describe()};l.append(cb,el('span','',x.title+(x.price!=null?' · '+money(x.price):'')));list.append(l)}if(matches.length>100)list.append(el('p','muted','Mostrando 100. Busca por nombre o número para encontrar más.'));if(!matches.length)list.append(el('p','muted','Sin resultados.'));tally.textContent=selected.size+' seleccionados';describe();}
- input.oninput=()=>{search=input.value;draw()};draw();
+  function draw(){list.replaceChildren();const matches=opts[scope.value].filter(x=>x.title.toLowerCase().includes(search.toLowerCase()));const cap=matches.slice(0,100);for(const x of cap){const l=el('label');l.style.cssText='display:flex;align-items:center;gap:10px;padding:9px 4px;';const cb=el('input');cb.type='checkbox';cb.style.cssText='width:20px;height:20px;flex:none;margin:0;';cb.checked=selected.has(x.id);cb.onchange=()=>{cb.checked?selected.add(x.id):selected.delete(x.id);tally.textContent=selected.size+' seleccionados';describe()};l.append(cb,el('span','',x.title+(x.price!=null?' · '+money(x.price):'')));list.append(l)}if(matches.length>100)list.append(el('p','muted','Mostrando 100. Busca por nombre o número para encontrar más.'));if(!matches.length)list.append(el('p','muted','Sin resultados.'));tally.textContent=selected.size+' seleccionados';describe();}
+  input.oninput=()=>{search=input.value;draw()};draw();
  }
  scope.onchange=()=>{selected.clear();search='';renderPicker();};kind.onchange=describe;amount.oninput=describe;describe();
  const save=button('Guardar borrador',async()=>{const code=name.value.trim().toUpperCase(),n=Number(amount.value),max=limit.value?Number(limit.value):null;if(!/^[A-Z0-9_-]{3,30}$/.test(code)||!Number.isFinite(n)||n<=0||(kind.value==='Porcentaje'&&n>100)||!start.value||(end.value&&end.value<start.value)||!scope.value||eligible()===0||(max!==null&&(!Number.isInteger(max)||max<1))){message('#notice','Revisa código, valor, alcance, selección, fechas y límite.');return;}save.disabled=true;try{const latest=await peelRows(key);if(latest.some(x=>x.code===code&&!x.voided))throw Error('Código duplicado');const item={id:crypto.randomUUID(),code,kind:kind.value,amount:n,start:start.value,end:end.value||null,scope:scope.value,target_ids:[...selected],eligible_count:eligible(),max_uses:max,stackable:false,voided:false,status:'draft'};await saveStudioSetting(key,[...latest,item]);await load()}catch(e){message('#notice',e.message)}finally{save.disabled=false}},true);p.append(save);
- const history=section('Tus promociones');for(const x of rows.slice().reverse()){const c=card(x.code,(x.start||'Desde ahora')+' – '+(x.end||'Sin vencimiento')+' · '+(x.kind==='Porcentaje'?x.amount+'%':money(x.amount*100)),x.voided?'Archivado':(x.status==='active'?'Activo':'Borrador · no activo'));c.append(el('p','',x.scope?scopes[x.scope]||'Alcance pendiente':'Alcance sin configurar · borrador anterior'));if(x.target_ids?.length){const labels=new Map((opts[x.scope]||[]).map(t=>[t.id,t.title]));const d=el('details');d.append(el('summary','',x.target_ids.length+' seleccionados'));for(const id of x.target_ids)d.append(el('p','muted',labels.get(id)||id));c.append(d)}if(x.max_uses)c.append(el('p','muted','Límite previsto: '+x.max_uses+' usos'));c.append(studioCopy('Copiar código',x.code));if(!x.voided)c.append(button('Archivar',async()=>{if(!confirm('¿Archivar este borrador?'))return;try{const latest=await peelRows(key);await saveStudioSetting(key,latest.map(y=>y.id===x.id?{...y,voided:true}:y));await load()}catch(e){message('#notice',e.message)}}));history.append(c)}if(!rows.length)history.append(empty('Todavía no hay promociones guardadas.'));
+ const history=section('Tus promociones');
+ async function updatePromotion(id,patch,success){
+  try{const latest=await peelRows(key),current=latest.find(y=>y.id===id);if(!current)throw Error('La promoción ya no existe. Actualiza el Studio.');if(patch.voided===false&&latest.some(y=>y.id!==id&&!y.voided&&y.code===current.code))throw Error('Ya existe otra promoción con este código. No se restauró para evitar duplicados.');await saveStudioSetting(key,latest.map(y=>y.id===id?{...y,...patch}:y));await load();message('#notice',success,'ok')}catch(e){message('#notice','No se guardó el cambio: '+e.message)}
+ }
+ for(const x of rows.slice().reverse()){
+  const state=x.voided?'Archivada':x.status==='active'?'Activa · estado interno':x.status==='paused'?'Pausada':'Borrador';
+  const c=card(x.code,(x.start||'Desde ahora')+' – '+(x.end||'Sin vencimiento')+' · '+(x.kind==='Porcentaje'?x.amount+'%':money(x.amount*100)),state);
+  c.append(el('p','',x.scope?scopes[x.scope]||'Alcance pendiente':'Alcance sin configurar · borrador anterior'));
+  if(x.target_ids?.length){const labels=new Map((opts[x.scope]||[]).map(t=>[t.id,t.title]));const d=el('details');d.append(el('summary','',x.target_ids.length+' seleccionados'));for(const id of x.target_ids)d.append(el('p','muted',labels.get(id)||id));c.append(d)}
+  if(x.max_uses)c.append(el('p','muted','Límite previsto: '+x.max_uses+' usos'));
+  c.append(studioCopy('Copiar código',x.code));
+  if(x.voided){
+   c.append(button('Restaurar promoción',()=>updatePromotion(x.id,{voided:false,status:'paused'},'Promoción restaurada y pausada. Puedes activarla cuando quieras.')));
+  }else{
+   c.append(button(x.status==='active'?'Pausar':'Activar',()=>updatePromotion(x.id,{status:x.status==='active'?'paused':'active'},x.status==='active'?'Promoción pausada.':'Promoción marcada como activa en el Studio.')));
+   c.append(button('Archivar',()=>{if(confirm('¿Archivar esta promoción? Podrás restaurarla después.'))return updatePromotion(x.id,{voided:true,status:'paused'},'Promoción archivada. Puedes restaurarla cuando quieras.')}));
+  }
+  history.append(c);
+ }
+ if(!rows.length)history.append(empty('Todavía no hay promociones guardadas.'));
+ view.append(history);
 }
-
 async function renderGrowthDesk(run,mode){
 if(mode==='discounts')return renderPromotionDesk(run);
 const finance=mode==='finance',key=finance?'pop_peel_expenses':'pop_peel_discount_plans';const [rows,orders]=await Promise.all([peelRows(key),finance?read('orders'):Promise.resolve([])]);if(run!==epoch||tab!==mode)return;view.replaceChildren();header(finance?'Finanzas del negocio':'Promociones',finance?'Registro de gastos y ventas brutas en USD.':'Planificador de códigos promocionales.');
