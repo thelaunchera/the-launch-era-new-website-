@@ -400,8 +400,12 @@ function App() {
         setMode('demo');
       }
     } catch (cause) {
-      setErrorMessage(cause instanceof Error ? cause.message : 'Your workspace could not load. Please retry before making changes.'
-      );
+      const authError = cause as { name?: string; code?: string; message?: string };
+      const missingSession =
+        authError?.name === 'AuthSessionMissingError' ||
+        authError?.code === 'session_not_found' ||
+        authError?.message === 'Auth session missing!';
+      setErrorMessage(missingSession ? '' : (cause instanceof Error ? cause.message : 'Your workspace could not load. Please retry before making changes.'));
       setAccount(null);
       setWorkspace(withDefaults({ revision: 0, clients: [], sessions: [], payments: [], checkins: [], memberships: [], reminders: [] }));
       setMode('demo');
