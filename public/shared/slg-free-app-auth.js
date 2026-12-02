@@ -21,15 +21,21 @@
     const style=document.createElement("style");style.id="slg-free-app-auth-style";
     style.textContent=`
       #slg-auth-overlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:18px;background:rgba(26,22,25,.72);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
-      #slg-auth-card{width:min(100%,440px);max-height:min(92dvh,760px);overflow:auto;background:#fffefa;color:#242321;border:1px solid #e8e0dc;border-radius:24px;padding:clamp(22px,5vw,34px);box-shadow:0 25px 80px rgba(0,0,0,.24);font:500 14px/1.55 system-ui,-apple-system,sans-serif}
-      #slg-auth-card .slg-kicker{font-size:10px;font-weight:800;letter-spacing:2px;color:#a85e70;margin:0 0 14px}
+      #slg-auth-card{--auth-accent:#a85e70;--auth-button:#242321;--auth-tint:#f4ece7;width:min(100%,470px);max-height:min(94dvh,820px);overflow:auto;background:#fffefa;color:#242321;border:1px solid #e8e0dc;border-radius:26px;padding:clamp(18px,4vw,28px);box-shadow:0 25px 80px rgba(0,0,0,.24);font:500 14px/1.55 system-ui,-apple-system,sans-serif}
+      #slg-auth-card .slg-visual{position:relative;height:clamp(132px,23vw,174px);overflow:hidden;border-radius:18px;margin:0 0 22px;background:var(--auth-tint)}
+      #slg-auth-card .slg-visual img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 46%}
+      #slg-auth-card .slg-visual:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(180deg,transparent,rgba(22,18,20,.48))}
+      #slg-auth-card .slg-visual-caption{position:absolute;z-index:1;left:15px;right:15px;bottom:13px;color:#fff;font:700 11px/1.3 system-ui,-apple-system,sans-serif;letter-spacing:.04em;text-shadow:0 1px 8px #0008}
+      #slg-free-app-auth-root[data-app-id="self-love-gym-free"] #slg-auth-card{--auth-accent:#80658e;--auth-button:#342b3d;--auth-tint:#f0eaf2}
+      #slg-free-app-auth-root[data-app-id="better-eating"] #slg-auth-card{--auth-accent:#a85e70;--auth-button:#242321;--auth-tint:#f4ece7}
+      #slg-auth-card .slg-kicker{font-size:10px;font-weight:800;letter-spacing:2px;color:var(--auth-accent);margin:0 0 10px}
       #slg-auth-card h1{font-family:Georgia,serif;font-size:clamp(30px,8vw,40px);font-weight:500;line-height:1.08;letter-spacing:-.7px;margin:0 0 12px}
       #slg-auth-card p{color:#6e6863;margin:0 0 18px}
       #slg-auth-card label.slg-email-label{display:block;font-size:12px;font-weight:700;color:#4c4642;margin:18px 0 7px}
       #slg-auth-card input[type=email]{width:100%;min-height:48px;border:1px solid #d9d0ca;border-radius:12px;padding:12px 14px;font:inherit;color:#242321;background:white;box-sizing:border-box}
       #slg-auth-card .slg-consent{display:flex;align-items:flex-start;gap:10px;margin:16px 0 12px;color:#4e4944;font-size:12px;line-height:1.5}
-      #slg-auth-card .slg-consent input{width:18px;height:18px;flex:0 0 18px;margin:1px 0 0;accent-color:#8d596d}
-      #slg-auth-card .slg-primary{width:100%;min-height:49px;border:0;border-radius:999px;background:#242321;color:#fffefa;font:700 13px system-ui;letter-spacing:.3px;margin-top:8px;padding:12px 16px}
+      #slg-auth-card .slg-consent input{width:18px;height:18px;flex:0 0 18px;margin:1px 0 0;accent-color:var(--auth-accent)}
+      #slg-auth-card .slg-primary{width:100%;min-height:49px;border:0;border-radius:14px;background:var(--auth-button);color:#fffefa;font:700 14px system-ui;letter-spacing:.3px;margin-top:8px;padding:12px 16px}
       #slg-auth-card .slg-primary:disabled{opacity:.55;cursor:wait}
       #slg-auth-card .slg-fine{font-size:11px;line-height:1.55;margin:14px 0 0;color:#827a74}
       #slg-auth-message{min-height:20px;margin:12px 0 0;font-size:12px;color:#7b5363}
@@ -48,8 +54,12 @@
   }
   function makeRoot(){
     if(state.root)return;styles();
-    const root=document.createElement("div");root.id="slg-free-app-auth-root";
-    root.innerHTML='<div id="slg-auth-overlay" role="dialog" aria-modal="true" aria-labelledby="slg-auth-title"><div id="slg-auth-card"><p class="slg-kicker" id="slg-auth-kicker"></p><h1 id="slg-auth-title"></h1><p id="slg-auth-body"></p><form id="slg-auth-form"><label class="slg-email-label" for="slg-auth-email" id="slg-auth-email-label"></label><input id="slg-auth-email" type="email" autocomplete="email" required maxlength="180" placeholder="you@example.com"><label class="slg-consent"><input id="slg-auth-consent" type="checkbox"><span id="slg-auth-consent-copy"></span></label><button class="slg-primary" id="slg-auth-submit" type="submit"></button><p id="slg-auth-message" aria-live="polite"></p></form><button class="slg-primary" id="slg-auth-buy" type="button" hidden></button><button id="slg-auth-signout" type="button" hidden style="margin-top:10px;border:0;background:transparent;color:#6e6863;font:600 12px system-ui"></button><p class="slg-fine" id="slg-auth-note"></p><p class="slg-fine" id="slg-auth-local"></p></div></div>';
+    const root=document.createElement("div");root.id="slg-free-app-auth-root";root.dataset.appId=APP_ID;
+    root.innerHTML='<div id="slg-auth-overlay" role="dialog" aria-modal="true" aria-labelledby="slg-auth-title"><div id="slg-auth-card"><div class="slg-visual"><img id="slg-auth-visual" alt="" loading="eager"><span class="slg-visual-caption" id="slg-auth-visual-caption"></span></div><p class="slg-kicker" id="slg-auth-kicker"></p><h1 id="slg-auth-title"></h1><p id="slg-auth-body"></p><form id="slg-auth-form"><label class="slg-email-label" for="slg-auth-email" id="slg-auth-email-label"></label><input id="slg-auth-email" type="email" autocomplete="email" required maxlength="180" placeholder="you@example.com"><label class="slg-consent"><input id="slg-auth-consent" type="checkbox"><span id="slg-auth-consent-copy"></span></label><button class="slg-primary" id="slg-auth-submit" type="submit"></button><p id="slg-auth-message" aria-live="polite"></p></form><button class="slg-primary" id="slg-auth-buy" type="button" hidden></button><button id="slg-auth-signout" type="button" hidden style="margin-top:10px;border:0;background:transparent;color:#6e6863;font:600 12px system-ui"></button><p class="slg-fine" id="slg-auth-note"></p><p class="slg-fine" id="slg-auth-local"></p></div></div>';
+    const visual=APP_ID==="better-eating"
+      ?{src:"https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1200&q=85",alt:"Fresh, colorful ingredients ready for a balanced meal",caption:locale()==="es"?"Un plan sencillo. Una semana mejor.":"A little plan. A better week."}
+      :{src:"https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=1200&q=85",alt:"A woman enjoying an energizing workout",caption:locale()==="es"?"Muévete a tu ritmo.":"Move at your own pace."};
+    root.querySelector("#slg-auth-visual").src=visual.src;root.querySelector("#slg-auth-visual").alt=visual.alt;root.querySelector("#slg-auth-visual-caption").textContent=visual.caption;
     document.body.append(root);state.root=root;root.querySelector("#slg-auth-form").addEventListener("submit",sendLink);root.querySelector("#slg-auth-buy").addEventListener("click",startCheckout);root.querySelector("#slg-auth-signout").addEventListener("click",()=>state.client.auth.signOut());renderGate();
   }
   function renderGate(){
