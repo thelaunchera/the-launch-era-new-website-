@@ -48,10 +48,11 @@
       "subscription_price_id": "price_1UiItsCnlGzKRSIMKSW16RXl",
       "stripe_product_id": "prod_VfarvqZIixQvYy",
       "stripe_tax_automatic": true,
-      "tax_registration_status": "none_configured"
+      "tax_registration_status": "florida_state_sales_tax_active",
+      "stripe_tax_registration_id": "taxreg_1UiL0ZCnlGzKRSIMus4UKtDn"
     }
   ],
-  "studio_note": "Product metadata for Studio; external Studio CRM sync is separate. Coach Desk uses server-created Stripe Checkout Sessions and the active $4.99 monthly Stripe Price. The old $2.99 Payment Link remains inactive and is not the public checkout route. Stripe Tax automatic calculation is enabled, but no tax registrations are configured, so tax collection is not active in an unregistered jurisdiction.",
+  "studio_note": "Product metadata for Studio; external Studio CRM sync is separate. Coach Desk uses server-created Stripe Checkout Sessions and the active $4.99 monthly Stripe Price. The old $2.99 Payment Link remains inactive and is not the public checkout route. Stripe Tax automatic calculation is enabled and Florida state sales tax registration is active. Product taxability remains determined by its Stripe product tax code and customer location.",
   "media": {
     "campaign": "Fitness Editorial",
     "source_folder": "https://drive.google.com/drive/folders/1wui7lyJM3Ax3ASrlJswJgl_NWjD-Cq21",
