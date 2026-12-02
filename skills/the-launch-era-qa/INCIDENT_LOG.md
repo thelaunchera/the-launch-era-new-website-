@@ -1,3 +1,10 @@
+## 2026-12-02 — Free-app login visual refresh (IN REVIEW)
+- Scope: shared sign-in overlay used by Workout (app.thelaunchera.com/self-love-gym/, app ID self-love-gym-free) and Better Eating (thelaunchera.com/eating/, app ID better-eating). No Coach Desk changes.
+- Added separate lifestyle photography and localized captions for each app, a more spacious photo-led card, clearer form hierarchy, larger touch-friendly submit button, and distinct app accents. Workout uses a soft plum/lavender treatment; Better Eating keeps its warm rose/neutral palette. Existing auth endpoint, redirect handling, app IDs, cooldowns, consent behavior, account panel, billing and local data behavior remain unchanged.
+- Images reuse the existing Better Eating hero photo and a separate fitness photo source; no account, email, customer or billing data was read or changed. No email was sent.
+- Source branch: design/free-app-login-photo-refresh-20261202; source commit: 590401c4607b57a7d33db566df7d26b9d9cc874a.
+- Visual, responsive and browser QA plus deployment are pending. Do not claim the refreshed screens are live until checks pass and the production URLs are verified.
+
 ## 2026-12-02 — Free-app email rate limit and localhost/blank return (FIX PUBLISHED; CLICK-THROUGH PENDING)
 - Symptom: Workout/Better Eating sign-in emails arrived, but the callback returned to `localhost:3000`; repeated attempts later showed `email rate limit exceeded`.
 - Verified root cause in the production shared browser script: `main` called `supabase.auth.signInWithOtp`, bypassing the already-deployed `slg-app-auth-link` service and deriving the redirect from `location.origin + location.pathname`. Production product settings were checked read-only: Workout `self-love-gym-free` and Better Eating `better-eating` both have published HTTPS `app_url` values.

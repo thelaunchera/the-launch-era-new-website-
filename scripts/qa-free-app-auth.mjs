@@ -16,5 +16,9 @@ assert(auth.includes("state.cooldownUntil-Date.now()+100"), "Persisted cooldown 
 assert(eating.includes("../shared/slg-free-app-auth.js?v=3"), "Better Eating must load the corrected shared auth asset");
 assert(eating.includes('data-app-id="better-eating"'), "Better Eating must retain its own app ID");
 assert(!eating.includes("localhost:3000"), "Better Eating must not contain a localhost auth destination");
+assert(auth.includes("slg-auth-visual"), "Free-app sign-in must render its photo-led visual");
+assert(auth.includes("photo-1517836357463-d25dfeac3438"), "Workout must use its own fitness photo");
+assert(auth.includes("photo-1490645935967-10de6ba17061"), "Better Eating must use its own food photo");
+assert(auth.includes('data-app-id="self-love-gym-free"') && auth.includes('data-app-id="better-eating"'), "Both app-specific visual themes must remain isolated");
 
 console.log("Free-app auth QA passed: dedicated auth-link endpoint, production redirect source, rate-limit cooldowns, Better Eating app identity and JavaScript syntax.");
