@@ -1991,3 +1991,5 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Remaining release blockers: configure forwarding, test a real send/receive/reply, run the Vite build and mobile/desktop QA, and merge/deploy only after review. Production Edge Function remains on the previous implementation; branch source is not yet live.
 
 - A deliberately invalid recipient was used to exercise the send scenario's Resend error handler. The request was rejected (HTTP 502); no real email was sent. All four dedicated scenarios are active and their Resend connection reports healthy.
+
+- Final sender configuration uses `Self Love Gym <coaching@thelaunchera.com>` so Coach Desk mail stays separate from TLE's general `hello@` identity. The dedicated inbox and reply-to remain `coaching@thelaunchera.com`.
