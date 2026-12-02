@@ -495,6 +495,7 @@ async function renderStudioAnalytics(run){
  view.replaceChildren();header('Estadísticas y ventas','Visitas, comportamiento y ventas verificadas · Pop & Peel Studio');
  const attemptMap=new Map(attempts.map(x=>[x.order_id,x]));
  const paid=orders.filter(o=>!o.is_test&&['paid','fulfilled'].includes(o.status)&&attemptMap.get(o.id)?.payment_confirmed_at&&attemptMap.get(o.id)?.stripe_session_id);
+ const paidIds=new Set(paid.map(o=>o.id));
  const paidCustomer=paid.filter(o=>attemptMap.get(o.id)?.analytics_traffic_class==='visitor');
  const paidInternal=paid.filter(o=>attemptMap.get(o.id)?.analytics_traffic_class==='internal');
  const paidTest=paid.filter(o=>attemptMap.get(o.id)?.analytics_traffic_class==='test');
