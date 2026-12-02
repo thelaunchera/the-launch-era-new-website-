@@ -8,6 +8,8 @@ on:
     paths:
       - "apps-source/self-love-gym/**"
       - "supabase/functions/coach-stripe-*/**"
+      - "supabase/functions/coach-desk-stripe-webhook/**"
+      - "apps-source/self-love-gym/qa/billing-regression.mjs"
       - "supabase/migrations/20261202*.sql"
       - "public/eating/**"
       - "public/self-love-gym/**"
@@ -45,7 +47,7 @@ jobs:
       - name: Build Coach Desk
         working-directory: apps-source/self-love-gym
         run: npm install --no-audit --no-fund && npm run build
-      - name: Run Stripe Connect regression checks
-        run: node apps-source/self-love-gym/qa/stripe-connect-smoke.mjs
+      - name: Run Coach Desk Stripe billing regression checks
+        run: node apps-source/self-love-gym/qa/billing-regression.mjs
       - name: Run static route integrity checks
         run: node scripts/qa-route-integrity.mjs --static
