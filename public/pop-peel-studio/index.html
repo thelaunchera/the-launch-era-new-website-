@@ -253,7 +253,7 @@ async function renderCardCatalogManager(run){
  if(!grid.children.length)grid.append(empty('Todavía no has creado tarjetas nuevas.'));list.append(grid);view.append(list);
 }
 async function renderCardDesignManager(run){
- const {data,error}=await sb.from('shop_vintage_card_artwork').select('design_id,language,expected_bytes,object_path,verified_at,verified_sha256').order('design_id').order('language');
+ const {data,error}=await sb.rpc('studio_list_card_artwork');
  if(error)throw error;if(run!==epoch||tab!=='card-designs')return;
  const meta=Array.isArray(window.PopPeelApprovedPreviewCatalog)?window.PopPeelApprovedPreviewCatalog:[];
  const names=new Map(meta.map(x=>[x.id,{en:x.en,es:x.es,cat:x.cat}]));
