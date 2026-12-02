@@ -71,7 +71,7 @@ Deno.serve(async(req:Request)=>{
   }
   const priceParams=new URLSearchParams();priceParams.set("product",productId);priceParams.set("currency","usd");priceParams.set("unit_amount",String(amountCents));priceParams.set("metadata[coach_user_id]",user.id);priceParams.set("metadata[coach_membership_id]",membershipId);priceParams.set("metadata[version]",String(version));
   if(billingInterval!=="one_time")priceParams.set("recurring[interval]",billingInterval);
-  const price=await stripe("/v1/prices","POST",priceParams,account.stripe_account_id,"coach-price-"+user.id+"-"+membershipId+"-"+version);
+  const price=await stripe("/v1/prices","POST",priceParams,account.stripe_account_id,"coach-price-"+user.id+"-"+membershipId+"-"+version+"-"+amountCents+"-"+billingInterval);
   const inserted=await db("coach_services",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify({coach_id:user.id,membership_id:membershipId,name,description,amount:amountCents,currency:"usd",billing_interval:billingInterval,stripe_product_id:productId,stripe_price_id:price.id,version,active:true})});
   if(existing){
     await db("coach_services?id=eq."+encodeURIComponent(existing.id),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({active:false,updated_at:new Date().toISOString()})});
