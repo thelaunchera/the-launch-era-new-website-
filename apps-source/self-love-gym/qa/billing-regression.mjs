@@ -14,7 +14,7 @@ assert.equal(products.products.filter(item => item.id === "self-love-gym-coach-d
 assert.equal(coach.billing_period, "month", "Coach Desk must remain a monthly subscription");
 assert.equal(Number(coach.price_usd), 4.99, "Coach Desk public price must remain $4.99/month");
 assert.equal(coach.subscription_price_id, livePriceId, "Studio metadata must use the verified Stripe LIVE recurring Price");
-assert.match(coach.checkout_url, /^https:\/\/buy\.stripe\.com\//, "Coach Desk must use its configured Stripe Payment Link");
+assert.equal(coach.checkout_mode, "server_created_stripe_checkout_session", "Coach Desk must use a server-created Checkout Session, not a hard-coded Payment Link");
 assert.ok(landing.includes("Coach Desk"), "Public landing must describe Coach Desk");
 
 assert.ok(webhook.includes('const LEGACY_PRICE="' + legacyPriceId + '";'), "Webhook must retain the retired Price only for historical events");
