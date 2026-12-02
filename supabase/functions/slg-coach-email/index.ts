@@ -18,7 +18,6 @@ const enc = (bytes:Uint8Array) => btoa(String.fromCharCode(...bytes));
 const dec = (value:string) => Uint8Array.from(atob(value), c=>c.charCodeAt(0));
 const b64url = (value:string) => btoa(value).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
 const sha256 = async (value:string) => new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
-const hash = async (value:string) => [...sha256(value).then(x=>x)].map(x=>x).join("");
 async function digest(value:string) { return [...await sha256(value)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
 function encryptionKey() {
   if (!TOKEN_KEY) throw new Error("Email security is not configured. Add SLG_EMAIL_TOKEN_ENCRYPTION_KEY to Supabase secrets.");
