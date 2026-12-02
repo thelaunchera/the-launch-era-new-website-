@@ -19,5 +19,5 @@ const checks=[
  ['Entitlement and email preference tables are secured',migration.includes('enable row level security')&&migration.includes('slg_app_entitlements')&&migration.includes('slg_app_email_preferences')]
 ];
 for(const [name,ok] of checks){console.log((ok?'PASS ':'FAIL ')+name);if(!ok)process.exitCode=1;}
-const blocks=[...studio.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(m=>m[1]).filter(s=>s.trim());
+const blocks=[...studio.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(m=>m[1]).filter(s=>s.trim());
 for(let i=0;i<blocks.length;i++){try{new vm.Script(blocks[i],{filename:'studio-inline-'+i+'.js'});console.log('PASS Studio inline script syntax '+i)}catch(e){console.error('FAIL Studio inline script syntax '+i,e.message);process.exitCode=1;}}
