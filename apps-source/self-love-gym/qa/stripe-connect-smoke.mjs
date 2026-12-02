@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const root = process.cwd();
+const read = path => readFileSync(join(root, path), 'utf8');
+const app = read('apps-source/self-love-gym/src/App.tsx');
+const client = read('apps-source/self-love-gym/src/supabaseClient.ts');
+const panel = read('apps-source/self-love-gym/src/StripeConnectPanel.tsx');
+const connect = read('supabase/functions/coach-stripe-connect/index.ts');
+const service = read('supabase/functions/coach-stripe-service/index.ts');
+const checkout = read('supabase/functions/coach-stripe-checkout/index.ts');
+const webhook = read('supabase/functions/coach-stripe-webhook/index.ts');
+const oldWebhook = read('supabase/functions/coach-desk-stripe-webhook/index.ts');
+const migration = read('supabase/migrations/20261202170000_coach_stripe_connect_direct_payments.sql');
+const terms = read('apps-source/self-love-gym/public/terms.html');
+const privacy = read('apps-source/self-love-gym/public/privacy.html');
+
+assert.match(app, /StripeConnectPanel/);
+assert.match(app, /StripePaymentsPanel/);
+assert.match(app, /syncMembershipPrice/);
+assert.match(app, /createCheckoutForMembership/);
+assert.match(app, /One-time/);
+assert.match(client, /coach-stripe-connect/);
+assert.match(client, /coach-stripe-service/);
+assert.match(client, /coach-stripe-checkout/);
+assert.match(panel, /does not receive or hold your coaching funds/i);
+assert.match(connect, /controller\[fees\]\[payer\]/);
+assert.match(connect, /controller\[losses\]\[payments\].*stripe/);
+assert.match(service, /stripe_price_id/);
+assert.match(service, /active=false|active:false/);
+assert.match(checkout, /Stripe-Account/);
+assert.match(checkout, /stripePriceId/);
+assert.match(webhook, /stripe-signature/);
+assert.match(webhook, /stripe_event_id/);
+assert.match(webhook, /event_created/);
+assert.match(webhook, /charge\.refunded/);
+assert.match(migration, /enable row level security/ig);
+assert.match(migration, /grant select/ig);
+assert.match(migration, /coach_payments/);
+assert.match(terms, /does not receive or hold those coaching funds/i);
+assert.match(privacy, /Stripe Connect/);
+assert.match(oldWebhook, /EXPECTED_PRICE/);
+assert.doesNotMatch([client, app, panel, connect, service, checkout, webhook].join('\n'), /sk_(?:test|live)_[A-Za-z0-9]+/);
+
+console.log('Coach Desk Stripe Connect static checks passed.');
