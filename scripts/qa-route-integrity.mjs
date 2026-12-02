@@ -74,7 +74,7 @@ function staticChecks(){
  const stickerHome=readFileSync(join(pub,'pop-and-peel/index.html'),'utf8');
  if(!sitemap.includes('<loc>https://thelaunchera.com/</loc>'))errors.push('Sticker storefront homepage missing from sitemap');
  if(!sitemap.includes('<loc>https://thelaunchera.com/es/</loc>'))errors.push('Spanish sticker storefront homepage missing from sitemap');
- const titleMatch=stickerHome.match(/<title>([\\s\\S]*?)<\\/title>/i);
+ const titleMatch=stickerHome.match(/<title>([\s\S]*?)<\/title>/i);
  const ogTitleMatch=stickerHome.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i);
  const twitterTitleMatch=stickerHome.match(/<meta[^>]+name=["']twitter:title["'][^>]+content=["']([^"']+)["']/i);
  const pageTitle=titleMatch?.[1]?.trim();
