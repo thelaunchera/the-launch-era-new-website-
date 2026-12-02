@@ -16,6 +16,8 @@ on:
       - "scripts/prepare-pop-peel-seo.mjs"
       - "scripts/build-card-envelope-catalog.mjs"
       - "scripts/qa-private-christmas-games.mjs"
+      - "scripts/qa-self-love-gym-studio.mjs"
+      - "supabase/migrations/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
   workflow_run:
@@ -90,6 +92,9 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/qa-private-christmas-games.mjs
+          node scripts/qa-self-love-gym-studio.mjs self-love-gym-published/public/self-love-gym/studio/index.html
+          test -s self-love-gym-published/public/self-love-gym/studio-products.json
+          grep -q '"id": "better-eating"' self-love-gym-published/public/self-love-gym/studio-products.json
           test -s .output/public/index.html
           test -s .output/public/es/index.html
           test -s .output/public/pop-peel-studio/index.html
