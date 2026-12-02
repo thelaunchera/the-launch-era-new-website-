@@ -124,7 +124,7 @@ const pngButton=button('Importar PNG seleccionados',async()=>{
  if(!selectedPngFiles.length){pngProgress.textContent='Selecciona al menos un archivo PNG.';return}
  const {data,error}=await sb.auth.getSession();if(error||!data.session){pngProgress.textContent='Tu sesión expiró. Entra de nuevo.';return}
  pngButton.disabled=true;pngFile.disabled=true;zipCollection.disabled=true;zipCategory.disabled=true;
- let imported=0,skipped=0,failed=0;delete pngProgress.dataset.firstError;
+ let imported=0,skipped=0,failed=0,r2Verified=0,r2Pending=0;delete pngProgress.dataset.firstError;
  for(let i=0;i<selectedPngFiles.length;i++){
   const file=selectedPngFiles[i];pngProgress.textContent='Importando '+(i+1)+' de '+selectedPngFiles.length+' · '+file.name;
   try{
@@ -135,12 +135,12 @@ const pngButton=button('Importar PNG seleccionados',async()=>{
    const form=new FormData();form.append('file',file,file.name);form.append('title',title);form.append('slug',slug);form.append('category',zipCategory.value);form.append('collection_id',zipCollection.value);
    const response=await fetch(URL_API+'/functions/v1/pop-peel-sticker-import',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+data.session.access_token},body:form});
    const result=await response.json().catch(()=>({}));
-   if(response.ok&&result.ok)imported++;else if(response.status===409&&/already exists/i.test(result.error||''))skipped++;else{failed++;if(failed===1)pngProgress.dataset.firstError=(result.error||'Error al importar')+(result.detail?' · '+result.detail:'')}
+   if(response.ok&&result.ok){imported++;if(result.r2_verified===true)r2Verified++;else r2Pending++;}else if(response.status===409&&/already exists/i.test(result.error||''))skipped++;else{failed++;if(failed===1)pngProgress.dataset.firstError=(result.error||'Error al importar')+(result.detail?' · '+result.detail:'')}
   }catch(e){failed++;if(failed===1)pngProgress.dataset.firstError=e.message||'Error al leer el PNG'}
  }
- pngProgress.textContent='Importación terminada: '+imported+' añadidos · '+skipped+' omitidos · '+failed+' con error.'+(pngProgress.dataset.firstError?' Primer error: '+pngProgress.dataset.firstError:'');
+ pngProgress.textContent='Importación terminada: '+imported+' añadidos · '+r2Verified+' copiados y verificados en R2 · '+r2Pending+' pendientes de sincronización · '+skipped+' omitidos · '+failed+' con error.'+(pngProgress.dataset.firstError?' Primer error: '+pngProgress.dataset.firstError:'');
  pngProgress.className=failed?'error':'ok';pngButton.disabled=false;pngFile.disabled=false;zipCollection.disabled=false;zipCategory.disabled=false;
- if(imported){selectedPngFiles=[];pngFile.value='';clearPngPreviews();await load();message('#notice',imported+' stickers PNG añadidos a la biblioteca privada · '+skipped+' omitidos · '+failed+' con error.','ok');$('#notice').append(button('Revisar y publicar →',()=>goStudio('quality'),true))}
+ if(imported){selectedPngFiles=[];pngFile.value='';clearPngPreviews();await load();message('#notice',imported+' stickers PNG añadidos · '+r2Verified+' copiados y verificados en R2 · '+r2Pending+' pendientes · '+skipped+' omitidos · '+failed+' con error.','ok');$('#notice').append(button('Revisar y publicar →',()=>goStudio('quality'),true))}
 });
 pngFile.addEventListener('change',()=>{
  clearPngPreviews();pngProgress.textContent='';pngProgress.className='muted';
