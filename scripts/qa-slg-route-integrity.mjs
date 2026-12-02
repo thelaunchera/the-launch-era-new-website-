@@ -49,9 +49,10 @@ const app = read('apps-source/self-love-gym/src/App.tsx');
 assert(app.includes('coachEmailQueue') && app.includes('coachEmailMailbox'), 'Canonical Coach Desk is missing the mailbox/queue client.');
 assert(app.includes('Approve & queue') && app.includes('Cancel'), 'Canonical Coach Desk is missing explicit queue approval/cancellation controls.');
 assert(app.includes('completeConnect') && app.includes('sendEmailReply'), 'Canonical Coach Desk is missing OAuth return or inbox reply flow.');
+assert(app.includes('INQUIRY ROUTING') && app.includes('assignInquiryToCoach'), 'Admin inquiry-to-coach assignment UI is missing.');
 
 const client = read('apps-source/self-love-gym/src/supabaseClient.ts');
-for (const action of ['queue-list', 'queue-update', 'queue-approve', 'queue-cancel']) {
+for (const action of ['queue-list', 'queue-update', 'queue-approve', 'queue-cancel', 'inquiry-list', 'inquiry-assign']) {
   assert(client.includes(action), `Coach email client is missing ${action}.`);
 }
 const emailApi = read('supabase/functions/slg-coach-email/index.ts');
