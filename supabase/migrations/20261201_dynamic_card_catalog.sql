@@ -15,6 +15,7 @@ create table if not exists public.shop_card_design_catalog (
 alter table public.shop_card_design_catalog enable row level security;
 revoke all on public.shop_card_design_catalog from anon, authenticated;
 grant select on public.shop_card_design_catalog to authenticated, service_role;
+drop policy if exists "Studio admins can read Card Club design catalog" on public.shop_card_design_catalog;
 create policy "Studio admins can read Card Club design catalog" on public.shop_card_design_catalog for select to authenticated using (exists(select 1 from public.studio_admins a where a.user_id=auth.uid()));
 create index if not exists shop_card_design_catalog_status_idx on public.shop_card_design_catalog(status,category);
 create or replace function public.shop_card_club_new_ready()
