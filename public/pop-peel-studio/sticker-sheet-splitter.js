@@ -351,10 +351,12 @@
     importButton.addEventListener('click', async () => {
       const chosen = items.filter(x => x.selected);
       if (!chosen.length || busy) return;
+      if (!collectionSelect.value) { progress.textContent = 'Elige una colección o selecciona “Sin colección (no asignar)” antes de importar.'; progress.className = 'error'; return; }
+      if (!categorySelect.value) { progress.textContent = 'Elige la categoría correcta antes de importar.'; progress.className = 'error'; return; }
       const sessionResult = await options.sb.auth.getSession();
       const session = sessionResult.data && sessionResult.data.session;
       if (sessionResult.error || !session) { progress.textContent = 'Tu sesión expiró. Vuelve a entrar al Studio.'; progress.className = 'error'; return; }
-      busy = true; importButton.disabled = true; detect.disabled = true; input.disabled = true;
+      busy = true; importButton.disabled = true; detect.disabled = true; input.disabled = true; collectionSelect.disabled = true; categorySelect.disabled = true;
       let imported = 0, skipped = 0, failed = 0, firstError = '';
       for (let i = 0; i < chosen.length; i++) {
         const item = chosen[i], sheet = sheets[item.sheetIndex];
@@ -381,7 +383,7 @@
           form.append('title', String(item.name).trim().slice(0,180));
           form.append('slug', baseName);
           form.append('category', categorySelect.value);
-          form.append('collection_id', collectionSelect.value);
+          form.append('collection_id', collectionSelect.value === '__none' ? '' : collectionSelect.value);
           const response = await fetch(apiUrl + '/functions/v1/pop-peel-sticker-import', { method:'POST', headers:{ apikey:apiKey, Authorization:'Bearer '+session.access_token }, body:form });
           const result = await response.json().catch(() => ({}));
           if (response.ok && result.ok) imported++;
@@ -391,7 +393,7 @@
       }
       progress.textContent = 'Proceso terminado: ' + imported + ' guardados · ' + skipped + ' duplicados omitidos · ' + failed + ' errores.' + (firstError ? ' Primer error: ' + firstError : '');
       progress.className = failed ? 'error' : 'ok';
-      busy = false; detect.disabled = false; input.disabled = false; updateSummary();
+      busy = false; detect.disabled = false; input.disabled = false; collectionSelect.disabled = false; categorySelect.disabled = false; updateSummary();
       if (imported && typeof onImported === 'function') await onImported(imported, skipped, failed);
     });
     return panel;
