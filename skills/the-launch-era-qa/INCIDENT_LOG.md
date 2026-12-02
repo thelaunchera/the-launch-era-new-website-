@@ -1,3 +1,8 @@
+## 2026-12-02 — Pop & Peel commercial sticker button text invisible (FIX CANDIDATE)
+- Symptom: the `Crear ficha comercial` button in Sticker Library appeared without readable lettering. Verified source cause: `.sticker-actions button` was declared after the global `button.primary` rule and reset the background to white, while the primary button retained white text.
+- Safe correction: add a more specific `.sticker-actions button.primary` rule setting the dark Studio ink background, white text and matching border. No route, authentication, catalog records, price, publication flags, storage, checkout or customer data changed.
+- Verification: source-level selector assertion and `node scripts/qa-route-integrity.mjs --static` are required in CI. Production deployment and real iPhone Safari/browser visual confirmation remain pending; do not claim the live button is fixed until the Pages deployment and rendered page are checked.
+
 ## 2026-12-01 — Pop & Peel Studio manual PNG preview sizing
 - Updated only the local preview cards shown after selecting individual or multiple PNG files in the private Sticker Library importer. The preview grid now uses a 150px minimum card width and 176px image area (up from 112px), allowing a clearer two-column layout on iPhone.
 - Preserved `object-fit: contain`, checkerboard transparency background, original file bytes, authenticated import endpoint, collection/category selectors, ZIP importer, and the public catalog. No image is resized, recompressed, flattened, published, or otherwise changed during upload.
