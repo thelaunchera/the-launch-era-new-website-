@@ -117,6 +117,15 @@ const money = (amount: number) =>
     currency: 'USD',
     maximumFractionDigits: 0,
   }).format(amount);
+
+function isStripePaymentLink(value: string): boolean {
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'https:' && url.hostname === 'buy.stripe.com' && url.pathname.split('/').filter(Boolean).length > 0;
+  } catch {
+    return false;
+  }
+}
 const prettyDate = (date: string, language: Language = 'en') =>
   date
     ? new Date(`${date}T12:00:00`).toLocaleDateString(language === 'es' ? 'es-419' : 'en-US', {
@@ -751,8 +760,8 @@ function App() {
       setFormError('Enter a membership name and a valid price.');
       return;
     }
-    if (modal === 'membership' && form.paymentLink && !/^https:\/\/buy\.stripe\.com\/[a-zA-Z0-9]+$/.test(form.paymentLink.trim())) {
-      setFormError('Paste a Stripe Payment Link starting with https://buy.stripe.com/.');
+    if (modal === 'membership' && form.paymentLink && !isStripePaymentLink(form.paymentLink)) {
+      setFormError(language === 'es' ? 'Pega un enlace válido de Stripe que comience con https://buy.stripe.com/. Comprueba en Stripe que sea recurrente y de tu propia cuenta.' : 'Paste a valid Stripe Payment Link beginning with https://buy.stripe.com/. Confirm in Stripe that it belongs to your account and uses recurring billing.');
       return;
     }
     if (modal === 'reminder' && (!form.subject?.trim() || !form.message?.trim())) {
@@ -1639,8 +1648,8 @@ function App() {
                         <span className="eyebrow">{language === 'es' ? 'MEMBRESÍAS ONLINE' : 'ONLINE MEMBERSHIPS'}</span>
                         <h2>{language === 'es' ? 'Cobra con tu enlace de Stripe' : 'Get paid with your Stripe link'}</h2>
                         <p>{language === 'es'
-                          ? 'Crea un enlace de suscripción recurrente en tu propia cuenta de Stripe, pégalo en la membresía y compártelo con tu cliente. Stripe realizará los cobros recurrentes y enviará tus fondos a la cuenta bancaria que tengas configurada en Stripe.'
-                          : 'Create a recurring subscription link in your own Stripe account, paste it into a membership and share it with your client. Stripe will handle recurring charges and pay out to the bank account configured in your Stripe account.'}</p>
+                          ? 'Crea un Payment Link en tu propia cuenta de Stripe con un precio recurrente semanal o mensual. Pégalo en la membresía y selecciona la misma frecuencia. Stripe procesa los cobros y las renovaciones y envía los fondos a tu cuenta bancaria configurada.'
+                          : 'Create a Payment Link in your own Stripe account with a recurring weekly or monthly price. Paste it into the membership and select the matching frequency. Stripe processes charges and renewals and pays out to your configured bank account.'}</p>
                       </div>
                       <span className="stripe-connection-status"><Check size={16}/>{language === 'es' ? 'Cobros por enlace disponibles' : 'Payment Links supported'}</span>
                     </div>
@@ -1656,8 +1665,8 @@ function App() {
                       <summary>{language === 'es' ? 'Cómo funcionan los cobros' : 'How payments work'} <ChevronRight size={17}/></summary>
                       <div className="stripe-manual-body">
                         <p>{language === 'es'
-                          ? 'El enlace debe pertenecer a tu cuenta de Stripe y usar un precio recurrente (semanal o mensual), no un cobro único. El cliente paga en una página segura de Stripe. El cobro, las renovaciones y las transferencias se administran en Stripe. Coach Desk guarda y comparte el enlace, pero no verifica pagos ni conecta directamente cuentas bancarias.'
-                          : 'The link must belong to your Stripe account and use a recurring weekly or monthly price, not a one-time price. Your client pays on Stripe’s secure checkout page. Stripe manages the payment, renewals and payouts. Coach Desk stores and shares the link but does not verify charges or directly connect bank accounts.'}</p>
+                          ? 'El enlace debe ser de tu propia cuenta de Stripe y tener un precio recurrente semanal o mensual, no un cobro único. La frecuencia seleccionada en la membresía debe coincidir con la del enlace. El cliente paga en Stripe; allí se administran cobros, renovaciones y transferencias. Coach Desk solo guarda y comparte el enlace: no puede verificar quién es su propietario, su frecuencia ni si el pago se completó.'
+                          : 'The link must come from your own Stripe account and use a recurring weekly or monthly price, not a one-time charge. The membership frequency you select must match the link. Clients pay on Stripe, where charges, renewals and payouts are managed. Coach Desk only stores and shares the link; it cannot verify link ownership, billing frequency or whether a payment succeeded.'}</p>
                       </div>
                     </details>
                   </section>
@@ -1666,7 +1675,7 @@ function App() {
                       const client = workspace.clients.find(row => row.id === item.clientId);
                       return <div className="record-row" key={item.id}><div className="record-icon lavender"><CreditCard size={20} /></div><div className="record-main"><strong>{item.name} · {client?.name ?? 'Client'}</strong><span>{money(item.amount)} / {item.interval.toLowerCase()} · Next review {prettyDate(item.nextDue, language)} · {item.status}</span></div>
                         <div className="row-actions membership-actions">
-                          {item.paymentLink && mode === 'account' ? <>
+                          {isStripePaymentLink(item.paymentLink) && mode === 'account' ? <>
                             <a href={item.paymentLink} target="_blank" rel="noopener noreferrer">{language === 'es' ? 'Abrir cobro' : 'Open checkout'}</a>
                             <button type="button" onClick={async () => {
                               try {
@@ -2197,7 +2206,7 @@ function App() {
                       </p>
                     </>
                   )}
-                  {modal === 'membership' && <><label>Membership name<input maxLength={80} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} placeholder="e.g. Strong Start" required /></label><div className="form-grid"><label>Price (USD)<input type="number" step="0.01" min="0.01" max="100000" value={form.amount} onChange={event => setForm({ ...form, amount: event.target.value })} required /></label><label>Frequency<select value={form.interval} onChange={event => setForm({ ...form, interval: event.target.value })}><option>Monthly</option><option>Weekly</option></select></label></div><div className="form-grid"><label>Next review date<input type="date" value={form.nextDue} onChange={event => setForm({ ...form, nextDue: event.target.value })} required /></label><label>Status<select value={form.status} onChange={event => setForm({ ...form, status: event.target.value })}><option>Active</option><option>Paused</option></select></label></div><label>Stripe Payment Link (recurring subscription)<input type="url" maxLength={500} value={form.paymentLink} onChange={event => setForm({ ...form, paymentLink: event.target.value })} placeholder="https://buy.stripe.com/..." /></label><p className="form-hint">Paste a recurring subscription link from your own Stripe account. When clients pay, Stripe charges them and pays out to your configured bank. Coach Desk does not verify payments automatically.</p></>}
+                  {modal === 'membership' && <><label>Membership name<input maxLength={80} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} placeholder="e.g. Strong Start" required /></label><div className="form-grid"><label>Price (USD)<input type="number" step="0.01" min="0.01" max="100000" value={form.amount} onChange={event => setForm({ ...form, amount: event.target.value })} required /></label><label>Frequency<select value={form.interval} onChange={event => setForm({ ...form, interval: event.target.value })}><option>Monthly</option><option>Weekly</option></select></label></div><div className="form-grid"><label>Next review date<input type="date" value={form.nextDue} onChange={event => setForm({ ...form, nextDue: event.target.value })} required /></label><label>Status<select value={form.status} onChange={event => setForm({ ...form, status: event.target.value })}><option>Active</option><option>Paused</option></select></label></div><label>Stripe Payment Link (recurring subscription)<input type="url" maxLength={500} value={form.paymentLink} onChange={event => setForm({ ...form, paymentLink: event.target.value })} placeholder="https://buy.stripe.com/..." /></label><p className="form-hint">{language === 'es' ? 'Pega un Payment Link recurrente de tu propia cuenta de Stripe. Selecciona la misma frecuencia (semanal o mensual). Stripe procesa los pagos y las transferencias. Coach Desk no verifica la titularidad del enlace, la frecuencia ni los pagos.' : 'Paste a recurring Payment Link from your own Stripe account. Select the matching frequency (weekly or monthly). Stripe processes payments and payouts. Coach Desk does not verify link ownership, billing frequency or payments.'}</p></>}
                   {modal === 'reminder' && <><label>Subject<input maxLength={100} value={form.subject} onChange={event => setForm({ ...form, subject: event.target.value })} placeholder="e.g. Session tomorrow" required /></label><label>Message<textarea maxLength={1000} value={form.message} onChange={event => setForm({ ...form, message: event.target.value })} placeholder="Write a personal note..." required /></label><label>Remind me on<input type="date" value={form.due} onChange={event => setForm({ ...form, due: event.target.value })} required /></label><label>Status<select value={form.status} onChange={event => setForm({ ...form, status: event.target.value })}><option>Pending</option><option>Done</option></select></label><p className="form-hint">Appears in your reminder list. You must open the email or text composer and send it yourself.</p></>}
                   {modal === 'checkin' && (
                     <>
