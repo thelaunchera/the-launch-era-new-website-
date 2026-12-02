@@ -17,7 +17,7 @@ const cors = (req: Request) => {
 const json = (req: Request, body: unknown, status=200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type":"application/json", "Cache-Control":"no-store" } });
 async function requireCoach(req: Request) {
-  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\\s+/i, "");
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!token || !PROJECT || !SERVICE_KEY) throw new Error("Sign in required");
   const response = await fetch(PROJECT + "/auth/v1/user", { headers: { apikey:SERVICE_KEY, Authorization:"Bearer " + token } });
   if (!response.ok) throw new Error("Sign in required");
