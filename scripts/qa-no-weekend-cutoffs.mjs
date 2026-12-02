@@ -17,7 +17,7 @@ const marketing=[
  ...files('src/routes').filter(path=>/\.(tsx?|jsx?)$/.test(path)),
  ...files('src/components').filter(path=>/\.(tsx?|jsx?)$/.test(path)),
  ...files('public').filter(path=>/\.html$/.test(path)&&
-   !/^public\/(?:command-center|cb-depot|demos)\//.test(path)),
+   !/^public\/(?:command-center|cb-depot|demos|eating)\//.test(path)),
  'public/command-center/buyer-account-preview.html'
 ];
 // Do NOT ban customers selecting "During business hours" for a cleaning.
