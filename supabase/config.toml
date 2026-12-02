@@ -1,2 +1,20 @@
 [functions.coach-stripe-webhook]
 verify_jwt = false
+
+[functions.coach-desk-stripe-webhook]
+verify_jwt = false
+
+[functions.slg-studio-billing]
+verify_jwt = true
+
+[functions.slg-coach-desk-checkout]
+verify_jwt = false
+
+[functions.coach-stripe-connect]
+verify_jwt = true
+
+[functions.coach-stripe-service]
+verify_jwt = true
+
+[functions.coach-stripe-checkout]
+verify_jwt = true
