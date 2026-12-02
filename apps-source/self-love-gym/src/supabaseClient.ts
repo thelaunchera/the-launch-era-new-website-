@@ -144,32 +144,39 @@ export type StripeOnlinePayment = {
   status: string;
   payment_type: string;
   customer_email?: string | null;
+  client_name?: string | null;
   description?: string;
   created_at: string;
 };
+async function invokeCoachStripe(name: string, body: Record<string, unknown>) {
+  const { data, error } = await supabase.functions.invoke(name, { body });
+  if (error) throw new Error(error.message || 'Stripe request failed');
+  if (!data?.ok) throw new Error(data?.error || 'Stripe request failed');
+  return data;
+}
 export const coachStripe = {
-  async invoke(name: string, body: Record<string, unknown>) {
-    const { data, error } = await supabase.functions.invoke(name, { body });
-    if (error) throw new Error(error.message || 'Stripe request failed');
-    if (!data?.ok) throw new Error(data?.error || 'Stripe request failed');
-    return data;
-  },
   async status(): Promise<CoachStripeStatus> {
-    return this.invoke('coach-stripe-connect', { action: 'status' });
+    return invokeCoachStripe('coach-stripe-connect', { action: 'status' });
   },
   async onboard(): Promise<{ url?: string; connected?: boolean }> {
-    return this.invoke('coach-stripe-connect', { action: 'onboard' });
+    return invokeCoachStripe('coach-stripe-connect', { action: 'onboard' });
   },
   async syncMembershipPrice(input: { membershipId: string; name: string; amount: number; interval: 'Monthly' | 'Weekly' | 'One-time' }) {
-    return this.invoke('coach-stripe-service', input);
+    return invokeCoachStripe('coach-stripe-service', input);
   },
   async createCheckout(input: { membershipId: string; clientId: string }): Promise<{ url: string; sessionId: string }> {
-    return this.invoke('coach-stripe-checkout', input);
+    return invokeCoachStripe('coach-stripe-checkout', input);
   },
   async payments(): Promise<StripeOnlinePayment[]> {
-    const { data, error } = await supabase.from('coach_payments').select('*').order('created_at', { ascending: false }).limit(50);
-    if (error) throw error;
-    return (data ?? []) as StripeOnlinePayment[];
+    const [{ data: payments, error: paymentsError }, { data: workspaceRow, error: workspaceError }] = await Promise.all([
+      supabase.from('coach_payments').select('*').order('created_at', { ascending: false }).limit(50),
+      supabase.from('coach_workspaces').select('workspace').maybeSingle(),
+    ]);
+    if (paymentsError) throw paymentsError;
+    if (workspaceError) throw workspaceError;
+    const clients = Array.isArray(workspaceRow?.workspace?.clients) ? workspaceRow.workspace.clients : [];
+    const names = new Map(clients.map((client: { id: string; name: string }) => [client.id, client.name]));
+    return (payments ?? []).map((payment: any) => ({ ...payment, client_name: names.get(payment.client_id) ?? null })) as StripeOnlinePayment[];
   },
 };
 
