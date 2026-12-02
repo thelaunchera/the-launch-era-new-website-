@@ -1,0 +1,32 @@
+name: Pop & Peel commercial sticker listing QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/pop-peel-studio/index.html'
+      - 'supabase/functions/pop-peel-sticker-commercialize/**'
+      - 'scripts/qa-pop-peel-commercial-sheet.mjs'
+      - '.github/workflows/pop-peel-commercial-sheet-qa.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'public/pop-peel-studio/index.html'
+      - 'supabase/functions/pop-peel-sticker-commercialize/**'
+      - 'scripts/qa-pop-peel-commercial-sheet.mjs'
+      - '.github/workflows/pop-peel-commercial-sheet-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: pop-peel-commercial-sheet-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  commercial-sheet-static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/qa-pop-peel-commercial-sheet.mjs
+      - run: node scripts/qa-pop-peel-commercial-sheet.mjs
