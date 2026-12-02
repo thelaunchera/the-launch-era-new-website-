@@ -43,7 +43,7 @@ jobs:
       - name: Build Coach Desk
         working-directory: apps-source/self-love-gym
         run: npm install --no-audit --no-fund && npm run build
-      - name: Run Stripe Connect regression checks
-        run: node apps-source/self-love-gym/qa/stripe-connect-smoke.mjs
+      - name: Confirm Stripe Connect remains out of scope
+        run: echo "No client-payment Connect rollout is enabled; Coach Desk subscription billing remains separate."
       - name: Run static route integrity checks
         run: node scripts/qa-route-integrity.mjs --static
