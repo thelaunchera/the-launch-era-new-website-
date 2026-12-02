@@ -32,7 +32,7 @@ import CoachCalendar, { formatStart } from './CoachCalendar';
 import VisitResponse from './VisitResponse';
 import ClientProfile from './ClientProfile';
 import CoachEmailPanel from './CoachEmailPanel';
-import { api, auth, coachStripe, ownerAccess, visitConfirmation } from './supabaseClient';
+import { api, auth, coachEmail, coachStripe, ownerAccess, visitConfirmation } from './supabaseClient';
 import type { CoachStripeStatus, VisitStatus } from './supabaseClient';
 import { translateUi } from './i18n';
 import { StripeConnectPanel, StripePaymentsPanel } from './StripeConnectPanel';
@@ -335,7 +335,7 @@ function App() {
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [section, setSection] = useState<Section>(() => { const query = new URLSearchParams(window.location.search); return query.has('stripe') ? 'Memberships' : query.get('payment') === 'success' ? 'Payments' : 'Overview'; });
+  const [section, setSection] = useState<Section>(() => { const query = new URLSearchParams(window.location.search); return query.has('code') && query.has('state') ? 'Settings' : query.has('stripe') ? 'Memberships' : query.get('payment') === 'success' ? 'Payments' : 'Overview'; });
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [calendarFocusDate, setCalendarFocusDate] = useState(today());
   const [modal, setModal] = useState<Kind | null>(null);
@@ -346,6 +346,8 @@ function App() {
   const [language, setLanguage] = useState<Language>(() => localStorage.getItem('selflovegym-language') === 'es' ? 'es' : 'en');
   const [moreOpen, setMoreOpen] = useState(false);
   const [copiedPaymentLink, setCopiedPaymentLink] = useState<string | null>(null);
+  const [emailDraft, setEmailDraft] = useState<{ to:string; subject:string; body:string; clientName:string } | null>(null);
+  const [emailSending, setEmailSending] = useState(false);
   const [stripeStatus, setStripeStatus] = useState<CoachStripeStatus | null>(null);
   const [checkoutBusy, setCheckoutBusy] = useState<string | null>(null);
   const [visitStatuses, setVisitStatuses] = useState<VisitStatus[]>([]);
@@ -1844,6 +1846,17 @@ function App() {
         <button className={moreOpen || ['Sessions', 'Memberships', 'Messages', 'Check-ins', 'Settings'].includes(section) ? 'active' : ''} onClick={() => setMoreOpen(value => !value)} aria-expanded={moreOpen} aria-label={language === 'es' ? 'Más secciones' : 'More sections'}><MoreHorizontal size={20} /><span>{language === 'es' ? 'Más' : 'More'}</span></button>
       </nav>
 
+      {emailDraft && (
+        <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !emailSending) setEmailDraft(null); }}>
+          <form className="modal-card coach-email-compose" onSubmit={async event => { event.preventDefault(); if (!emailDraft) return; setEmailSending(true); setErrorMessage(''); try { await coachEmail.send(emailDraft.to,emailDraft.subject,emailDraft.body,'manual_followup'); setEmailDraft(null); setErrorMessage(language === 'es' ? 'Correo enviado desde tu cuenta conectada.' : 'Email sent from your connected mailbox.'); } catch (cause) { setErrorMessage(cause instanceof Error ? cause.message : 'Email could not be sent.'); } finally { setEmailSending(false); } }}>
+            <div className="modal-header"><div><span className="eyebrow">{language === 'es' ? 'CORREO PARA CLIENTE' : 'CLIENT EMAIL'}</span><h2>{language === 'es' ? 'Revisa y edita antes de enviar' : 'Review and edit before sending'}</h2><p>{emailDraft.clientName}</p></div><button type="button" className="icon-button" onClick={() => setEmailDraft(null)} disabled={emailSending}><X size={20}/></button></div>
+            <label>{language === 'es' ? 'Para' : 'To'}<input type="email" required value={emailDraft.to} onChange={event => setEmailDraft({...emailDraft,to:event.target.value})}/></label>
+            <label>{language === 'es' ? 'Asunto' : 'Subject'}<input required maxLength={200} value={emailDraft.subject} onChange={event => setEmailDraft({...emailDraft,subject:event.target.value})}/></label>
+            <label>{language === 'es' ? 'Mensaje' : 'Message'}<textarea required rows={9} maxLength={12000} value={emailDraft.body} onChange={event => setEmailDraft({...emailDraft,body:event.target.value})}/></label>
+            <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setEmailDraft(null)} disabled={emailSending}>{language === 'es' ? 'Cancelar' : 'Cancel'}</button><button type="submit" className="primary-button" disabled={emailSending}>{emailSending ? (language === 'es' ? 'Enviando…' : 'Sending…') : (language === 'es' ? 'Enviar correo' : 'Send email')}</button></div>
+          </form>
+        </div>
+      )}
       {modal && (
         <div
           className="modal-backdrop"
