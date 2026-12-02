@@ -7,6 +7,6 @@ assert.ok(studio.includes("labSource(r)&&/\\.png$/i.test(r.storage_path||'')"),'
 assert.ok(studio.includes("||hasDriveOriginal(r)"),'Individual and bulk commercial sheets must recognize Drive-backed originals.');
 assert.ok(studio.includes("PNG original (opcional; se usará Drive si está disponible)"),'Bulk commercial sheet must not require a local PNG when Drive may contain the original.');
 for(const value of ['published:false','sale_enabled:false','review_state:"pending"','preview_qa:"pending"'])assert.ok(fn.includes(value),'New listings must remain private and pending: '+value);
-for(const value of ['/auth/v1/user','studio_admins','pop-peel-originals','raw.githubusercontent.com/thelaunchera/todavia-estoy-a-tiempo/main/content-lab/public/resources/','drive.google.com/uc?export=download&id=','drive.usercontent.google.com','isPng'])assert.ok(fn.includes(value),'Missing backend guard: '+value);
+for(const value of ['/auth/v1/user','studio_admins','pop-peel-originals','raw.githubusercontent.com/thelaunchera/todavia-estoy-a-tiempo/main/content-lab/public/resources/','get_pop_peel_drive_import_webhook','hook.us2.make.com','pop-peel-originals/','creator-','isPng'])assert.ok(fn.includes(value),'Missing backend guard: '+value);
 assert.ok(!fn.includes('published:true')&&!fn.includes('sale_enabled:true'),'Commercial listing endpoint must never publish or enable sale.');
 console.log('Pop & Peel commercial sticker listing safety checks passed.');
