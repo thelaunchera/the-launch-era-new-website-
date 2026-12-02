@@ -124,6 +124,55 @@ export const visitConfirmation = {
   },
 };
 
+export type CoachStripeStatus = {
+  ok?: boolean;
+  connected: boolean;
+  status: 'not_connected' | 'onboarding' | 'restricted' | 'active';
+  accountId?: string;
+  chargesEnabled: boolean;
+  payoutsEnabled: boolean;
+  detailsSubmitted: boolean;
+  requirementsDue?: string[];
+  disabledReason?: string | null;
+};
+export type StripeOnlinePayment = {
+  id: string;
+  client_id?: string | null;
+  membership_id?: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+  payment_type: string;
+  customer_email?: string | null;
+  description?: string;
+  created_at: string;
+};
+export const coachStripe = {
+  async invoke(name: string, body: Record<string, unknown>) {
+    const { data, error } = await supabase.functions.invoke(name, { body });
+    if (error) throw new Error(error.message || 'Stripe request failed');
+    if (!data?.ok) throw new Error(data?.error || 'Stripe request failed');
+    return data;
+  },
+  async status(): Promise<CoachStripeStatus> {
+    return this.invoke('coach-stripe-connect', { action: 'status' });
+  },
+  async onboard(): Promise<{ url?: string; connected?: boolean }> {
+    return this.invoke('coach-stripe-connect', { action: 'onboard' });
+  },
+  async syncMembershipPrice(input: { membershipId: string; name: string; amount: number; interval: 'Monthly' | 'Weekly' | 'One-time' }) {
+    return this.invoke('coach-stripe-service', input);
+  },
+  async createCheckout(input: { membershipId: string; clientId: string }): Promise<{ url: string; sessionId: string }> {
+    return this.invoke('coach-stripe-checkout', input);
+  },
+  async payments(): Promise<StripeOnlinePayment[]> {
+    const { data, error } = await supabase.from('coach_payments').select('*').order('created_at', { ascending: false }).limit(50);
+    if (error) throw error;
+    return (data ?? []) as StripeOnlinePayment[];
+  },
+};
+
 export const ownerAccess = {
   async isOwner() {
     const { data: user } = await supabase.auth.getUser();
