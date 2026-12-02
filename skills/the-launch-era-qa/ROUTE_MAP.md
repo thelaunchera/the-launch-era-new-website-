@@ -1916,3 +1916,5 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 - Follow-up preference controls remain off by default; the scheduler/event triggers are not part of this email-provider switch.
 
 - Additional safe QA: the send scenario received a deliberately invalid recipient and followed its Resend error-handler path (HTTP 502); no outbound email was delivered. All four Make scenarios report active status and a healthy Resend connection.
+
+- Sender isolation refinement: the dedicated Make send scenario now sends from `Self Love Gym <coaching@thelaunchera.com>` (not TLE's general `hello@` address); Reply-To remains the same dedicated coaching inbox.
