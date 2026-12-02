@@ -1,3 +1,7 @@
+## 2026-12-02 — Analytics idempotency index and paid-order class correction
+- Follow-up schema review found that a partial unique index on nullable `source_event_id` is not a safe conflict target for PostgREST `on_conflict=source_event_id`. Replaced it with a full unique index; PostgreSQL still permits multiple NULL values.
+- Expanded checkout-attribution traffic class validation to include `bot`. Studio separates paid visitor, internal, test, bot and unclassified orders; only visitor-attributed orders count as customer conversions.
+
 ## 2026-12-02 — Pop & Peel analytics overcounted clicks and owner activity (FIX IN REVIEW)
 - Symptom: raw page views/sessions and some `view_item` events included owner verification activity; product-card clicks were treated as product views. Historical pending/test order rows had previously polluted the commercial interpretation.
 - Verified source cause: `public/pop-and-peel/analytics.js` emitted `view_item` on `[data-open]` click and owner mode returned before recording any event. The Studio analytics panel counted every event row without a traffic-class filter and displayed pre-filter daily archives as if comparable.
