@@ -8,6 +8,8 @@ on:
       - "public/shared/**"
       - "public/email-preferences/**"
       - "public/command-center/vendor/supabase-js-v2.57.0.umd.js"
+      - "supabase/functions/slg-app-auth-link/**"
+      - "supabase/migrations/*slg_free_app_auth_link_resend.sql"
       - "skills/the-launch-era-qa/**"
       - "scripts/qa-route-integrity.mjs"
       - ".github/workflows/pages.yml"
