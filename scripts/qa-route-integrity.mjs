@@ -80,10 +80,13 @@ function staticChecks(){
  const metaContent=(attribute,value)=>metaTags.find(tag=>tag.includes(attribute+'="'+value+'"'))?.match(/\bcontent=(["'])(.*?)\1/i)?.[2]?.trim();
  const decodeSeo=value=>value?.replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
  const decodedTitle=decodeSeo(pageTitle);
+ const decodedDescription=decodeSeo(metaContent('name','description'));
  if(!decodedTitle||!decodedTitle.includes('Pop & Peel Studio')||decodeSeo(metaContent('property','og:title'))!==decodedTitle||decodeSeo(metaContent('name','twitter:title'))!==decodedTitle)
   errors.push('Pop & Peel title, Open Graph title and Twitter title must match');
+ if(!decodedDescription||decodeSeo(metaContent('property','og:description'))!==decodedDescription||decodeSeo(metaContent('name','twitter:description'))!==decodedDescription)
+  errors.push('Pop & Peel meta description, Open Graph description and Twitter description must match');
  const schemaMatch=popPeelHome.match(/<script[^>]*id=["']ppSeoSchema["'][^>]*>([\s\S]*?)<\/script>/i);
- if(schemaMatch){try{const graph=JSON.parse(schemaMatch[1])["@graph"];const catalog=graph.find(item=>item["@type"]==="CollectionPage");if(!catalog||decodeSeo(catalog.name)!==decodedTitle)errors.push('Pop & Peel structured-data name must match its SEO title');}catch{errors.push('Pop & Peel structured data must contain valid JSON-LD');}}
+ if(schemaMatch){try{const graph=JSON.parse(schemaMatch[1])["@graph"];const catalog=graph.find(item=>item["@type"]==="CollectionPage");if(!catalog||decodeSeo(catalog.name)!==decodedTitle)errors.push('Pop & Peel structured-data name must match its SEO title');if(!catalog||decodeSeo(catalog.description)!==decodedDescription)errors.push('Pop & Peel structured-data description must match its SEO description');}catch{errors.push('Pop & Peel structured data must contain valid JSON-LD');}}
  else errors.push('Pop & Peel structured data is missing');
  if(!popPeelHome.includes('rel="canonical" href="https://thelaunchera.com/"'))errors.push('Pop & Peel storefront homepage missing root canonical');
  if(!/<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*index/i.test(popPeelHome))errors.push('Pop & Peel storefront homepage must remain indexable');
