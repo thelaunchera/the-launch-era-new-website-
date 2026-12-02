@@ -1,6 +1,7 @@
 const PROJECT = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const ALLOWED = new Set(["https://thelaunchera.com", "https://www.thelaunchera.com", "http://localhost:5173"]);\nconst allowedOrigin = (origin: string) => ALLOWED.has(origin) || /^https:\\/\\/[a-z0-9-]+\\.the-launch-era-new-website\\.pages\\.dev$/i.test(origin);
+const ALLOWED = new Set(["https://thelaunchera.com", "https://www.thelaunchera.com", "http://localhost:5173"]);
+const allowedOrigin = (origin: string) => ALLOWED.has(origin) || /^https:\/\/[a-z0-9-]+\.the-launch-era-new-website\.pages\.dev$/i.test(origin);
 const SENDER = "Self Love Gym <hello@thelaunchera.com>";
 const REPLY_ADDRESS = "coaching@thelaunchera.com";
 const RECEIVING_ADDRESS = "d2021805@nupelke.resend.app";
