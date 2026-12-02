@@ -1984,3 +1984,10 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - The separate Cloudflare Workers & Pages integration comment for the same PR reports the `the-launch-era-new-website` Worker build as FAILED / Not deployed (build `a54a9ef9-ea5d-4121-94f1-a7bc9f466053`); detailed Cloudflare build logs require the connected Cloudflare dashboard and are not available through the current tools. The Pages bot success is not evidence that the Worker deployed.
 - Actual production publication is handled by `.github/workflows/pages.yml` on `main`, which assembles the standalone `public/pop-peel-studio/` directory into the GitHub Pages artifact. It is not the Cloudflare Worker preview. Do not run that workflow from a feature branch because it deploys the production custom domain.
 - Status: feature code and authenticated backend are on PR #842; Cloudflare Worker preview failed; GitHub Pages branch preview is not configured. Use the actual private Studio URL for current production access, but do not claim the new button is live until PR merge, GitHub Pages publish, and authenticated iPhone/browser click-through succeed.
+
+
+## 2026-12-02 — Commercial sticker listing workflow published to production
+- PR #842 merged to `main` as `a89821c4fd198dfada2e308558c301eb412aa303`.
+- GitHub Pages workflow run #46872531402 completed successfully. Its build and route verification steps passed, including the private Studio route and storefront route checks.
+- Production source verified at `https://thelaunchera.com/pop-peel-studio/` with a cache-busting query: the live HTML contains the `Crear ficha comercial` action and calls `pop-peel-sticker-commercialize`. The Supabase Edge Function is ACTIVE v1 with JWT verification enabled.
+- Owner path: Store → Sticker Library → Sin ficha comercial → Crear ficha comercial. New rows remain unpublished, sale-disabled and pending quality review. No sticker records were bulk-converted. Authenticated owner click-through / first draft creation remains the final functional check; do not claim a real draft was created before the owner tests one.
