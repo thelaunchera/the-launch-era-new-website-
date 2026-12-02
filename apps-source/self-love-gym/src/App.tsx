@@ -331,7 +331,7 @@ function App() {
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [section, setSection] = useState<Section>('Overview');
+  const [section, setSection] = useState<Section>(() => { const query = new URLSearchParams(window.location.search); return query.has('stripe') ? 'Memberships' : query.get('payment') === 'success' ? 'Payments' : 'Overview'; });
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [calendarFocusDate, setCalendarFocusDate] = useState(today());
   const [modal, setModal] = useState<Kind | null>(null);
