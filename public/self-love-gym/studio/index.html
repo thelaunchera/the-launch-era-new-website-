@@ -522,6 +522,62 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 }
 @media(prefers-reduced-motion:reduce){#app:not([hidden]) .sidebar{transition:none!important}}
 
+
+/* Self Love Gym — private marketing workspace */
+.marketing-intro{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(220px,.85fr);gap:18px;align-items:stretch;margin-bottom:16px}
+.marketing-hero{padding:24px;background:#211c1f;color:#fff;border-radius:16px;min-width:0}
+.marketing-hero .eyebrow{color:#efc3d2}.marketing-hero h2{font:800 clamp(27px,4vw,42px)/1.05 "Outfit",sans-serif;letter-spacing:-.045em;margin:10px 0}
+.marketing-hero p{color:#e2d8dd;max-width:620px;font-size:13px;margin:0;line-height:1.65}
+.marketing-photo{width:100%;height:100%;min-height:170px;max-height:220px;object-fit:cover;border-radius:16px}
+.marketing-metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}
+.marketing-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.marketing-toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid #f0e7eb}
+.marketing-toolbar input,.marketing-toolbar select,.marketing-form input,.marketing-form select,.marketing-form textarea{min-width:0;border:1px solid #e4d6dd;border-radius:9px;padding:10px 11px;background:#fff;color:#282126}
+.marketing-toolbar input{flex:1 1 180px}
+.marketing-toolbar select{flex:0 1 160px}
+.marketing-list{display:grid;gap:10px;padding:14px}
+.marketing-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;padding:15px;border:1px solid #eee4e8;border-radius:12px;background:#fff;min-width:0}
+.marketing-item h3{font:700 15px "Outfit",sans-serif;margin:0 0 5px}
+.marketing-item p{font-size:12px;color:#746970;line-height:1.55;margin:5px 0;overflow-wrap:anywhere}
+.marketing-meta{display:flex;gap:7px;flex-wrap:wrap;font-size:10px;color:#8b6b79}
+.marketing-tag{border-radius:20px;padding:4px 8px;background:#f8edf1;color:#754357;font-weight:800}
+.marketing-item-actions{display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap}
+.marketing-item-actions button{border:1px solid #e8dbe1;border-radius:8px;background:#fff;padding:8px 10px;font-size:11px;font-weight:800;color:#553345}
+.marketing-form{padding:17px;display:grid;gap:12px}
+.marketing-form[hidden]{display:none}
+.marketing-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.marketing-form label{display:grid;gap:5px;font-size:10px;font-weight:800;color:#806d76;min-width:0}
+.marketing-form input,.marketing-form select,.marketing-form textarea{width:100%;font:500 13px "DM Sans",sans-serif}
+.marketing-form textarea{min-height:150px;resize:vertical;line-height:1.55}
+.marketing-form .wide{grid-column:1/-1}
+.marketing-editor-actions{display:flex;gap:8px;flex-wrap:wrap}
+.marketing-ideas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.marketing-idea{padding:16px;border:1px solid #eadde2;border-radius:13px;background:#fff}
+.marketing-idea strong{font:700 14px "Outfit",sans-serif;display:block;margin-bottom:6px}
+.marketing-idea p{font-size:11px;color:#786b72;line-height:1.55;margin:0}
+.marketing-email-sequence{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.marketing-email-card{display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px;align-items:center;padding:12px;border:1px solid #eadde2;border-radius:12px;background:#fff;min-width:0}
+.marketing-email-card img{width:100px;height:108px;object-fit:cover;border-radius:9px}
+.marketing-email-card strong{font:700 13px "Outfit",sans-serif}
+.marketing-email-card p{font-size:11px;color:#756971;line-height:1.5;margin:4px 0}
+.marketing-assets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.marketing-asset{min-width:0}.marketing-asset img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
+.marketing-asset span{display:block;font-size:10px;font-weight:800;margin-top:5px;color:#70515f}
+.marketing-note{padding:12px 14px;border-radius:10px;background:#fbf2f5;color:#715363;font-size:11px;line-height:1.55;margin-top:12px}
+@media(max-width:750px){
+ .marketing-intro{grid-template-columns:1fr}.marketing-photo{height:155px;min-height:0}
+ .marketing-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .marketing-ideas{grid-template-columns:1fr}
+ .marketing-email-sequence{grid-template-columns:1fr}
+ .marketing-email-card{grid-template-columns:84px minmax(0,1fr)}
+ .marketing-email-card img{width:84px;height:94px}
+ .marketing-form-grid{grid-template-columns:1fr}
+ .marketing-form .wide{grid-column:auto}
+ .marketing-item{grid-template-columns:1fr}
+ .marketing-item-actions{justify-content:flex-start}
+ .marketing-assets{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
 </style>
 </head>
 <body>
@@ -551,6 +607,7 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 <button type="button" data-icon="▥" aria-label="analytics" title="analytics" data-page="analytics">Analytics</button>
 <button type="button" data-icon="$" aria-label="checkouts" title="checkouts" data-page="checkouts">Checkouts <span id="checkout-today-count" hidden>0</span></button>
 <button type="button" data-icon="♡" aria-label="freebies" title="freebies" data-page="freebies">Freebie orders</button>
+<button type="button" data-icon="✎" aria-label="marketing" title="marketing" data-page="marketing">Marketing</button>
 <button type="button" data-icon="♢" aria-label="notifications" title="notifications" data-page="notifications">Notifications <span id="notification-unread" hidden>0</span></button>
 </nav>
 <div class="side-bottom"><span class="eyebrow">PRIVATE ACCESS</span><small id="admin-email"></small><a href="https://thelaunchera.com/self-love-gym/" target="_blank" rel="noopener">Open marketing site</a><button id="signout" type="button">Sign out</button></div>
@@ -627,6 +684,67 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 </div>
 <div class="panel"><div class="panel-head"><h2>Free Workout App requests</h2><small id="freebie-count">—</small></div><div class="toolbar"><input id="freebie-search" type="search" placeholder="Search email or name" aria-label="Search freebie orders"><select id="freebie-status" aria-label="Filter delivery status"><option value="all">All deliveries</option><option value="sent">Sent</option><option value="pending">Pending</option><option value="failed">Failed</option></select></div><div id="freebie-list" class="list"></div></div>
 </section>
+
+<section id="page-marketing" hidden>
+ <div class="marketing-intro">
+  <div class="marketing-hero"><div class="eyebrow">SELF LOVE GYM · MARKETING DESK</div><h2>Make every small step <em>count.</em></h2><p>Plan your campaigns, write social content, organize email follow-ups and keep the brand's original photography in one private workspace.</p></div>
+  <img class="marketing-photo" src="https://thelaunchera.com/self-love-gym/photos/hero.png" alt="Original Self Love Gym landing page photography" loading="lazy">
+ </div>
+ <div class="metrics marketing-metrics">
+  <div class="metric"><strong id="marketing-total">—</strong><span>ALL CONTENT</span></div>
+  <div class="metric"><strong id="marketing-drafts">—</strong><span>DRAFTS</span></div>
+  <div class="metric"><strong id="marketing-scheduled">—</strong><span>SCHEDULED</span></div>
+  <div class="metric"><strong id="marketing-published">—</strong><span>PUBLISHED</span></div>
+ </div>
+ <div class="marketing-ideas">
+  <article class="marketing-idea"><strong>01 · Free Workout App</strong><p>Reach beginners with approachable movement, clear free-access messaging and a simple app-opening CTA.</p></article>
+  <article class="marketing-idea"><strong>02 · Coach Desk</strong><p>Show fitness coaches how check-ins, client follow-ups and organized sessions can fit into a lighter workflow.</p></article>
+  <article class="marketing-idea"><strong>03 · Community & consistency</strong><p>Build trust through realistic beginner tips, small wins, encouragement and useful reminders instead of pressure.</p></article>
+ </div>
+ <section class="panel">
+  <div class="panel-head"><div><h2>Campaign & content planner</h2><small id="marketing-count">Your private marketing library</small></div><button type="button" class="btn small pink" id="marketing-new">+ New content</button></div>
+  <form id="marketing-form" class="marketing-form" hidden>
+   <input id="marketing-id" type="hidden">
+   <div class="marketing-form-grid">
+    <label>Content type<select id="marketing-type"><option value="post">Social post</option><option value="email">Email</option><option value="campaign">Campaign</option></select></label>
+    <label>Channel<select id="marketing-channel"><option value="instagram">Instagram</option><option value="pinterest">Pinterest</option><option value="email">Email</option><option value="website">Website</option><option value="youtube">YouTube</option><option value="other">Other</option></select></label>
+    <label>Status<select id="marketing-status"><option value="idea">Idea</option><option value="draft" selected>Draft</option><option value="scheduled">Scheduled</option><option value="published">Published</option><option value="paused">Paused</option><option value="archived">Archived</option></select></label>
+    <label>Language<select id="marketing-language"><option value="en">English</option><option value="es">Español</option><option value="both">Bilingual</option></select></label>
+    <label class="wide">Title<input id="marketing-title" maxlength="180" required placeholder="e.g. Your first 10-minute workout"></label>
+    <label>Publish date & time<input id="marketing-date" type="datetime-local"></label>
+    <label>Email subject<input id="marketing-subject" maxlength="180" placeholder="Optional email subject"></label>
+    <label class="wide">Image URL<input id="marketing-image" maxlength="1000" placeholder="Use an original Self Love Gym photo URL"></label>
+    <label class="wide">Caption / email copy / campaign details<textarea id="marketing-body" maxlength="12000" placeholder="Write the content here…"></textarea></label>
+    <label class="wide">Private notes<textarea id="marketing-notes" maxlength="4000" placeholder="Add internal notes, hashtags, CTA or creative direction…"></textarea></label>
+   </div>
+   <div class="marketing-editor-actions"><button type="submit" class="btn pink" id="marketing-save">Save content</button><button type="button" class="btn ghost" id="marketing-cancel">Cancel</button><span id="marketing-form-status" class="mini-note" role="status"></span></div>
+  </form>
+  <div class="marketing-toolbar">
+   <input id="marketing-search" type="search" placeholder="Search your content" aria-label="Search marketing content">
+   <select id="marketing-filter-type" aria-label="Filter content type"><option value="all">All content</option><option value="post">Social posts</option><option value="email">Emails</option><option value="campaign">Campaigns</option></select>
+   <select id="marketing-filter-status" aria-label="Filter status"><option value="all">All statuses</option><option value="idea">Idea</option><option value="draft">Draft</option><option value="scheduled">Scheduled</option><option value="published">Published</option><option value="paused">Paused</option><option value="archived">Archived</option></select>
+  </div>
+  <div id="marketing-list" class="marketing-list"><p class="mini-note">Loading your marketing library…</p></div>
+ </section>
+ <section class="panel" style="margin-top:14px">
+  <div class="panel-head"><div><h2>Email follow-up sequence</h2><small>Connected to the existing Free Workout App delivery automation</small></div><span class="marketing-tag">Day 1 + Day 3</span></div>
+  <div class="marketing-email-sequence" style="padding:14px">
+   <article class="marketing-email-card"><img src="https://thelaunchera.com/self-love-gym/photos/workouts.png" alt="Original Self Love Gym workouts photo" loading="lazy"><div><strong>Day 1 · A small step still counts</strong><p>Gentle reminder to try one beginner-friendly workout. Free App CTA. Uses the original workouts photograph.</p></div></article>
+   <article class="marketing-email-card"><img src="https://thelaunchera.com/self-love-gym/photos/hero.png" alt="Original Self Love Gym hero photo" loading="lazy"><div><strong>Day 3 · Progress without pressure</strong><p>Encouragement to return whenever it feels right. Free App CTA. Uses the original landing hero photograph.</p></div></article>
+  </div>
+  <div class="marketing-note">The sequence remains on its existing schedule. Editing marketing drafts here does not automatically send or publish them. Email automation is managed separately and only the approved Self Love Gym templates are connected.</div>
+ </section>
+ <section class="panel" style="margin-top:14px">
+  <div class="panel-head"><div><h2>Original brand photo library</h2><small>Approved landing-page photographs only</small></div><a href="https://thelaunchera.com/self-love-gym/" target="_blank" rel="noopener">View landing page</a></div>
+  <div class="marketing-assets" style="padding:14px">
+   <div class="marketing-asset"><img src="https://thelaunchera.com/self-love-gym/photos/hero.png" alt="Self Love Gym original hero photo" loading="lazy"><span>Hero</span></div>
+   <div class="marketing-asset"><img src="https://thelaunchera.com/self-love-gym/photos/workouts.png" alt="Self Love Gym original workouts photo" loading="lazy"><span>Workouts</span></div>
+   <div class="marketing-asset"><img src="https://thelaunchera.com/self-love-gym/photos/coach.png" alt="Self Love Gym original Coach Desk photo" loading="lazy"><span>Coach Desk</span></div>
+   <div class="marketing-asset"><img src="https://thelaunchera.com/self-love-gym/photos/contact.png" alt="Self Love Gym original contact photo" loading="lazy"><span>Contact</span></div>
+  </div>
+ </section>
+</section>
+
 <section id="page-notifications" hidden>
 <div class="panel"><div class="panel-head"><h2>Studio notifications</h2><button type="button" class="btn small ghost" id="mark-notifications-read">Mark all read</button></div><div id="notifications-list" class="list"></div></div>
 <div class="tip">New freebie requests and delivery problems appear here automatically.</div>
@@ -642,7 +760,7 @@ const $=id=>document.getElementById(id);
 let rows=[],selected=null,currentPage="overview",loading=false,ownerReady=false,activeUser=null;
 let studioLang=(()=>{try{const saved=localStorage.getItem("slg-studio-language");return (saved===null?localStorage.getItem("slg-site-lang"):saved)==="es"?"es":"en"}catch{return "en"}})();
 const studioDictionary={
- "Overview":"Resumen","Inquiries":"Consultas","Products & links":"Productos y enlaces","Analytics":"Estadísticas","Checkouts":"Checkouts","Freebie orders":"Solicitudes gratuitas","Notifications":"Notificaciones",
+ "Overview":"Resumen","Inquiries":"Consultas","Products & links":"Productos y enlaces","Analytics":"Estadísticas","Checkouts":"Checkouts","Freebie orders":"Solicitudes gratuitas","Marketing":"Marketing","Notifications":"Notificaciones",
  "PRIVATE ACCESS":"ACCESO PRIVADO","Open marketing site":"Abrir sitio web","Sign out":"Cerrar sesión","SELF LOVE GYM / ADMIN":"SELF LOVE GYM / ADMINISTRACIÓN",
  "Your space.":"Tu espacio.","Organized.":"Organizado.","Owner access only. Powered by The Launch Era.":"Acceso exclusivo para la propietaria. Con tecnología de The Launch Era.",
  "Welcome back.":"Qué bueno tenerte de vuelta.","Use your existing Self Love Gym administrator email and password. There is no public signup for Studio.":"Inicia sesión con el correo y la contraseña de administradora de Self Love Gym. El Studio no tiene registro público.",
@@ -747,17 +865,17 @@ function setStudioLanguage(language){
  applyStudioLanguage();renderList();renderDetail();
  if(currentPage==="analytics")loadAnalytics();
  if(currentPage==="freebies")loadFreebies();
- if(currentPage==="notifications")loadNotifications();
+ if(currentPage==="notifications")loadNotifications();if(currentPage==="marketing")loadMarketing();
 }
 const formatDate=v=>new Intl.DateTimeFormat(studioLang==="es"?"es-419":"en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}).format(new Date(v));
 const statusLabels={new:"New",contacted:"Contacted",in_progress:"In progress",resolved:"Resolved"};
 const topicLabels={general:"General question",free_workout:"Free workouts",coach_desk:"Coach Desk",billing:"Billing",other:"Other"};
 function setError(id,text){$(id).textContent=text||""}
 function setBusy(b){loading=b;$("refresh").disabled=b;$("refresh").textContent=b?(studioLang==="es"?"Actualizando…":"Refreshing…"):(studioLang==="es"?"↻ Actualizar":"↻ Refresh")}
-function setPage(page){currentPage=page;for(const p of ["overview","inquiries","products","analytics","checkouts","freebies","notifications"])$("page-"+p).hidden=p!==page;
+function setPage(page){currentPage=page;for(const p of ["overview","inquiries","products","analytics","checkouts","freebies","marketing","notifications"])$("page-"+p).hidden=p!==page;
  document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",b.dataset.page===page?"page":"false"));
- const headings=studioLang==="es"?{overview:"Tu <em>resumen.</em>",inquiries:"Tus <em>consultas.</em>",products:"Productos <em>y enlaces.</em>",analytics:"Tus <em>estadísticas.</em>",freebies:"Solicitudes <em>gratuitas.</em>",notifications:"Tus <em>notificaciones.</em>",checkouts:"Tus <em>checkouts.</em>"}:{overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>",analytics:"Your <em>analytics.</em>",freebies:"Freebie <em>orders.</em>",notifications:"Your <em>notifications.</em>",checkouts:"Your <em>checkouts.</em>"};
- $("page-title").innerHTML=headings[page];if(page==="inquiries")renderList();if(page==="analytics")loadAnalytics();if(page==="checkouts")loadCheckouts();if(page==="freebies")loadFreebies();if(page==="notifications")loadNotifications();
+ const headings=studioLang==="es"?{overview:"Tu <em>resumen.</em>",inquiries:"Tus <em>consultas.</em>",products:"Productos <em>y enlaces.</em>",analytics:"Tus <em>estadísticas.</em>",freebies:"Solicitudes <em>gratuitas.</em>",notifications:"Tus <em>notificaciones.</em>",checkouts:"Tus <em>checkouts.</em>",marketing:"Tu <em>marketing.</em>"}:{overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>",analytics:"Your <em>analytics.</em>",freebies:"Freebie <em>orders.</em>",notifications:"Your <em>notifications.</em>",checkouts:"Your <em>checkouts.</em>",marketing:"Your <em>marketing.</em>"};
+ $("page-title").innerHTML=headings[page];if(page==="inquiries")renderList();if(page==="analytics")loadAnalytics();if(page==="checkouts")loadCheckouts();if(page==="freebies")loadFreebies();if(page==="notifications")loadNotifications();if(page==="marketing")loadMarketing();
 }
 function labels(v){return topicLabels[v]||"General"}
 function make(tag,cl,txt){const el=document.createElement(tag);if(cl)el.className=cl;if(txt!==undefined)el.textContent=txt;return el}
@@ -850,7 +968,7 @@ async function refresh(){
    if(currentPage==="analytics")await loadAnalytics();
    if(currentPage==="checkouts")await loadCheckouts();
    if(currentPage==="freebies")await loadFreebies();
-   if(currentPage==="notifications")await loadNotifications();
+   if(currentPage==="notifications")await loadNotifications();if(currentPage==="marketing")await loadMarketing();
    $("current-date").textContent="Updated "+new Intl.DateTimeFormat(studioLang==="es"?"es-419":"en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"}).format(new Date());
  }catch(e){setError("workspace-alert","Could not load inquiries. "+(e.message||"Please try refreshing."))}
  finally{setBusy(false)}
