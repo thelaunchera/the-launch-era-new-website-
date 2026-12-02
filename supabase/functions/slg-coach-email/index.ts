@@ -21,8 +21,8 @@ const sha256 = async (value:string) => new Uint8Array(await crypto.subtle.digest
 async function digest(value:string) { return [...await sha256(value)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
 function encryptionKey() {
   if (!TOKEN_KEY) throw new Error("Email security is not configured. Add SLG_EMAIL_TOKEN_ENCRYPTION_KEY to Supabase secrets.");
-  const raw=dec(TOKEN_KEY);
-  if(raw.length!==32) throw new Error("SLG_EMAIL_TOKEN_ENCRYPTION_KEY must be a base64-encoded 32-byte key.");
+  if (TOKEN_KEY.length < 32) throw new Error("SLG_EMAIL_TOKEN_ENCRYPTION_KEY must contain at least 32 random characters.");
+  const raw = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(TOKEN_KEY));
   return crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["encrypt","decrypt"]);
 }
 async function seal(value:string) {
