@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, CircleAlert, ExternalLink, Link2, RefreshCw, ShieldCheck } from 'lucide-react';
 import { coachStripe } from './supabaseClient';
-import type { CoachStripeStatus } from './supabaseClient';
+import type { CoachStripeStatus, StripeOnlineSubscription } from './supabaseClient';
 import './StripeConnectPanel.css';
 
 type Props = {
@@ -106,13 +106,18 @@ type ActivityProps = { mode: 'demo' | 'account'; language: 'en' | 'es' };
 export function StripePaymentsPanel({ mode, language }: ActivityProps) {
   const es = language === 'es';
   const [rows, setRows] = useState<any[]>([]);
+  const [subscriptions, setSubscriptions] = useState<StripeOnlineSubscription[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     if (mode !== 'account') return;
     setBusy(true); setError('');
-    try { setRows(await coachStripe.payments()); }
+    try {
+      const [paymentRows, subscriptionRows] = await Promise.all([coachStripe.payments(), coachStripe.subscriptions()]);
+      setRows(paymentRows);
+      setSubscriptions(subscriptionRows);
+    }
     catch (cause) { setError(cause instanceof Error ? cause.message : (es ? 'No se pudieron cargar los pagos.' : 'Could not load payments.')); }
     finally { setBusy(false); }
   }, [mode, es]);
@@ -134,6 +139,13 @@ export function StripePaymentsPanel({ mode, language }: ActivityProps) {
           <div className="stripe-online-amount"><strong>{new Intl.NumberFormat(es ? 'es-US' : 'en-US',{style:'currency',currency:String(row.currency||'usd').toUpperCase()}).format(Number(row.amount||0)/100)}</strong><span className={'stripe-payment-status '+String(row.status)}>{row.status === 'succeeded' ? (es ? 'Pagado' : 'Paid') : row.status === 'failed' ? (es ? 'Fallido' : 'Failed') : row.status === 'refunded' ? (es ? 'Reembolsado' : 'Refunded') : row.status === 'partially_refunded' ? (es ? 'Reembolso parcial' : 'Partially refunded') : (es ? 'Pendiente' : 'Pending')}</span></div>
         </div>
       )) : <p className="stripe-online-empty">{es ? 'Todavía no hay pagos online confirmados.' : 'No Stripe-confirmed online payments yet.'}</p>}
+      <div className="stripe-subscription-heading"><strong>{es ? 'Suscripciones de clientes' : 'Client subscriptions'}</strong><span>{subscriptions.length}</span></div>
+      {subscriptions.length ? subscriptions.map(subscription => (
+        <div className="stripe-online-row" key={subscription.id}>
+          <div><strong>{subscription.client_name || (es ? 'Cliente' : 'Client')}</strong><span>{es ? 'Membresía' : 'Membership'} · {subscription.current_period_end ? (es ? 'Periodo hasta ' : 'Period through ') + new Date(subscription.current_period_end).toLocaleDateString(es ? 'es-US' : 'en-US') : (es ? 'Sin fecha de renovación' : 'No renewal date')}</span></div>
+          <div className="stripe-online-amount"><span className={'stripe-payment-status '+subscription.status}>{subscription.status.replaceAll('_',' ')}</span><span>{subscription.cancel_at_period_end ? (es ? 'Cancela al finalizar el periodo' : 'Cancels at period end') : ''}</span></div>
+        </div>
+      )) : <p className="stripe-online-empty">{es ? 'Todavía no hay suscripciones conectadas.' : 'No connected client subscriptions yet.'}</p>}
     </section>
   );
 }
