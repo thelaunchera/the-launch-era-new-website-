@@ -7,6 +7,8 @@ on:
     paths:
       - "apps-source/self-love-gym/**"
       - "supabase/functions/coach-stripe-*/**"
+      - "supabase/functions/slg-*/**"
+      - "public/self-love-gym/**"
       - "supabase/migrations/20261202*.sql"
       - ".github/workflows/coach-desk-ci.yml"
   pull_request:
@@ -34,5 +36,22 @@ jobs:
       - name: Build Coach Desk
         working-directory: apps-source/self-love-gym
         run: npm install --no-audit --no-fund && npm run build
+      - name: Check Studio and landing page JavaScript
+        run: |
+          node --input-type=commonjs - <<'NODE'
+          const fs = require('node:fs');
+          for (const [file, output] of [
+            ['public/self-love-gym/studio/index.html', '/tmp/slg-studio.mjs'],
+            ['public/self-love-gym/index.html', '/tmp/slg-landing.js']
+          ]) {
+            const html = fs.readFileSync(file, 'utf8');
+            const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+              .map(match => match[1].trim()).filter(Boolean);
+            if (!scripts.length) throw new Error('No inline scripts found in ' + file);
+            fs.writeFileSync(output, scripts.join('\\n;\\n'));
+          }
+          NODE
+          node --check /tmp/slg-studio.mjs
+          node --check /tmp/slg-landing.js
       - name: Run Stripe Connect regression checks
         run: node apps-source/self-love-gym/qa/stripe-connect-smoke.mjs
