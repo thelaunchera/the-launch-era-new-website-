@@ -1914,3 +1914,5 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 - QA so far: inbox-list webhook returned HTTP 200 with an empty list. A reply test using deliberately invalid thread/email IDs reached Resend and correctly produced the not-found error path; no real email was sent. Real outbound delivery, real inbound forwarding, and a real threaded reply remain unverified.
 - The Edge Function/UI changes are committed to the PR branch only. The deployed `slg-coach-email` function has not been replaced; PR #860 remains draft/unmerged. Do not enable automatic follow-ups or release the frontend until forwarding and end-to-end QA pass.
 - Follow-up preference controls remain off by default; the scheduler/event triggers are not part of this email-provider switch.
+
+- Additional safe QA: the send scenario received a deliberately invalid recipient and followed its Resend error-handler path (HTTP 502); no outbound email was delivered. All four Make scenarios report active status and a healthy Resend connection.
