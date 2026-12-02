@@ -1,4 +1,4 @@
-import { copyFile, cp, mkdir, readFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, readFile, rm } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 const root = process.cwd();
 const gameSource = resolve(root, "public/play/sticker-studio-challenge/index.html");
@@ -16,6 +16,8 @@ const staticAppAssets = [
   { source: resolve(root, "public/command-center/vendor/supabase-js-v2.57.0.umd.js"), target: "command-center/vendor/supabase-js-v2.57.0.umd.js" },
 ];
 for (const outputRoot of outputRoots) {
+  // The retired coaching URL is kept in source until dependencies are fully retired, but never shipped.
+  await rm(resolve(outputRoot, "apps/self-love-gym-coaching"), { recursive: true, force: true });
   for (const asset of staticAppAssets) {
     const target = resolve(outputRoot, asset.target);
     await mkdir(dirname(target), { recursive: true });

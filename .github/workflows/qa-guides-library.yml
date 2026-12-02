@@ -19,7 +19,6 @@ on:
       - "scripts/qa-guides-inquiry-motion.cjs"
       - "scripts/qa-guides-subscribe-endpoint.mjs"
       - ".github/workflows/qa-guides-library.yml"
-      - "public/sitemap.xml"
   workflow_dispatch:
 permissions:
   contents: read
@@ -42,6 +41,7 @@ jobs:
           node scripts/qa-guides-ios-skip.mjs
           node scripts/qa-route-integrity.mjs --static
       - name: Probe live subscriber endpoint without creating contacts or email
+        if: github.event_name == 'workflow_dispatch'
         run: node scripts/qa-guides-subscribe-endpoint.mjs
       - uses: oven-sh/setup-bun@v2
         with:
