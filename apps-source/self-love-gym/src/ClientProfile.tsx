@@ -29,7 +29,7 @@ type Props = {
 
 const dateLabel = (value: string, lang: 'en' | 'es') => value
   ? new Date(value + 'T12:00:00').toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-US', { day:'numeric', month:'short', year:'numeric' }) : '—';
-const usd = (num: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(num);
+const usd = (num: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(num);
 
 export default function ClientProfile({ language: lang, client, sessions, payments, memberships, checkins, onBack, onEdit, onNewSession, onOpenCalendar, stripeReady, onAddOffer, onEditOffer, onCreatePaymentLink, onCopyPaymentLink, onSendPaymentLink }: Props) {
   const es = lang === 'es';
