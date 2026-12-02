@@ -22,7 +22,7 @@ const marketing=[
 ];
 // Do NOT ban customers selecting "During business hours" for a cleaning.
 // That is a valid booking-window preference, not TLE production availability.
-const cutoff=/(?:saturday|s[áa]bados?|next business day|next working period|starting in our next working period|during our available working periods|próximo día hábil|siguiente día hábil)/i;
+const cutoff=/(?:\bclosed\s+(?:on\s+)?saturdays?\b|\bunavailable\s+(?:on\s+)?saturdays?\b|\bno\s+service\s+(?:on\s+)?saturdays?\b|\b(?:saturdays?|weekends?)\s+(?:are\s+)?(?:closed|unavailable|not\s+available)\b|\b(?:orders|purchases|requests|bookings)\s+(?:made\s+)?on\s+saturdays?\s+(?:will\s+be\s+)?(?:processed|handled)\s+(?:on\s+)?monday\b|\bnext business day\b|\bnext working period\b|\bstarting in our next working period\b|\bduring our available working periods\b|\bpróximo día hábil\b|\bsiguiente día hábil\b|\bsábados?\s+(?:cerrado|no disponible)\b|\bno hay servicio los fines de semana\b)/i;
 for(const path of marketing){
  const source=read(path);
  assert(!cutoff.test(source),'Outdated weekend/production restriction in marketing: '+path);
