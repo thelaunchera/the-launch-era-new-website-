@@ -21,6 +21,9 @@ const studio = read('public/self-love-gym/studio/index.html');
 const landing = read('public/self-love-gym/index.html');
 const terms = read('apps-source/self-love-gym/public/terms.html');
 const privacy = read('apps-source/self-love-gym/public/privacy.html');
+const emailPanel = read('apps-source/self-love-gym/src/CoachEmailPanel.tsx');
+const emailEdge = read('supabase/functions/slg-coach-email/index.ts');
+const emailMigration = read('supabase/migrations/20261202203000_slg_coach_email_integration.sql');
 
 assert.match(app, /StripeConnectPanel/);
 assert.match(app, /StripePaymentsPanel/);
@@ -83,4 +86,20 @@ assert.match(landing, /coach-desk-subscribe/);
 assert.match(landing, /buy\.stripe\.com/);
 assert.doesNotMatch([client, app, panel, connect, service, checkout, webhook].join('\n'), /sk_(?:test|live)_[A-Za-z0-9]+/);
 
-console.log('Coach Desk Stripe Connect static checks passed.');
+assert.match(app, /CoachEmailPanel/);
+assert.match(app, /coachEmail.send/);
+assert.match(app, /new_client_followups/);
+assert.match(app, /checkin_reminders/);
+assert.match(app, /setEmailDraft/);
+assert.match(emailPanel, /Connect email/);
+assert.match(emailPanel, /replyToMessageId/);
+assert.match(emailPanel, /coachEmail.preferences/);
+assert.match(emailEdge, /coach_is_approved/);
+assert.match(emailEdge, /code_verifier/);
+assert.match(emailEdge, /messages\\/send/);
+assert.match(emailEdge, /reply_to_message_id/);
+assert.match(emailMigration, /coach_email_accounts/);
+assert.match(emailMigration, /enable row level security/ig);
+assert.match(emailMigration, /revoke all/ig);
+
+console.log('Coach Desk Stripe Connect and email integration static checks passed.');
