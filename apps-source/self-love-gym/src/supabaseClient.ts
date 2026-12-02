@@ -227,7 +227,7 @@ export const ownerAccess = {
   }
 };
 
-export type CoachEmailStatus = { connected: boolean; email?: string; provider?: string | null; grant_status?: string };
+export type CoachEmailStatus = { connected: boolean; email?: string; provider?: string; sender?: string; replyInbox?: string; inboundReady?: boolean; receivingAddress?: string };
 export type CoachEmailPreferences = { inquiry_followups: boolean; new_client_followups: boolean; session_reminders: boolean; checkin_reminders: boolean };
 export const coachEmail = {
   async invoke(action: string, payload: Record<string, unknown> = {}) {
@@ -237,13 +237,14 @@ export const coachEmail = {
     return data;
   },
   async status(): Promise<CoachEmailStatus> { return this.invoke('status'); },
-  async connectUrl(provider: 'google' | 'microsoft'): Promise<string> { const result = await this.invoke('connect-url', { provider }); return result.url; },
-  async completeConnect(code: string, state: string) { return this.invoke('complete-connect', { code, state }); },
-  async disconnect() { return this.invoke('disconnect'); },
-  async send(to: string, subject: string, body: string, eventKey?: string, replyToMessageId?: string) {
-    return this.invoke('send', { to, subject, body, eventKey, replyToMessageId });
+  async send(to: string, subject: string, body: string, eventKey?: string, _replyToMessageId?: string) {
+    return this.invoke('send', { to, subject, body, eventKey });
   },
-  async inbox(limit = 25) { return this.invoke('inbox', { limit }); },
+  async inbox(limit = 20) { return this.invoke('inbox', { limit }); },
+  async thread(threadId: string) { return this.invoke('thread', { threadId }); },
+  async reply(threadId: string, emailId: string, body: string) {
+    return this.invoke('reply', { threadId, emailId, body });
+  },
   async preferences(update?: Partial<CoachEmailPreferences>): Promise<CoachEmailPreferences> {
     const result = await this.invoke('preferences', update ? { update } : {});
     return result.preferences;
