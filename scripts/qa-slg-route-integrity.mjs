@@ -43,7 +43,7 @@ assert(appSource.includes("authError?.message === 'Auth session missing!'") || a
 
 const eating = read('public/eating/index.html');
 assert(eating.includes('data-app-id="better-eating"'), 'Better Eating does not declare its own auth app ID.');
-assert(eating.includes('../shared/slg-free-app-auth.js?v=2'), 'Better Eating does not load shared auth v2.');
+assert(eating.includes('../shared/slg-free-app-auth.js?v=3'), 'Better Eating does not load shared auth v3.');
 
 const sharedAuth = read('public/shared/slg-free-app-auth.js');
 assert(sharedAuth.includes('/functions/v1/slg-app-auth-link'), 'Free apps do not use the shared auth-link endpoint.');
