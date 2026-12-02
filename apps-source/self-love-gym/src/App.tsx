@@ -587,11 +587,11 @@ function App() {
       setFormError('Add a client first.');
       return;
     }
-    if (modal === 'session' && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(form.startTime || '')) && !form.id) {
+    if (modal === 'session' && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(form.startTime || '')) && !form.id) {
       setFormError('Choose a start time to place this session on the calendar.');
       return;
     }
-    if (modal === 'session' && form.startTime && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(form.startTime)) {
+    if (modal === 'session' && form.startTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(form.startTime)) {
       setFormError('Enter a valid session start time.');
       return;
     }
