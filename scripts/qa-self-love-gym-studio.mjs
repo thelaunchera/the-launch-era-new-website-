@@ -10,11 +10,19 @@ const html = readFileSync(file, "utf8");
 for (const [label, pattern] of [
   ["Better Eating link", /https:\/\/thelaunchera\.com\/eating\//],
   ["owner-only pricing panel", /id="slg-product-pricing"/],
-  ["free workout app pricing row", /self-love-gym-free/],
-  ["Better Eating pricing row", /better-eating/],
-  ["paid draft safety note", /only creates a draft\. It does not enable checkout/],
+  ["Coach Desk live pricing panel", /id="slg-coach-desk-pricing"/],
+  ["Better Eating product card", /Better Eating · FREE/],
   ["admin-only Supabase table access", /slg_product_settings/],
+  ["price change scope note", /Price changes apply to new subscriptions/],
 ]) assert.match(html, pattern, label);
+const productFile = file.replace(/index\.html$/, "studio-products.json");
+const productData = JSON.parse(readFileSync(productFile, "utf8"));
+const productIds = new Set(productData.products.map(product => product.id));
+assert.ok(productIds.has("self-love-gym-free"), "Free Workout App must remain in Studio product settings");
+assert.ok(productIds.has("better-eating"), "Better Eating must remain in Studio product settings");
+assert.ok(productIds.has("self-love-gym-coach-desk"), "Coach Desk must remain in Studio product settings");
+const coach = productData.products.find(product => product.id === "self-love-gym-coach-desk");
+assert.equal(coach.price_usd, 4.99, "Coach Desk Studio metadata must show $4.99/month");
 
 const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
   .map(match => match[1].trim()).filter(Boolean);
