@@ -507,6 +507,48 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
  body:has(#app .layout.menu-open){overflow:hidden!important}
 }
 @media(prefers-reduced-motion:reduce){#app:not([hidden]) .sidebar{transition:none!important}}
+
+/* Private billing controls — refined editorial workspace */
+.billing-page-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;margin:0 0 22px;padding:24px 26px;background:linear-gradient(135deg,#fffdfa,#f7edf0);border:1px solid #eadde0;border-radius:18px}
+.billing-page-intro h2{margin:7px 0 8px;font-family:Georgia,"Times New Roman",serif;font-size:30px;font-weight:400;letter-spacing:-.035em;color:#21191d}
+.billing-page-intro p{max-width:690px;margin:0;color:#71646a;font-size:13px;line-height:1.65}
+.billing-mode{flex:0 0 auto;padding:8px 12px;border-radius:99px;background:#f2e6e9;color:#7c3551;font-size:10px;font-weight:800;letter-spacing:.06em}
+.billing-mode.ready{background:#e8f2ec;color:#286344}
+.billing-overview-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1fr);gap:16px;margin-bottom:16px}
+.billing-two-column{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:16px;margin-bottom:16px}
+.billing-card{min-width:0;padding:22px 23px;background:#fff;border:1px solid #e9e0dc;border-radius:16px;box-shadow:0 7px 24px rgba(44,26,31,.035)}
+.billing-current-card{background:#21191d;color:#fff;border-color:#21191d}
+.billing-current-card .eyebrow{color:#e6b7c7}
+.billing-current-price{margin:10px 0 8px;font-family:Georgia,"Times New Roman",serif;font-size:44px;line-height:1.1;letter-spacing:-.04em}
+.billing-current-card p{margin:0;color:#d7cbd0;font-size:12px;line-height:1.6}
+.billing-sub-counts{display:flex;gap:16px;flex-wrap:wrap;margin-top:20px;padding-top:15px;border-top:1px solid #ffffff22;color:#e8dfe2;font-size:10px}
+.billing-sub-counts strong{display:block;margin-bottom:3px;color:#fff;font-size:17px}
+.billing-card h3{margin:7px 0 12px;font-size:17px;letter-spacing:-.025em;color:#261c20}
+.billing-card>p{margin:0 0 14px;color:#75676d;font-size:12px;line-height:1.65}
+.billing-form{display:grid;gap:12px}
+.billing-form label{display:grid;gap:6px;color:#51464b;font-size:11px;font-weight:750}
+.billing-form input,.billing-form select{width:100%;min-width:0;min-height:42px;padding:10px 11px;border:1px solid #e4d8d9;border-radius:9px;background:#fffdfa;color:#241c20;font:inherit;font-size:13px;outline:none}
+.billing-form input:focus,.billing-form select:focus{border-color:#bd7d96;box-shadow:0 0 0 3px #f3e4e9}
+.billing-form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.billing-form .btn{min-height:43px;justify-content:center;border-radius:9px;font-size:11px}
+.billing-footnote{margin:12px 0 0!important;color:#93868b!important;font-size:10px!important;line-height:1.55!important}
+.billing-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.billing-list-head h3{margin:4px 0 0}
+.billing-offers{display:grid;gap:8px}
+.billing-offer-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 14px;border:1px solid #eee6e3;border-radius:11px;background:#fffdfa}
+.billing-offer-copy{display:grid;gap:4px;min-width:0}
+.billing-offer-copy strong{font-size:13px;letter-spacing:.03em;color:#261c20}
+.billing-offer-copy span{font-size:11px;color:#81747a;line-height:1.4}
+.billing-offer-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.billing-offer-state{padding:6px 9px;border-radius:99px;background:#f1e9eb;color:#805064;font-size:9px;font-weight:800}
+.billing-offer-state.active{background:#e9f3ed;color:#2c6948}
+.billing-offer-actions button{border:1px solid #eadde0;border-radius:8px;background:#fff;color:#7e3551;padding:7px 9px;font-size:10px;font-weight:750;cursor:pointer}
+.billing-feedback{min-height:22px;margin:12px 2px;color:#7e3551;font-size:12px;line-height:1.5}
+.billing-safety-note{padding:14px 16px;border:1px solid #e7d9dd;border-left:3px solid #b97891;border-radius:10px;background:#fbf6f4;color:#6c5e63;font-size:11px;line-height:1.6}
+.billing-safety-note strong{color:#302327}
+.product-price{margin:7px 0 12px;color:#302126;font-size:20px;font-weight:800}
+@media(max-width:900px){.billing-overview-grid,.billing-two-column{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.billing-page-intro{display:grid;padding:18px 16px;gap:14px}.billing-page-intro h2{font-size:25px}.billing-card{padding:17px 15px}.billing-current-price{font-size:38px}.billing-form-row{grid-template-columns:minmax(0,1fr)}.billing-offer-row{align-items:flex-start;flex-direction:column}.billing-offer-actions{width:100%;justify-content:space-between}.billing-list-head{align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -533,6 +575,7 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 <button type="button" data-icon="⌂" aria-label="overview" title="overview" data-page="overview" aria-current="page">Overview</button>
 <button type="button" data-icon="✉" aria-label="inquiries" title="inquiries" data-page="inquiries">Inquiries <span id="inquiry-unread" hidden>0</span></button>
 <button type="button" data-icon="◇" aria-label="products" title="products" data-page="products">Products & links</button>
+<button type="button" data-icon="$" aria-label="pricing" title="pricing" data-page="pricing">Pricing & offers</button>
 <button type="button" data-icon="▥" aria-label="analytics" title="analytics" data-page="analytics">Analytics</button>
 <button type="button" data-icon="♡" aria-label="freebies" title="freebies" data-page="freebies">Freebie orders</button>
 <button type="button" data-icon="♢" aria-label="notifications" title="notifications" data-page="notifications">Notifications <span id="notification-unread" hidden>0</span></button>
@@ -568,10 +611,30 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 <div class="products">
 <div class="product"><div class="eyebrow">PUBLIC WEBSITE</div><strong>Self Love Gym</strong><p>Main landing page with the free workout offer, email access form and Coach Desk information.</p><a href="https://thelaunchera.com/self-love-gym/" target="_blank" rel="noopener">Open landing</a></div>
 <div class="product"><div class="eyebrow">FREE APP</div><strong>Free Workout App · FREE</strong><p>Beginner-friendly workout app. This is the actual app link, separate from the marketing landing page.</p><a href="https://thelaunchera.com/apps/self-love-gym/" target="_blank" rel="noopener">Open free app</a></div>
-<div class="product"><div class="eyebrow">MONTHLY SUBSCRIPTION</div><strong>Coach Desk · $2.99</strong><p>Private coaching workspace, billed through Stripe plus applicable taxes.</p><a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Open Stripe</a></div>
+<div class="product"><div class="eyebrow">COACH DESK BILLING</div><strong>Coach Desk subscription</strong><p>Manage your monthly price, discount codes and free-trial offers from this private Studio.</p><div class="product-price" id="studio-product-price">$2.99 / month</div><button type="button" class="btn small" id="open-pricing">Pricing & offers</button></div>
 <div class="product"><div class="eyebrow">INTERACTIVE SAMPLE</div><strong>Coach Desk demo</strong><p>Public demonstration with sample data. No client information.</p><a href="https://thelaunchera.com/apps/self-love-gym/?demo=1" target="_blank" rel="noopener">Open demo</a></div>
 </div>
 <div class="tip">Your new Studio handles Self Love Gym inquiries. It does not replace the separate Studio used for your other brand projects.</div>
+</section>
+<section id="page-pricing" hidden>
+<div class="billing-page-intro"><div><span class="eyebrow">COACH DESK / BILLING CONTROL</span><h2>Pricing that moves with your business.</h2><p>Change what new coaches pay, create private discount codes and offer a free month. Existing subscribers keep their current rate unless you deliberately migrate them.</p></div><span class="billing-mode" id="billing-stripe-status">Checking Stripe…</span></div>
+<div class="billing-overview-grid">
+ <section class="billing-card billing-current-card"><div class="eyebrow">CURRENT MONTHLY PRICE</div><div class="billing-current-price" id="billing-current-price">—</div><p>New subscriptions use this price. Existing subscriptions stay on their original price.</p><div class="billing-sub-counts"><span><strong id="billing-active-count">—</strong> Active</span><span><strong id="billing-trial-count">—</strong> Trialing</span><span><strong id="billing-pastdue-count">—</strong> Past due</span></div></section>
+ <section class="billing-card"><div class="eyebrow">UPDATE YOUR PRICE</div><h3>Monthly subscription</h3><form id="billing-price-form" class="billing-form"><label>New price (USD)<input id="billing-price-amount" type="number" min="0.50" max="10000" step="0.01" value="2.99" required></label><button class="btn pink" id="billing-price-submit" type="submit">Publish new price</button></form><p class="billing-footnote">Stripe creates a new price version. Your current subscribers are not changed or charged differently.</p></section>
+</div>
+<div class="billing-two-column">
+ <section class="billing-card"><div class="eyebrow">INTRODUCTORY ACCESS</div><h3>Offer a free month</h3><p>Set a trial period for new subscriptions. A payment method is collected at checkout; billing starts after the trial.</p><form id="billing-trial-form" class="billing-form"><label>Free trial length (days)<input id="billing-trial-days" type="number" min="0" max="365" step="1" value="0" required></label><button class="btn pink" type="submit">Save trial settings</button></form><p class="billing-footnote">Set 30 days for one free month. Set 0 to turn the trial off. This only affects new sign-ups.</p></section>
+ <section class="billing-card"><div class="eyebrow">PROMOTIONS</div><h3>Create a discount code</h3><form id="billing-offer-form" class="billing-form">
+ <label>Offer name<input id="billing-offer-name" type="text" maxlength="80" placeholder="Launch offer" required></label>
+ <label>Promo code<input id="billing-offer-code" type="text" maxlength="24" placeholder="WELCOME20" required></label>
+ <div class="billing-form-row"><label>Discount type<select id="billing-offer-type"><option value="percent">Percentage</option><option value="amount">Fixed amount (USD)</option></select></label><label>Value<input id="billing-offer-value" type="number" min="0.01" step="0.01" value="20" required></label></div>
+ <div class="billing-form-row"><label>Duration<select id="billing-offer-duration"><option value="once">First invoice only</option><option value="repeating">Multiple months</option><option value="forever">For the subscription lifetime</option></select></label><label id="billing-months-wrap">Number of months<input id="billing-offer-months" type="number" min="1" max="24" value="2"></label></div>
+ <div class="billing-form-row"><label>Maximum uses (optional)<input id="billing-offer-max" type="number" min="1" step="1" placeholder="Unlimited"></label><label>Expires on (optional)<input id="billing-offer-expiry" type="date"></label></div>
+ <button class="btn pink" id="billing-offer-submit" type="submit">Create discount code</button></form><p class="billing-footnote">A 100% discount for one invoice gives one free billing period. Use the trial setting for a 30-day free trial.</p></section>
+</div>
+<section class="billing-card"><div class="billing-list-head"><div><div class="eyebrow">LIVE PROMOTIONS</div><h3>Your discount codes</h3></div><button class="btn small ghost" type="button" id="billing-refresh">Refresh</button></div><div id="billing-offers" class="billing-offers"><p class="mini-note">Loading offers…</p></div></section>
+<div id="billing-feedback" class="billing-feedback" role="status" aria-live="polite"></div>
+<div class="billing-safety-note"><strong>Important:</strong> Changing the price affects new subscriptions only. Current subscribers remain on their existing Stripe price. Any migration of existing subscriptions must be a separate, deliberate action.</div>
 </section>
 <section id="page-analytics" hidden>
 <div class="panel analytics-controls"><div><strong data-i18n="Traffic overview">Traffic overview</strong><p class="mini-note" data-i18n="See who visits your site and how people find and use Self Love Gym.">See who visits your site and how people find and use Self Love Gym.</p></div><label class="range-label"><span data-i18n="Period">Period</span><select id="analytics-range"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></label></div>
