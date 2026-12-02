@@ -188,3 +188,21 @@ export const coachEmailQueue = {
     await coachEmailRequest({ action: 'queue-cancel', id });
   },
 };
+
+export const coachEmailMailbox = {
+  async status() {
+    const data = await coachEmailRequest({ action: 'status' });
+    return { connected: Boolean(data.connected), email: data.email as string | undefined, provider: data.provider as string | undefined };
+  },
+  async connectUrl(provider: 'google' | 'microsoft'): Promise<string> {
+    const data = await coachEmailRequest({ action: 'connect-url', provider });
+    if (typeof data.url !== 'string' || !data.url.startsWith('https://')) throw new Error('The mailbox connection link is unavailable.');
+    return data.url;
+  },
+  async completeConnect(code: string, state: string) {
+    await coachEmailRequest({ action: 'complete-connect', code, state });
+  },
+  async disconnect() {
+    await coachEmailRequest({ action: 'disconnect' });
+  },
+};
