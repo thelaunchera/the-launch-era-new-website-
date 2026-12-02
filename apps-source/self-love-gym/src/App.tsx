@@ -342,6 +342,7 @@ function App() {
   const [visitUrls, setVisitUrls] = useState<Record<string, string>>({});
   const [visitBusy, setVisitBusy] = useState<string | null>(null);
   const [visitNotice, setVisitNotice] = useState('');
+  // Automatic follow-ups remain in review until this coach explicitly approves them.
   const [emailQueue, setEmailQueue] = useState<CoachEmailQueueItem[]>([]);
   const [emailQueueLoading, setEmailQueueLoading] = useState(false);
   const [emailQueueBusy, setEmailQueueBusy] = useState<string | null>(null);
