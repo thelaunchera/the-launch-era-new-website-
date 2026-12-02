@@ -1,8 +1,8 @@
-## 2026-12-02 — Sticker Library multi-select commercial drafts (FEATURE BRANCH)
+## 2026-12-02 — Sticker Library multi-select commercial drafts (LIVE)
 - Private route remains `/pop-peel-studio/` → Store → Sticker Library → Sin ficha comercial. Each eligible card has an owner-only checkbox; selection persists across pages while the library view remains mounted. The batch action opens one review row per selected sticker with its own editable title, category and optional/required PNG upload.
 - Submit creates one independent `shop_catalog` draft per sticker by sequential calls to the existing authenticated `pop-peel-sticker-commercialize` function. No combined pack/product is created. Each successful item is tracked separately; failed items remain selected for correction/retry.
 - All new rows retain `published=false`, `sale_enabled=false`, `review_state='pending'`; no automatic quality approval, publication, sale, price, checkout, customer data or original-artwork mutation. Existing single-item action remains available.
-- No public route or hosting destination changed. CI, static route QA, Pages deployment and authenticated iPhone Safari verification required before release.
+- No public route or hosting destination changed. PR #846 merged as `b7f5d8125d22eaf9775c74703eb38499c72f4806`; all five PR workflows passed and production HTML contains the batch-selection implementation. Authenticated iPhone Safari click-through and a real owner-selected batch remain pending.
 
 ## 2026-12-02 — Commercial sticker action button contrast (NO ROUTE CHANGE)
 - Private route remains `/pop-peel-studio/` → Store → Sticker Library → Sin ficha comercial → Crear ficha comercial. No destination, route, permissions, catalog, price or publication state changed.
