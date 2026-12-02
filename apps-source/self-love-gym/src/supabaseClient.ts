@@ -237,7 +237,7 @@ export const coachEmail = {
     return data;
   },
   async status(): Promise<CoachEmailStatus> { return this.invoke('status'); },
-  async connectUrl(): Promise<string> { const result = await this.invoke('connect-url'); return result.url; },
+  async connectUrl(provider: 'google' | 'microsoft'): Promise<string> { const result = await this.invoke('connect-url', { provider }); return result.url; },
   async completeConnect(code: string, state: string) { return this.invoke('complete-connect', { code, state }); },
   async disconnect() { return this.invoke('disconnect'); },
   async send(to: string, subject: string, body: string, eventKey?: string, replyToMessageId?: string) {
