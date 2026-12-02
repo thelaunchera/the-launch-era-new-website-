@@ -10,6 +10,7 @@ on:
       - "public/command-center/vendor/supabase-js-v2.57.0.umd.js"
       - "skills/the-launch-era-qa/**"
       - "scripts/qa-route-integrity.mjs"
+      - "scripts/qa-free-app-auth.mjs"
       - ".github/workflows/pages.yml"
   push:
     branches:
@@ -31,6 +32,7 @@ on:
       - "scripts/build-card-envelope-catalog.mjs"
       - "scripts/qa-private-christmas-games.mjs"
       - "scripts/qa-self-love-gym-studio.mjs"
+      - "scripts/qa-free-app-auth.mjs"
       - "supabase/migrations/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -106,6 +108,9 @@ jobs:
           node scripts/build-pop-peel-collections.mjs .output/public
           node scripts/build-card-envelope-catalog.mjs .output/public
           echo "Pop & Peel-only artifact assembled."
+
+      - name: Verify free-app sign-in and redirect protections
+        run: node scripts/qa-free-app-auth.mjs
 
       - name: Verify Pop & Peel storefront, Studio and private game routes
         run: |
