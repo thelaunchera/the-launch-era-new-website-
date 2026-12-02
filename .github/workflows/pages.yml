@@ -1,6 +1,16 @@
 name: Deploy Pop & Peel Studio to GitHub Pages
 
 on:
+  pull_request:
+    paths:
+      - "public/eating/**"
+      - "public/apps/self-love-gym-coaching/**"
+      - "public/shared/**"
+      - "public/email-preferences/**"
+      - "public/command-center/vendor/supabase-js-v2.57.0.umd.js"
+      - "skills/the-launch-era-qa/**"
+      - "scripts/qa-route-integrity.mjs"
+      - ".github/workflows/pages.yml"
   push:
     branches:
       - main
@@ -132,6 +142,7 @@ jobs:
           test -s .output/public/pop-and-peel/analytics.js
           test -s .output/public/sitemap.xml
           ! find .output/public -iname '*cleaning*' | grep -q .
+          node scripts/qa-route-integrity.mjs --static
           echo "Pop & Peel and the isolated Self Love Gym routes are included."
 
       - name: Preserve custom domain
@@ -148,6 +159,7 @@ jobs:
           path: .output/public
 
   deploy:
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
