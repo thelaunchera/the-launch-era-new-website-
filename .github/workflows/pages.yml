@@ -46,7 +46,10 @@ jobs:
         working-directory: apps-source/self-love-gym
         run: npm install --no-audit --no-fund && npm run build
 
-      - name: Verify Coach Desk Stripe Connect source\n        run: node apps-source/self-love-gym/qa/stripe-connect-smoke.mjs\n\n      - name: Assemble isolated Pages artifact
+      - name: Verify Coach Desk Stripe Connect source
+        run: node apps-source/self-love-gym/qa/stripe-connect-smoke.mjs
+
+      - name: Assemble isolated Pages artifact
         shell: bash
         run: |
           set -euo pipefail
