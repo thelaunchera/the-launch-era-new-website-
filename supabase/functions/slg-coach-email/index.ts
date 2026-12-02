@@ -112,12 +112,12 @@ async function outlookSend(token:string,to:string,subject:string,body:string,rep
   if(replyId) {
     const id=replyId.replace(/^outlook:/,"");
     const draft=await api("https://graph.microsoft.com/v1.0/me/messages/"+encodeURIComponent(id)+"/createReply",token,{method:"POST",body:"{}"});
-    await api("https://graph.microsoft.com/v1.0/me/messages/"+encodeURIComponent(draft.id),token,{method:"PATCH",body:JSON.stringify({body:{contentType:"Text",content:body}})});
+    await api("https://graph.microsoft.com/v1.0/me/messages/"+encodeURIComponent(draft.id),token,{method:"PATCH",body:JSON.stringify({subject,body:{contentType:"Text",content:body}})});
     await api("https://graph.microsoft.com/v1.0/me/messages/"+encodeURIComponent(draft.id)+"/send",token,{method:"POST"});
     return {id:"outlook:"+draft.id,threadId:draft.conversationId};
   }
   await api("https://graph.microsoft.com/v1.0/me/sendMail",token,{method:"POST",body:JSON.stringify({message:{subject,body:{contentType:"Text",content:body},toRecipients:[{emailAddress:{address:to}}]},saveToSentItems:true})});
-  return {id:"outlook:"+crypto.randomUUID(),threadId:null};
+  return {id:null,threadId:null};
 }
 async function inbox(account:Account,token:string,limit:number) {
   if(account.provider==="google") {
