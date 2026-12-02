@@ -65,8 +65,9 @@
     state.busy=true;renderGate();msg.textContent="";
     try{
       if(consent)sessionStorage.setItem(PENDING_KEY,"1");else sessionStorage.removeItem(PENDING_KEY);
-      const {error}=await state.client.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true,data:{app_id:APP_ID,app_name:APP_NAME}}});
-      if(error)throw error;msg.textContent=t("sent");
+      const response=await fetch(SUPABASE_URL+"/functions/v1/slg-app-auth-link",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY},body:JSON.stringify({email,appId:APP_ID,appName:APP_NAME,locale:locale(),marketingConsent:consent})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.error||t("error"));msg.textContent=result.message||t("sent");
     }catch(err){sessionStorage.removeItem(PENDING_KEY);msg.textContent=err?.message||t("error");}
     finally{state.busy=false;renderGate();}
   }
