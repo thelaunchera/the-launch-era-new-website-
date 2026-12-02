@@ -815,15 +815,10 @@ function App() {
   }
 
   function compose(client: Client, message: string, subject = 'A note from your coach', channel: 'email' | 'sms' = 'email') {
-    if (mode === 'demo') {
-      setErrorMessage('Preview only: sign in and add a real client to compose messages.');
-      return;
-    }
-    if (channel === 'email' && client.email) {
-      window.location.href = `mailto:${encodeURIComponent(client.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
-    } else if (channel === 'sms' && client.phone) {
-      window.location.href = `sms:${client.phone.replace(/[^+\d]/g, '')}?body=${encodeURIComponent(message)}`;
-    } else setErrorMessage(`Add ${channel === 'email' ? 'an email' : 'a phone number'} to this client first.`);
+    if (mode === 'demo') { setErrorMessage('Preview only: sign in and add a real client to compose messages.'); return; }
+    if (channel === 'email' && client.email) setEmailDraft({ to:client.email, subject, body:message, clientName:client.name });
+    else if (channel === 'sms' && client.phone) window.location.href = `sms:${client.phone.replace(/[^+\\d]/g, '')}?body=${encodeURIComponent(message)}`;
+    else setErrorMessage(`Add ${channel === 'email' ? 'an email' : 'a phone number'} to this client first.`);
   }
 
   async function completeReminder(item: Reminder) {
