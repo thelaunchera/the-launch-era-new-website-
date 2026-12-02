@@ -1895,3 +1895,10 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 - No public route changed. Production function v1 is deployed with JWT verification enabled. Studio UI, browser upload flow and iPhone verification pending PR CI and Pages release.
 
 - Added dynamic bilingual card creation via the private `card-catalog` Studio tab; both language originals and previews are required before publish.
+
+
+## 2026-12-02 — Pop & Peel commercial listing from the private Sticker Library
+- Private route remains `/pop-peel-studio/` → Store → Sticker Library → Sin ficha comercial → Crear ficha comercial. The action creates a private `shop_catalog` draft for the existing library sticker; it does not publish or enable sale.
+- The authenticated `pop-peel-sticker-commercialize` Edge Function verifies the user session and `studio_admins` membership, validates an existing shop category and PNG bytes, and stores remote Content Lab PNGs or owner-supplied PNGs in the private `pop-peel-originals` bucket. Existing private PNG originals are reused. Drive/SVG/other sources require a PNG upload from the device.
+- New catalog rows start `published=false`, `sale_enabled=false`, `review_state='pending'`, `preview_qa='pending'`; the original is byte-validated and marked `original_verified=true`. Owner must approve in Control de calidad before public listing or sale. The current single-sticker price remains the existing $0.89 storefront price; this change does not alter pricing, checkout, orders, Card Club gifts or customer data.
+- Source changes are on `feature/pop-peel-commercial-sticker-sheets-20261202`; backend function deployed to Pop & Peel production. Private Studio browser/iPhone click-through and public storefront verification remain pending until the UI branch is merged and deployed.
