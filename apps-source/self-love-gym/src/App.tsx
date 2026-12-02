@@ -121,6 +121,8 @@ const money = (amount: number) =>
     currency: 'USD',
     maximumFractionDigits: 0,
   }).format(amount);
+const preciseMoney = (amount: number) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
 const prettyDate = (date: string, language: Language = 'en') =>
   date
     ? new Date(`${date}T12:00:00`).toLocaleDateString(language === 'es' ? 'es-419' : 'en-US', {
@@ -455,9 +457,9 @@ function App() {
     finally { setCheckoutBusy(null); }
   }
 
-  function addClientPaymentOffer(interval: 'One-time' | 'Monthly') {
-    if (!selectedClient) return;
-    openModal('membership', undefined, selectedClient.id);
+  function addClientPaymentOffer(interval: 'One-time' | 'Monthly', clientId = selectedClient?.id) {
+    if (!clientId) return;
+    openModal('membership', undefined, clientId);
     setForm(current => ({
       ...current,
       name: interval === 'One-time' ? 'One-time coaching session' : 'Monthly coaching membership',
@@ -1486,6 +1488,22 @@ function App() {
                           <button type="button" className="coach-profile-link" onClick={() => setSelectedClientId(item.id)}>
                             {language === 'es' ? 'Ver ficha' : 'View profile'} <ArrowRight size={14}/>
                           </button>
+                        </div>
+                        <div className="client-payment-shortcuts" aria-label={language === 'es' ? 'Enlaces de pago del cliente' : 'Client payment links'}>
+                          {(['One-time', 'Monthly'] as const).map(kind => {
+                            const offer = workspace.memberships.find(row => row.clientId === item.id && (kind === 'One-time' ? row.interval === 'One-time' : row.interval !== 'One-time'));
+                            const label = kind === 'One-time' ? (language === 'es' ? 'Pago único' : 'One-time') : (language === 'es' ? 'Membresía' : 'Membership');
+                            return <div className="client-payment-shortcut" key={kind}>
+                              <span>{label}{offer ? ` · ${preciseMoney(offer.amount)}` : ''}</span>
+                              {!offer
+                                ? <button type="button" onClick={() => addClientPaymentOffer(kind, item.id)}>{language === 'es' ? 'Definir precio' : 'Set price'}</button>
+                                : <>
+                                    <button type="button" onClick={() => openModal('membership', offer)}>{language === 'es' ? 'Editar' : 'Edit'}</button>
+                                    {offer.stripePriceId && stripeStatus?.chargesEnabled && stripeStatus?.payoutsEnabled && <button type="button" disabled={checkoutBusy === offer.id} onClick={() => void createCheckoutForMembership(offer)}>{checkoutBusy === offer.id ? '…' : (language === 'es' ? 'Crear enlace' : 'Create link')}</button>}
+                                    {offer.paymentLink && <button type="button" onClick={() => void copyClientPaymentLink(offer)}>{language === 'es' ? 'Copiar link' : 'Copy link'}</button>}
+                                  </>}
+                            </div>;
+                          })}
                         </div>
                         <span
                           className={`badge ${item.status === 'Active' ? 'green' : 'muted'}`}
