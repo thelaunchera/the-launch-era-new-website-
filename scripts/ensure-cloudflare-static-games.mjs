@@ -22,6 +22,7 @@ const outputRoots = [
 
 const staticAppAssets = [
   { source: resolve(root, "public/apps/self-love-gym-coaching"), target: "apps/self-love-gym-coaching" },
+  { source: resolve(root, "public/apps/self-love-gym"), target: "apps/self-love-gym" },
   { source: resolve(root, "public/shared"), target: "shared" },
   { source: resolve(root, "public/email-preferences"), target: "email-preferences" },
   { source: resolve(root, "public/eating"), target: "eating" },
