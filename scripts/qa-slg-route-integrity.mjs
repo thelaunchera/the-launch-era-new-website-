@@ -1,0 +1,73 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = process.cwd();
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const exists = (file) => fs.existsSync(path.join(root, file));
+const assert = (condition, message) => { if (!condition) throw new Error(message); };
+
+const required = [
+  'apps-source/self-love-gym/src/App.tsx',
+  'apps-source/self-love-gym/src/supabaseClient.ts',
+  'public/eating/index.html',
+  'public/shared/slg-free-app-auth.js',
+  'public/email-preferences/index.html',
+  'public/self-love-gym/studio-products.json',
+  'supabase/functions/slg-coach-automation-worker/index.ts',
+  'supabase/functions/slg-coach-email/index.ts',
+  'supabase/functions/slg-app-auth-link/index.ts',
+  'supabase/migrations/20261202210000_slg_inquiry_coach_assignment.sql',
+];
+for (const file of required) assert(exists(file), `Missing Self Love Gym release resource: ${file}`);
+
+const pages = read('.github/workflows/pages.yml');
+assert(pages.includes('cp -a public/shared/. .output/public/shared/'), 'Pages artifact does not include shared auth.');
+assert(pages.includes('cp -a public/email-preferences/. .output/public/email-preferences/'), 'Pages artifact does not include email preferences.');
+assert(pages.includes('test -s .output/public/apps/self-love-gym/index.html'), 'Canonical Coach Desk route is not verified.');
+assert(pages.includes('test -s .output/public/shared/slg-free-app-auth.js'), 'Shared auth asset is not verified in the artifact.');
+assert(pages.includes("if: github.event_name != 'pull_request'"), 'PR builds must never deploy to production.');
+assert(!pages.includes('self-love-gym-coaching'), 'A second Coach Desk route must not be published.');
+
+const eating = read('public/eating/index.html');
+assert(eating.includes('data-app-id="better-eating"'), 'Better Eating does not declare its own auth app ID.');
+assert(eating.includes('../shared/slg-free-app-auth.js?v=2'), 'Better Eating does not load shared auth v2.');
+
+const sharedAuth = read('public/shared/slg-free-app-auth.js');
+assert(sharedAuth.includes('/functions/v1/slg-app-auth-link'), 'Free apps do not use the shared auth-link endpoint.');
+assert(!sharedAuth.includes('signInWithOtp('), 'Legacy OTP path remains in the shared auth script.');
+
+const products = JSON.parse(read('public/self-love-gym/studio-products.json'));
+for (const id of ['self-love-gym-free', 'better-eating']) {
+  const app = products.products.find((item) => item.id === id);
+  assert(app?.access === 'email_required' && app.access_requires_auth === true, `${id} must require email sign-in.`);
+}
+const coach = products.products.find((item) => item.id === 'self-love-gym-coach-desk');
+assert(coach?.price_usd === 4.99 && coach.subscription_price_id === 'price_1UiItsCnlGzKRSIMKSW16RXl', 'Coach Desk metadata must match the active $4.99 price.');
+assert(read('public/self-love-gym/studio/index.html').includes('Coach Desk · $4.99'), 'Studio does not show the $4.99 Coach Desk price.');
+
+const app = read('apps-source/self-love-gym/src/App.tsx');
+assert(app.includes('coachEmailQueue') && app.includes('coachEmailMailbox'), 'Canonical Coach Desk is missing the mailbox/queue client.');
+assert(app.includes('Approve & queue') && app.includes('Cancel'), 'Canonical Coach Desk is missing explicit queue approval/cancellation controls.');
+assert(app.includes('completeConnect') && app.includes('sendEmailReply'), 'Canonical Coach Desk is missing OAuth return or inbox reply flow.');
+
+const client = read('apps-source/self-love-gym/src/supabaseClient.ts');
+for (const action of ['queue-list', 'queue-update', 'queue-approve', 'queue-cancel']) {
+  assert(client.includes(action), `Coach email client is missing ${action}.`);
+}
+const emailApi = read('supabase/functions/slg-coach-email/index.ts');
+for (const action of ['queue-list', 'queue-update', 'queue-approve', 'queue-cancel']) {
+  assert(emailApi.includes(`action==="${action}"`), `Coach email API is missing ${action}.`);
+}
+assert(emailApi.includes('locked_at=is.null'), 'Queue changes must reject items already locked by the worker.');
+
+const worker = read('supabase/functions/slg-coach-automation-worker/index.ts');
+for (const field of ['client?.joined', 'session?.clientId', 'session?.startTime', 'checkin?.clientId', 'assigned_coach_id']) {
+  assert(worker.includes(field), `Worker is missing React field mapping: ${field}.`);
+}
+assert(worker.includes('!item.approved_at'), 'Worker must keep the explicit approval gate before delivery.');
+assert(!worker.includes('app_admins?select=user_id'), 'Inquiry follow-ups must not broadcast to every admin.');
+
+const migration = read('supabase/migrations/20261202210000_slg_inquiry_coach_assignment.sql');
+assert(migration.includes('assigned_coach_id') && migration.includes('ON DELETE SET NULL'), 'Inquiry assignment migration is incomplete.');
+
+console.log('Self Love Gym route, shared auth, $4.99 metadata, worker mapping and approval/cancel checks passed.');
