@@ -2087,3 +2087,15 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Active Make scenario 7278191 `Self Love Gym — Free App Welcome & Follow-ups` uses the existing healthy Resend connection. It sends HTML + text messages with idempotency and a List-Unsubscribe header. Queue creates one immediate transactional welcome per user/app, then Day 2 and Day 7 follow-ups only for users who separately opt in. Repeat login does not create another welcome; unsubscribe cancels queued follow-ups.
 - Backend migration and three functions are active. No auth user, test client, email recipient, queue event or real email was created. Make's webhook schema was learned with a reserved `.invalid` QA address while the scenario was inactive; no email action ran during learning.
 - Pending end-to-end release verification: Supabase Auth redirect allowlist and real magic-link callbacks, authenticated preferences, safe QA email delivery, unsubscribe, route-integrity test, Cloudflare Pages build, and iPhone Safari/desktop browser review. Frontend changes remain in review PRs; do not claim production access gates are live until deployed.
+
+
+## 2026-12-02 — Card Club public design count corrected (COPY ONLY; PR QA PENDING)
+- Verified source and production data: the Card Club page includes 10 original designs plus 50 approved bilingual preview-catalog entries. The private readiness RPC returns all 50 new entries as ready; the vintage asset gate is true and card checkout is enabled. The gallery's 12-item initial batch is pagination, not the total design count.
+- Fix: update the bilingual collection label from 12 designs to 50+ designs. Keep the 12-item pagination, catalog allowlist, artwork, prices, checkout, paid delivery, routes and buyer entitlements unchanged.
+- No catalog rows, original artwork, order, customer record, price, payment or email was created or changed. Static route and Card Club workflow CI plus production Pages confirmation are pending this branch's PR; do not call the copy live until the deployed page is verified.
+
+## 2026-12-02 — Self Love Gym free-app Resend recipient guard (MAKE FIX; VERIFIED CONFIG)
+- Symptom: a malformed webhook sample reached the Free App Welcome & Follow-ups Resend module with a null recipient, producing Resend HTTP 422.
+- Verified cause: the active Make scenario 7278191 had no filter between its custom webhook and Resend send-email module. The rejected request contained a null `to` value.
+- Fix: add a pre-send filter requiring a valid email pattern in `customer_email` and a present `email_html`. Valid production deliveries continue through the same healthy Resend connection; malformed payloads are stopped before provider submission.
+- Verification: Make saved the filter successfully and a fresh scenario read confirms both conditions. No test or customer email was sent by this correction. Monitor the next genuine delivery; no claim of a new end-to-end send is made here.
