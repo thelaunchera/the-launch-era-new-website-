@@ -3,85 +3,113 @@ import { coachEmail } from './supabaseClient';
 
 type Props = { language: 'en' | 'es'; onPreferencesChange?: (preferences: Preferences) => void };
 type Preferences = { inquiry_followups: boolean; new_client_followups: boolean; session_reminders: boolean; checkin_reminders: boolean };
-const triggerEnabled = (key: keyof Preferences) => key === 'new_client_followups' || key === 'session_reminders' || key === 'checkin_reminders';
+const triggerEnabled = (key: keyof Preferences) => key !== 'inquiry_followups';
 const defaults: Preferences = { inquiry_followups:false, new_client_followups:false, session_reminders:false, checkin_reminders:false };
+const clean = (value: unknown) => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+const senderName = (from: any) => Array.isArray(from) ? from.map((item:any)=>item.name || item.email).filter(Boolean).join(', ') : typeof from === 'string' ? from : from?.name || from?.email || '';
 
 export default function CoachEmailPanel({ language, onPreferencesChange }: Props) {
   const es = language === 'es';
-  const [status, setStatus] = useState<{ connected:boolean; email?:string; provider?:string|null }>({ connected:false });
+  const [status, setStatus] = useState<{connected:boolean;email?:string;provider?:string;sender?:string;replyInbox?:string;inboundReady?:boolean;receivingAddress?:string}>({connected:false});
   const [preferences, setPreferences] = useState<Preferences>(defaults);
-  const [messages, setMessages] = useState<any[]>([]);
+  const [threads, setThreads] = useState<any[]>([]);
+  const [selectedThread, setSelectedThread] = useState<any|null>(null);
+  const [threadMessages, setThreadMessages] = useState<any[]>([]);
+  const [replyBody, setReplyBody] = useState('');
   const [busy, setBusy] = useState(false);
+  const [replyBusy, setReplyBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
-  const [replyDraft, setReplyDraft] = useState<{to:string;subject:string;body:string;replyToMessageId:string}|null>(null);
-  const [replyBusy, setReplyBusy] = useState(false);
 
   async function refresh() {
-    const [connection, prefs, inbox] = await Promise.all([coachEmail.status(), coachEmail.preferences(), coachEmail.inbox(15).catch(() => ({messages:[]}))]);
+    const [connection, prefs, inbox] = await Promise.all([coachEmail.status(), coachEmail.preferences(), coachEmail.inbox(20)]);
     setStatus(connection);
     setPreferences(prefs);
     onPreferencesChange?.(prefs);
-    setMessages(Array.isArray(inbox.messages) ? inbox.messages : []);
+    setThreads(Array.isArray(inbox.threads) ? inbox.threads : []);
   }
   useEffect(() => {
-    let live = true;
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get('code');
-    const state = params.get('state');
-    if (code && state) {
-      setBusy(true);
-      coachEmail.completeConnect(code, state).then(async result => {
-        if (!live) return;
-        window.history.replaceState({}, '', window.location.pathname);
-        setNotice((es ? 'Correo conectado: ' : 'Email connected: ') + result.email);
-        await refresh();
-      }).catch(cause => { if (live) setError(cause instanceof Error ? cause.message : 'Could not finish email connection.'); })
-        .finally(() => { if (live) setBusy(false); });
-    } else {
-      refresh().catch(cause => { if (live) setError(cause instanceof Error ? cause.message : 'Could not load email settings.'); });
-    }
-    return () => { live = false; };
+    refresh().catch(cause => setError(cause instanceof Error ? cause.message : 'Could not load email settings.'));
   }, []);
 
-  async function connect() {
+  async function openThread(thread: any) {
     setBusy(true); setError(''); setNotice('');
-    try { const url = await coachEmail.connectUrl(); window.location.assign(url); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Email connection is not configured yet.'); setBusy(false); }
-  }
-  async function disconnect() {
-    if (!window.confirm(es ? '¿Desconectar este correo de Coach Desk?' : 'Disconnect this email account from Coach Desk?')) return;
-    setBusy(true); setError('');
-    try { await coachEmail.disconnect(); setStatus({connected:false}); setMessages([]); setNotice(es ? 'Correo desconectado.' : 'Email disconnected.'); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not disconnect email.'); }
-    finally { setBusy(false); }
+    try {
+      const result = await coachEmail.thread(thread.id);
+      setSelectedThread(thread);
+      setThreadMessages(Array.isArray(result.messages) ? result.messages : []);
+      setReplyBody('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not open this conversation.');
+    } finally { setBusy(false); }
   }
   async function toggle(key: keyof Preferences, value: boolean) {
-    const next = { ...preferences, [key]:value }; setPreferences(next); onPreferencesChange?.(next); setError('');
+    const next = { ...preferences, [key]:value };
+    setPreferences(next); onPreferencesChange?.(next); setError('');
     try { await coachEmail.preferences({ [key]:value }); }
-    catch (cause) { setPreferences(preferences); onPreferencesChange?.(preferences); setError(cause instanceof Error ? cause.message : 'Could not save this setting.'); }
+    catch (cause) {
+      setPreferences(preferences); onPreferencesChange?.(preferences);
+      setError(cause instanceof Error ? cause.message : 'Could not save this setting.');
+    }
+  }
+  async function sendReply(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selectedThread || !threadMessages.length || !replyBody.trim()) return;
+    const last = threadMessages[threadMessages.length - 1];
+    setReplyBusy(true); setError(''); setNotice('');
+    try {
+      await coachEmail.reply(selectedThread.id, last.id, replyBody.trim());
+      setReplyBody('');
+      const refreshed = await coachEmail.thread(selectedThread.id);
+      setThreadMessages(Array.isArray(refreshed.messages) ? refreshed.messages : []);
+      await refresh();
+      setNotice(es ? 'Respuesta enviada desde Self Love Gym.' : 'Reply sent from Self Love Gym.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not send reply.');
+    } finally { setReplyBusy(false); }
   }
 
-  const labels: {key:keyof Preferences; title:string; detail:string}[] = [
-    {key:'inquiry_followups',title:es?'Nuevos inquiries':'New inquiries',detail:es?'Disponible cuando las consultas estén conectadas al espacio de cada coach.':'Inquiry follow-up is unavailable until inquiry leads are connected to each coach's workspace.'},
-    {key:'new_client_followups',title:es?'Bienvenida a nuevos clientes':'New client welcome',detail:es?'Preparar un correo de bienvenida editable al añadir un cliente nuevo.':'Prepare an editable welcome email when you add a new client.'},
-    {key:'session_reminders',title:es?'Recordatorios de sesiones':'Session reminders',detail:es?'Preparar un correo editable al crear un recordatorio para el cliente.':'Prepare an editable email when you create a client reminder.'},
-    {key:'checkin_reminders',title:es?'Recordatorios de check-in':'Check-in reminders',detail:es?'Preparar un seguimiento editable después de registrar el check-in del cliente.':'Prepare an editable follow-up after you record a client check-in.'},
+  const labels: {key:keyof Preferences;title:string;detail:string}[] = [
+    {key:'inquiry_followups',title:es?'Nuevos inquiries':'New inquiries',detail:es?'Disponible cuando las consultas estén conectadas al espacio de cada coach.':'Available once inquiry leads are connected to each coach workspace.'},
+    {key:'new_client_followups',title:es?'Bienvenida a nuevos clientes':'New client welcome',detail:es?'Guarda tu preferencia. El envío automático se activará cuando el programador esté conectado.':'Save your preference. Automatic sending will start when the follow-up scheduler is connected.'},
+    {key:'session_reminders',title:es?'Recordatorios de sesiones':'Session reminders',detail:es?'Guarda tu preferencia. El envío automático se activará cuando el programador esté conectado.':'Save your preference. Automatic sending will start when the follow-up scheduler is connected.'},
+    {key:'checkin_reminders',title:es?'Recordatorios de check-in':'Check-in reminders',detail:es?'Guarda tu preferencia. El envío automático se activará cuando el programador esté conectado.':'Save your preference. Automatic sending will start when the follow-up scheduler is connected.'},
   ];
   return <section className="panel settings-panel coach-email-panel" style={{gridColumn:'1 / -1'}}>
-    <span className="eyebrow">{es?'CORREO DEL NEGOCIO':'BUSINESS EMAIL'}</span>
-    <h2>{es?'Conecta el correo que ya utilizas':'Connect the email you already use'}</h2>
-    <p>{es?'Conecta Gmail u Outlook directamente. Los mensajes saldrán desde tu propia dirección y podrás responder aquí.':'Connect Gmail or Outlook directly. Messages send from your own address; replies can be handled here.'}</p>
+    <span className="eyebrow">{es?'CORREO DE COACHING':'COACHING EMAIL'}</span>
+    <h2>{es?'Correo central de Self Love Gym':'Self Love Gym central email'}</h2>
+    <p>{es?'Los correos salen desde la dirección oficial de Self Love Gym. Cada coach conserva sus propios clientes, preferencias y conversaciones en Coach Desk.':'Emails are sent from the official Self Love Gym address. Each coach keeps their own clients, preferences and conversations in Coach Desk.'}</p>
     <div className="coach-email-connection">
-      <div><strong>{status.connected ? status.email : (es?'Ningún correo conectado':'No email connected')}</strong><small>{status.connected ? (status.provider || (es?'Cuenta conectada':'Connected account')) : (es?'Conexión segura del proveedor':'Secure provider connection')}</small></div>
-      {status.connected ? <button type="button" className="secondary-button" disabled={busy} onClick={disconnect}>{es?'Desconectar':'Disconnect'}</button> : <div className="coach-email-provider-actions"><button type="button" className="primary-button" disabled={busy} onClick={()=>connect('google')}>{busy ? (es?'Conectando…':'Connecting…') : 'Connect Gmail'}</button><button type="button" className="secondary-button" disabled={busy} onClick={()=>connect('microsoft')}>{busy ? (es?'Conectando…':'Connecting…') : 'Connect Outlook'}</button></div>}
+      <div><strong>{status.sender || 'Self Love Gym <hello@thelaunchera.com>'}</strong><small>{status.provider || 'Resend'} · {es?'Bandeja de respuestas':'Reply inbox'}: {status.replyInbox || 'coaching@thelaunchera.com'}</small></div>
+      <span className="coach-email-status">{status.connected ? (es?'Envío conectado':'Sending connected') : (es?'No conectado':'Not connected')}</span>
     </div>
+    {!status.inboundReady && <div className="coach-email-forwarding" role="note">
+      <strong>{es?'Falta activar la recepción de respuestas':'One inbox step remains for incoming replies'}</strong>
+      <p>{es?'En el proveedor donde recibes el correo de coaching@thelaunchera.com, configura el reenvío de esa dirección a esta dirección segura de Resend:':'In the email provider that receives coaching@thelaunchera.com, forward that address to this Resend receiving address:'}</p>
+      <code>{status.receivingAddress || 'd2021805@nupelke.resend.app'}</code>
+      <small>{es?'No cambies los registros MX del dominio. Solo configura el reenvío de esa dirección.':'Do not change the domain MX records. Set up forwarding for this address only.'}</small>
+    </div>}
     {notice && <p role="status">{notice}</p>}{error && <p role="alert" className="form-error">{error}</p>}
-    <div className="coach-email-pref-heading"><h3>{es?'Activar seguimientos':'Turn on follow-ups'}</h3><small>{es?'Todos comienzan apagados. Solo se envían a clientes o prospectos.':'All are off by default. Messages go only to clients or prospects.'}</small></div>
+    <div className="coach-email-pref-heading"><h3>{es?'Preferencias de seguimiento':'Follow-up preferences'}</h3><small>{es?'Los borradores son editables. Los seguimientos automáticos siguen apagados hasta conectar el programador.':'Drafts remain editable. Automatic follow-ups stay off until the scheduler is connected.'}</small></div>
     <div className="coach-email-preferences">{labels.map(item=><label key={item.key} className="coach-email-pref"><span><strong>{item.title}</strong><small>{item.detail}</small></span><input type="checkbox" checked={preferences[item.key]} disabled={!status.connected || busy || !triggerEnabled(item.key)} onChange={e=>toggle(item.key,e.target.checked)} /></label>)}</div>
-    <div className="coach-email-pref-heading"><h3>{es?'Bandeja reciente':'Recent inbox'}</h3><button type="button" className="secondary-button" disabled={!status.connected || busy} onClick={()=>refresh().catch(cause=>setError(cause.message))}>{es?'Actualizar':'Refresh'}</button></div>
-    {!status.connected ? <p className="settings-hint">{es?'Conecta tu correo para ver las respuestas de tus clientes aquí.':'Connect your mailbox to see client replies here.'}</p> : messages.length ? <div className="coach-email-inbox">{messages.map((m:any)=>{const sender=m.from?.[0]?.email||'';return <article key={m.id}><strong>{m.subject || (es?'Sin asunto':'No subject')}</strong><small>{sender || m.from?.[0]?.name || '—'} · {m.date ? new Date(m.date*1000).toLocaleString() : ''}</small><p>{String(m.snippet || m.body || '').replace(/<[^>]*>/g,' ').slice(0,220)}</p>{sender && <button type="button" className="secondary-button" onClick={()=>setReplyDraft({to:sender,subject:/^re:/i.test(m.subject||'')?(m.subject||''):'Re: '+(m.subject||''),body:'',replyToMessageId:m.id})}>{es?'Responder':'Reply'}</button>}</article>})}</div> : <p className="settings-hint">{es?'No hay mensajes recientes para mostrar.':'No recent messages to show.'}</p>}
-    {replyDraft && <form className="coach-email-reply" onSubmit={async event=>{event.preventDefault();setReplyBusy(true);setError('');try{await coachEmail.send(replyDraft.to,replyDraft.subject,replyDraft.body,'inbox_reply',replyDraft.replyToMessageId);setReplyDraft(null);setNotice(es?'Respuesta enviada desde tu correo.':'Reply sent from your mailbox.');await refresh();}catch(cause){setError(cause instanceof Error?cause.message:'Could not send reply.');}finally{setReplyBusy(false);}}}><h3>{es?'Responder al cliente':'Reply to client'}</h3><small>{replyDraft.to}</small><input required maxLength={200} value={replyDraft.subject} onChange={e=>setReplyDraft({...replyDraft,subject:e.target.value})}/><textarea required rows={5} maxLength={12000} value={replyDraft.body} onChange={e=>setReplyDraft({...replyDraft,body:e.target.value})} placeholder={es?'Escribe tu respuesta…':'Write your reply…'}/><div><button type="button" className="secondary-button" onClick={()=>setReplyDraft(null)} disabled={replyBusy}>{es?'Cancelar':'Cancel'}</button><button type="submit" className="primary-button" disabled={replyBusy}>{replyBusy?(es?'Enviando…':'Sending…'):(es?'Enviar respuesta':'Send reply')}</button></div></form>}
-    <p className="settings-hint">{es?'Los seguimientos automáticos permanecen desactivados hasta configurar las credenciales OAuth y probar cada evento.':'Automatic follow-ups stay off until direct Google and Microsoft OAuth are configured and each trigger is tested.'}</p>
+    <div className="coach-email-pref-heading"><h3>{es?'Bandeja de respuestas':'Reply inbox'}</h3><button type="button" className="secondary-button" disabled={!status.connected || busy} onClick={()=>refresh().catch(cause=>setError(cause.message))}>{es?'Actualizar':'Refresh'}</button></div>
+    {threads.length ? <div className="coach-email-inbox">{threads.map(thread=><article key={thread.id}>
+      <strong>{thread.subject || (es?'Sin asunto':'No subject')}</strong>
+      <small>{thread.unread ? (es?'Sin leer':'Unread') : (thread.folder || 'Inbox')} · {thread.updated_at ? new Date(thread.updated_at).toLocaleString() : ''}</small>
+      <button type="button" className="secondary-button" disabled={busy} onClick={()=>openThread(thread)}>{es?'Abrir conversación':'Open conversation'}</button>
+    </article>)}</div> : <p className="settings-hint">{es?'Todavía no hay respuestas en esta bandeja.':'No replies have reached this inbox yet.'}</p>}
+    {selectedThread && <div className="coach-email-thread">
+      <div className="coach-email-thread-heading"><h3>{selectedThread.subject || (es?'Conversación':'Conversation')}</h3><button type="button" className="secondary-button" onClick={()=>{setSelectedThread(null);setThreadMessages([]);}}>{es?'Cerrar':'Close'}</button></div>
+      {threadMessages.map((message:any)=><article key={message.id}>
+        <strong>{senderName(message.from) || (es?'Remitente':'Sender')}</strong>
+        <small>{message.created_at ? new Date(message.created_at).toLocaleString() : ''}</small>
+        <p>{clean(message.text || message.html || message.preview || '')}</p>
+      </article>)}
+      {threadMessages.length>0 && <form className="coach-email-reply" onSubmit={sendReply}>
+        <h3>{es?'Responder al cliente':'Reply to client'}</h3>
+        <textarea required rows={5} maxLength={12000} value={replyBody} onChange={e=>setReplyBody(e.target.value)} placeholder={es?'Escribe tu respuesta…':'Write your reply…'}/>
+        <div><button type="button" className="secondary-button" onClick={()=>setReplyBody('')} disabled={replyBusy}>{es?'Limpiar':'Clear'}</button><button type="submit" className="primary-button" disabled={replyBusy || !replyBody.trim()}>{replyBusy?(es?'Enviando…':'Sending…'):(es?'Enviar respuesta':'Send reply')}</button></div>
+      </form>}
+    </div>}
   </section>;
 }
