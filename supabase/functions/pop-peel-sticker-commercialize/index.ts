@@ -15,10 +15,19 @@ const importDriveOriginal=async(stickerId:string,driveFileUrl:string):Promise<{b
  let hookUrl:URL;
  try{hookUrl=new URL(hook)}catch{throw new Error("The private Drive import connection is not configured.")}
  if(hookUrl.protocol!=="https:"||hookUrl.hostname!=="hook.us2.make.com")throw new Error("The private Drive import endpoint is not trusted.");
- const catalogId="creator-"+stickerId;
+ const catalogId="creator-"+stickerId,path="catalog/"+catalogId+".png";
+ const existingRes=await fetch(objectUrl(path),{headers:authHeaders(),signal:AbortSignal.timeout(20000)});
+ if(existingRes.ok){
+  const bytes=new Uint8Array(await existingRes.arrayBuffer());
+  if(bytes.length>50*1024*1024)throw new Error("PNG must be 50 MB or smaller.");
+  if(!isPng(bytes))throw new Error("The saved Drive original is not a valid PNG.");
+  const updateRes=await fetch(project+"/rest/v1/stickers?id=eq."+encodeURIComponent(stickerId),{method:"PATCH",headers:{...authHeaders(),Prefer:"return=minimal"},body:JSON.stringify({storage_path:path}),signal:AbortSignal.timeout(15000)});
+  if(!updateRes.ok)throw new Error("The original exists in private storage, but its library path could not be saved.");
+  return {bytes,path};
+ }
  const importRes=await fetch(hookUrl.toString(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({drive_id:driveId,catalog_id:catalogId}),signal:AbortSignal.timeout(120000)});
  if(!importRes.ok)throw new Error("Google Drive could not import this original. Check the Drive connection or upload its PNG.");
- const result=await importRes.json(),path="catalog/"+catalogId+".png";
+ const result=await importRes.json();
  if(result?.ok!==true||result.storage_key!=="pop-peel-originals/"+path)throw new Error("Drive import did not return the expected private original.");
  const originalRes=await fetch(objectUrl(path),{headers:authHeaders(),signal:AbortSignal.timeout(30000)});
  if(!originalRes.ok)throw new Error("The Drive original was not saved to private storage.");
