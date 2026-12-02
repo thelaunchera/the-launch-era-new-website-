@@ -39,6 +39,8 @@ jobs:
           node-version: 22
       - name: Run Better Eating integration regression checks
         run: node scripts/qa-better-eating.mjs
+      - name: Run static route integrity checks
+        run: node scripts/qa-route-integrity.mjs --static
       - name: Build Coach Desk
         working-directory: apps-source/self-love-gym
         run: npm install --no-audit --no-fund && npm run build
