@@ -1,7 +1,7 @@
 {
   "schema": "tle.product-showcase.v1",
   "brand": "Self Love Gym",
-  "updated_at": "2026-11-21",
+  "updated_at": "2026-12-02",
   "public_landing": "https://thelaunchera.com/self-love-gym/",
   "public_demo": "https://thelaunchera.com/apps/self-love-gym/?demo=1",
   "contact_email": "hello@thelaunchera.com",
@@ -20,6 +20,18 @@
       "demo": "https://thelaunchera.com/self-love-gym/#preview",
       "access": "open_no_account",
       "status": "published"
+    },
+    {
+      "id": "better-eating",
+      "name": "Better Eating",
+      "type": "free_web_app",
+      "price_usd": 0,
+      "billing_period": null,
+      "public_app": "https://thelaunchera.com/eating/",
+      "access": "open_no_account",
+      "status": "published",
+      "brand": "Self Love Gym",
+      "note": "Standalone free meal-prep planner; separate from the workout app."
     },
     {
       "id": "self-love-gym-coach-desk",
