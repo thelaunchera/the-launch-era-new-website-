@@ -30,8 +30,15 @@ async function appFor(appId:string) {
   if(!/^[a-z0-9-]{2,80}$/.test(appId)) throw new Error("Invalid app.");
   const rows=await db("slg_product_settings?select=id,name,app_url,access_mode,public_status,access_requires_auth&id=eq."+encodeURIComponent(appId)+"&limit=1");
   const app=Array.isArray(rows)?rows[0]:null;
-  if(!app||app.access_mode!=="free"||app.public_status!=="published"||app.access_requires_auth!==true) throw new Error("This free app is not available for account access.");
+  if(!app||!["free","paid"].includes(app.access_mode)||app.public_status!=="published"||app.access_requires_auth!==true) throw new Error("This app is not available for account access.");
   return app;
+}
+async function ensureAccess(userId:string,app:any) {
+ if(app.access_mode==="free")return;
+ const rows=await db("slg_app_entitlements?select=status,current_period_end&user_id=eq."+encodeURIComponent(userId)+"&app_id=eq."+encodeURIComponent(app.id)+"&limit=1");
+ const entitlement=Array.isArray(rows)?rows[0]:null;
+ const active=!!entitlement&&["active","trialing"].includes(entitlement.status)&&(!entitlement.current_period_end||new Date(entitlement.current_period_end)>new Date());
+ if(!active)throw new Error("This app requires an active purchase or subscription.");
 }
 async function getPrefs(userId:string,appId:string) {
   const rows=await db("slg_app_email_preferences?select=*&user_id=eq."+encodeURIComponent(userId)+"&app_id=eq."+encodeURIComponent(appId)+"&limit=1");
@@ -65,6 +72,7 @@ Deno.serve(async(req:Request)=>{
   try {
     const user=await userFrom(req),body=await req.json().catch(()=>({}));
     const appId=String(body.appId??""),app=await appFor(appId);
+    await ensureAccess(user.id,app);
     const action=String(body.action??"register");
     if(action==="preferences") {
       const enabled=body.marketingConsent===true,previous=await getPrefs(user.id,appId);
@@ -105,7 +113,7 @@ Deno.serve(async(req:Request)=>{
     return response({ok:true,appId,appName:app.name,marketingConsent:!!prefs?.marketing_consent,followupsEnabled:!!prefs?.followups_enabled},200,origin);
   } catch(e) {
     const message=e instanceof Error?e.message:"Could not register this app session.";
-    const status=message==="Sign in required"?401:message.includes("Confirm your email")?403:422;
+    const status=message==="Sign in required"?401:message.includes("Confirm your email")?403:message.includes("requires an active purchase")?402:422;
     console.error("SLG app email registration error",message);
     return response({error:message},status,origin);
   }
