@@ -54,42 +54,31 @@ Add `SLG_BILLING_STRIPE_SECRET_KEY` (The Launch Era live secret key, `sk_live_..
 - This flow is not production-ready until Connect functions, the connected-account webhook secret, and live/test mode are configured and the full end-to-end QA passes.
 
 
-## Coach email integration (native Google and Microsoft OAuth)
+## Coach email integration (central Resend)
 
-Coach Desk connects directly to each coach's own Gmail or Outlook/Microsoft 365 mailbox. There is no Nylas dependency or shared mailbox account. OAuth refresh tokens are encrypted with AES-GCM before storage; access tokens are refreshed server-side and are never sent to the browser. Each coach can connect one mailbox, send editable client drafts, view recent inbox messages, and reply from that same mailbox.
+Coach Desk uses one centrally managed Resend connection through dedicated Make scenarios. Coaches do not connect personal Gmail or Outlook accounts and never enter mailbox passwords. Emails are sent from `Self Love Gym <hello@thelaunchera.com>`; replies are addressed to the dedicated `coaching@thelaunchera.com` inbox. Each coach still sees only their own workspace data, preferences and conversations.
 
-### Required Supabase Edge Function secrets
+### Inbox receiving setup
 
-Configure these in the Self Love Gym Supabase project's Edge Function Secrets before enabling the connection buttons:
+- Dedicated Resend inbox: `coaching@thelaunchera.com` (separate from the existing `replies@thelaunchera.com` CRM inbox).
+- Resend created a forwarding destination: `d2021805@nupelke.resend.app`.
+- The current Resend domain receiving setting is disabled. To receive customer replies, configure forwarding for `coaching@thelaunchera.com` at the existing mailbox provider to the Resend forwarding destination above. This is an address-level forwarding rule; do not replace the domain's root MX records.
+- Until forwarding is configured and a real customer reply is received, the Coach Desk inbox is not considered end-to-end ready.
 
-- `GOOGLE_CLIENT_ID`: OAuth 2.0 Web application client ID from Google Cloud.
-- `GOOGLE_CLIENT_SECRET`: matching Google OAuth client secret.
-- `MICROSOFT_CLIENT_ID`: application (client) ID from Microsoft Entra.
-- `MICROSOFT_CLIENT_SECRET`: matching client secret.
-- `SLG_EMAIL_TOKEN_ENCRYPTION_KEY`: high-entropy random secret (at least 32 characters) used to derive the AES-GCM encryption key for per-coach refresh tokens.
+### Runtime architecture
 
-Generate a 64-character random password with a password manager and add it directly to Supabase secrets. Never paste it into GitHub, frontend code, or chat.
+- The app calls the authenticated `slg-coach-email` Edge Function. Coach approval is checked server-side; no Resend API key or Make webhook URL is exposed to the browser.
+- Supabase Vault stores the private Make webhook route map under `slg_coach_email_routes`; the `slg_coach_email_routes()` RPC is executable only by `service_role`.
+- Dedicated Make scenarios handle sending, listing inbox threads, opening a conversation and replying. They use the existing Resend connection and the dedicated coaching inbox ID.
+- The shared CRM inbox `replies@thelaunchera.com` and its existing workflows are not reused or modified.
+- The previous native Gmail/Microsoft OAuth path is retired from the Coach Desk UI. Its historical migrations are retained for auditability; no coach mailbox tokens are needed.
 
-### Google setup
+### Follow-up behavior and release gates
 
-1. In Google Cloud Console, create/select the project, enable the Gmail API, and configure the OAuth consent screen and audience.
-2. Create an OAuth Client ID of type Web application.
-3. Add this exact Authorized redirect URI: `https://thelaunchera.com/apps/self-love-gym/`.
-4. Request OpenID identity plus Gmail `gmail.modify` and `gmail.send` scopes. Google may require OAuth app verification and additional security review before unrestricted public use because Gmail mailbox access includes restricted scopes. During development, add test users to the consent screen.
+1. Coaches can review and edit client email drafts before sending. Messages are addressed to the client, not to the coach.
+2. Follow-up preferences remain off by default. Saving a preference does not start automatic sending; the scheduler and event triggers must be connected and tested separately.
+3. Inquiry follow-ups remain unavailable until coach-specific inquiry leads are connected.
+4. Before production release, configure the forwarding rule, verify one real outbound message, receive a real customer reply, open the thread in Coach Desk, reply from the thread, and confirm that the reply stays in the same conversation.
+5. Run the mobile/iPhone and desktop QA checks. Keep PR #860 in draft and do not merge or deploy the frontend until the complete flow passes.
 
-### Microsoft setup
-
-1. In Microsoft Entra admin center, register a new application that supports personal Microsoft accounts and work/school accounts.
-2. Add a Web platform redirect URI: `https://thelaunchera.com/apps/self-love-gym/`.
-3. Add delegated Microsoft Graph permissions: `User.Read`, `Mail.ReadWrite`, `Mail.Send`, and OpenID/offline access.
-4. Create a client secret and add it to Supabase. The secret's expiry must be monitored and rotated.
-
-### Runtime and release gates
-
-1. Apply migration `20261202220000_slg_native_email_oauth.sql` and deploy `slg-coach-email` with JWT verification enabled.
-2. Add all five secrets above. Do not configure Nylas secrets.
-3. Test Gmail and Outlook consent, token refresh, send, inbox, threaded reply, disconnect, and per-coach data isolation with dedicated test mailboxes.
-4. Google OAuth verification may be required before coaches outside the configured test-user list can connect. Microsoft publisher verification/consent policies may also affect first-time sign-in.
-5. Keep all follow-up preferences OFF until end-to-end tests pass. New-client, session-reminder and check-in events open editable drafts addressed to the client; no messages are automatically sent. Inquiry follow-ups remain unavailable until coach-specific inquiry leads are connected.
-
-The direct provider integration is not production-ready until the provider app credentials, redirect URIs, Supabase encryption key, OAuth verification/consent requirements, and end-to-end tests are complete.
+No Google Cloud project, Microsoft Entra application, coach OAuth consent or per-coach mailbox credentials are required.
