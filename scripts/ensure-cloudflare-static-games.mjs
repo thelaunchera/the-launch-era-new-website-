@@ -17,6 +17,7 @@ if (!gameHtml.includes("<title>The Sticker Quest")) {
 const outputRoots = [
   resolve(root, "dist"),
   resolve(root, "dist/client"),
+  resolve(root, ".output/public"),
 ];
 
 const staticAppAssets = [
