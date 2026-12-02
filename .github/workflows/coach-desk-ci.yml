@@ -1,0 +1,30 @@
+name: Self Love Gym Coach Desk CI
+
+on:
+  pull_request:
+    branches:
+      - integration/self-love-gym
+    paths:
+      - "apps-source/self-love-gym/**"
+      - "supabase/functions/coach-stripe-*/**"
+      - "supabase/migrations/20261202*_coach_stripe*.sql"
+      - ".github/workflows/coach-desk-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build Coach Desk
+        working-directory: apps-source/self-love-gym
+        run: npm install --no-audit --no-fund && npm run build
+      - name: Run Stripe Connect regression checks
+        run: node apps-source/self-love-gym/qa/stripe-connect-smoke.mjs
