@@ -77,6 +77,15 @@ assert(!coach.checkout_url, 'Do not publish the inactive legacy $2.99 payment li
 assert(coach.tax_registration_status === 'none_configured', 'Tax registration state must remain explicit until registrations are confirmed.');
 assert(read('public/self-love-gym/studio/index.html').includes('Coach Desk · $4.99'), 'Studio does not show the $4.99 Coach Desk price.');
 
+const webhook = read('supabase/functions/coach-desk-stripe-webhook/index.ts');
+assert(!webhook.includes('EXPECTED_PRICE'), 'Coach Desk webhook must not pin all subscriptions to the retired $2.99 price.');
+assert(!webhook.includes('EXPECTED_PAYMENT_LINK'), 'Coach Desk webhook must not require the retired static Payment Link for new checkouts.');
+assert(webhook.includes('slg_billing_prices?select=status&stripe_price_id='), 'Webhook must validate dynamic Checkout prices against the billing price registry.');
+assert(webhook.includes('["active","legacy"].includes(rows[0]?.status)'), 'Webhook must accept only active or explicitly legacy registered prices.');
+assert(webhook.includes('metadata.product_code!=="slg_coach_desk_monthly"'), 'New dynamic Checkout sessions must identify Coach Desk in signed Stripe metadata.');
+assert(webhook.includes('metadata.price_id') && webhook.includes('isDeskPrice(priceId)'), 'New dynamic Checkout sessions must validate the signed metadata price against the registered price.');
+assert(webhook.includes('LEGACY_PAYMENT_LINK') && webhook.includes('LEGACY_PRICE'), 'Historical $2.99 subscriptions must retain explicit legacy compatibility.');
+
 const app = read('apps-source/self-love-gym/src/App.tsx');
 assert(app.includes('coachEmailQueue') && app.includes('coachEmailMailbox'), 'Canonical Coach Desk is missing the mailbox/queue client.');
 assert(app.includes('Approve & queue') && app.includes('Cancel'), 'Canonical Coach Desk is missing explicit queue approval/cancellation controls.');
