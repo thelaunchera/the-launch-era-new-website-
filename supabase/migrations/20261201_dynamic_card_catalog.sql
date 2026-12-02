@@ -43,6 +43,7 @@ ready_dynamic as (
  where a.verified_at is not null and a.verified_sha256 ~ '^[a-f0-9]{64}$'
  and a.expected_bytes between 10000 and 20971520 and o.metadata->>'size'=a.expected_bytes::text
  and o.metadata->>'mimetype' in ('image/jpeg','image/png')
+ and a.object_path='vintage/'||a.language||'/'||substring(a.design_id from 9)||case when o.metadata->>'mimetype'='image/png' then '.png' else '.jpg' end
  and exists(select 1 from storage.buckets where id='pop-peel-card-delivery' and public=false)
  and exists(select 1 from storage.objects p where p.bucket_id='pop-peel-previews' and p.name=case a.language when 'en' then c.preview_path_en else c.preview_path_es end and p.metadata->>'mimetype'='image/jpeg')
  and exists(select 1 from storage.buckets b where b.id='pop-peel-card-delivery' and b.public=false)
@@ -58,7 +59,7 @@ begin
  if auth.uid() is null or not exists(select 1 from public.studio_admins where user_id=auth.uid()) then raise exception 'Studio admin access required'; end if;
  if p_design_id !~ '^vintage-new-[a-z0-9]+(-[a-z0-9]+)*$' then raise exception 'Invalid card ID'; end if;
  select count(*) into v_count from public.shop_vintage_card_artwork a join storage.objects o on o.bucket_id='pop-peel-card-delivery' and o.name=a.object_path
- where a.design_id=p_design_id and a.language in ('en','es') and a.verified_at is not null and a.verified_sha256 ~ '^[a-f0-9]{64}$' and a.expected_bytes between 10000 and 20971520 and o.metadata->>'size'=a.expected_bytes::text and o.metadata->>'mimetype' in ('image/jpeg','image/png');
+ where a.design_id=p_design_id and a.language in ('en','es') and a.verified_at is not null and a.verified_sha256 ~ '^[a-f0-9]{64}$' and a.expected_bytes between 10000 and 20971520 and o.metadata->>'size'=a.expected_bytes::text and o.metadata->>'mimetype' in ('image/jpeg','image/png') and a.object_path='vintage/'||a.language||'/'||substring(a.design_id from 9)||case when o.metadata->>'mimetype'='image/png' then '.png' else '.jpg' end;
  if v_count<>2 then raise exception 'Both language artworks must be verified'; end if;
  if not exists(select 1 from public.shop_card_design_catalog c join storage.objects p on p.bucket_id='pop-peel-previews' and p.name=c.preview_path_en and p.metadata->>'mimetype'='image/jpeg' where c.design_id=p_design_id)
  or not exists(select 1 from public.shop_card_design_catalog c join storage.objects p on p.bucket_id='pop-peel-previews' and p.name=c.preview_path_es and p.metadata->>'mimetype'='image/jpeg' where c.design_id=p_design_id)
