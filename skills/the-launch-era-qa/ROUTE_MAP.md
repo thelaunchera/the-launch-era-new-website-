@@ -1,3 +1,11 @@
+## 2026-12-02 — Self Love Gym canonical Coach Desk and shared free-app auth (STACKED RELEASE)
+- Canonical Coach Desk stays at `https://thelaunchera.com/apps/self-love-gym/`, built from `apps-source/self-love-gym/` through PR #820. No second Coach Desk route is added.
+- Workout remains `https://app.thelaunchera.com/self-love-gym/`; Better Eating remains `https://thelaunchera.com/eating/`. Both use `/shared/slg-free-app-auth.js?v=2` with distinct app IDs and the same free-app auth flow, separate from the Coach Desk approval/subscription gate.
+- The shared sign-in script requests links through `slg-app-auth-link`; successful app sessions register through `slg-app-email`. Welcome is unique per user/app/event; Day 2/Day 7 follow-ups require explicit marketing consent. Unsubscribe affects only follow-ups for the app token and does not clear local app progress.
+- Coach Desk Messages now has a mailbox connection area, inbox/reply, and a coach-owned automatic email review queue. Editing clears prior approval; approval requires a valid connected mailbox; cancellation is available only before the worker locks the message. The worker checks `approved_at` before sending.
+- The worker maps canonical React workspace fields (`joined`, `Active/Paused`, `clientId`, `startTime`) and only creates inquiry follow-ups for an explicitly assigned `assigned_coach_id`. Unassigned inquiries are skipped.
+- This is a stacked source change on PR #820. Do not merge or deploy until React build, Cloudflare/Pages build, route integrity, controlled auth email delivery, Gmail/Outlook OAuth, inbox/reply, approval/cancel, mobile Safari, desktop and local-state preservation all pass.
+
 ## 2026-12-01 — General interactive-games FAQ and home-screen shortcut guidance
 - Replaced the wedding-specific storefront FAQ with general Pop & Peel coverage for all interactive browser games and digital sticker products, in English and Spanish; aligned FAQ structured data and broadened storefront metadata.
 - Clarified that buyers may use a browser-provided Add to Home Screen / Install option to create a device icon or shortcut when supported. Explicitly states this remains a browser-based web game, is not an app-store download, and still requires internet. No claim of native app, offline mode, or universal install support.
