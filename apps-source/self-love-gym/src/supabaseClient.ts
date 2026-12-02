@@ -240,8 +240,8 @@ export const coachEmail = {
   async connectUrl(): Promise<string> { const result = await this.invoke('connect-url'); return result.url; },
   async completeConnect(code: string, state: string) { return this.invoke('complete-connect', { code, state }); },
   async disconnect() { return this.invoke('disconnect'); },
-  async send(to: string, subject: string, body: string, eventKey?: string) {
-    return this.invoke('send', { to, subject, body, eventKey });
+  async send(to: string, subject: string, body: string, eventKey?: string, replyToMessageId?: string) {
+    return this.invoke('send', { to, subject, body, eventKey, replyToMessageId });
   },
   async inbox(limit = 25) { return this.invoke('inbox', { limit }); },
   async preferences(update?: Partial<CoachEmailPreferences>): Promise<CoachEmailPreferences> {
