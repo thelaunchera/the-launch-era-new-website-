@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Clipboard, CreditCard, ExternalLink, LoaderCircle, RefreshCw, ShieldCheck, WalletCards } from 'lucide-react';
 import { coachStripe } from './supabaseClient';
 import type { Language } from './i18n';
+import './CoachPayments.css';
 type ClientOption={id:string;name:string;email?:string};
 type LinkRow={id:string;client_id:string|null;url:string;name:string;amount_cents:number;currency:string;billing_interval:string;active:boolean};
 type PaymentRow={id:string;description:string;amount_cents:number;currency:string;status:string;customer_email:string|null;paid_at:string|null};
