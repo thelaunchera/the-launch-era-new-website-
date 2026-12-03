@@ -392,14 +392,27 @@ Deno.serve(async (req: Request) => {
       return new Response(bytes, { headers: { ...common, "Content-Type": "image/png", "Content-Disposition": "attachment", "X-Asset-Source": "R2" } });
     }
 
-    if (route === "admin-original" && req.method === "POST") {
+    if ((route === "admin-original" || route === "admin-original-url") && req.method === "POST") {
       if (!await adminUser(req)) return json({ error: "forbidden" }, 403);
       const body = await safeJson(req);
-      if (!slugPattern.test(body.public_id || "")) return json({ error: "not_found" }, 404);
-      const rows = await api(`shop_catalog?public_id=eq.${encodeURIComponent(body.public_id)}&select=storage_path,title`);
-      const row = rows?.[0];
-      if (!row || !sourcePathPattern.test(row.storage_path || "")) return json({ error: "not_found" }, 404);
-      const response = await r2Get(`originals/${row.storage_path}`);
+      let path: string;
+      if (typeof body.storage_path === "string" && sourcePathPattern.test(body.storage_path)) {
+        path = body.storage_path;
+        const records = await api(`pop_peel_r2_objects?bucket_id=eq.pop-peel-originals&object_path=eq.${encodeURIComponent(path)}&status=eq.verified&select=r2_key`);
+        if (!records.some((row: {r2_key: string}) => row.r2_key === `originals/${path}`)) return json({ error: "not_found" }, 404);
+      } else {
+        if (!slugPattern.test(body.public_id || "")) return json({ error: "not_found" }, 404);
+        const rows = await api(`shop_catalog?public_id=eq.${encodeURIComponent(body.public_id)}&select=storage_path`);
+        path = rows?.[0]?.storage_path;
+        if (!sourcePathPattern.test(path || "")) return json({ error: "not_found" }, 404);
+      }
+      const key = `originals/${path}`;
+      if (route === "admin-original-url") {
+        const { aws, base } = r2Config();
+        const signed = await aws.sign(new Request(r2Url(base, key, "?X-Amz-Expires=300")), {aws:{signQuery:true}});
+        return json({signedUrl:signed.url});
+      }
+      const response = await r2Get(key);
       if (!response.ok) { await response.body?.cancel(); return json({ error: "unavailable" }, 503); }
       const bytes = new Uint8Array(await response.arrayBuffer());
       validateOriginal(bytes);
@@ -424,9 +437,9 @@ Deno.serve(async (req: Request) => {
       return json({ stickers: await Promise.all(assets.map(async (asset: any) => ({ id: asset.public_id, title: asset.title, token: await freebieToken(asset.public_id) }))), subscription_recorded: true });
     }
 
-    if (route === "freebie-download" && req.method === "POST") {
-      const body = await safeJson(req);
-      const publicId = typeof body.token === "string" ? await verifyFreebieToken(body.token) : null;
+    if (route === "freebie-download" && (req.method === "GET" || req.method === "POST")) {
+      const token = req.method === "GET" ? new URL(req.url).searchParams.get("token") : (await safeJson(req)).token;
+      const publicId = typeof token === "string" && /^[A-Za-z0-9_-]{1,350}\.[A-Za-z0-9_-]{43}$/.test(token) ? await verifyFreebieToken(token).catch(() => null) : null;
       if (!publicId) return json({ error: "not_found" }, 404);
       const rows = await api(`shop_freebie_members?public_id=eq.${encodeURIComponent(publicId)}&select=public_id,shop_catalog!inner(storage_path,original_verified,sale_enabled,published)`);
       const asset = rows?.[0]?.shop_catalog;
