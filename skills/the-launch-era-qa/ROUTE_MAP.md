@@ -1993,3 +1993,10 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 - Correction on branch `fix/slg-submit-storage-safety-20261203`: bind a direct click handler to the submit control (while preserving Enter/form submission), make browser storage reads/writes/removals exception-safe, and keep the existing OTP request/verification endpoint, cooldown policy, bilingual UI and optional consent behavior unchanged. Workout HTML cache-buster is bumped to shared auth v7 in the app repository.
 - No account, consent, billing, workout history, customer record, or email was changed or created. No email was sent during implementation.
 - Pending: JavaScript/static route QA, PR workflows, production deployment, and an owner-controlled iPhone Safari tap-through plus OTP delivery/verification. Do not call the issue fixed until the visible code step is confirmed in browser.
+
+
+## 2026-12-03 — Pop & Peel canonical and language alternates (IN REVIEW)
+- The standalone store route is `/pop-and-peel/`. The Pages build retains `/` as a legacy English storefront alias and generates `/es/` as the Spanish storefront route; the root alias is not the canonical store URL.
+- The storefront reads `?lang=en|es`, and the generated `/es/` route initializes Spanish from its pathname. Canonical is `https://thelaunchera.com/pop-and-peel/`; hreflang EN points to `/pop-and-peel/`, ES to `/es/`, and x-default to `/pop-and-peel/`.
+- The head-only metadata edit was checked against open PRs #740, #741 and #897. Their `public/pop-and-peel/index.html` hunks change body scripts/confirmation behavior, not canonical or hreflang. Those pending body changes remain untouched.
+- Pending: PR CI, GitHub Pages deployment and production HTML head readback. Do not claim SEO is live before deployment verification.

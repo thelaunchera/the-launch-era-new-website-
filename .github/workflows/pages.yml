@@ -3,6 +3,10 @@ name: Deploy Pop & Peel Studio to GitHub Pages
 on:
   pull_request:
     paths:
+      - "public/pop-and-peel/**"
+      - "public/sitemap.xml"
+      - "scripts/prepare-pop-peel-seo.mjs"
+      - "scripts/qa-route-integrity.mjs"
       - "public/eating/**"
       - "public/apps/self-love-gym-coaching/**"
       - "public/shared/**"
@@ -17,6 +21,8 @@ on:
       - main
     paths:
       - "public/pop-and-peel/**"
+      - "public/sitemap.xml"
+      - "scripts/qa-route-integrity.mjs"
       - "public/self-love-gym/**"
       - "public/eating/**"
       - "public/apps/self-love-gym-coaching/**"
