@@ -36,8 +36,8 @@ assert.ok(commerce.includes('pp_analytics_events?on_conflict=order_id'));
 assert.ok(commerce.includes('["visitor","internal","bot"]'));
 
 assert.ok(storefront.includes('rel="canonical" href="https://thelaunchera.com/pop-and-peel/"'));
-assert.ok(storefront.includes('hreflang="en" href="https://thelaunchera.com/pop-and-peel/?lang=en"'));
-assert.ok(storefront.includes('hreflang="es" href="https://thelaunchera.com/pop-and-peel/?lang=es"'));
+assert.ok(storefront.includes('hreflang="en" href="https://thelaunchera.com/pop-and-peel/"'));
+assert.ok(storefront.includes('hreflang="es" href="https://thelaunchera.com/es/"'));
 assert.ok(storefront.includes('hreflang="x-default" href="https://thelaunchera.com/pop-and-peel/"'));
 
 console.log('Pop & Peel growth-system source QA passed.');
