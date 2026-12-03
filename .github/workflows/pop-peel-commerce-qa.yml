@@ -7,6 +7,9 @@ on:
       - 'public/pop-peel-studio/**'
       - 'private-games/**'
       - 'supabase/functions/pop-peel-commerce/**'
+      - 'supabase/functions/pop-peel-email/**'
+      - 'supabase/migrations/**'
+      - 'scripts/qa-pop-peel-growth-system.mjs'
       - 'scripts/qa-pop-peel-request-confirmations.mjs'
       - 'scripts/qa-pop-peel-shared-commerce.mjs'
       - 'scripts/qa-pop-peel-print-layouts.mjs'
@@ -46,6 +49,7 @@ jobs:
           node scripts/qa-route-integrity.mjs --static
           node --check public/pop-and-peel/analytics.js
           node scripts/qa-pop-peel-shared-commerce.mjs
+          node scripts/qa-pop-peel-growth-system.mjs
           node scripts/qa-private-christmas-games.mjs
 
       - name: Verify printable card paper sizes and PDF structure
