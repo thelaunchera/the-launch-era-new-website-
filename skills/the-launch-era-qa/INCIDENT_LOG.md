@@ -2189,3 +2189,12 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Resend domain tracking update returned success twice, but `get_domain` and `list_domains` still read Open Tracking=false and Click Tracking=false. Treat tracking as NOT enabled until provider readback changes.
 - SEO: the Pages build retains `/` as a legacy English storefront alias and generates `/es/` as the Spanish storefront route; the canonical Pop & Peel store URL is `/pop-and-peel/`. The canonical/hreflang change preserves pending body changes in open PRs #740, #741 and #897.
 - No real customer email, Stripe charge, order, subscriber record, cart recovery record, or customer data was created by the rollback-only tests. Pending: CI, production migration/function deployment, GitHub Pages deployment, Resend tracking readback, and production HTML verification.
+
+
+## 2026-12-03 — Production release verification
+- Supabase migration `20261203115511_pop_peel_growth_system_20261203` is recorded in the project migration history. The 10 bilingual creative-freebie templates and consent-per-attempt enrollment trigger are present. No existing creative-freebie request was backfilled; there are currently zero `creative-freebie` subscribers and zero related email jobs.
+- Analytics backfill recorded one historical verified, non-test purchase as an `unclassified` purchase event. No test orders or test events were backfilled.
+- `pop-peel-email` and `pop-peel-commerce` are ACTIVE after the main-branch deployment; both keep `verify_jwt=false` as before. Creative-freebie source is accepted by the welcome worker.
+- The purchase event insert uses `source_event_id` as the PostgREST conflict target. The partial unique index on `order_id` independently prevents a second purchase event for the same order. This avoids trying to infer a partial index with `on_conflict=order_id`.
+- The live cart-recovery config remains disabled (`enabled=false`, `reminders_enabled=false`); there are no QA carts or outbox rows.
+- Resend provider readback still reports open and click tracking disabled. This remains an open item; do not describe tracking as enabled.
