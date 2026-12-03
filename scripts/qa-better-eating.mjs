@@ -13,11 +13,12 @@ requireText(app,"<title>Better Eating | Free Meal Prep Planner</title>","Better 
 requireText(app,'rel="canonical" href="https://thelaunchera.com/eating/"',"canonical URL");
 for(const feature of ["Meal planner","Recipe corner","Shopping list","Weekly reset"])requireText(app,feature,"app feature");
 requireText(app,'let storageKey="better-eating-planner-v1";',"local plan storage");
-requireText(app,'storageKey="better-eating-planner-v1:"+session.user.id;',"user-scoped local plan storage");
+requireText(app,'localStorage.setItem(storageKey,JSON.stringify(state))',"local-only plan persistence");
+if(app.includes("session.user.id"))throw new Error("Better Eating plans must remain local to this device, not be tied to an account.");
 requireText(app,'data-app-id="better-eating"',"Better Eating shared auth gate");
 const sharedAuth=read("public/shared/slg-free-app-auth.js");
 requireText(sharedAuth,"/functions/v1/slg-app-auth-link","shared auth-link service");
-requireText(app,"slg-free-app-auth.js?v=3","versioned shared auth asset");
+requireText(app,"slg-free-app-auth.js?v=5","versioned shared auth asset");
 requireText(sharedAuth,"COOLDOWN_KEY","per-app sign-in cooldown persistence");
 requireText(sharedAuth,"15*60*1000","server rate-limit cooldown");
 requireText(sharedAuth,"Date.now()+60000","60-second sign-in cooldown");
