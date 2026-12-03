@@ -101,6 +101,7 @@ async function renderIntegrations(run){
   const status=el('p','muted','Comprobando credenciales y acceso de lectura…');
   const progress=el('div','studio-note','La sincronización mostrará el avance de cada lote aquí. Puedes salir de esta pestaña; el proceso de esta pantalla se detendrá si se cierra o recarga.');
   a.append(el('p','','Conexión de archivos originales y previews. Las claves no se muestran; esta prueba no mueve ni elimina diseños.'),status,progress);
+  const auditDetails=el('div','studio-list');a.append(auditDetails);
   const auto=el('p','ok','Sincronización automática de stickers activada. Cada PNG que importes desde la Biblioteca se guarda primero en Supabase y se copia a R2 con verificación SHA-256. La acción manual sincroniza originales y previews pendientes; si R2 no responde, el archivo de Supabase se conserva para reintento.');
   a.append(auto);
   let syncActive=false,syncFinished=false;
@@ -156,7 +157,7 @@ async function renderIntegrations(run){
    status.textContent='Preparando auditoría física de Cloudflare R2…';
    progress.textContent='Se comprobarán originales y previews por SHA-256. Esta auditoría no copia, elimina ni modifica archivos.';
    const totals={verified_physical:0,missing_ledger:0,missing_object:0,integrity_mismatch:0,invalid_ledger:0,r2_http_error:0,audit_error:0};
-   let checked=0,batches=0;
+   const issueRows=[];let checked=0,batches=0;
    try{
     const {data:catalog,error:catalogError}=await sb.from('shop_catalog').select('public_id,storage_path').eq('published',true).eq('sale_enabled',true).is('preview_path',null).not('preview_chunk','is',null).order('public_id');
     if(catalogError)throw catalogError;
@@ -173,7 +174,7 @@ async function renderIntegrations(run){
       if(error)throw Error(await peelAIError(error));
       if(!data||!Array.isArray(data.results))throw Error('La auditoría no devolvió resultados válidos.');
       checked+=Number(data.checked||0);batches++;
-      for(const item of data.results)totals[item.status]=(totals[item.status]||0)+1;
+      for(const item of data.results){totals[item.status]=(totals[item.status]||0)+1;if(item.status!=='verified_physical')issueRows.push({bucket:task.bucket,path:item.path,status:item.status,http_status:item.http_status||null});}
       progress.textContent='Comprobados: '+checked+' · Coincidencia física SHA-256: '+totals.verified_physical+' · Sin registro: '+totals.missing_ledger+' · Ausentes: '+totals.missing_object+' · Integridad distinta: '+totals.integrity_mismatch+'.';
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
      }
@@ -181,6 +182,8 @@ async function renderIntegrations(run){
     const issues=checked-totals.verified_physical;
     status.textContent='Auditoría física terminada · '+totals.verified_physical+' objetos confirmados · '+issues+' incidencias que requieren revisión.';
     progress.textContent='Objetos revisados: '+checked+' · SHA-256 correcto: '+totals.verified_physical+' · Sin ledger: '+totals.missing_ledger+' · Objeto ausente: '+totals.missing_object+' · Diferencia de integridad: '+totals.integrity_mismatch+' · Errores de lectura: '+(totals.audit_error+totals.r2_http_error)+'. No se modificó ningún archivo ni estado del catálogo.';
+    auditDetails.replaceChildren();
+    if(issueRows.length){const details=el('details','studio-audit-issues');details.open=true;details.append(el('summary','','Ver detalle de '+issueRows.length+' incidencias'));const list=el('div','studio-list');const labels={missing_ledger:'Sin ledger · no existe un registro verificado',missing_object:'Objeto ausente en R2',integrity_mismatch:'SHA-256 o tamaño no coincide',invalid_ledger:'Registro de ledger inconsistente',r2_http_error:'Error HTTP al leer R2',audit_error:'Error durante la comprobación'};for(const item of issueRows){const row=el('div','studio-row');row.append(el('strong','',item.path),el('p','muted',(item.bucket==='pop-peel-originals'?'Original':'Preview')+' · '+(labels[item.status]||item.status)+(item.http_status?' · HTTP '+item.http_status:'')));list.append(row)}details.append(list);auditDetails.append(details,studioCopy('Copiar las '+issueRows.length+' rutas',issueRows.map(x=>x.bucket+' / '+x.path+' · '+x.status).join('\\n')))}else auditDetails.append(el('p','ok','No hay incidencias en esta auditoría.'));
    }catch(e){
     status.textContent='Auditoría detenida · '+(e.message||'error desconocido');
     progress.textContent='Avance parcial: '+checked+' objetos comprobados en '+batches+' lotes. No se modificó ningún archivo ni estado del catálogo.';
