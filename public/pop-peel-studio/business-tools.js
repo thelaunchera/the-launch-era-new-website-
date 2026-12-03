@@ -149,6 +149,46 @@ async function renderIntegrations(run){
    }
   });
   a.append(retry);
+  let auditActive=false;
+  const auditR2=button('Auditar físicamente los 89 stickers con preview_chunk',async()=>{
+   if(auditActive)return;
+   auditActive=true;auditR2.disabled=true;retry.disabled=true;check.disabled=true;
+   status.textContent='Preparando auditoría física de Cloudflare R2…';
+   progress.textContent='Se comprobarán originales y previews por SHA-256. Esta auditoría no copia, elimina ni modifica archivos.';
+   const totals={verified_physical:0,missing_ledger:0,missing_object:0,integrity_mismatch:0,invalid_ledger:0,r2_http_error:0,audit_error:0};
+   let checked=0,batches=0;
+   try{
+    const {data:catalog,error:catalogError}=await sb.from('shop_catalog').select('public_id,storage_path').eq('published',true).eq('sale_enabled',true).is('preview_path',null).not('preview_chunk','is',null).order('public_id');
+    if(catalogError)throw catalogError;
+    if(!Array.isArray(catalog)||catalog.length!==89)throw Error('El catálogo devolvió '+(catalog?.length??0)+' stickers; se esperaba 89. No se inició la auditoría.');
+    const tasks=[
+     {bucket:'pop-peel-originals',paths:catalog.map(x=>x.storage_path).filter(Boolean)},
+     {bucket:'pop-peel-previews',paths:catalog.map(x=>'v5/thumb/'+x.public_id+'.jpg')}
+    ];
+    for(const task of tasks){
+     for(let offset=0;offset<task.paths.length;offset+=12){
+      const object_paths=task.paths.slice(offset,offset+12);
+      status.textContent='Auditoría R2 · '+(task.bucket==='pop-peel-originals'?'Originales':'Previews')+' · '+Math.min(offset+object_paths.length,task.paths.length)+'/'+task.paths.length;
+      const {data,error}=await sb.functions.invoke('pop-peel-r2-audit',{body:{bucket:task.bucket,object_paths}});
+      if(error)throw Error(await peelAIError(error));
+      if(!data||!Array.isArray(data.results))throw Error('La auditoría no devolvió resultados válidos.');
+      checked+=Number(data.checked||0);batches++;
+      for(const item of data.results)totals[item.status]=(totals[item.status]||0)+1;
+      progress.textContent='Comprobados: '+checked+' · Coincidencia física SHA-256: '+totals.verified_physical+' · Sin registro: '+totals.missing_ledger+' · Ausentes: '+totals.missing_object+' · Integridad distinta: '+totals.integrity_mismatch+'.';
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     }
+    }
+    const issues=checked-totals.verified_physical;
+    status.textContent='Auditoría física terminada · '+totals.verified_physical+' objetos confirmados · '+issues+' incidencias que requieren revisión.';
+    progress.textContent='Objetos revisados: '+checked+' · SHA-256 correcto: '+totals.verified_physical+' · Sin ledger: '+totals.missing_ledger+' · Objeto ausente: '+totals.missing_object+' · Diferencia de integridad: '+totals.integrity_mismatch+' · Errores de lectura: '+(totals.audit_error+totals.r2_http_error)+'. No se modificó ningún archivo ni estado del catálogo.';
+   }catch(e){
+    status.textContent='Auditoría detenida · '+(e.message||'error desconocido');
+    progress.textContent='Avance parcial: '+checked+' objetos comprobados en '+batches+' lotes. No se modificó ningún archivo ni estado del catálogo.';
+   }finally{
+    auditActive=false;auditR2.disabled=false;retry.disabled=false;check.disabled=false;
+   }
+  });
+  a.append(auditR2);
   sb.functions.invoke('pop-peel-r2-check',{body:{action:'status'}}).then(async({data,error})=>{
    if(run!==epoch||syncActive||syncFinished)return;
    status.textContent=error?await peelAIError(error):data?.read?'Credenciales correctas y bucket accesible. Pulsa verificar lectura y escritura.':'Conexión pendiente.';
