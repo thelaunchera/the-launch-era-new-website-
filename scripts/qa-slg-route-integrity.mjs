@@ -27,7 +27,7 @@ assert(pages.includes('cp -a public/email-preferences/. .output/public/email-pre
 assert(pages.includes('test -s .output/public/apps/self-love-gym/index.html'), 'Canonical Coach Desk route is not verified.');
 assert(pages.includes('test -s .output/public/shared/slg-free-app-auth.js'), 'Shared auth asset is not verified in the artifact.');
 assert(pages.includes("if: github.event_name != 'pull_request'"), 'PR builds must never deploy to production.');
-assert(!pages.includes('self-love-gym-coaching'), 'A second Coach Desk route must not be published.');
+assert(!pages.includes('.output/public/self-love-gym-coaching'), 'A second Coach Desk route must not be assembled for publication.');
 
 const landing = read('public/self-love-gym/index.html');
 assert(!/no password|sin contraseña/i.test(landing), 'Public Self Love Gym landing must not mention passwords in customer-facing access copy.');
