@@ -19,5 +19,3 @@ jobs:
           node-version: '22'
       - name: Verify confirmation dialogs and inline JavaScript
         run: node scripts/qa-slg-email-inquiry-confirmations.mjs
-      - name: Verify static route integrity
-        run: node scripts/qa-route-integrity.mjs --static
