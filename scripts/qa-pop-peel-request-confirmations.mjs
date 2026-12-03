@@ -41,7 +41,9 @@ try {
     const [label, source] = targets[i];
     const scripts = label.endsWith(".js")
       ? [source]
-      : [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1].trim()).filter(Boolean);
+      : [...source.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+        .filter(match => !/type\\s*=\\s*["']application\\/(?:ld\\+json|json)["']/i.test(match[1]))
+        .map(match => match[2].trim()).filter(Boolean);
     for (let j = 0; j < scripts.length; j++) {
       const file = join(temp, `source-${i}-${j}.js`);
       writeFileSync(file, scripts[j]);
