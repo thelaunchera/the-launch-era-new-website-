@@ -2158,3 +2158,10 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Make storefront checkout bridge `7219427` remains active and now sends a detailed receipt plus the assigned Bonus Vault gift. It also links buyers to the recovery page. Diagnostic scenario `7218888` is inactive after the private sample email test.
 - Resend confirmed delivery of the private sample purchase email to the previously approved owner test address. It contains a $0.89 sample sticker, sample order reference, no-charge notice, Editorial Carousel Covers image and bonus CTA. No Stripe payment was created.
 - A positive end-to-end browser submission of the new email form was not completed: the browser-automation provider refused to start because its wallet balance was negative. No form submission was made and no claim email was triggered by that attempted browser test. Manual use of the published page or a funded browser run is still needed to confirm the positive claim-email path.
+
+
+## 2026-12-03 — Pop & Peel delivery trace history compacted
+- Private route remains `/pop-peel-studio/` → Integraciones → Trazabilidad de archivos; no public route, checkout, catalog, customer record, delivery function or storage object changed.
+- The Studio now groups repeated delivery audit entries by asset path + consumer, showing the latest outcome/source/time and byte count in a compact row. Prior individual trace IDs and timestamps remain accessible in an expandable per-file detail section; the query remains limited to the 30 most recent audit records.
+- The panel refreshes on entry and every 12 hours while the Integraciones view remains open; the manual action is now labeled “Actualizar ahora”. A cache-busting version was updated for the shared Studio business-tools script.
+- Source change is on branch `fix/pp-delivery-history-compact-12h-20261203`; static route QA, CI, deployment and authenticated iPhone Safari verification remain pending. Do not describe the change as live until merged and the GitHub Pages deployment plus browser check succeed.

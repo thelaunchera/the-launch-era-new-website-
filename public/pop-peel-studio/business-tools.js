@@ -1,3 +1,4 @@
+let auditRefreshTimer=null;
 
 function peelAnswerMarkdown(value){
  const root=el('div','peel-answer');const lines=String(value||'').replace(/\r\n?/g,'\n').split('\n');
@@ -199,24 +200,51 @@ async function renderIntegrations(run){
  }
  {
   const auditSection=section('Trazabilidad de archivos · origen real');
-  auditSection.append(el('p','studio-note','Historial de entregas recientes. Distingue archivos servidos desde Cloudflare R2, Supabase Storage y previews guardados en Supabase. Los archivos originales no se modifican.'));
-  const auditList=el('div','studio-list');
-  const refreshAudit=button('Actualizar historial',async()=>{
-   refreshAudit.disabled=true;auditList.replaceChildren(el('p','muted','Consultando entregas…'));
+  auditSection.append(el('p','studio-note','Historial compacto: agrupa las entregas repetidas por archivo y conserva cada registro dentro de su detalle. Se actualiza automáticamente cada 12 horas.'));
+  const auditMeta=el('p','muted','Cargando historial…');
+  const auditList=el('div','studio-list audit-compact-list');
+  const refreshAudit=button('Actualizar ahora',loadAudit);
+  if(auditRefreshTimer)clearInterval(auditRefreshTimer);
+  async function loadAudit(){
+   refreshAudit.disabled=true;
+   if(!auditList.childElementCount)auditList.replaceChildren(el('p','muted','Consultando entregas…'));
    try{
     const {data,error}=await sb.from('pop_peel_asset_delivery_audit').select('created_at,consumer,asset_path,source,input_source,outcome,bytes,status_code,trace_id').order('created_at',{ascending:false}).limit(30);
     if(error)throw error;
     auditList.replaceChildren();
-    if(!data?.length){auditList.append(el('p','muted','Todavía no hay entregas registradas por los endpoints instrumentados.'));return}
+    if(!data?.length){auditList.append(el('p','muted','Todavía no hay entregas registradas por los endpoints instrumentados.'));auditMeta.textContent='Sin registros · próxima actualización en 12 horas';return}
+    const groups=new Map();
     for(const item of data){
-     const row=el('div','studio-row'),when=new Date(item.created_at).toLocaleString('es-US');
-     row.append(el('strong','',item.asset_path+' · '+item.consumer),el('p','muted','Entregado: '+item.source+(item.input_source?' · Origen de entrada: '+item.input_source:'')+' · '+item.outcome+' · '+(item.bytes??'—')+' bytes · '+when),el('p','studio-note','ID: '+item.trace_id));
+     const key=[item.asset_path,item.consumer].join('::');
+     if(!groups.has(key))groups.set(key,[]);
+     groups.get(key).push(item);
+    }
+    for(const items of groups.values()){
+     const latest=items[0],when=new Date(latest.created_at).toLocaleString('es-US');
+     const row=el('div','studio-row audit-compact-row');
+     row.append(el('strong','',latest.asset_path+' · '+latest.consumer));
+     row.append(el('p','muted','Última entrega: '+latest.source+(latest.input_source?' · Entrada: '+latest.input_source:'')+' · '+latest.outcome+' · '+(latest.bytes??'—')+' bytes · '+when+(items.length>1?' · '+items.length+' registros agrupados':'')));
+     if(items.length>1||latest.trace_id){
+      const details=document.createElement('details');details.className='audit-record-details';
+      const summary=document.createElement('summary');summary.textContent='Ver '+items.length+' registro'+(items.length===1?'':'s')+' de este archivo';details.append(summary);
+      for(const item of items){
+       const record=el('p','studio-note',''+new Date(item.created_at).toLocaleString('es-US')+' · '+item.source+(item.input_source?' · Entrada: '+item.input_source:'')+' · '+item.outcome+' · '+(item.bytes??'—')+' bytes · ID: '+(item.trace_id||'—'));
+       details.append(record);
+      }
+      row.append(details);
+     }
      auditList.append(row);
     }
-   }catch(e){auditList.replaceChildren(el('p','error','No se pudo cargar el historial: '+(e.message||'error')))}
+    auditMeta.textContent=groups.size+' archivos · '+data.length+' entregas recientes agrupadas · Actualizado: '+new Date().toLocaleString('es-US')+' · Automático cada 12 horas';
+   }catch(e){auditList.replaceChildren(el('p','error','No se pudo cargar el historial: '+(e.message||'error')));auditMeta.textContent='No se pudo actualizar. Puedes volver a intentarlo.'}
    finally{refreshAudit.disabled=false}
-  });
-  auditSection.append(refreshAudit,auditList);view.append(auditSection);refreshAudit.click();
+  }
+  if(!document.getElementById('pp-audit-compact-style')){
+   const style=el('style');style.id='pp-audit-compact-style';style.textContent='.audit-compact-list{gap:8px}.audit-compact-row{padding:10px 12px!important;gap:4px!important}.audit-compact-row>strong{font-size:13px;line-height:1.35;overflow-wrap:anywhere}.audit-compact-row>p{font-size:12px;line-height:1.4;margin:0}.audit-record-details{margin-top:3px;font-size:12px}.audit-record-details summary{cursor:pointer;color:var(--muted,#777);padding:4px 0}.audit-record-details .studio-note{margin:4px 0;overflow-wrap:anywhere}';document.head.append(style);
+  }
+  auditSection.append(auditMeta,refreshAudit,auditList);view.append(auditSection);
+  loadAudit();
+  auditRefreshTimer=setInterval(()=>{if(run===epoch&&tab==='integrations')loadAudit()},12*60*60*1000);
  }
  if(storageAudit){
   const a=section('Almacenamiento · alerta de cuota');
