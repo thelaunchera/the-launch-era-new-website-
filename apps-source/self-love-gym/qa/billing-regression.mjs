@@ -5,6 +5,11 @@ const products = JSON.parse(readFileSync("public/self-love-gym/studio-products.j
 const webhook = readFileSync("supabase/functions/coach-desk-stripe-webhook/index.ts", "utf8");
 const checkout = readFileSync("supabase/functions/slg-coach-desk-checkout/index.ts", "utf8");
 const coachApp = readFileSync("apps-source/self-love-gym/src/App.tsx", "utf8");
+const paymentUi = readFileSync("apps-source/self-love-gym/src/CoachPayments.tsx", "utf8");
+const paymentCss = readFileSync("apps-source/self-love-gym/src/CoachPayments.css", "utf8");
+const ownedStripe = readFileSync("supabase/functions/coach-owned-stripe/index.ts", "utf8");
+const ownedWebhook = readFileSync("supabase/functions/coach-owned-stripe-webhook/index.ts", "utf8");
+const ownedMigration = readFileSync("supabase/migrations/20261202235900_coach_owned_stripe_billing.sql", "utf8");
 const authLink = readFileSync("supabase/functions/slg-app-auth-link/index.ts", "utf8");
 const landing = readFileSync("public/self-love-gym/index.html", "utf8");
 const coach = products.products.find(item => item.id === "self-love-gym-coach-desk");
@@ -22,8 +27,19 @@ assert.ok(landing.includes("Coach Desk"), "Public landing must describe Coach De
 assert.ok(coachApp.includes("function isStripePaymentLink"), "Coach Desk must validate Stripe Payment Link origin safely");
 assert.ok(coachApp.includes("hostname === 'buy.stripe.com'"), "Coach Desk must accept only HTTPS Stripe Payment Links");
 assert.ok(coachApp.includes("<option>Monthly</option><option>Weekly</option>"), "Coach Desk must retain weekly and monthly membership intervals");
-assert.ok(coachApp.includes("cannot verify link ownership, billing frequency or whether a payment succeeded"), "Coach Desk must disclose manual-link verification limits");
+assert.ok(paymentUi.includes("Create a payment link") && paymentUi.includes("Transaction history"), "Coach Desk must provide redesigned payment link and transaction screens");
+assert.ok(paymentUi.includes("restricted key") && paymentUi.includes("whsec_"), "Coach Desk must connect each coach-owned Stripe account without Connect");
+assert.ok(paymentUi.includes("coachStripe.request") && paymentUi.includes("Sync now"), "Coach Desk must use authenticated Stripe service and offer reconciliation");
+assert.ok(paymentUi.includes("Demo preview") && paymentUi.includes("if(demo)return"), "Demo must use sample data and avoid real Stripe calls");
+assert.ok(paymentCss.includes("@media(max-width:700px)") && paymentCss.includes("coach-payments-stats"), "Payment interface must have responsive mobile styling");
 assert.ok(!coachApp.includes("StripeConnectPanel") && !coachApp.includes("coach-stripe-connect"), "Canonical Coach Desk must not depend on Stripe Connect");
+assert.ok(paymentUi.includes("No Stripe Connect"), "Payment UI must clearly state standalone Stripe ownership");
+assert.ok(ownedStripe.includes("COACH_STRIPE_ENCRYPTION_KEY") && ownedStripe.includes("AES-GCM"), "Coach Stripe credentials must be encrypted server-side");
+assert.ok(ownedStripe.includes("rk_test_") && ownedStripe.includes("rk_live_") && ownedStripe.includes("/v1/payment_links"), "Backend must validate restricted keys and create payment links in the coach account");
+assert.ok(ownedStripe.includes("coach_owned_payment_links") && ownedStripe.includes("coach_owned_payments"), "Backend must persist links and payment records per coach");
+assert.ok(ownedWebhook.includes("stripe-signature") && ownedWebhook.includes("HMAC") && ownedWebhook.includes("Stale Stripe signature"), "Coach webhook must verify Stripe HMAC signatures and reject stale deliveries");
+assert.ok(ownedWebhook.includes("coach_owned_stripe_events") && ownedWebhook.includes("resolution=ignore-duplicates"), "Coach webhook must deduplicate repeated Stripe events");
+assert.ok(ownedMigration.includes("ENABLE ROW LEVEL SECURITY") && ownedMigration.includes("api_key_ciphertext") && ownedMigration.includes("webhook_secret_ciphertext"), "Coach-owned Stripe data must be isolated with RLS and encrypted credential fields");
 assert.ok(checkout.includes("checkoutReady=STRIPE_KEY.startsWith(\"sk_live_\")"), "Public checkout must require a LIVE Stripe key");
 assert.ok(checkout.includes('price.status==="active"&&price.billing_interval==="month"'), "Public checkout must require an active monthly price");
 assert.ok(checkout.includes("checkoutReady});"), "Public checkout config must expose readiness to the landing page");
@@ -48,4 +64,4 @@ assert.ok(webhook.includes('type==="invoice.paid"||type==="invoice.payment_faile
 assert.ok(webhook.includes("created<Number(old.last_stripe_event_created"), "Webhook must reject stale subscription events");
 assert.ok(webhook.includes("on_conflict=stripe_subscription_id"), "Subscription writes must be idempotent");
 
-console.log("Coach Desk regression passed: $4.99 monthly metadata, verified LIVE Price ID, manual Stripe Payment Links, safe checkout, redirect-validated magic links, dynamic registry, legacy-event guard, signature verification, live-mode gate, paid checkout, invoice lifecycle and idempotent updates.");
+console.log("Coach Desk regression passed: $4.99 subscription metadata, safe checkout, redirect-validated auth, standalone coach-owned Stripe credentials, encrypted secrets, responsive payment UI, webhook signature validation, event deduplication and payment reconciliation.");
