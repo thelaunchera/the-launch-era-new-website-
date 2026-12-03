@@ -7,6 +7,10 @@ on:
       - "public/sitemap.xml"
       - "scripts/prepare-pop-peel-seo.mjs"
       - "scripts/qa-route-integrity.mjs"
+      - "apps-source/self-love-gym/**"
+      - "public/self-love-gym/**"
+      - "public/apps/self-love-gym/**"
+      - "public/demos/self-love-gym-coach-desk/**"
       - "public/eating/**"
       - "public/apps/self-love-gym-coaching/**"
       - "public/shared/**"
@@ -24,6 +28,10 @@ on:
       - "public/sitemap.xml"
       - "scripts/qa-route-integrity.mjs"
       - "public/self-love-gym/**"
+      - "apps-source/self-love-gym/**"
+      - "public/self-love-gym/**"
+      - "public/apps/self-love-gym/**"
+      - "public/demos/self-love-gym-coach-desk/**"
       - "public/eating/**"
       - "public/apps/self-love-gym-coaching/**"
       - "public/shared/**"
@@ -74,11 +82,18 @@ jobs:
       - name: Checkout Self Love Gym published build
         uses: actions/checkout@v4
         with:
-          ref: archive/self-love-gym
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || 'archive/self-love-gym' }}
           path: self-love-gym-published
 
       # Rebuild the isolated Self Love Gym release from archive/self-love-gym on every Pages run, including the latest Coach Desk login asset.
       # This keeps the landing, private Studio and Coach Desk route in sync with the published source.
+      - name: Checkout published Coach Desk demo fallback
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          ref: archive/self-love-gym
+          path: self-love-gym-demo-published
+
       - name: Build isolated Pop & Peel Pages artifact
         shell: bash
         run: |
@@ -93,7 +108,6 @@ jobs:
           # not redirect to the paid Coach Desk.
           test -d self-love-gym-published/public/self-love-gym
           test -d self-love-gym-published/public/apps/self-love-gym
-          test -d self-love-gym-published/public/demos/self-love-gym-coach-desk
           mkdir -p .output/public/self-love-gym .output/public/apps/self-love-gym .output/public/demos/self-love-gym-coach-desk
           cp -a self-love-gym-published/public/self-love-gym/. .output/public/self-love-gym/
           mkdir -p .output/public/eating
@@ -103,7 +117,14 @@ jobs:
           cp -a public/email-preferences/. .output/public/email-preferences/
           cp public/command-center/vendor/supabase-js-v2.57.0.umd.js .output/public/command-center/vendor/supabase-js-v2.57.0.umd.js
           cp -a self-love-gym-published/public/apps/self-love-gym/. .output/public/apps/self-love-gym/
-          cp -a self-love-gym-published/public/demos/self-love-gym-coach-desk/. .output/public/demos/self-love-gym-coach-desk/
+          if [ -d self-love-gym-published/public/demos/self-love-gym-coach-desk ]; then
+            cp -a self-love-gym-published/public/demos/self-love-gym-coach-desk/. .output/public/demos/self-love-gym-coach-desk/
+          elif [ -d self-love-gym-demo-published/public/demos/self-love-gym-coach-desk ]; then
+            cp -a self-love-gym-demo-published/public/demos/self-love-gym-coach-desk/. .output/public/demos/self-love-gym-coach-desk/
+          else
+            echo "::error::Coach Desk demo source is missing from both published branches"
+            exit 1
+          fi
           if [ -d public/digital-stickers ]; then
             cp -a public/digital-stickers .output/public/digital-stickers
           fi
@@ -160,7 +181,8 @@ jobs:
           test -s .output/public/pop-and-peel/analytics.js
           test -s .output/public/sitemap.xml
           ! find .output/public -iname '*cleaning*' | grep -q .
-          node scripts/qa-route-integrity.mjs --static
+          node scripts/qa-better-eating.mjs
+          node scripts/qa-slg-route-integrity.mjs
           echo "Pop & Peel and the isolated Self Love Gym routes are included."
 
       - name: Preserve custom domain

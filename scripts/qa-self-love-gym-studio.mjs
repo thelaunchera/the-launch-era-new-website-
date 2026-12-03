@@ -7,14 +7,20 @@ import { spawnSync } from "node:child_process";
 const file = process.argv[2];
 assert.ok(file, "Pass the archived Self Love Gym Studio index.html path");
 const html = readFileSync(file, "utf8");
+const studioBilling = readFileSync("supabase/functions/slg-studio-billing/index.ts", "utf8");
 for (const [label, pattern] of [
   ["Better Eating link", /https:\/\/thelaunchera\.com\/eating\//],
   ["owner-only pricing panel", /id="slg-product-pricing"/],
   ["Coach Desk live pricing panel", /id="slg-coach-desk-pricing"/],
+  ["owner-only Coach Desk payment monitoring navigation", /data-page="payments"/],
+  ["private Stripe payment monitoring panel", /id="page-payments"/],
+  ["Stripe webhook health section", /stripe-events-list/],
   ["Better Eating product card", /Better Eating · FREE/],
   ["admin-only Supabase table access", /slg_product_settings/],
   ["price change scope note", /Price changes apply to new subscriptions/],
 ]) assert.match(html, pattern, label);
+assert.match(studioBilling, /action==="get_coach_payments"/, "Studio billing endpoint must expose owner-only Stripe monitoring");
+assert.ok(!studioBilling.includes("api_key_ciphertext") && !studioBilling.includes("webhook_secret_ciphertext"), "Studio endpoint must never return encrypted coach credentials");
 const productFile = file.replace(/index\.html$/, "../studio-products.json");
 const productData = JSON.parse(readFileSync(productFile, "utf8"));
 const productIds = new Set(productData.products.map(product => product.id));

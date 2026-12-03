@@ -1,0 +1,63 @@
+name: Self Love Gym Coach Desk CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps-source/self-love-gym/**"
+      - "public/apps/self-love-gym/**"
+      - "public/self-love-gym/**"
+      - "public/eating/**"
+      - "public/shared/**"
+      - "public/email-preferences/**"
+      - "public/_headers"
+      - "supabase/functions/coach-desk-stripe-webhook/**"
+      - "supabase/functions/slg-*/**"
+      - "supabase/migrations/**"
+      - "scripts/ensure-cloudflare-static-games.mjs"
+      - "scripts/qa-cloudflare-static-routes.mjs"
+      - "scripts/qa-better-eating.mjs"
+      - "scripts/qa-slg-route-integrity.mjs"
+      - "scripts/qa-route-integrity.mjs"
+      - "package.json"
+      - ".github/workflows/coach-desk-ci.yml"
+      - ".github/workflows/pages.yml"
+  push:
+    branches: [integration/the-launch-era-mainline-20261202]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install website dependencies
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Build Cloudflare bundle and canonical Coach Desk
+        run: npm run build
+      - name: Run Better Eating and route regressions
+        run: |
+          node scripts/qa-better-eating.mjs
+          node scripts/qa-slg-route-integrity.mjs
+          node apps-source/self-love-gym/qa/billing-regression.mjs
+          node scripts/qa-route-integrity.mjs --static
+      - name: Install Chromium for responsive Coach Desk QA
+        working-directory: apps-source/self-love-gym
+        run: npx playwright install --with-deps chromium
+      - name: Run iPhone-sized and desktop Coach Desk smoke tests
+        working-directory: apps-source/self-love-gym
+        run: node qa/calendar-smoke.mjs
+      - name: Upload responsive QA screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: self-love-gym-responsive-qa
+          path: apps-source/self-love-gym/qa-screenshots/
+          if-no-files-found: ignore

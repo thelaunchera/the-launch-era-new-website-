@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build && node scripts/ensure-cloudflare-static-games.mjs && node scripts/qa-cloudflare-static-routes.mjs",
+    "build": "npm run build:coach-desk && vite build && node scripts/ensure-cloudflare-static-games.mjs && node scripts/qa-cloudflare-static-routes.mjs",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:coach-desk": "npm --prefix apps-source/self-love-gym install --no-audit --no-fund && npm --prefix apps-source/self-love-gym run build"
   },
   "overrides": {
     "rolldown": "1.2.1"
