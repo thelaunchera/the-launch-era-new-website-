@@ -1932,3 +1932,10 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Resolution: Clear now resets `placed` to `Array(wordData[wordIndex].answer.length).fill(null)`, preserving the active word length. Existing score, round order, stickers, feedback, and game route remain unchanged.
 - Regression coverage: `scripts/qa-private-christmas-games.mjs` now checks initial slot sizing, Clear recovery, next-word slot sizing, and replay initialization. GitHub Pages run `46641182710` built and deployed successfully from commit `6999133988719cdb0df59d7914ac6201cefa1421`; the private-game suite passed 49/49, including all four Wedding Guest Quest regressions. Physical iPhone Safari click-through remains a separate verification step.
 - No checkout, price, catalog, payment, customer data, R2 access or paid-delivery settings changed.
+
+
+## 2026-12-03 — Self Love Gym landing inquiry confirmation and focus return
+- Request: make successful public landing inquiries visibly confirmed in a popup.
+- Verified current source already includes the bilingual native `#slg-confirmation` dialog, and the contact handler opens it only after the existing `slg-studio-inquiry` endpoint returns HTTP success and `out.ok`. The existing QA script `scripts/qa-slg-email-inquiry-confirmations.mjs` asserts this dialog, its copy, error messages and inline JavaScript syntax.
+- Added a focused accessibility refinement: after the confirmation dialog closes, keyboard focus returns to the button that opened the contact form. The accepted-success handler passes its original trigger; the freebie email-request flow does not steal focus. Existing endpoint, payload, error/rate-limit feedback and all unrelated app/Coach Desk flows remain unchanged.
+- Source commit: `45eb6528868c04e097292ae3fb42de48987995f9` on `archive/self-love-gym`. Push should trigger `Publish Self Love Gym`, then the main `pages.yml` workflow on successful completion. No test inquiries or emails were submitted. Publication and browser/iPhone verification remain pending until both workflows and the live page are checked.
