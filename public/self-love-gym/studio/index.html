@@ -1032,14 +1032,7 @@ setInterval(()=>{if(ownerReady&&document.visibilityState==="visible")refresh()},
 if(innerWidth<=750)$("mobile-logout").style.display="inline-flex";
 try{const {data}=await client.auth.getSession();if(data.session)await verifyOwner()}catch(e){setError("login-error","Please sign in to open your Studio.")}
 
-Object.assign(studioDictionary,{
- "Payments":"Pagos","Coach-owned payments.":"Pagos de coaches.","Private monitoring for coaches' own Stripe accounts. No Stripe Connect and no access to their secret credentials.":"Supervisión privada de las cuentas Stripe de cada coach. Sin Stripe Connect y sin acceso a sus credenciales secretas.",
- "Refresh payments":"Actualizar pagos","CONNECTED COACHES":"COACHES CONECTADOS","CONFIRMED PAYMENTS":"PAGOS CONFIRMADOS","CONFIRMED VOLUME":"VOLUMEN CONFIRMADO","EVENTS NEEDING ATTENTION":"EVENTOS QUE REQUIEREN ATENCIÓN",
- "Coach Stripe accounts":"Cuentas Stripe de coaches","Recent client payments":"Pagos recientes de clientes","Webhook event health":"Estado de eventos webhook",
- "This panel is owner-only. It shows account status, payment records and webhook processing health. Restricted API keys and webhook signing secrets are never returned to the Studio.":"Este panel es exclusivo de la propietaria. Muestra el estado de las cuentas, los pagos y la salud de los webhooks. Las claves restringidas y los secretos de firma nunca se envían al Studio.",
- "Loading coach payments…":"Cargando pagos de coaches…","Stripe monitoring updated.":"Supervisión de Stripe actualizada.","Could not load coach payments. ":"No se pudieron cargar los pagos de coaches. ",
- "No coaches have connected Stripe yet.":"Todavía no hay coaches conectados a Stripe.","No client payments recorded yet.":"Todavía no hay pagos de clientes registrados.","No webhook events yet.":"Todavía no hay eventos webhook."
-});
+
  "Pricing mode":"Modalidad de precio","Price (USD)":"Precio (USD)","Billing period":"Período de cobro",
  "Free · live":"Gratis · activo","Paid price draft":"Borrador de precio de pago","One-time":"Pago único","Monthly":"Mensual","Yearly":"Anual",
  "Save pricing settings":"Guardar precio","Loading pricing…":"Cargando precio…","A paid price saved here is only a pricing draft. It does not activate checkout, charge anyone or restrict the free app.":"El precio de pago que guardes aquí será solo un borrador. No activa el checkout, no cobra a nadie ni bloquea la app gratuita.",
@@ -1049,7 +1042,13 @@ Object.assign(studioDictionary,{
  "Enter a price greater than zero for the paid price draft.":"Introduce un precio mayor que cero para el borrador de pago.",
  "Could not load Better Eating pricing.":"No se pudo cargar el precio de Better Eating.",
  "Could not save pricing settings.":"No se pudo guardar la configuración de precio.",
- "FREE MEAL PLANNER":"PLANIFICADOR GRATUITO DE COMIDAS","Better Eating · FREE":"Better Eating · GRATIS","A separate meal-prep planner with weekly planning, simple recipes and a grocery list.":"Un planificador de comidas independiente con planificación semanal, recetas sencillas y lista de compras."
+ "FREE MEAL PLANNER":"PLANIFICADOR GRATUITO DE COMIDAS","Better Eating · FREE":"Better Eating · GRATIS","A separate meal-prep planner with weekly planning, simple recipes and a grocery list.":"Un planificador de comidas independiente con planificación semanal, recetas sencillas y lista de compras.",
+ "Payments":"Pagos","Coach-owned payments.":"Pagos de coaches.","Private monitoring for coaches' own Stripe accounts. No Stripe Connect and no access to their secret credentials.":"Supervisión privada de las cuentas Stripe de cada coach. Sin Stripe Connect y sin acceso a sus credenciales secretas.",
+ "Refresh payments":"Actualizar pagos","CONNECTED COACHES":"COACHES CONECTADOS","CONFIRMED PAYMENTS":"PAGOS CONFIRMADOS","CONFIRMED VOLUME":"VOLUMEN CONFIRMADO","EVENTS NEEDING ATTENTION":"EVENTOS QUE REQUIEREN ATENCIÓN",
+ "Coach Stripe accounts":"Cuentas Stripe de coaches","Recent client payments":"Pagos recientes de clientes","Webhook event health":"Estado de eventos webhook",
+ "This panel is owner-only. It shows account status, payment records and webhook processing health. Restricted API keys and webhook signing secrets are never returned to the Studio.":"Este panel es exclusivo de la propietaria. Muestra el estado de las cuentas, los pagos y la salud de los webhooks. Las claves restringidas y los secretos de firma nunca se envían al Studio.",
+ "Loading coach payments…":"Cargando pagos de coaches…","Stripe monitoring updated.":"Supervisión de Stripe actualizada.","Could not load coach payments. ":"No se pudieron cargar los pagos de coaches. ",
+ "No coaches have connected Stripe yet.":"Todavía no hay coaches conectados a Stripe.","No client payments recorded yet.":"Todavía no hay pagos de clientes registrados.","No webhook events yet.":"Todavía no hay eventos webhook."
 });
 function betterEatingStatus(mode){
  return mode==="paid"?(studioLang==="es"?"BORRADOR DE PRECIO · CHECKOUT DESACTIVADO":"PAID PRICE DRAFT · CHECKOUT OFF"):(studioLang==="es"?"GRATIS · ACTIVO":"FREE · LIVE");
