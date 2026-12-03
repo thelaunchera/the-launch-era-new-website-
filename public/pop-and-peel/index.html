@@ -809,7 +809,7 @@ header .cart-trigger svg{width:18px;height:18px}
   function esc(v){return String(v).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
   const PREVIEW_BASE='https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-preview/';
   const legacyPreview=item=>{const s=item&&window.POP_PEEL_PREVIEWS[item.id];return typeof s==='string'&&/^data:image\/(?:png|jpeg|webp);base64,/i.test(s)?s:''};
-  const validatedPreview=new Map();const assetSrc=item=>item?(validatedPreview.get(item.id)||PREVIEW_BASE+encodeURIComponent(item.id)+'?size=thumb&v=4'):'';
+  const validatedPreview=new Map();const assetSrc=item=>item?(validatedPreview.get(item.id)||PREVIEW_BASE+encodeURIComponent(item.id)+'?size=thumb&v=5'):'';
   async function fallbackPreview(item){return '';}
   const previewFailures=new Set(),previewChecks=new Map();
   async function preflightPreviews(list){const pending=list.filter(i=>i.qa==='pending'&&!validatedPreview.has(i.id)&&!previewFailures.has(i.id));let cursor=0;async function worker(){while(cursor<pending.length){const item=pending[cursor++];if(!previewChecks.has(item.id)){previewChecks.set(item.id,(async()=>{try{const url=assetSrc(item);await new Promise((resolve,reject)=>{const img=new Image();const timer=setTimeout(()=>reject(Error('Preview timed out')),12000);img.onload=()=>{clearTimeout(timer);resolve()};img.onerror=()=>{clearTimeout(timer);reject(Error('Preview failed'))};img.src=url});validatedPreview.set(item.id,url);item.qa='passed'}catch{const fallback=await fallbackPreview(item);if(fallback){try{await probePreview(fallback);validatedPreview.set(item.id,fallback);return}catch{}}previewFailures.add(item.id)}finally{previewChecks.delete(item.id)}})())}await previewChecks.get(item.id)}}await Promise.all(Array.from({length:Math.min(4,pending.length)},worker));return list.filter(i=>!previewFailures.has(i.id))}
@@ -821,7 +821,7 @@ header .cart-trigger svg{width:18px;height:18px}
     const loaded=()=>{if(!img.naturalWidth)return;img.hidden=false;if(art)art.dataset.loading='false';if(tile){tile.dataset.previewReady='true';tile.querySelector('.tile-view').disabled=false;const add=tile.querySelector('[data-add-sticker]');if(add)add.disabled=false}};
     const failed=()=>{if(tile){previewFailures.add(item.id);tile.dataset.previewReady='false';const shelf=tile.closest('.collection-shelf');tile.remove();if(shelf&&!shelf.querySelector('.shopping-tile'))shelf.remove();schedulePreviewRefresh()}else{img.style.visibility='hidden'}};
     const retry=async()=>{if(recovering||!img.isConnected)return;recovering=true;try{
-      if(attempt===0){attempt++;img.src=PREVIEW_BASE+encodeURIComponent(item.id)+'?size=thumb&v=4&retry=1';return}
+      if(attempt===0){attempt++;img.src=PREVIEW_BASE+encodeURIComponent(item.id)+'?size=thumb&v=5&retry=1';return}
       if(attempt===1){attempt++;const fallback=await fallbackPreview(item);if(!img.isConnected)return;if(fallback&&img.src!==fallback){img.src=fallback;return}}
       failed()
     }finally{recovering=false}};
@@ -1215,7 +1215,7 @@ header .cart-trigger svg{width:18px;height:18px}
   const from=Math.max(0,Math.min(readerIndex-3,readerItems.length-7)),neighbors=readerItems.slice(from,from+7);
   try{await ensureItems([item]);if(run!==previewRun)return;const src=await readerAsset(item);if(run!==previewRun)return;if(!src)throw Error('Missing preview');
   await new Promise((resolve,reject)=>{const probe=new Image();probe.onload=resolve;probe.onerror=reject;probe.src=src;if(probe.complete&&probe.naturalWidth)resolve()});if(run!==previewRun)return;
-  image.src=src;image.alt=item.title;image.dataset.collection=item.category;image.hidden=false;status.hidden=true;document.dispatchEvent(new CustomEvent('pp-product-view',{detail:{entity_type:'sticker',entity_id:item.id}}));for(const n of [readerItems[readerIndex-1],readerItems[readerIndex+1]].filter(Boolean)){const pre=new Image();pre.decoding='async';pre.src=PREVIEW_BASE+encodeURIComponent(n.id)+'?size=thumb&v=4'}
+  image.src=src;image.alt=item.title;image.dataset.collection=item.category;image.hidden=false;status.hidden=true;document.dispatchEvent(new CustomEvent('pp-product-view',{detail:{entity_type:'sticker',entity_id:item.id}}));for(const n of [readerItems[readerIndex-1],readerItems[readerIndex+1]].filter(Boolean)){const pre=new Image();pre.decoding='async';pre.src=PREVIEW_BASE+encodeURIComponent(n.id)+'?size=thumb&v=5'}
   }catch(e){if(run!==previewRun)return;status.textContent=lang==='es'?'No hemos podido mostrar este diseño por ahora.':'We couldn’t load this little design just now.';const retry=document.createElement('button');retry.type='button';retry.textContent=lang==='es'?'Reintentar':'Try again';retry.onclick=renderReader;status.append(retry)}
   try{await ensureItems(neighbors);if(run!==previewRun)return;$('#thumbs').innerHTML=neighbors.map((i,j)=>'<button class="thumb '+(from+j===readerIndex?'on':'')+'" data-page="'+(from+j)+'" aria-label="'+esc(i.title)+'"><img src="'+assetSrc(i)+'" alt="" loading="lazy" decoding="async"></button>').join('')}catch(e){if(run===previewRun)$('#thumbs').replaceChildren()}
   if(run===previewRun)history.replaceState(null,'','#'+(readerPack||item.category)+'/'+item.id)}
