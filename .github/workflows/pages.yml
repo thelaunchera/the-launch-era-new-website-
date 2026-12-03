@@ -48,6 +48,7 @@ on:
       - "scripts/qa-private-christmas-games.mjs"
       - "scripts/qa-self-love-gym-studio.mjs"
       - "scripts/qa-free-app-auth.mjs"
+      - "scripts/qa-better-eating.mjs"
       - "supabase/migrations/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
