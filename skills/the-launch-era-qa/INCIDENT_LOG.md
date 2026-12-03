@@ -2149,3 +2149,12 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Spanish locale matching accepts both `es` and `es-419`.
 - Applied to Pop & Peel production as migration `20261203095703_pp_purchase_bonus_claim_rate_limit_all_attempts`. A no-purchase negative-path RPC check returned `no_purchase` successfully; no email was sent.
 - Source migration is on branch `fix/pp-bonus-claim-rate-limit-20261203`, pending review and merge.
+
+
+## 2026-12-03 — Bonus Vault email claim page published; positive browser test pending
+- PR #892 merged as `3e14adefe2d3975dace417563401e8f78d154af7`. GitHub Pages deployment workflow run 5222 completed successfully; the Pop & Peel commerce QA and TLE route/safety guard workflows also passed. Static `node scripts/qa-route-integrity.mjs --static` passed on the PR.
+- Public route: `https://thelaunchera.com/pop-and-peel/bonus/`. It is published from the main repo and offers EN/ES copy, email input, a generic privacy-preserving confirmation and a link to the shop.
+- Production Edge Function `pop-peel-bonus-claim` is ACTIVE v1. Production migrations create the private claim-attempt table, service-role-only RPCs and rate limits. PR #893 merged; migration `20261203095703_pp_purchase_bonus_claim_rate_limit_all_attempts` is applied.
+- Make storefront checkout bridge `7219427` remains active and now sends a detailed receipt plus the assigned Bonus Vault gift. It also links buyers to the recovery page. Diagnostic scenario `7218888` is inactive after the private sample email test.
+- Resend confirmed delivery of the private sample purchase email to the previously approved owner test address. It contains a $0.89 sample sticker, sample order reference, no-charge notice, Editorial Carousel Covers image and bonus CTA. No Stripe payment was created.
+- A positive end-to-end browser submission of the new email form was not completed: the browser-automation provider refused to start because its wallet balance was negative. No form submission was made and no claim email was triggered by that attempted browser test. Manual use of the published page or a funded browser run is still needed to confirm the positive claim-email path.
