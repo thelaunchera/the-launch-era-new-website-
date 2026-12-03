@@ -35,7 +35,7 @@ assert.ok(paymentCss.includes("@media(max-width:700px)") && paymentCss.includes(
 assert.ok(!coachApp.includes("StripeConnectPanel") && !coachApp.includes("coach-stripe-connect"), "Canonical Coach Desk must not depend on Stripe Connect");
 assert.ok(paymentUi.includes("No Stripe Connect"), "Payment UI must clearly state standalone Stripe ownership");
 assert.ok(ownedStripe.includes("COACH_STRIPE_ENCRYPTION_KEY") && ownedStripe.includes("AES-GCM"), "Coach Stripe credentials must be encrypted server-side");
-assert.ok(ownedStripe.includes("rk_test_") && ownedStripe.includes("rk_live_") && ownedStripe.includes("/v1/payment_links"), "Backend must validate restricted keys and create payment links in the coach account");
+assert.ok(ownedStripe.includes("rk_(test|live)_") && ownedStripe.includes("/v1/payment_links"), "Backend must validate restricted keys and create payment links in the coach account");
 assert.ok(ownedStripe.includes("coach_owned_payment_links") && ownedStripe.includes("coach_owned_payments"), "Backend must persist links and payment records per coach");
 assert.ok(ownedWebhook.includes("stripe-signature") && ownedWebhook.includes("HMAC") && ownedWebhook.includes("Stale Stripe signature"), "Coach webhook must verify Stripe HMAC signatures and reject stale deliveries");
 assert.ok(ownedWebhook.includes("coach_owned_stripe_events") && ownedWebhook.includes("resolution=ignore-duplicates"), "Coach webhook must deduplicate repeated Stripe events");
