@@ -74,7 +74,7 @@ jobs:
       - name: Checkout Self Love Gym published build
         uses: actions/checkout@v4
         with:
-          ref: archive/self-love-gym
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || 'archive/self-love-gym' }}
           path: self-love-gym-published
 
       # Rebuild the isolated Self Love Gym release from archive/self-love-gym on every Pages run, including the latest Coach Desk login asset.
