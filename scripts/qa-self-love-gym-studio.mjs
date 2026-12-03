@@ -19,6 +19,8 @@ for (const [label, pattern] of [
   ["admin-only Supabase table access", /slg_product_settings/],
   ["price change scope note", /Price changes apply to new subscriptions/],
 ]) assert.match(html, pattern, label);
+assert.match(studioBilling, /action==="get_coach_payments"/, "Studio billing endpoint must expose owner-only Stripe monitoring");
+assert.ok(!studioBilling.includes("api_key_ciphertext") && !studioBilling.includes("webhook_secret_ciphertext"), "Studio endpoint must never return encrypted coach credentials");
 const productFile = file.replace(/index\.html$/, "../studio-products.json");
 const productData = JSON.parse(readFileSync(productFile, "utf8"));
 const productIds = new Set(productData.products.map(product => product.id));
