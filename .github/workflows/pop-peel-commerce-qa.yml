@@ -7,6 +7,7 @@ on:
       - 'public/pop-peel-studio/**'
       - 'private-games/**'
       - 'supabase/functions/pop-peel-commerce/**'
+      - 'scripts/qa-pop-peel-request-confirmations.mjs'
       - 'scripts/qa-pop-peel-shared-commerce.mjs'
       - 'scripts/qa-pop-peel-print-layouts.mjs'
       - 'scripts/qa-private-christmas-games.mjs'
@@ -39,6 +40,9 @@ jobs:
           node-version: '22'
       - name: Check shared commerce, delivery and analytics source
         run: |
+          node --check public/pop-and-peel/assets/confirmation-modal.js
+          node scripts/qa-pop-peel-request-confirmations.mjs
+          node scripts/qa-route-integrity.mjs --static
           node --check public/pop-and-peel/analytics.js
           node scripts/qa-pop-peel-shared-commerce.mjs
           node scripts/qa-private-christmas-games.mjs
