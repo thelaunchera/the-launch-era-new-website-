@@ -31,7 +31,7 @@ requireText(app,"state.custom[state.weekStart]","week-scoped custom groceries");
 if(landing.includes('data-app-id="better-eating"')||landing.includes("better-eating-planner-v1"))throw new Error("Better Eating must remain a separate app and must not be embedded into the Self Love Gym landing.");
 requireText(landing,'href="https://thelaunchera.com/eating/"',"standalone Better Eating app link");
 requireText(landing,'data-en="03 / COACH DESK · PAID SUBSCRIPTION" data-es="03 / COACH DESK · SUSCRIPCIÓN DE PAGO"',"Coach Desk section numbering");
-requireText(landing,"I agree to receive the requested free app access link by email.","free app delivery consent is not bundled with marketing consent");
+requireText(landing,"I agree to receive the free app access link at this email address.","free app access delivery consent copy");
 
 requireText(landing,'id="slg-freebie-form"',"existing free workout access form");
 requireText(landing,'href="https://thelaunchera.com/apps/self-love-gym/"',"existing Coach Desk destination");
