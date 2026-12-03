@@ -2143,3 +2143,9 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Supabase Edge Function `pop-peel-bonus-claim` is ACTIVE v1 with JWT verification disabled by design; it enforces the exact storefront Origin, validates the email, uses HMAC fingerprints, sends the assigned gift only to the matching checkout email via the verified Resend sender, and records provider acceptance. A read-only negative-path RPC check returned `no_purchase` for a non-customer test address; no email or customer data was created by that check.
 - Corrected private purchase-demo email sent to the owner's previously approved test address; Resend reports `delivered`. It shows a sample sticker, $0.89 sample total, sample order reference, explicit no-charge notice, Bonus Vault cover/title and access button. This was not a Stripe payment or real purchase.
 - UI route `/pop-and-peel/bonus/`, Edge Function source and migrations are on branch `feature/pop-peel-bonus-email-claim-20261203`. Pending PR CI, static route-integrity QA, deployment and real iPhone Safari/desktop form test. Do not call the public page live until the branch is merged, Pages deploy succeeds and the claim email is verified with a controlled eligible test purchase.
+
+## 2026-12-03 — Bonus Vault claim throttling covers no-match lookups
+- Hardening follow-up: valid email requests with no matching paid purchase are now also recorded using HMAC-only email/IP fingerprints, so the same 3-per-email/24-hour and 12-per-IP/hour limits protect the lookup path instead of applying only after a purchase match.
+- Spanish locale matching accepts both `es` and `es-419`.
+- Applied to Pop & Peel production as migration `20261203095703_pp_purchase_bonus_claim_rate_limit_all_attempts`. A no-purchase negative-path RPC check returned `no_purchase` successfully; no email was sent.
+- Source migration is on branch `fix/pp-bonus-claim-rate-limit-20261203`, pending review and merge.
