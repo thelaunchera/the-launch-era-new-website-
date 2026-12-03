@@ -28,7 +28,8 @@ if(app.includes('class="brand-mark"'))throw new Error("Do not add an unapproved 
 if(/stripe|checkout/i.test(app))throw new Error("Better Eating must remain independent from payment and checkout code");
 requireText(app,"state.checked[state.weekStart]","week-scoped grocery checks");
 requireText(app,"state.custom[state.weekStart]","week-scoped custom groceries");
-if(landing.includes("Better Eating")||landing.toLowerCase().includes("meal planner")||landing.includes('href="/eating/'))throw new Error("Better Eating must remain a separate app and must not be mixed into the Self Love Gym workout landing.");
+if(landing.includes('data-app-id="better-eating"')||landing.includes("better-eating-planner-v1"))throw new Error("Better Eating must remain a separate app and must not be embedded into the Self Love Gym landing.");
+requireText(landing,'href="https://thelaunchera.com/eating/"',"standalone Better Eating app link");
 requireText(landing,'data-en="03 / COACH DESK · PAID SUBSCRIPTION" data-es="03 / COACH DESK · SUSCRIPCIÓN DE PAGO"',"Coach Desk section numbering");
 requireText(landing,"I agree to receive the requested free app access link by email.","free app delivery consent is not bundled with marketing consent");
 
