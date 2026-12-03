@@ -124,6 +124,17 @@ Deno.serve(async(req:Request)=>{
       await db("slg_billing_offers?id=eq."+encodeURIComponent(id),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({active:false})});
       return json(req,await getConfig());
     }
+    if(action==="get_coach_payments"){
+      const [connections,links,payments,events,subscriptions]=await Promise.all([
+        db("coach_owned_stripe_connections?select=coach_id,stripe_account_id,livemode,connection_status,last_sync_at,last_webhook_at,updated_at&order=updated_at.desc"),
+        db("coach_owned_payment_links?select=coach_id,id,client_id,name,url,amount_cents,currency,billing_interval,active,created_at&order=created_at.desc&limit=100"),
+        db("coach_owned_payments?select=coach_id,id,client_id,description,amount_cents,amount_refunded_cents,currency,status,customer_email,paid_at,created_at&order=created_at.desc&limit=150"),
+        db("coach_owned_stripe_events?select=coach_id,stripe_event_id,event_type,event_created,status,processed_at&order=processed_at.desc&limit=100"),
+        db("coach_owned_subscriptions?select=coach_id,stripe_subscription_id,status,current_period_end,cancel_at_period_end,updated_at&order=updated_at.desc&limit=100")
+      ]);
+      const paymentRows=Array.isArray(payments)?payments:[];
+      return json(req,{ok:true,connections:connections??[],links:links??[],payments:paymentRows,events:events??[],subscriptions:subscriptions??[],summary:{connectedCoaches:(connections??[]).filter((x:any)=>x.connection_status==="connected").length,paidPayments:paymentRows.filter((x:any)=>x.status==="paid").length,paidVolumeCents:paymentRows.filter((x:any)=>x.status==="paid").reduce((sum:number,x:any)=>sum+Number(x.amount_cents??0),0),attentionEvents:(events??[]).filter((x:any)=>x.status!=="processed").length}});
+    }
     return json(req,{error:"Unknown billing action."},400);
   }catch(error){
     const message=error instanceof Error?error.message:"Billing request failed";
