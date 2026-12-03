@@ -519,6 +519,20 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 #be-settings-status{padding:8px 20px 0;min-height:28px}
 @media(max-width:750px){.be-pricing-grid{grid-template-columns:1fr;padding:14px 12px 8px}.be-note{margin:5px 12px 12px}.be-pricing-actions{padding:0 12px}#be-settings-status{padding:8px 12px 0}}
 </style>
+<style id="coach-payments-studio-css">
+.stripe-studio-intro{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin:0 0 18px;padding:20px 22px;border:1px solid var(--border);border-radius:17px;background:linear-gradient(120deg,#fff,#fff4f7)}
+.stripe-studio-intro h2{font:400 clamp(27px,3vw,38px)/1.05 "Anton",sans-serif;margin:7px 0}
+.stripe-studio-intro p{margin:0;color:#81747b;font-size:12px;line-height:1.6;max-width:580px}
+.stripe-studio-metrics .metric:nth-child(2){background:#fff}
+.stripe-studio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;align-items:start}
+.stripe-admin-row{display:grid;gap:5px;padding:16px 18px;border-bottom:1px solid #f0e9eb;min-width:0}
+.stripe-admin-row strong{font-size:12px;overflow-wrap:anywhere}
+.stripe-admin-row span{font-size:10px;color:#756b70;overflow-wrap:anywhere}
+.stripe-admin-row small{font-size:10px;color:#9b8e93}
+.stripe-events-panel{margin-top:15px}
+#stripe-studio-status{padding:10px 0;min-height:28px}
+@media(max-width:750px){.stripe-studio-intro{display:grid;padding:15px}.stripe-studio-grid{grid-template-columns:1fr}.stripe-studio-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <section id="signin" class="auth-wrap">
@@ -544,6 +558,7 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 <button type="button" data-icon="⌂" aria-label="overview" title="overview" data-page="overview" aria-current="page">Overview</button>
 <button type="button" data-icon="✉" aria-label="inquiries" title="inquiries" data-page="inquiries">Inquiries <span id="inquiry-unread" hidden>0</span></button>
 <button type="button" data-icon="◇" aria-label="products" title="products" data-page="products">Products & links</button>
+<button type="button" data-icon="$" aria-label="payments" title="payments" data-page="payments">Payments</button>
 <button type="button" data-icon="▥" aria-label="analytics" title="analytics" data-page="analytics">Analytics</button>
 <button type="button" data-icon="♡" aria-label="freebies" title="freebies" data-page="freebies">Freebie orders</button>
 <button type="button" data-icon="♢" aria-label="notifications" title="notifications" data-page="notifications">Notifications <span id="notification-unread" hidden>0</span></button>
@@ -596,6 +611,22 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 </section>
 <div class="tip">Your new Studio handles Self Love Gym inquiries. It does not replace the separate Studio used for your other brand projects.</div>
 </section>
+<section id="page-payments" hidden>
+<div class="stripe-studio-intro"><div><span class="eyebrow">COACH DESK / STRIPE</span><h2>Coach-owned payments.</h2><p>Private monitoring for coaches' own Stripe accounts. No Stripe Connect and no access to their secret credentials.</p></div><button type="button" class="btn small ghost" id="refresh-coach-payments">↻ Refresh payments</button></div>
+<div class="metrics stripe-studio-metrics">
+<div class="metric"><strong id="stripe-coach-count">—</strong><span>CONNECTED COACHES</span></div>
+<div class="metric"><strong id="stripe-paid-count">—</strong><span>CONFIRMED PAYMENTS</span></div>
+<div class="metric"><strong id="stripe-paid-volume">—</strong><span>CONFIRMED VOLUME</span></div>
+<div class="metric"><strong id="stripe-event-attention">—</strong><span>EVENTS NEEDING ATTENTION</span></div>
+</div>
+<div class="stripe-studio-grid">
+<section class="panel"><div class="panel-head"><h2>Coach Stripe accounts</h2><small id="stripe-connection-count">—</small></div><div id="stripe-connections-list" class="list"></div></section>
+<section class="panel"><div class="panel-head"><h2>Recent client payments</h2><small id="stripe-payment-count">—</small></div><div id="stripe-payments-list" class="list"></div></section>
+</div>
+<section class="panel stripe-events-panel"><div class="panel-head"><h2>Webhook event health</h2><small id="stripe-events-count">—</small></div><div id="stripe-events-list" class="list"></div></section>
+<p class="tip">This panel is owner-only. It shows account status, payment records and webhook processing health. Restricted API keys and webhook signing secrets are never returned to the Studio.</p>
+<div id="stripe-studio-status" class="notice" role="status" aria-live="polite"></div>
+</section>
 <section id="page-analytics" hidden>
 <div class="panel analytics-controls"><div><strong data-i18n="Traffic overview">Traffic overview</strong><p class="mini-note" data-i18n="See who visits your site and how people find and use Self Love Gym.">See who visits your site and how people find and use Self Love Gym.</p></div><label class="range-label"><span data-i18n="Period">Period</span><select id="analytics-range"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></label></div>
 <div id="analytics-summary" class="metrics analytics-metrics"><div class="metric"><strong>—</strong><span>Loading…</span></div></div>
@@ -634,7 +665,7 @@ const $=id=>document.getElementById(id);
 let rows=[],selected=null,currentPage="overview",loading=false,ownerReady=false,activeUser=null;
 let studioLang=(()=>{try{const saved=localStorage.getItem("slg-studio-language");return (saved===null?localStorage.getItem("slg-site-lang"):saved)==="es"?"es":"en"}catch{return "en"}})();
 const studioDictionary={
- "Overview":"Resumen","Inquiries":"Consultas","Products & links":"Productos y enlaces","Analytics":"Estadísticas","Freebie orders":"Solicitudes gratuitas","Notifications":"Notificaciones",
+ "Overview":"Resumen","Inquiries":"Consultas","Products & links":"Productos y enlaces","Payments":"Pagos","Analytics":"Estadísticas","Freebie orders":"Solicitudes gratuitas","Notifications":"Notificaciones",
  "PRIVATE ACCESS":"ACCESO PRIVADO","Open marketing site":"Abrir sitio web","Sign out":"Cerrar sesión","SELF LOVE GYM / ADMIN":"SELF LOVE GYM / ADMINISTRACIÓN",
  "Your space.":"Tu espacio.","Organized.":"Organizado.","Owner access only. Powered by The Launch Era.":"Acceso exclusivo para la propietaria. Con tecnología de The Launch Era.",
  "Welcome back.":"Qué bueno tenerte de vuelta.","Use your existing Self Love Gym administrator email and password. There is no public signup for Studio.":"Inicia sesión con el correo y la contraseña de administradora de Self Love Gym. El Studio no tiene registro público.",
@@ -693,7 +724,7 @@ const studioDictionary={
  "PRIVATE WORKSPACE":"ESPACIO PRIVADO","PRIVATE STUDIO":"STUDIO PRIVADO","Owner access only. Powered by The Launch Era.":"Acceso exclusivo para la propietaria. Con tecnología de The Launch Era."
 ,
  "Language":"Idioma","Studio sections":"Secciones del Studio","Refresh Studio data":"Actualizar los datos del Studio",
- "overview":"Resumen","inquiries":"Consultas","products":"Productos","analytics":"Estadísticas","freebies":"Solicitudes gratuitas","notifications":"Notificaciones",
+ "overview":"Resumen","inquiries":"Consultas","products":"Productos","payments":"Pagos","analytics":"Estadísticas","freebies":"Solicitudes gratuitas","notifications":"Notificaciones",
  "This device is excluded from public traffic counts.":"Este dispositivo está excluido de las estadísticas del sitio público.",
  "Your visits from this device may be included in public traffic counts.":"Las visitas desde este dispositivo podrían incluirse en las estadísticas del sitio público.",
  "Include my visits":"Incluir mis visitas","Exclude my visits from analytics":"Excluir mis visitas de las estadísticas",
@@ -737,6 +768,7 @@ function setStudioLanguage(language){
  studioLang=language==="es"?"es":"en";
  try{localStorage.setItem("slg-studio-language",studioLang)}catch{}
  applyStudioLanguage();renderList();renderDetail();
+ if(currentPage==="payments")loadCoachPayments();
  if(currentPage==="analytics")loadAnalytics();
  if(currentPage==="freebies")loadFreebies();
  if(currentPage==="notifications")loadNotifications();
@@ -746,10 +778,10 @@ const statusLabels={new:"New",contacted:"Contacted",in_progress:"In progress",re
 const topicLabels={general:"General question",free_workout:"Free workouts",coach_desk:"Coach Desk",billing:"Billing",other:"Other"};
 function setError(id,text){$(id).textContent=text||""}
 function setBusy(b){loading=b;$("refresh").disabled=b;$("refresh").textContent=b?(studioLang==="es"?"Actualizando…":"Refreshing…"):(studioLang==="es"?"↻ Actualizar":"↻ Refresh")}
-function setPage(page){currentPage=page;for(const p of ["overview","inquiries","products","analytics","freebies","notifications"])$("page-"+p).hidden=p!==page;
+function setPage(page){currentPage=page;for(const p of ["overview","inquiries","products","payments","analytics","freebies","notifications"])$("page-"+p).hidden=p!==page;
  document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",b.dataset.page===page?"page":"false"));
- const headings=studioLang==="es"?{overview:"Tu <em>resumen.</em>",inquiries:"Tus <em>consultas.</em>",products:"Productos <em>y enlaces.</em>",analytics:"Tus <em>estadísticas.</em>",freebies:"Solicitudes <em>gratuitas.</em>",notifications:"Tus <em>notificaciones.</em>"}:{overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>",analytics:"Your <em>analytics.</em>",freebies:"Freebie <em>orders.</em>",notifications:"Your <em>notifications.</em>"};
- $("page-title").innerHTML=headings[page];if(page==="inquiries")renderList();if(page==="analytics")loadAnalytics();if(page==="freebies")loadFreebies();if(page==="notifications")loadNotifications();
+ const headings=studioLang==="es"?{overview:"Tu <em>resumen.</em>",inquiries:"Tus <em>consultas.</em>",products:"Productos <em>y enlaces.</em>",payments:"Pagos de <em>coaches.</em>",analytics:"Tus <em>estadísticas.</em>",freebies:"Solicitudes <em>gratuitas.</em>",notifications:"Tus <em>notificaciones.</em>"}:{overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>",analytics:"Your <em>analytics.</em>",freebies:"Freebie <em>orders.</em>",notifications:"Your <em>notifications.</em>"};
+ $("page-title").innerHTML=headings[page];if(page==="inquiries")renderList();if(page==="payments")loadCoachPayments();if(page==="analytics")loadAnalytics();if(page==="freebies")loadFreebies();if(page==="notifications")loadNotifications();
 }
 function labels(v){return topicLabels[v]||"General"}
 function make(tag,cl,txt){const el=document.createElement(tag);if(cl)el.className=cl;if(txt!==undefined)el.textContent=txt;return el}
@@ -839,6 +871,7 @@ async function refresh(){
    rows=data||[];if(selected&&!rows.some(r=>r.id===selected))selected=null;
    renderList();renderDetail();
    // Refresh the currently open Studio section as well as the inbox.
+   if(currentPage==="payments")await loadCoachPayments();
    if(currentPage==="analytics")await loadAnalytics();
    if(currentPage==="freebies")await loadFreebies();
    if(currentPage==="notifications")await loadNotifications();
@@ -1014,6 +1047,33 @@ Object.assign(studioDictionary,{
 function betterEatingStatus(mode){
  return mode==="paid"?(studioLang==="es"?"BORRADOR DE PRECIO · CHECKOUT DESACTIVADO":"PAID PRICE DRAFT · CHECKOUT OFF"):(studioLang==="es"?"GRATIS · ACTIVO":"FREE · LIVE");
 }
+async function loadCoachPayments(){
+ if(!ownerReady)return;
+ const status=$("stripe-studio-status");status.textContent=studioLang==="es"?"Cargando pagos de coaches…":"Loading coach payments…";
+ try{
+  const {data,error}=await client.functions.invoke("slg-studio-billing",{body:{action:"get_coach_payments"}});
+  if(error)throw error;if(!data?.ok)throw new Error(data?.error||"Could not load Stripe monitoring.");
+  const summary=data.summary||{},connections=data.connections||[],payments=data.payments||[],events=data.events||[];
+  $("stripe-coach-count").textContent=String(summary.connectedCoaches??0);
+  $("stripe-paid-count").textContent=String(summary.paidPayments??0);
+  $("stripe-paid-volume").textContent=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(summary.paidVolumeCents??0)/100);
+  $("stripe-event-attention").textContent=String(summary.attentionEvents??0);
+  $("stripe-connection-count").textContent=String(connections.length);
+  $("stripe-payment-count").textContent=String(payments.length);
+  $("stripe-events-count").textContent=String(events.length);
+  const connectionsList=$("stripe-connections-list");connectionsList.replaceChildren();
+  if(!connections.length){showEmpty(connectionsList,studioLang==="es"?"Todavía no hay coaches conectados a Stripe.":"No coaches have connected Stripe yet.");}
+  else for(const row of connections){const item=make("div","stripe-admin-row");const top=make("strong","",row.stripe_account_id||"Stripe account");const meta=make("span","",String(row.coach_id||"").slice(0,8)+"… · "+(row.livemode?"LIVE":"TEST")+" · "+(row.connection_status||"unknown"));const last=make("small","",(studioLang==="es"?"Último webhook: ":"Last webhook: ")+(row.last_webhook_at?formatDate(row.last_webhook_at):(studioLang==="es"?"Sin eventos":"No events yet")));item.append(top,meta,last);connectionsList.append(item);}
+  const paymentsList=$("stripe-payments-list");paymentsList.replaceChildren();
+  if(!payments.length){showEmpty(paymentsList,studioLang==="es"?"Todavía no hay pagos registrados.":"No client payments recorded yet.");}
+  else for(const row of payments){const item=make("div","stripe-admin-row");const top=make("strong","",row.description||"Client payment");const amount=new Intl.NumberFormat("en-US",{style:"currency",currency:String(row.currency||"usd").toUpperCase()}).format(Number(row.amount_cents||0)/100);const meta=make("span","",amount+" · "+(row.status||"unknown")+" · "+(row.customer_email||String(row.coach_id||"").slice(0,8)));const last=make("small","",row.paid_at?formatDate(row.paid_at):formatDate(row.created_at));item.append(top,meta,last);paymentsList.append(item);}
+  const eventsList=$("stripe-events-list");eventsList.replaceChildren();
+  if(!events.length){showEmpty(eventsList,studioLang==="es"?"No hay eventos de webhook todavía.":"No webhook events yet.");}
+  else for(const row of events){const item=make("div","stripe-admin-row");item.append(make("strong","",row.event_type||"Stripe event"),make("span","",(row.status||"processing")+" · "+String(row.stripe_event_id||"").slice(0,18)),make("small","",row.processed_at?formatDate(row.processed_at):"Waiting for processing"));eventsList.append(item);}
+  status.textContent=studioLang==="es"?"Datos de Stripe actualizados.":"Stripe monitoring updated.";
+ }catch(e){status.textContent=(studioLang==="es"?"No se pudieron cargar los pagos de coaches. ":"Could not load coach payments. ")+(e.message||"");}
+}
+$("refresh-coach-payments").addEventListener("click",loadCoachPayments);
 async function loadBetterEatingSettings(){
  if(!ownerReady)return;
  const status=$("be-settings-status");status.textContent=studioLang==="es"?"Cargando configuración…":"Loading settings…";
