@@ -31,6 +31,7 @@ import {
 import CoachCalendar, { formatStart } from './CoachCalendar';
 import VisitResponse from './VisitResponse';
 import ClientProfile from './ClientProfile';
+import CoachPayments from './CoachPayments';
 import { api, auth, ownerAccess, visitConfirmation, coachEmailQueue, coachEmailMailbox } from './supabaseClient';
 import type { VisitStatus, CoachEmailQueueItem, CoachEmailInboxItem, CoachInquiry, CoachAssignmentOption } from './supabaseClient';
 import { translateUi } from './i18n';
@@ -1640,114 +1641,21 @@ function App() {
                 </section>
               )}
 
-              {section === 'Memberships' && (
-                <>
-                  <section className="stripe-connection-panel" aria-label={language === 'es' ? 'Cobrar con Stripe' : 'Collect payments with Stripe'}>
-                    <div className="stripe-connection-summary">
-                      <div>
-                        <span className="eyebrow">{language === 'es' ? 'MEMBRESÍAS ONLINE' : 'ONLINE MEMBERSHIPS'}</span>
-                        <h2>{language === 'es' ? 'Comparte tu enlace de pago de Stripe' : 'Share your Stripe payment link'}</h2>
-                        <p>{language === 'es'
-                          ? 'Usa un Payment Link de tu propia cuenta de Stripe para cobrar una membresía semanal o mensual. Añade el enlace aquí y selecciona la misma frecuencia para mantener tu registro organizado. Tus clientes pagan directamente en Stripe y los fondos se procesan en la cuenta que configuraste allí.'
-                          : 'Use a Payment Link from your own Stripe account to collect a weekly or monthly membership payment. Add the link here and choose the same billing frequency to keep your records organized. Clients pay directly through Stripe, with funds processed in the account you configured there.'}</p>
-                      </div>
-                      <span className="stripe-connection-status"><Check size={16}/>{language === 'es' ? 'Cobros por enlace disponibles' : 'Payment Links supported'}</span>
-                    </div>
-                    <div className="stripe-manual-actions stripe-primary-actions">
-                      <button type="button" className="primary-button" onClick={() => openModal('membership')} disabled={!workspace.clients.length}>
-                        {language === 'es' ? 'Añadir enlace a una membresía' : 'Add link to a membership'} <Plus size={16}/>
-                      </button>
-                      <a className="secondary-button" href="https://dashboard.stripe.com/payment-links/create/standard-pricing" target="_blank" rel="noopener noreferrer">
-                        {language === 'es' ? 'Crear enlace en Stripe' : 'Create link in Stripe'} <ExternalLink size={16}/>
-                      </a>
-                    </div>
-                    <details className="stripe-manual-details">
-                      <summary>{language === 'es' ? 'Cómo funcionan los cobros' : 'How payments work'} <ChevronRight size={17}/></summary>
-                      <div className="stripe-manual-body">
-                        <p>{language === 'es'
-                          ? 'El enlace debe pertenecer a tu propia cuenta de Stripe y usar un precio recurrente semanal o mensual. Asegúrate de que la frecuencia coincida con la que guardas aquí. Stripe procesa los pagos y las renovaciones; Coach Desk guarda y comparte el enlace, pero no confirma automáticamente los cobros ni administra cancelaciones o reembolsos.'
-                          : 'The link must belong to your own Stripe account and use a recurring weekly or monthly price. Make sure its billing frequency matches the one saved here. Stripe processes payments and renewals; Coach Desk stores and shares the link but cannot verify link ownership, billing frequency or whether a payment succeeded, and does not manage cancellations or refunds.'}</p>
-                      </div>
-                    </details>
-                  </section>
-                  <section className="panel list-panel"><div className="list-toolbar"><div><span className="eyebrow">YOUR PLANS</span><h2>Client memberships</h2></div><span className="helper">{language === 'es' ? 'Los pagos se reciben directamente en tu Stripe' : 'Payments go directly to your Stripe account'}</span></div>
-                    {sortedMemberships.length ? sortedMemberships.map(item => {
-                      const client = workspace.clients.find(row => row.id === item.clientId);
-                      return <div className="record-row" key={item.id}><div className="record-icon lavender"><CreditCard size={20} /></div><div className="record-main"><strong>{item.name} · {client?.name ?? 'Client'}</strong><span>{money(item.amount)} / {item.interval.toLowerCase()} · Next review {prettyDate(item.nextDue, language)} · {item.status}</span></div>
-                        <div className="row-actions membership-actions">
-                          {isStripePaymentLink(item.paymentLink) && mode === 'account' ? <>
-                            <a href={item.paymentLink} target="_blank" rel="noopener noreferrer">{language === 'es' ? 'Abrir cobro' : 'Open checkout'}</a>
-                            <button type="button" onClick={async () => {
-                              try {
-                                await navigator.clipboard.writeText(item.paymentLink);
-                                setCopiedPaymentLink(item.id);
-                              } catch {
-                                setErrorMessage(language === 'es' ? 'No se pudo copiar. Abre el enlace y cópialo desde Stripe.' : 'Could not copy. Open the link and copy it from Stripe.');
-                              }
-                            }}>{copiedPaymentLink === item.id ? (language === 'es' ? 'Copiado ✓' : 'Copied ✓') : (language === 'es' ? 'Copiar enlace' : 'Copy link')}</button>
-                            <button type="button" onClick={() => client && compose(client, `Hi ${client.name.split(' ')[0]}! Here is the link for your ${item.name} membership: ${item.paymentLink}`, `${item.name} membership`)}>{language === 'es' ? 'Enviar correo' : 'Email link'}</button>
-                            <button type="button" onClick={() => client && compose(client, `Hi ${client.name.split(' ')[0]}! Here is your ${item.name} membership link: ${item.paymentLink}`, '', 'sms')}>{language === 'es' ? 'Enviar SMS' : 'Text link'}</button>
-                          </> : mode === 'demo' ? <span className="helper">{language === 'es' ? 'Vista de prueba' : 'Preview only'}</span>
-                          : <button type="button" onClick={() => openModal('membership', item)}>{language === 'es' ? 'Pegar enlace de cobro' : 'Add payment link'}</button>}
-                          <button onClick={() => openModal('membership', item)}>Edit</button><button onClick={() => void remove('membership', item.id)} aria-label="Delete membership"><Trash2 size={17} /></button>
-                        </div></div>;
-                    }) : <div className="empty-large">Create the first membership for a client.</div>}
-                  </section>
-                  <p className="section-note">{language === 'es' ? 'Los pagos online se administran directamente en Stripe. Coach Desk solo guarda los enlaces que añadas manualmente y no confirma los cobros.' : 'Online payments are managed directly in Stripe. Coach Desk only saves the links you enter manually and cannot confirm charges.'}</p>
-                </>
-              )}
+              {section === 'Memberships' && <CoachPayments language={language} mode={mode} clients={workspace.clients} view="links" />}
 
               {section === 'Payments' && (
-                <section className="panel list-panel">
-                  <div className="list-toolbar">
-                    <div>
-                      <span className="eyebrow">CLEAR AND SIMPLE</span>
-                      <h2>Payment log</h2>
-                    </div>
-                    <span className="helper">
-                      Cash and check records · online billing stays in Stripe
-                    </span>
-                  </div>
-                  {sortedPayments.length ? (
-                    sortedPayments.map(item => (
-                      <div className="record-row" key={item.id}>
-                        <div className="record-icon peach">
-                          <CircleDollarSign size={20} />
-                        </div>
-                        <div className="record-main">
-                          <strong>{clientName(item.clientId)}</strong>
-                          <span>
-                            Due {prettyDate(item.due, language)} · {money(item.amount)}
-                            {item.status === 'Paid' ? ` · ${item.method || 'Method not recorded'}${item.method === 'Check' && item.checkNumber ? ` #${item.checkNumber}` : ''} · ${prettyDate(item.paidAt || item.due, language)}` : ''}
-                          </span>
-                        </div>
-                        <button
-                          className={`badge badge-button ${item.status === 'Paid' ? 'green' : 'amber'}`}
-                          disabled={saving}
-                          onClick={() => openModal('payment', item)}
-                          title="Edit payment record"
-                        >
-                          {item.status === 'Paid' ? '✓ Paid' : 'Record payment'}
-                        </button>
-                        <div className="row-actions">
-                          <button onClick={() => openModal('payment', item)}>
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => void remove('payment', item.id)}
-                            aria-label="Delete payment"
-                          >
-                            <Trash2 size={17} />
-                          </button>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="empty-large">
-                      No payments recorded yet. Add an entry when you need it.
-                    </div>
-                  )}
-                </section>
+                <>
+                  <CoachPayments language={language} mode={mode} clients={workspace.clients} view="payments" />
+                  <section className="panel list-panel coach-offline-payments">
+                    <div className="list-toolbar"><div><span className="eyebrow">OFFLINE RECORDS</span><h2>{language === 'es' ? 'Efectivo y cheques' : 'Cash & check records'}</h2></div><button className="primary-button" onClick={() => openModal('payment')} disabled={!workspace.clients.length}>{language === 'es' ? 'Anotar pago' : 'Record payment'}</button></div>
+                    {sortedPayments.length ? sortedPayments.map(item => <div className="record-row" key={item.id}>
+                      <div className="record-icon peach"><CircleDollarSign size={20}/></div>
+                      <div className="record-main"><strong>{clientName(item.clientId)}</strong><span>{prettyDate(item.due,language)} · {money(item.amount)} · {item.method || (language === 'es' ? 'Pendiente' : 'Pending')}</span></div>
+                      <button className={`badge badge-button ${item.status === 'Paid' ? 'green' : 'amber'}`} disabled={saving} onClick={() => openModal('payment',item)}>{item.status === 'Paid' ? '✓ Paid' : (language === 'es' ? 'Anotar pago' : 'Record payment')}</button>
+                      <div className="row-actions"><button onClick={() => openModal('payment',item)}>{language === 'es' ? 'Editar' : 'Edit'}</button><button onClick={() => void remove('payment',item.id)} aria-label="Delete payment"><Trash2 size={17}/></button></div>
+                    </div>) : <div className="empty-large">{language === 'es' ? 'Todavía no hay pagos en efectivo o cheque.' : 'No cash or check payments recorded yet.'}</div>}
+                  </section>
+                </>
               )}
 
               {section === 'Messages' && (
