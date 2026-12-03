@@ -92,7 +92,9 @@ create table if not exists public.coach_owned_payments (
   paid_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (coach_id, stripe_event_id)
+  unique (coach_id, stripe_event_id),
+  unique (coach_id, stripe_checkout_session_id),
+  unique (coach_id, stripe_invoice_id)
 );
 alter table public.coach_owned_payments enable row level security;
 create index if not exists coach_owned_payments_coach_created_idx
@@ -111,6 +113,7 @@ create table if not exists public.coach_owned_stripe_events (
   stripe_event_id text not null,
   event_type text not null,
   event_created bigint not null default 0,
+  status text not null default 'processing' check (status in ('processing','processed','failed')),
   processed_at timestamptz not null default now(),
   unique (coach_id, stripe_event_id)
 );
