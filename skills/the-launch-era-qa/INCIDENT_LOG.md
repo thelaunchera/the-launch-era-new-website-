@@ -1,3 +1,8 @@
+### Pop & Peel — duplicate storage and R2 delivery (2026-12-03)
+
+- Verified direct Supabase reads in fitness downloads, Studio original tools, and the hero preview renderer. The existing paid sticker delivery reads R2.
+- Updated the affected routes to use R2 while preserving download expiry, access checks and transitional access for unsynchronized originals. The change does not remove stored originals or change listing state.
+
 ## 2026-12-03 — Free-app six-digit code confirmation lacked a popup (UI FIX IN REVIEW; DELIVERY CHECK PENDING)
 - Symptom: owner reports the two free Self Love Gym apps do not visibly confirm the email-code request and the code email is not reliably apparent to the user.
 - Verified current source/backend: the shared browser script already renders a six-digit field and calls `verifyOtp`; Supabase `slg-app-auth-link` is ACTIVE v5 and its deployed source obtains a six-digit `email_otp`, includes it in the HTML/text message and hands it to Make. Make scenario 7278191 is active with a healthy Resend connection and zero incomplete executions. Recent scenario history includes successful runs, but Make/Resend acceptance alone does not prove final inbox placement.

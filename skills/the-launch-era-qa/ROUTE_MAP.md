@@ -1,3 +1,8 @@
+### Pop & Peel sticker storage routing (2026-12-03)
+
+- Storefront and email fitness downloads use a ten-minute link to `pop-peel-assets/freebie-download`, with the same pack membership and consent checks. The Edge Function streams the private PNG from R2.
+- Studio sticker previews and downloads request a verified R2 original through the authenticated `pop-peel-assets` original routes. Drafts can use the existing private Storage route during synchronization. Hero previews use the R2 cache and originals first.
+
 ## 2026-12-03 — Free-app six-digit sign-in and confirmation banners (UI FIX IN REVIEW; OTP DELIVERY BACKEND ACTIVE)
 - Public app routes remain Workout `https://app.thelaunchera.com/self-love-gym/` (`self-love-gym-free`) and Better Eating `https://thelaunchera.com/eating/` (`better-eating`). Both use the shared `/shared/slg-free-app-auth.js?v=6` asset; Workout HTML is in `thelaunchera/launch-Era-App-/self-love-gym/index.html`, Better Eating HTML is in this repository.
 - Current shared UI supports six-digit entry and `auth.verifyOtp`. Added a localized, accessible popup banner for accepted code requests, failed requests/invalid codes, and successful email verification. The code step also offers a resend action after the existing 60-second cooldown; HTTP 429 keeps the 15-minute limit. Existing inline status text remains as a fallback. The code is not exposed in the banner.
