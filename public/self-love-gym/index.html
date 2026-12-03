@@ -541,7 +541,9 @@ body{background:var(--canvas);color:var(--ink)}
 (function(){
 let lang="en";
 const confirmationDialog=document.getElementById("slg-confirmation");
-function showConfirmation(kicker,title,message){
+let confirmationReturnFocus=null;
+function showConfirmation(kicker,title,message,returnFocus=null){
+ confirmationReturnFocus=returnFocus;
  document.getElementById("slg-confirmation-kicker").textContent=kicker;
  document.getElementById("slg-confirmation-title").textContent=title;
  document.getElementById("slg-confirmation-message").textContent=message;
@@ -550,6 +552,7 @@ function showConfirmation(kicker,title,message){
  document.getElementById("slg-confirmation-close").focus({preventScroll:true});
 }
 document.getElementById("slg-confirmation-close").addEventListener("click",()=>confirmationDialog.close());
+confirmationDialog.addEventListener("close",()=>{confirmationReturnFocus?.focus();confirmationReturnFocus=null});
 confirmationDialog.addEventListener("click",e=>{if(e.target===confirmationDialog)confirmationDialog.close()});
 function setLanguage(v){lang=v;document.documentElement.lang=v;document.querySelectorAll("[data-en][data-es]").forEach(el=>{el.innerHTML=el.getAttribute("data-"+v)});document.querySelectorAll("[data-language]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.language===v)));document.querySelectorAll("[data-en-placeholder][data-es-placeholder]").forEach(el=>el.setAttribute("placeholder",el.getAttribute("data-"+v+"-placeholder")));try{localStorage.setItem("slg-site-lang",v)}catch(_){}}
 document.querySelectorAll("[data-language]").forEach(b=>b.addEventListener("click",()=>setLanguage(b.dataset.language)));
@@ -666,7 +669,7 @@ contactForm.addEventListener("submit",async e=>{
    if(!res.ok||!out?.ok)throw new Error(res.status===429?"rate_limit":"delivery_failed");
    contactForm.reset();
    feedback.textContent="";contactDialog.close();
-   showConfirmation(lang==="es"?"CONSULTA RECIBIDA":"INQUIRY RECEIVED",lang==="es"?"Gracias por escribirnos.":"Thanks for reaching out.",lang==="es"?"Recibimos tu consulta. La revisaremos y te responderemos por correo.":"We received your inquiry. We’ll review it and reply by email.");
+   showConfirmation(lang==="es"?"CONSULTA RECIBIDA":"INQUIRY RECEIVED",lang==="es"?"Gracias por escribirnos.":"Thanks for reaching out.",lang==="es"?"Recibimos tu consulta. La revisaremos y te responderemos por correo.":"We received your inquiry. We’ll review it and reply by email.",contactTrigger);
  }catch(err){
    feedback.textContent=err.message==="rate_limit"?
      (lang==="es"?"Ya recibimos varias consultas de este correo. Intenta de nuevo más tarde.":"Several inquiries were received from this email. Please try again later."):
