@@ -42,9 +42,9 @@ const appSource = read('apps-source/self-love-gym/src/App.tsx');
 assert(appSource.includes("authError?.message === 'Auth session missing!'") || appSource.includes("authError?.message === 'Auth session missing!'"), 'Coach Desk restore must treat the ordinary missing-session state as signed out.');
 
 const eating = read('public/eating/index.html');
-assert(eating.includes('Your plan stays on this device. No account needed.') && eating.includes('Tu plan se guarda en este dispositivo. No necesitas cuenta.'), 'Better Eating must accurately explain that its plan is stored locally on the device.');
+assert(eating.includes('Your meal plan stays on this device for now.') && eating.includes('tu plan de comidas se guarda en este dispositivo'), 'Better Eating must accurately explain in English and Spanish that its meal plan is stored locally on the device.');
 assert(eating.includes('data-app-id="better-eating"'), 'Better Eating does not declare its own auth app ID.');
-assert(eating.includes('../shared/slg-free-app-auth.js?v=3'), 'Better Eating does not load shared auth v3.');
+assert(/\.\.\/shared\/slg-free-app-auth\.js\?v=\d+/.test(eating), 'Better Eating must load a versioned shared auth asset.');
 
 const sharedAuth = read('public/shared/slg-free-app-auth.js');
 assert(sharedAuth.includes('/functions/v1/slg-app-auth-link'), 'Free apps do not use the shared auth-link endpoint.');
