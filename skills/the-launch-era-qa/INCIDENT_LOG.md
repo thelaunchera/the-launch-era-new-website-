@@ -2106,3 +2106,11 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Verified cause: the active Make scenario 7278191 had no filter between its custom webhook and Resend send-email module. The rejected request contained a null `to` value.
 - Fix: add a pre-send filter requiring a valid email pattern in `customer_email` and a present `email_html`. Valid production deliveries continue through the same healthy Resend connection; malformed payloads are stopped before provider submission.
 - Verification: Make saved the filter successfully and a fresh scenario read confirms both conditions. No test or customer email was sent by this correction. Monitor the next genuine delivery; no claim of a new end-to-end send is made here.
+
+
+## 2026-12-02 — Pop & Peel R2 sync appeared unresponsive in Studio (FIX IN REVIEW)
+- Symptom: owner starts `Integraciones → Cloudflare R2 → Sincronizar / reintentar stickers pendientes`, waits without seeing progress or a final response.
+- Verified source cause: the UI awaited up to 80 sequential worker batches for each of two buckets but only updated the status after the entire loop. In parallel, the initial `pop-peel-r2-check` status request could resolve late and overwrite the active/final sync message.
+- Correction in review: update the visible status after every batch, show current bucket/batch and cumulative verified/error/request counts, yield to the browser between batches, guard duplicate clicks, and prevent the initial status poll from replacing active/completed sync feedback. Preserve partial counts and error details when a batch fails.
+- Safety: retain the existing worker, batch size/limits, authentication and retry semantics. No Supabase original/preview object, catalog row, price, publication/sale flag, order or customer record is changed by this frontend patch.
+- Verification pending: PR CI, `node scripts/qa-route-integrity.mjs --static`, deployed GitHub Pages source and authenticated iPhone Safari run. No claim of a production fix until those pass.
