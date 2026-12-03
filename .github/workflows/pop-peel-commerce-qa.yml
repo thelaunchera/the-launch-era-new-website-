@@ -19,6 +19,7 @@ on:
       - 'public/pop-peel-studio/**'
       - 'private-games/**'
       - 'supabase/functions/pop-peel-commerce/**'
+      - 'scripts/qa-pop-peel-request-confirmations.mjs'
       - 'scripts/qa-pop-peel-shared-commerce.mjs'
       - 'scripts/qa-pop-peel-print-layouts.mjs'
       - 'scripts/qa-private-christmas-games.mjs'
