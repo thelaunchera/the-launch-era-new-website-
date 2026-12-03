@@ -8,10 +8,10 @@
   const API=SUPABASE_URL+"/functions/v1/slg-app-email";
   const PENDING_KEY="slg-free-app-optin:"+APP_ID;
   const COOLDOWN_KEY="slg-free-app-auth-cooldown:"+APP_ID;
-  function safeSessionGet(key){try{return window.safeSessionGet(key)}catch{return null}}
-  function safeSessionSet(key,value){try{window.safeSessionSet(key,String(value));return true}catch{return false}}
-  function safeSessionRemove(key){try{window.safeSessionRemove(key)}catch{}}
-  function safeLocalGet(key){try{return window.safeLocalGet(key)}catch{return null}}
+  function safeSessionGet(key){try{return window.sessionStorage.getItem(key)}catch{return null}}
+  function safeSessionSet(key,value){try{window.sessionStorage.setItem(key,String(value));return true}catch{return false}}
+  function safeSessionRemove(key){try{window.sessionStorage.removeItem(key)}catch{}}
+  function safeLocalGet(key){try{return window.localStorage.getItem(key)}catch{return null}}
   const state={client:null,session:null,prefs:{marketingConsent:false},busy:false,email:"",verificationType:"",otpMode:false,cooldownUntil:Number(safeSessionGet(COOLDOWN_KEY)||0),cooldownTimer:null,accountOpen:false,root:null,account:null,handledUser:"",paywall:false};
   const copy={
     en:{eyebrow:"A LITTLE SPACE, JUST FOR YOU",title:"Your free space starts here.",body:"Enter your email and we’ll send you a six-digit sign-in code. No password to remember.",email:"Email address",consent:"Yes, send me helpful tips, app updates and occasional follow-up emails. I can unsubscribe anytime.",button:"Send my sign-in code",sending:"Sending your code…",codeLabel:"Six-digit code",verify:"Verify and continue",verifying:"Verifying…",changeEmail:"Use a different email",resend:"Send a new code",codeSent:"We sent a six-digit code to your email. Enter it below to continue.",invalidCode:"Enter the six-digit code from your email.",wait:"Please wait before requesting another link.",rateLimited:"Too many links were requested. Please wait 15 minutes before trying again.",sent:"Check your inbox. Open the sign-in link on this device to continue.",note:"Email updates are optional. You can use the app without subscribing.",local:"Your workout history and meal plan stay on this device for now.",paidTitle:"Your account is ready.",paidBody:"This app now requires an active purchase or subscription. You can unlock access securely with Stripe.",unlock:"Unlock access",signoutGate:"Sign out",account:"Account",signed:"Signed in as",updates:"Helpful tips and follow-up emails",save:"Save preferences",saved:"Your preferences have been saved.",signout:"Sign out",close:"Close",error:"We couldn’t sign you in just now. Please try again.",verified:"Your email is verified.",required:"Enter a valid email address."},
