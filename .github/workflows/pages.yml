@@ -181,7 +181,8 @@ jobs:
           test -s .output/public/pop-and-peel/analytics.js
           test -s .output/public/sitemap.xml
           ! find .output/public -iname '*cleaning*' | grep -q .
-          node scripts/qa-route-integrity.mjs --static
+          node scripts/qa-better-eating.mjs
+          node scripts/qa-slg-route-integrity.mjs
           echo "Pop & Peel and the isolated Self Love Gym routes are included."
 
       - name: Preserve custom domain
