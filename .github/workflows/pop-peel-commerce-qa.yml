@@ -10,6 +10,9 @@ on:
       - 'supabase/functions/pop-peel-email/**'
       - 'supabase/migrations/**'
       - 'scripts/qa-pop-peel-growth-system.mjs'
+      - 'supabase/functions/pop-peel-email/**'
+      - 'supabase/migrations/**'
+      - 'scripts/qa-pop-peel-growth-system.mjs'
       - 'scripts/qa-pop-peel-request-confirmations.mjs'
       - 'scripts/qa-pop-peel-shared-commerce.mjs'
       - 'scripts/qa-pop-peel-print-layouts.mjs'
@@ -22,6 +25,9 @@ on:
       - 'public/pop-peel-studio/**'
       - 'private-games/**'
       - 'supabase/functions/pop-peel-commerce/**'
+      - 'supabase/functions/pop-peel-email/**'
+      - 'supabase/migrations/**'
+      - 'scripts/qa-pop-peel-growth-system.mjs'
       - 'scripts/qa-pop-peel-request-confirmations.mjs'
       - 'scripts/qa-pop-peel-shared-commerce.mjs'
       - 'scripts/qa-pop-peel-print-layouts.mjs'
@@ -42,6 +48,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: denoland/setup-deno@v2
+      - name: Type-check Supabase Edge Functions
+        run: deno check --no-config supabase/functions/pop-peel-email/index.ts supabase/functions/pop-peel-commerce/index.ts
       - name: Check shared commerce, delivery and analytics source
         run: |
           node --check public/pop-and-peel/assets/confirmation-modal.js
