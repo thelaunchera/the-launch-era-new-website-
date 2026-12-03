@@ -314,6 +314,14 @@ body{background:var(--canvas);color:var(--ink)}
 .contact-modal-head h2{font-size:48px}
 .contact-form-actions{display:grid}.contact-form-actions .btn{width:100%}
 }
+.contact-success-dialog{width:min(490px,calc(100vw - 24px));max-width:none;padding:clamp(27px,5vw,46px);border:1px solid #e4d0d5;border-radius:19px;background:#faf6ef;color:#20171d;text-align:center;box-shadow:0 30px 90px #1a0a1450}
+.contact-success-dialog::backdrop{background:#1b1117c9;backdrop-filter:blur(4px)}
+.contact-success-dialog .success-kicker{display:block;color:#8e123f;font-size:10px;font-weight:800;letter-spacing:.13em}
+.contact-success-dialog h2{font:400 clamp(45px,7vw,66px)/1 "Anton",Impact,sans-serif;margin:14px 0 12px}
+.contact-success-dialog p{max-width:370px;margin:0 auto 24px;color:#6a535d;font-size:14px;line-height:1.8}
+.contact-success-dialog button{min-height:48px;min-width:150px;padding:12px 22px;border:1px solid #8e123f;border-radius:11px;background:#8e123f;color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+.contact-success-dialog button:hover{background:#61102c}
+@media(max-width:600px){.contact-success-dialog{width:calc(100vw - 24px);padding:30px 22px;border-radius:16px}}
 .slg-freebie-box input:focus{outline:2px solid #d6487a;outline-offset:2px}.slg-freebie-box .btn{width:100%;background:#751d42;color:#fff}.slg-freebie-box .btn:disabled{opacity:.6;cursor:wait}@media(max-width:720px){.slg-freebie-box{padding:16px!important;margin-top:18px!important}}
 /* Product-specific FAQs and free meal planner */
 .faq-section{padding:58px 0;background:#f3efed}
@@ -510,6 +518,12 @@ body{background:var(--canvas);color:var(--ink)}
 <small class="contact-fallback"><span data-en="Form not working? You can also" data-es="¿No funciona el formulario? También puedes">Form not working? You can also</span> <a href="mailto:hello@thelaunchera.com?subject=Self%20Love%20Gym%20inquiry" data-en="email us directly." data-es="escribirnos por correo.">email us directly.</a></small>
 </form>
 </dialog>
+<dialog class="contact-success-dialog" id="contact-success-dialog" aria-labelledby="contact-success-title" aria-describedby="contact-success-copy">
+<span class="success-kicker" data-en="SELF LOVE GYM / MESSAGE RECEIVED" data-es="SELF LOVE GYM / CONSULTA RECIBIDA">SELF LOVE GYM / MESSAGE RECEIVED</span>
+<h2 id="contact-success-title" data-en="THANK YOU." data-es="GRACIAS.">THANK YOU.</h2>
+<p id="contact-success-copy" data-en="We received your inquiry. Check your inbox — we’ll review your message and reply by email." data-es="Recibimos tu consulta. Revisa tu correo; revisaremos tu mensaje y te responderemos por email.">We received your inquiry. Check your inbox — we’ll review your message and reply by email.</p>
+<button type="button" id="close-contact-success" data-en="GOT IT" data-es="ENTENDIDO">GOT IT</button>
+</dialog>
 <dialog class="demo-dialog" id="coach-demo-dialog" aria-label="Coach Desk interactive sample" aria-modal="true">
 <div class="demo-bar"><div class="demo-brand"><strong>SELF LOVE GYM / COACH DESK</strong><small data-en="INTERACTIVE PREVIEW · SAMPLE DATA" data-es="DEMO INTERACTIVO · DATOS FICTICIOS">INTERACTIVE PREVIEW · SAMPLE DATA</small></div><div class="demo-controls">
 <a href="https://thelaunchera.com/apps/self-love-gym/?demo=1" target="_blank" rel="noopener" data-en="FULL SCREEN" data-es="PANTALLA COMPLETA">FULL SCREEN</a>
@@ -542,7 +556,13 @@ function openContact(e){contactTrigger=e.currentTarget;feedback.textContent="";
 document.querySelectorAll("[data-open-contact]").forEach(b=>b.addEventListener("click",openContact));
 document.getElementById("close-contact").addEventListener("click",()=>contactDialog.close());
 contactDialog.addEventListener("click",e=>{if(e.target===contactDialog)contactDialog.close()});
-contactDialog.addEventListener("close",()=>contactTrigger?.focus());
+const contactSuccessDialog=document.getElementById("contact-success-dialog");
+const closeContactSuccess=document.getElementById("close-contact-success");
+contactDialog.addEventListener("close",()=>{if(!contactSuccessDialog.open)contactTrigger?.focus()});
+function closeContactSuccessDialog(){contactSuccessDialog.close()}
+closeContactSuccess.addEventListener("click",closeContactSuccessDialog);
+contactSuccessDialog.addEventListener("click",e=>{if(e.target===contactSuccessDialog)closeContactSuccessDialog()});
+contactSuccessDialog.addEventListener("close",()=>contactTrigger?.focus());
 
 
 const cartDialog=document.getElementById("cart-dialog");
@@ -633,7 +653,9 @@ contactForm.addEventListener("submit",async e=>{
    const out=await res.json().catch(()=>null);
    if(!res.ok||!out?.ok)throw new Error(res.status===429?"rate_limit":"delivery_failed");
    contactForm.reset();
-   feedback.textContent=lang==="es"?"Recibimos tu consulta. Revisa tu correo; vamos a revisar tu mensaje y te responderemos por email.":"We received your inquiry. Please check your email — we’ll review your message and reply there.";
+   feedback.textContent="";
+   contactDialog.close();
+   if(typeof contactSuccessDialog.showModal==="function")contactSuccessDialog.showModal();
  }catch(err){
    feedback.textContent=err.message==="rate_limit"?
      (lang==="es"?"Ya recibimos varias consultas de este correo. Intenta de nuevo más tarde.":"Several inquiries were received from this email. Please try again later."):
