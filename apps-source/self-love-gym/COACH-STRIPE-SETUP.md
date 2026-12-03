@@ -8,6 +8,7 @@ Before deploying either new Edge Function, create one project secret:
 
 - Name: COACH_STRIPE_ENCRYPTION_KEY
 - Value: a fresh base64-encoded 32-byte random key (generate with openssl rand -base64 32).
+- Optional live-mode gate: COACH_STRIPE_LIVE_ENABLED=true. Leave this unset during implementation and test-mode QA. The backend rejects rk_live_ keys unless this explicit release flag is enabled after a verified test payment and approval.
 
 Add it under Supabase Dashboard → Project Settings → Edge Functions → Secrets. Never put this value in GitHub, the frontend, a screenshot, or a chat message. Keep a secure backup: losing it makes existing encrypted coach credentials unreadable. Rotating it requires a planned re-encryption migration; do not simply replace it.
 
@@ -26,7 +27,7 @@ Do not deploy or activate the Connect functions for this flow. Existing Connect-
 2. Coach creates a webhook endpoint in that same Stripe mode, using the personal URL displayed in Coach Desk after account verification. Subscribe to Checkout completion/async outcomes, invoice paid/failed, subscription updated/deleted and charge refunded.
 3. Coach pastes the restricted key and the matching endpoint signing secret (whsec_...) into Coach Desk. Secrets are sent only to the authenticated Edge Function and encrypted with AES-GCM before storage.
 4. Coach creates a test Payment Link, completes a test payment, and confirms the webhook-driven transaction appears in Coach Desk. Run reconciliation to recover missed successful Checkout Sessions.
-5. Only after test-mode QA passes should a coach repeat onboarding with their own live-mode restricted key and live webhook secret.
+5. Only after test-mode QA passes and the owner explicitly enables COACH_STRIPE_LIVE_ENABLED should a coach repeat onboarding with their own live-mode restricted key and live webhook secret.
 
 ## Release gates
 
