@@ -1,4 +1,0 @@
-alter table public.slg_app_email_events drop constraint if exists slg_app_email_events_event_type_check;
-alter table public.slg_app_email_events add constraint slg_app_email_events_event_type_check check (event_type = any (array['welcome'::text,'day_1'::text,'day_3'::text,'custom'::text,'followup_day_2'::text,'followup_day_7'::text]));
-alter table public.slg_app_email_events drop constraint if exists slg_app_email_events_status_check;
-alter table public.slg_app_email_events add constraint slg_app_email_events_status_check check (status = any (array['queued'::text,'sent'::text,'skipped'::text,'failed'::text,'cancelled'::text]));
