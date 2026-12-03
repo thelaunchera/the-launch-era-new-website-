@@ -306,6 +306,18 @@ body{background:var(--canvas);color:var(--ink)}
 .contact-form-help{font-size:11px;color:#7e6e73}
 #contact-feedback{font-size:12px;font-weight:700;min-height:0;margin:13px 0 0;color:#6e2c4c}
 #contact-feedback:empty{display:none}
+
+#slg-confirmation{width:min(460px,calc(100vw - 24px));max-width:none;max-height:88dvh;padding:0;overflow:auto;border:1px solid #e4d0d5;border-radius:22px;background:#faf6ef;color:#20171d;box-shadow:0 30px 90px #1a0a1450;text-align:center}
+#slg-confirmation::backdrop{background:#1b1117b8;backdrop-filter:blur(4px)}
+.slg-confirmation-panel{padding:clamp(25px,5vw,38px)}
+.slg-confirmation-brand{margin:0 0 19px;color:#8e123f;font:800 10px/1.4 "DM Sans",sans-serif;letter-spacing:.2em}
+.slg-confirmation-kicker{margin:0 0 8px;color:#8e123f;font:800 10px/1.4 "DM Sans",sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.slg-confirmation-title{margin:0 0 13px;color:#20171d;font:400 clamp(37px,8vw,49px)/1.03 "Anton",Impact,sans-serif;letter-spacing:-.015em}
+.slg-confirmation-message{margin:0;color:#5b4148;font:400 14px/1.75 "DM Sans",sans-serif}
+#slg-confirmation-close{width:100%;min-height:48px;margin-top:24px;padding:12px 18px;border:1px solid #8e123f;border-radius:999px;background:#8e123f;color:#fff;font:800 12px/1.3 "DM Sans",sans-serif;letter-spacing:.06em}
+#slg-confirmation :is(button):focus-visible{outline:3px solid #bd3f70;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){#slg-confirmation{scroll-behavior:auto}}
+
 .contact-fallback{display:block;margin-top:19px;color:#83717a;font-size:11px}
 .contact-fallback a{color:#84304e;text-underline-offset:3px}
 .contact-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
@@ -510,6 +522,15 @@ body{background:var(--canvas);color:var(--ink)}
 <small class="contact-fallback"><span data-en="Form not working? You can also" data-es="¿No funciona el formulario? También puedes">Form not working? You can also</span> <a href="mailto:hello@thelaunchera.com?subject=Self%20Love%20Gym%20inquiry" data-en="email us directly." data-es="escribirnos por correo.">email us directly.</a></small>
 </form>
 </dialog>
+<dialog id="slg-confirmation" aria-labelledby="slg-confirmation-title" aria-describedby="slg-confirmation-message">
+ <section class="slg-confirmation-panel">
+  <p class="slg-confirmation-brand">SELF LOVE GYM</p>
+  <p class="slg-confirmation-kicker" id="slg-confirmation-kicker"></p>
+  <h2 class="slg-confirmation-title" id="slg-confirmation-title"></h2>
+  <p class="slg-confirmation-message" id="slg-confirmation-message"></p>
+  <button type="button" id="slg-confirmation-close">GOT IT</button>
+ </section>
+</dialog>
 <dialog class="demo-dialog" id="coach-demo-dialog" aria-label="Coach Desk interactive sample" aria-modal="true">
 <div class="demo-bar"><div class="demo-brand"><strong>SELF LOVE GYM / COACH DESK</strong><small data-en="INTERACTIVE PREVIEW · SAMPLE DATA" data-es="DEMO INTERACTIVO · DATOS FICTICIOS">INTERACTIVE PREVIEW · SAMPLE DATA</small></div><div class="demo-controls">
 <a href="https://thelaunchera.com/apps/self-love-gym/?demo=1" target="_blank" rel="noopener" data-en="FULL SCREEN" data-es="PANTALLA COMPLETA">FULL SCREEN</a>
@@ -519,6 +540,17 @@ body{background:var(--canvas);color:var(--ink)}
 <script>
 (function(){
 let lang="en";
+const confirmationDialog=document.getElementById("slg-confirmation");
+function showConfirmation(kicker,title,message){
+ document.getElementById("slg-confirmation-kicker").textContent=kicker;
+ document.getElementById("slg-confirmation-title").textContent=title;
+ document.getElementById("slg-confirmation-message").textContent=message;
+ document.getElementById("slg-confirmation-close").textContent=lang==="es"?"ENTENDIDO":"GOT IT";
+ if(!confirmationDialog.open)confirmationDialog.showModal();
+ document.getElementById("slg-confirmation-close").focus({preventScroll:true});
+}
+document.getElementById("slg-confirmation-close").addEventListener("click",()=>confirmationDialog.close());
+confirmationDialog.addEventListener("click",e=>{if(e.target===confirmationDialog)confirmationDialog.close()});
 function setLanguage(v){lang=v;document.documentElement.lang=v;document.querySelectorAll("[data-en][data-es]").forEach(el=>{el.innerHTML=el.getAttribute("data-"+v)});document.querySelectorAll("[data-language]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.language===v)));document.querySelectorAll("[data-en-placeholder][data-es-placeholder]").forEach(el=>el.setAttribute("placeholder",el.getAttribute("data-"+v+"-placeholder")));try{localStorage.setItem("slg-site-lang",v)}catch(_){}}
 document.querySelectorAll("[data-language]").forEach(b=>b.addEventListener("click",()=>setLanguage(b.dataset.language)));
 try{if(localStorage.getItem("slg-site-lang")==="es")setLanguage("es")}catch(_){}
@@ -607,7 +639,7 @@ freebieForm.addEventListener("submit",async e=>{
   const response=await fetch("https://atrkarecooxkzmpkxrdu.supabase.co/functions/v1/slg-freebie-delivery",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:String(data.get("name")||"").trim(),email:String(data.get("email")||"").trim(),consent:data.get("consent")==="on",website:String(data.get("website")||""),locale:lang})});
   const out=await response.json().catch(()=>null);
   if(!response.ok||!out?.ok)throw new Error(out?.error||"delivery_failed");
-  freebieForm.reset();freebieFeedback.textContent=out.message||(lang==="es"?"Revisa tu correo.":"Check your inbox.");
+  freebieForm.reset();freebieFeedback.textContent="";showConfirmation(lang==="es"?"SOLICITUD RECIBIDA":"REQUEST RECEIVED",lang==="es"?"Revisa tu correo.":"Check your inbox.",lang==="es"?"Tu enlace de acceso a Free Workout App está en camino. Revisa también la carpeta de spam.":"Your Free Workout App access link is on its way. Please check your inbox and spam folder.");
  }catch(err){freebieFeedback.textContent=lang==="es"?"No pudimos enviar el acceso. Intenta de nuevo en unos minutos.":"We couldn't send the access link. Please try again in a few minutes."}
  finally{button.disabled=false}
 });
@@ -633,7 +665,8 @@ contactForm.addEventListener("submit",async e=>{
    const out=await res.json().catch(()=>null);
    if(!res.ok||!out?.ok)throw new Error(res.status===429?"rate_limit":"delivery_failed");
    contactForm.reset();
-   feedback.textContent=lang==="es"?"Recibimos tu consulta. Revisa tu correo; vamos a revisar tu mensaje y te responderemos por email.":"We received your inquiry. Please check your email — we’ll review your message and reply there.";
+   feedback.textContent="";contactDialog.close();
+   showConfirmation(lang==="es"?"CONSULTA RECIBIDA":"INQUIRY RECEIVED",lang==="es"?"Gracias por escribirnos.":"Thanks for reaching out.",lang==="es"?"Recibimos tu consulta. La revisaremos y te responderemos por correo.":"We received your inquiry. We’ll review it and reply by email.");
  }catch(err){
    feedback.textContent=err.message==="rate_limit"?
      (lang==="es"?"Ya recibimos varias consultas de este correo. Intenta de nuevo más tarde.":"Several inquiries were received from this email. Please try again later."):
