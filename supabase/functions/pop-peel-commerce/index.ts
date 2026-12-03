@@ -692,7 +692,7 @@ Deno.serve(async(req:Request)=>{
           order_id:id,
           event_value_cents:Number.isSafeInteger(session.amount_total)?session.amount_total:null
         };
-        await api("pp_analytics_events?on_conflict=order_id","POST",purchaseEvent,"resolution=ignore-duplicates,return=minimal");
+        await api("pp_analytics_events?on_conflict=source_event_id","POST",purchaseEvent,"resolution=ignore-duplicates,return=minimal");
       }catch(e){console.error("Purchase analytics event could not be recorded")}
       const purchasedGames=await api("shop_order_games?order_id=eq."+param(id)+"&select=game_slug,game_title");const gameSummary=(purchasedGames||[]).map((g:any)=>g.game_title||g.game_slug).join(", ");await notifyAdmin("purchase:"+id,"purchase",session.customer_details?.email||session.customer_email||null,gameSummary?"A customer completed a paid order including: "+gameSummary+".":"A customer completed a paid order.",Number.isSafeInteger(session.amount_total)?session.amount_total:null,session.currency||"USD",{order_id:id,payment_intent:session.payment_intent||null,games:(purchasedGames||[]).map((g:any)=>g.game_slug)});
       // A failed Make call remains recorded and Stripe will retry this signed event.
