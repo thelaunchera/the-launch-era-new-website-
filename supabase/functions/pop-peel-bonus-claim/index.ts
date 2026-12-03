@@ -61,7 +61,13 @@ async function rpc(name: string, body: unknown) {
     signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw new Error("Database request failed");
-  return await response.json();
+  const raw = await response.text();
+  if (!raw.trim()) return null; // PostgREST returns an empty body for void RPCs.
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Error("Database returned an invalid response");
+  }
 }
 
 async function mark(id: string, status: "accepted" | "failed" | "unknown", providerId?: string) {
