@@ -2203,3 +2203,14 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - The purchase event insert uses `source_event_id` as the PostgREST conflict target. The partial unique index on `order_id` independently prevents a second purchase event for the same order. This avoids trying to infer a partial index with `on_conflict=order_id`.
 - The live cart-recovery config remains disabled (`enabled=false`, `reminders_enabled=false`); there are no QA carts or outbox rows.
 - Resend provider readback still reports open and click tracking disabled. This remains an open item; do not describe tracking as enabled.
+
+
+## 2026-12-03 — Self Love Gym standalone source reconciliation (PARTIAL; LEGACY CLEANUP BLOCKED)
+
+- Verified standalone repository inventory: bilingual landing, Workout PWA, Better Eating, Coach Desk, demo, private Studio, photos/icons/manifests, shared free-app auth, legal/preferences routes, QA and deployment workflows are present. Legacy Workout comparison found 26 identical app/runtime files, a route/auth-specific HTML entry difference, and its README already represented in `docs/WORKOUT-APP.md`.
+- Compared the 20 active production Edge Functions in Supabase project `atrkarecooxkzmpkxrdu` with the standalone repository. Stale source files were synchronized to the live production versions. The OTP auth-link function was additionally updated and deployed as v12: its email now uses Self Love Gym branding/logo and distinct Workout versus Better Eating photography/color treatment. No real emails or charges were sent.
+- Make Gym scenarios 7278191, 7277339, 7277404, 7277371 and 7277368 are active with zero incomplete executions and healthy Resend connection. Mixed scenario 7258537 is inactive; it was not changed. Resend `thelaunchera.com` sending is enabled but domain status is partially verified.
+- Current CI and Pages deployment succeeded for commit `646b909b9b6d40aa2a8a5584ba07a64103f14fcc`. GitHub web tool could not access the live `gym.thelaunchera.com` routes during this audit; do not claim public browser verification.
+- Production reports 45 applied migrations, but only 13 matching migration source files exist in the standalone repo. The remaining 32 migration SQL sources were not found in the inspected legacy website repo either. Never reset production or invent missing migration SQL; recover from a trusted backup or create a separately reviewed baseline.
+- The standalone GitHub repository metadata reports public, while its README says it should be private. Visibility was not changed because this may affect Pages hosting and needs owner decision.
+- Legacy copies remain in the TLE website and `launch-Era-App-` repositories. No legacy Gym code was deleted and no legacy redirects were published. Continue only after public route, auth/OTP, Stripe/webhook, delivery and Pop & Peel isolation verification; preserve all purchase, R2, catalog, freebie and bonus workflows.
