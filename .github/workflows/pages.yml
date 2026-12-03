@@ -137,7 +137,7 @@ jobs:
 
       - name: Verify Pop & Peel storefront, Studio and private game routes
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           echo 'QA_MARKER private-christmas-games: start'
           node scripts/qa-private-christmas-games.mjs
           echo 'QA_MARKER private-christmas-games: passed'
