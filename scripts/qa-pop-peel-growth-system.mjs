@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const email = readFileSync('supabase/functions/pop-peel-email/index.ts', 'utf8');
 const commerce = readFileSync('supabase/functions/pop-peel-commerce/index.ts', 'utf8');
-const migration = readFileSync('supabase/migrations/20261203120000_pop_peel_growth_system.sql', 'utf8');
+const migration = readFileSync('supabase/migrations/20261203115511_pop_peel_growth_system_20261203.sql', 'utf8');
 const storefront = readFileSync('public/pop-and-peel/index.html', 'utf8');
 
 for (const value of [
@@ -35,7 +35,8 @@ assert.equal((migration.match(/pop_peel_creative_email_draft_/g) || []).length, 
 assert.ok(!migration.includes('SECURITY DEFINER'), 'Trigger function must not bypass RLS');
 assert.ok(commerce.includes('event_name:"purchase"'));
 assert.ok(commerce.includes('entity_type:"order"'));
-assert.ok(commerce.includes('pp_analytics_events?on_conflict=order_id'));
+assert.ok(commerce.includes('pp_analytics_events?on_conflict=source_event_id'));
+assert.ok(email.includes('scheduled_owner_preview'), 'Preserve existing owner email preview action');
 assert.ok(commerce.includes('["visitor","internal","bot"]'));
 
 assert.ok(storefront.includes('rel="canonical" href="https://thelaunchera.com/pop-and-peel/"'));
