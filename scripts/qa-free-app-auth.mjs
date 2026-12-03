@@ -26,4 +26,5 @@ new Script(account.slice(account.indexOf("<script>(()=>") + 8, account.lastIndex
 assert(account.includes("/functions/v1/slg-app-auth-link"), "Better Eating account must use the shared OTP email sender");
 assert(account.includes("verifyOtp({email:pendingEmail,token,type:verificationType})"), "Better Eating account must verify the six-digit code");
 assert(!account.includes("signInWithOtp"), "Better Eating account must not send a separate magic-link email");
+assert(account.includes("font:16px/1.5 system-ui"), "Better Eating account email input must not trigger iPhone Safari auto-zoom");
 console.log("Free-app auth QA passed: shared OTP endpoint, rate-limit cooldowns, Better Eating identity and account OTP flow, and JavaScript syntax.");
