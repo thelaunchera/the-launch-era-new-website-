@@ -133,7 +133,7 @@ Deno.serve(async(req:Request)=>{
         db("coach_owned_subscriptions?select=coach_id,stripe_subscription_id,status,current_period_end,cancel_at_period_end,updated_at&order=updated_at.desc&limit=100")
       ]);
       const paymentRows=Array.isArray(payments)?payments:[];
-      return json(req,{ok:true,connections:connections??[],links:links??[],payments:paymentRows,events:events??[],subscriptions:subscriptions??[],summary:{connectedCoaches:(connections??[]).filter((x:any)=>x.connection_status==="connected").length,paidPayments:paymentRows.filter((x:any)=>x.status==="paid").length,paidVolumeCents:paymentRows.filter((x:any)=>x.status==="paid").reduce((sum:number,x:any)=>sum+Number(x.amount_cents??0),0),attentionEvents:(events??[]).filter((x:any)=>x.status!=="processed").length}});
+      return json(req,{ok:true,connections:connections??[],links:links??[],payments:paymentRows,events:events??[],subscriptions:subscriptions??[],summary:{connectedCoaches:(connections??[]).filter((x:any)=>x.connection_status==="connected").length,paidPayments:paymentRows.filter((x:any)=>["paid","partially_refunded"].includes(x.status)).length,paidVolumeCents:paymentRows.filter((x:any)=>["paid","partially_refunded"].includes(x.status)).reduce((sum:number,x:any)=>sum+Math.max(0,Number(x.amount_cents??0)-Number(x.amount_refunded_cents??0)),0),attentionEvents:(events??[]).filter((x:any)=>x.status!=="processed").length}});
     }
     return json(req,{error:"Unknown billing action."},400);
   }catch(error){
