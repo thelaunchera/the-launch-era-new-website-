@@ -1,0 +1,23 @@
+name: Self Love Gym — email and inquiry confirmation QA
+on:
+  pull_request:
+    branches: [archive/self-love-gym]
+    paths:
+      - 'public/self-love-gym/**'
+      - 'scripts/qa-slg-email-inquiry-confirmations.mjs'
+      - '.github/workflows/self-love-gym-confirmation-qa.yml'
+permissions:
+  contents: read
+jobs:
+  confirmation-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify confirmation dialogs and inline JavaScript
+        run: node scripts/qa-slg-email-inquiry-confirmations.mjs
+      - name: Verify static route integrity
+        run: node scripts/qa-route-integrity.mjs --static
