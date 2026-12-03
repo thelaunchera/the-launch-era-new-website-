@@ -31,7 +31,7 @@ assert(!pages.includes('self-love-gym-coaching'), 'A second Coach Desk route mus
 
 const landing = read('public/self-love-gym/index.html');
 assert(!/no password|sin contraseña/i.test(landing), 'Public Self Love Gym landing must not mention passwords in customer-facing access copy.');
-assert(landing.includes('Sign in with your email to keep your weekly plan saved on your device.'), 'Better Eating landing copy must explain the practical email-access and saved-plan behavior.');
+
 assert(landing.includes('/functions/v1/slg-coach-desk-checkout'), 'Coach Desk must use server-created dynamic Stripe Checkout, not a static payment link.');
 const cacheHeaders = read('public/_headers');
 for (const route of ['/self-love-gym/', '/apps/self-love-gym/', '/eating/', '/email-preferences/', '/shared/*']) {
@@ -42,6 +42,7 @@ const appSource = read('apps-source/self-love-gym/src/App.tsx');
 assert(appSource.includes("authError?.message === 'Auth session missing!'") || appSource.includes("authError?.message === 'Auth session missing!'"), 'Coach Desk restore must treat the ordinary missing-session state as signed out.');
 
 const eating = read('public/eating/index.html');
+assert(eating.includes('Sign in with your email to keep your weekly plan saved on your device.'), 'Better Eating page copy must explain its email-access and saved-plan behavior.');
 assert(eating.includes('data-app-id="better-eating"'), 'Better Eating does not declare its own auth app ID.');
 assert(eating.includes('../shared/slg-free-app-auth.js?v=3'), 'Better Eating does not load shared auth v3.');
 
