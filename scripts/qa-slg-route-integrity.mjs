@@ -42,7 +42,7 @@ const appSource = read('apps-source/self-love-gym/src/App.tsx');
 assert(appSource.includes("authError?.message === 'Auth session missing!'") || appSource.includes("authError?.message === 'Auth session missing!'"), 'Coach Desk restore must treat the ordinary missing-session state as signed out.');
 
 const eating = read('public/eating/index.html');
-assert(eating.includes('Sign in with your email to keep your weekly plan saved on your device.'), 'Better Eating page copy must explain its email-access and saved-plan behavior.');
+assert(eating.includes('Your plan stays on this device. No account needed.') && eating.includes('Tu plan se guarda en este dispositivo. No necesitas cuenta.'), 'Better Eating must accurately explain that its plan is stored locally on the device.');
 assert(eating.includes('data-app-id="better-eating"'), 'Better Eating does not declare its own auth app ID.');
 assert(eating.includes('../shared/slg-free-app-auth.js?v=3'), 'Better Eating does not load shared auth v3.');
 
