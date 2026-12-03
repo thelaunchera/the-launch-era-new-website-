@@ -332,6 +332,19 @@ async function verifyFreebieToken(token: string) {
   return typeof value?.id === "string" && value.exp > Date.now() ? value.id : null;
 }
 
+async function verifyR2FreebieToken(token: string) {
+  const [payload, signature] = token.split(".");
+  const claims = JSON.parse(new TextDecoder().decode(unbase64url(payload)));
+  if (typeof claims?.id !== "string" || !slugPattern.test(claims.id) ||
+      !Number.isSafeInteger(claims.exp) || claims.exp <= Date.now() || claims.exp > Date.now()+600_000) return null;
+  const [config] = await api("shop_email_worker_config?id=eq.true&select=signing_secret");
+  const secret = config?.signing_secret;
+  if (typeof secret !== "string" || secret.length < 32) return null;
+  const key = await crypto.subtle.importKey("raw",encoder.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
+  const valid = await crypto.subtle.verify("HMAC",key,unbase64url(signature),encoder.encode(`freebie-r2:${payload}`));
+  return valid ? claims.id : null;
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") || "";
   const common = cors(origin);
@@ -439,7 +452,7 @@ Deno.serve(async (req: Request) => {
 
     if (route === "freebie-download" && (req.method === "GET" || req.method === "POST")) {
       const token = req.method === "GET" ? new URL(req.url).searchParams.get("token") : (await safeJson(req)).token;
-      const publicId = typeof token === "string" && /^[A-Za-z0-9_-]{1,350}\.[A-Za-z0-9_-]{43}$/.test(token) ? await verifyFreebieToken(token).catch(() => null) : null;
+      const publicId = typeof token === "string" && /^[A-Za-z0-9_-]{1,350}\.[A-Za-z0-9_-]{43}$/.test(token) ? await (req.method === "GET" ? verifyR2FreebieToken(token) : verifyFreebieToken(token)).catch(() => null) : null;
       if (!publicId) return json({ error: "not_found" }, 404);
       const rows = await api(`shop_freebie_members?public_id=eq.${encodeURIComponent(publicId)}&select=public_id,shop_catalog!inner(storage_path,original_verified,sale_enabled,published)`);
       const asset = rows?.[0]?.shop_catalog;
