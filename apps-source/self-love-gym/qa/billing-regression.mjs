@@ -42,7 +42,7 @@ assert.ok(ownedStripe.includes("rk_(test|live)_") && ownedStripe.includes("/v1/p
 assert.ok(ownedStripe.includes("coach_owned_payment_links") && ownedStripe.includes("coach_owned_payments"), "Backend must persist links and payment records per coach");
 assert.ok(ownedWebhook.includes("stripe-signature") && ownedWebhook.includes("HMAC") && ownedWebhook.includes("Stale Stripe signature"), "Coach webhook must verify Stripe HMAC signatures and reject stale deliveries");
 assert.ok(ownedWebhook.includes("coach_owned_stripe_events") && ownedWebhook.includes("resolution=ignore-duplicates"), "Coach webhook must deduplicate repeated Stripe events");
-assert.ok(ownedMigration.includes("ENABLE ROW LEVEL SECURITY") && ownedMigration.includes("api_key_ciphertext") && ownedMigration.includes("webhook_secret_ciphertext"), "Coach-owned Stripe data must be isolated with RLS and encrypted credential fields");
+assert.ok(ownedMigration.toLowerCase().includes("enable row level security") && ownedMigration.includes("api_key_ciphertext") && ownedMigration.includes("webhook_secret_ciphertext"), "Coach-owned Stripe data must be isolated with RLS and encrypted credential fields");
 assert.ok(checkout.includes("checkoutReady=STRIPE_KEY.startsWith(\"sk_live_\")"), "Public checkout must require a LIVE Stripe key");
 assert.ok(checkout.includes('price.status==="active"&&price.billing_interval==="month"'), "Public checkout must require an active monthly price");
 assert.ok(checkout.includes("checkoutReady});"), "Public checkout config must expose readiness to the landing page");
