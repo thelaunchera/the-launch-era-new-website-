@@ -1641,7 +1641,18 @@ function App() {
                 </section>
               )}
 
-              {section === 'Memberships' && <CoachPayments language={language} mode={mode} clients={workspace.clients} view="links" />}
+              {section === 'Memberships' && (
+                <>
+                  <CoachPayments language={language} mode={mode} clients={workspace.clients} view="links" />
+                  <section className="panel list-panel coach-offline-payments">
+                    <div className="list-toolbar"><div><span className="eyebrow">EXISTING RECORDS</span><h2>{language === 'es' ? 'Membresías guardadas anteriormente' : 'Previously saved memberships'}</h2></div><button className="secondary-button" onClick={() => openModal('membership')} disabled={!workspace.clients.length}>{language === 'es' ? 'Añadir registro' : 'Add record'}</button></div>
+                    {sortedMemberships.length ? sortedMemberships.map(item => {
+                      const client = workspace.clients.find(row => row.id === item.clientId);
+                      return <div className="record-row" key={item.id}><div className="record-icon lavender"><CreditCard size={20}/></div><div className="record-main"><strong>{item.name} · {client?.name ?? 'Client'}</strong><span>{money(item.amount)} / {item.interval.toLowerCase()} · {language === 'es' ? 'Próxima fecha' : 'Next due'} {prettyDate(item.nextDue,language)} · {item.status}</span></div><div className="row-actions">{isStripePaymentLink(item.paymentLink) && <a href={item.paymentLink} target="_blank" rel="noopener noreferrer">{language === 'es' ? 'Abrir enlace' : 'Open link'}</a>}<button onClick={() => openModal('membership',item)}>{language === 'es' ? 'Editar' : 'Edit'}</button><button onClick={() => void remove('membership',item.id)} aria-label="Delete membership"><Trash2 size={17}/></button></div></div>;
+                    }) : <div className="empty-large">{language === 'es' ? 'No hay registros de membresías anteriores.' : 'No previously saved memberships.'}</div>}
+                  </section>
+                </>
+              )}
 
               {section === 'Payments' && (
                 <>
