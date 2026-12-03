@@ -22,6 +22,9 @@ assert(auth.includes("aria-live"), "Popup confirmations must be announced to ass
 assert(auth.includes("showToast(msg.textContent,\"success\")"), "Successful code requests must show a confirmation banner");
 assert(auth.includes("showToast(msg.textContent,\"error\")"), "Failed code requests and invalid codes must show an error banner");
 assert(auth.includes("showToast(t(\"verified\"),\"success\")"), "Successful OTP verification must show a confirmation banner");
+assert(auth.includes('id="slg-auth-resend"'), "The code step must provide a resend action");
+assert(auth.includes("async function resendCode()"), "Resending must reuse the same app-specific OTP flow");
+assert(auth.includes("q(\"slg-auth-resend\").disabled=state.busy||state.cooldownUntil>Date.now()"), "Resend must respect the active cooldown");
 assert(auth.includes("Tu correo quedó verificado."), "OTP confirmation must be localized in Spanish");
 assert(auth.includes("photo-1517836357463-d25dfeac3438"), "Workout must use its own fitness photo");
 assert(auth.includes("photo-1490645935967-10de6ba17061"), "Better Eating must use its own food photo");
