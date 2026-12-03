@@ -1,3 +1,4 @@
+let auditRefreshTimer=null;
 
 function peelAnswerMarkdown(value){
  const root=el('div','peel-answer');const lines=String(value||'').replace(/\r\n?/g,'\n').split('\n');
@@ -92,7 +93,180 @@ async function renderRecovery(run){
  holder.append(c)}if(!rows.length){const e=el('div','recovery-empty');e.append(el('strong','','No hay registros en este filtro'),el('p','muted','Cuando haya actividad real aparecerá aquí. No se crean clientes ni pedidos ficticios.'));holder.append(e)}if(rows.length>100)holder.append(el('p','muted','100 de '+rows.length+' resultados · utiliza el buscador.'))}filter.onchange=search.oninput=draw;draw();
  const rules=section('Reglas de recuperación');rules.append(el('p','','30 minutos: actividad reciente. 24 horas: registro sin actividad o pago registrado. Solo se permite preparar borradores con correo y consentimiento verificados.'),el('p','muted','No se capturan correos de carritos anónimos. No hay envíos automáticos ni enlace individual de recuperación. Una sesión abierta o pendiente en la base no prueba que el cliente no haya pagado.'));studioQuick(rules,[['Ver actividad completa','activity'],['Pedidos y entregas','orders'],['Email marketing','email-marketing']]);
 }
-async function renderIntegrations(run){const [plan,storageAudit]=await Promise.all([studioSetting('pop_peel_instagram_calendar'),studioSetting('pop_peel_storage_audit')]);if(run!==epoch||tab!=='integrations')return;view.replaceChildren();header('Integraciones','Conexiones y estado de funciones.');{const a=section('Cloudflare R2 · Almacenamiento privado'),status=el('p','muted','Comprobando credenciales y acceso de lectura…');a.append(el('p','','Conexión de archivos originales y previews. Las claves no se muestran; esta prueba no mueve ni elimina diseños.'),status);const auto=el('p','ok','Sincronización automática de stickers activada. Cada PNG que importes desde la Biblioteca se guardará primero en Supabase y se copiará a R2 con verificación SHA-256. La acción manual sincroniza originales y previews pendientes; si R2 no responde, el archivo de Supabase se conserva para reintento.');a.append(auto);const check=button('Verificar lectura y escritura R2',async()=>{check.disabled=true;status.textContent='Probando un archivo temporal…';try{const {data,error}=await sb.functions.invoke('pop-peel-r2-check',{body:{action:'test'}});if(error)throw Error(await peelAIError(error));if(!data?.verified)throw Error('Prueba incompleta.');status.textContent='R2 conectado · lectura y escritura verificadas. Archivo temporal eliminado. Todavía no se han migrado los diseños.';}catch(e){status.textContent=e.message}finally{check.disabled=false}});a.append(check);const retry=button('Sincronizar / reintentar stickers pendientes',async()=>{retry.disabled=true;let copied=0,failed=0,requested=0;status.textContent='Preparando reintentos y copiando stickers…';try{for(const bucket of ['pop-peel-originals','pop-peel-previews']){for(let batch=0;batch<80;batch++){const {data,error}=await sb.functions.invoke('pop-peel-r2-copy-worker',{body:{bucket,limit:12,retry_failed:batch===0}});if(error)throw Error(await peelAIError(error));if(!data)throw Error('El worker no devolvió resultados.');copied+=Number(data.verified||0);failed+=Number(data.failed||0);requested=Number(data.requested||0);if(requested<12)break;}}status.textContent='Proceso terminado · '+copied+' archivos verificados en R2 · '+failed+' con error. Originales y previews de Supabase se conservaron.';}catch(e){status.textContent='No se completó la sincronización: '+(e.message||'error desconocido');}finally{retry.disabled=false}});a.append(retry);sb.functions.invoke('pop-peel-r2-check',{body:{action:'status'}}).then(async({data,error})=>{if(run!==epoch)return;status.textContent=error?await peelAIError(error):data?.read?'Credenciales correctas y bucket accesible. Pulsa verificar lectura y escritura.':'Conexión pendiente.'}).catch(()=>{status.textContent='No se pudo consultar R2.'})}{const auditSection=section('Trazabilidad de archivos · origen real');auditSection.append(el('p','studio-note','Historial de entregas recientes. Distingue archivos servidos desde Cloudflare R2, Supabase Storage y previews guardados en Supabase. Los archivos originales no se modifican.'));const auditList=el('div','studio-list');const refreshAudit=button('Actualizar historial',async()=>{refreshAudit.disabled=true;auditList.replaceChildren(el('p','muted','Consultando entregas…'));try{const {data,error}=await sb.from('pop_peel_asset_delivery_audit').select('created_at,consumer,asset_path,source,input_source,outcome,bytes,status_code,trace_id').order('created_at',{ascending:false}).limit(30);if(error)throw error;auditList.replaceChildren();if(!data?.length){auditList.append(el('p','muted','Todavía no hay entregas registradas por los endpoints instrumentados.'));return}for(const item of data){const row=el('div','studio-row');const when=new Date(item.created_at).toLocaleString('es-US');row.append(el('strong','',item.asset_path+' · '+item.consumer),el('p','muted','Entregado: '+item.source+(item.input_source?' · Origen de entrada: '+item.input_source:'')+' · '+item.outcome+' · '+(item.bytes??'—')+' bytes · '+when),el('p','studio-note','ID: '+item.trace_id));auditList.append(row)}}catch(e){auditList.replaceChildren(el('p','error','No se pudo cargar el historial: '+(e.message||'error')))}finally{refreshAudit.disabled=false}});auditSection.append(refreshAudit,auditList);view.append(auditSection);refreshAudit.click()}if(storageAudit){const a=section('Almacenamiento · alerta de cuota');a.append(el('p','studio-note','Supabase avisó de una posible restricción desde el 8 de diciembre de 2026. Esta es una auditoría puntual, no el consumo facturado en tiempo real.'),el('p','', 'Revisión: '+new Date(storageAudit.checked_at).toLocaleString('es-US')));studioMetrics([[storageAudit.original_mib.toFixed(2)+' MiB','Originales'],[storageAudit.preview_mib.toFixed(2)+' MiB','Previews'],[storageAudit.other_project_mib.toFixed(2)+' MiB','Otro proyecto activo'],[storageAudit.originals_without_reference,'Originales sin referencia']],a);a.append(el('p','',storageAudit.sellable+' diseños autorizados; '+storageAudit.missing_sellable_original_rows+' rutas de originales faltantes según registros. No se eliminaron archivos. La sincronización automática de nuevas cargas manuales está activa; la migración histórica pendiente se ejecuta por separado.'),link('Consultar uso y cuota de Supabase ↗','https://supabase.com/dashboard/org/sagigqnlyuhswslzysnm/usage'))}for(const [name,desc,url] of [['Notion','Plan importado: '+(plan?.posts?.length||0)+' publicaciones. Sincronización diaria Notion → Studio; los borradores locales se conservan.',plan?.calendar_url],['Metricool','Pop & Peel no está conectado en la cuenta consultada. No usar Self Love Gym.','https://app.metricool.com/'],['Stripe','Checkout existente. Los códigos promocionales se validan en Supabase y el total final llega a Stripe. Las comisiones se revisan por separado.','https://dashboard.stripe.com/'],['Tráfico y búsquedas','Sin medición de visitas, búsquedas o atribución.',''],['Peel Assistant','Motor por reglas y backend privado compatible con Groq y OpenAI.','https://supabase.com/dashboard/project/ulmjngflopipcradglno/functions/secrets']]){const p=section(name);p.append(el('p','',desc));if(url)p.append(link('Abrir '+name,url));if(name==='Peel Assistant'){const status=el('p','muted','Comprobando configuración…');p.append(status);const check=button('Comprobar conexión IA',async()=>{check.disabled=true;status.textContent='Comprobando…';try{const {data,error}=await sb.functions.invoke('pop-peel-assistant',{body:{question:'Responde únicamente: Conexión IA correcta.'}});if(error)throw Error(await peelAIError(error));if(!data?.answer)throw Error('Respuesta vacía.');status.textContent='Consulta real completada · '+(data.provider||'IA')+'. '+data.answer;}catch(e){status.textContent=e.message}finally{check.disabled=false}});p.append(check);sb.functions.invoke('pop-peel-assistant',{body:{action:'status'}}).then(async({data,error})=>{if(run!==epoch)return;status.textContent=error?await peelAIError(error):data?.configured?'Clave detectada · '+data.provider+' (falta probar consulta real).':'Clave no detectada. Guarda GROQ_API_KEY en los Secrets de Pop & Peel.'}).catch(()=>{status.textContent='No se pudo consultar el estado.'})}}}
+async function renderIntegrations(run){
+ const [plan,storageAudit]=await Promise.all([studioSetting('pop_peel_instagram_calendar'),studioSetting('pop_peel_storage_audit')]);
+ if(run!==epoch||tab!=='integrations')return;
+ view.replaceChildren();header('Integraciones','Conexiones y estado de funciones.');
+ {
+  const a=section('Cloudflare R2 · Almacenamiento privado');
+  const status=el('p','muted','Comprobando credenciales y acceso de lectura…');
+  const progress=el('div','studio-note','La sincronización mostrará el avance de cada lote aquí. Puedes salir de esta pestaña; el proceso de esta pantalla se detendrá si se cierra o recarga.');
+  a.append(el('p','','Conexión de archivos originales y previews. Las claves no se muestran; esta prueba no mueve ni elimina diseños.'),status,progress);
+  const auditDetails=el('div','studio-list');a.append(auditDetails);
+  const auto=el('p','ok','Sincronización automática de stickers activada. Cada PNG que importes desde la Biblioteca se guarda primero en Supabase y se copia a R2 con verificación SHA-256. La acción manual sincroniza originales y previews pendientes; si R2 no responde, el archivo de Supabase se conserva para reintento.');
+  a.append(auto);
+  let syncActive=false,syncFinished=false;
+  const check=button('Verificar lectura y escritura R2',async()=>{
+   if(syncActive)return;
+   check.disabled=true;status.textContent='Probando un archivo temporal…';
+   try{
+    const {data,error}=await sb.functions.invoke('pop-peel-r2-check',{body:{action:'test'}});
+    if(error)throw Error(await peelAIError(error));
+    if(!data?.verified)throw Error('Prueba incompleta.');
+    status.textContent='R2 conectado · lectura y escritura verificadas. Archivo temporal eliminado. Esta prueba no migra diseños.';
+   }catch(e){status.textContent=e.message||'No se pudo verificar R2.'}
+   finally{check.disabled=false}
+  });
+  a.append(check);
+  const retry=button('Sincronizar / reintentar stickers pendientes',async()=>{
+   if(syncActive)return;
+   syncActive=true;syncFinished=false;retry.disabled=true;check.disabled=true;
+   let copied=0,failed=0,totalRequested=0,batches=0,lastBucket='Preparando';
+   status.textContent='Sincronización iniciada · no cierres esta pestaña mientras se ejecuta.';
+   progress.textContent='Preparando el primer lote…';
+   try{
+    for(const bucket of ['pop-peel-originals','pop-peel-previews']){
+     lastBucket=bucket;
+     for(let batch=0;batch<80;batch++){
+      status.textContent='Copiando '+(bucket==='pop-peel-originals'?'originales':'previews')+' · lote '+(batch+1)+'…';
+      const {data,error}=await sb.functions.invoke('pop-peel-r2-copy-worker',{body:{bucket,limit:12,retry_failed:batch===0}});
+      if(error)throw Error(await peelAIError(error));
+      if(!data)throw Error('El worker no devolvió resultados para '+bucket+'.');
+      const verified=Number(data.verified||0),failedBatch=Number(data.failed||0),requested=Number(data.requested||0);
+      copied+=verified;failed+=failedBatch;totalRequested+=requested;batches++;
+      progress.textContent='Último lote: '+bucket+' · '+(batch+1)+'/80. Solicitudes procesadas: '+requested+' · Verificados en esta ejecución: '+copied+' · Errores: '+failed+'.';
+      status.textContent='Sincronización activa · '+(bucket==='pop-peel-originals'?'Originales':'Previews')+' · '+(batch+1)+' lote(s) completado(s).';
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      if(requested<12)break;
+     }
+    }
+    syncFinished=true;
+    status.textContent='Proceso terminado · '+copied+' archivos verificados en esta ejecución · '+failed+' con error.';
+    progress.textContent='Lotes completados: '+batches+' · Solicitudes procesadas: '+totalRequested+' · Último bucket: '+lastBucket+'. Los originales y previews de Supabase se conservaron.';
+   }catch(e){
+    status.textContent='Sincronización detenida · '+(e.message||'error desconocido');
+    progress.textContent='Avance parcial: '+copied+' verificados · '+failed+' errores · '+batches+' lotes. Puedes revisar el historial antes de reintentar.';
+   }finally{
+    syncActive=false;retry.disabled=false;check.disabled=false;
+   }
+  });
+  a.append(retry);
+  let auditActive=false;
+  const auditR2=button('Auditar físicamente los 89 stickers con preview_chunk',async()=>{
+   if(auditActive)return;
+   auditActive=true;auditR2.disabled=true;retry.disabled=true;check.disabled=true;
+   status.textContent='Preparando auditoría física de Cloudflare R2…';
+   progress.textContent='Se comprobarán originales y previews por SHA-256. Esta auditoría no copia, elimina ni modifica archivos.';
+   const totals={verified_physical:0,missing_ledger:0,missing_object:0,integrity_mismatch:0,invalid_ledger:0,r2_http_error:0,audit_error:0};
+   const issueRows=[];let checked=0,batches=0;
+   try{
+    const {data:catalog,error:catalogError}=await sb.from('shop_catalog').select('public_id,storage_path').eq('published',true).eq('sale_enabled',true).is('preview_path',null).not('preview_chunk','is',null).order('public_id');
+    if(catalogError)throw catalogError;
+    if(!Array.isArray(catalog)||catalog.length!==89)throw Error('El catálogo devolvió '+(catalog?.length??0)+' stickers; se esperaba 89. No se inició la auditoría.');
+    const tasks=[
+     {bucket:'pop-peel-originals',paths:catalog.map(x=>x.storage_path).filter(Boolean)},
+     {bucket:'pop-peel-previews',paths:catalog.map(x=>'v5/thumb/'+x.public_id+'.jpg')}
+    ];
+    for(const task of tasks){
+     for(let offset=0;offset<task.paths.length;offset+=12){
+      const object_paths=task.paths.slice(offset,offset+12);
+      status.textContent='Auditoría R2 · '+(task.bucket==='pop-peel-originals'?'Originales':'Previews')+' · '+Math.min(offset+object_paths.length,task.paths.length)+'/'+task.paths.length;
+      const {data,error}=await sb.functions.invoke('pop-peel-r2-audit',{body:{bucket:task.bucket,object_paths}});
+      if(error)throw Error(await peelAIError(error));
+      if(!data||!Array.isArray(data.results))throw Error('La auditoría no devolvió resultados válidos.');
+      checked+=Number(data.checked||0);batches++;
+      for(const item of data.results){totals[item.status]=(totals[item.status]||0)+1;if(item.status!=='verified_physical')issueRows.push({bucket:task.bucket,path:item.path,status:item.status,http_status:item.http_status||null});}
+      progress.textContent='Comprobados: '+checked+' · Coincidencia física SHA-256: '+totals.verified_physical+' · Sin registro: '+totals.missing_ledger+' · Ausentes: '+totals.missing_object+' · Integridad distinta: '+totals.integrity_mismatch+'.';
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     }
+    }
+    const issues=checked-totals.verified_physical;
+    status.textContent='Auditoría física terminada · '+totals.verified_physical+' objetos confirmados · '+issues+' incidencias que requieren revisión.';
+    progress.textContent='Objetos revisados: '+checked+' · SHA-256 correcto: '+totals.verified_physical+' · Sin ledger: '+totals.missing_ledger+' · Objeto ausente: '+totals.missing_object+' · Diferencia de integridad: '+totals.integrity_mismatch+' · Errores de lectura: '+(totals.audit_error+totals.r2_http_error)+'. No se modificó ningún archivo ni estado del catálogo.';
+    auditDetails.replaceChildren();
+    if(issueRows.length){const details=el('details','studio-audit-issues');details.open=true;details.append(el('summary','','Ver detalle de '+issueRows.length+' incidencias'));const list=el('div','studio-list');const labels={missing_ledger:'Sin ledger · no existe un registro verificado',missing_object:'Objeto ausente en R2',integrity_mismatch:'SHA-256 o tamaño no coincide',invalid_ledger:'Registro de ledger inconsistente',r2_http_error:'Error HTTP al leer R2',audit_error:'Error durante la comprobación'};for(const item of issueRows){const row=el('div','studio-row');row.append(el('strong','',item.path),el('p','muted',(item.bucket==='pop-peel-originals'?'Original':'Preview')+' · '+(labels[item.status]||item.status)+(item.http_status?' · HTTP '+item.http_status:'')));list.append(row)}details.append(list);auditDetails.append(details,studioCopy('Copiar las '+issueRows.length+' rutas',issueRows.map(x=>x.bucket+' / '+x.path+' · '+x.status).join('\\n')))}else auditDetails.append(el('p','ok','No hay incidencias en esta auditoría.'));
+   }catch(e){
+    status.textContent='Auditoría detenida · '+(e.message||'error desconocido');
+    progress.textContent='Avance parcial: '+checked+' objetos comprobados en '+batches+' lotes. No se modificó ningún archivo ni estado del catálogo.';
+   }finally{
+    auditActive=false;auditR2.disabled=false;retry.disabled=false;check.disabled=false;
+   }
+  });
+  a.append(auditR2);
+  sb.functions.invoke('pop-peel-r2-check',{body:{action:'status'}}).then(async({data,error})=>{
+   if(run!==epoch||syncActive||syncFinished)return;
+   status.textContent=error?await peelAIError(error):data?.read?'Credenciales correctas y bucket accesible. Pulsa verificar lectura y escritura.':'Conexión pendiente.';
+  }).catch(()=>{if(run===epoch&&!syncActive&&!syncFinished)status.textContent='No se pudo consultar R2.'});
+ }
+ {
+  const auditSection=section('Trazabilidad de archivos · origen real');
+  auditSection.append(el('p','studio-note','Historial compacto: agrupa las entregas repetidas por archivo y conserva cada registro dentro de su detalle. Se actualiza automáticamente cada 12 horas.'));
+  const auditMeta=el('p','muted','Cargando historial…');
+  const auditList=el('div','studio-list audit-compact-list');
+  const refreshAudit=button('Actualizar ahora',loadAudit);
+  if(auditRefreshTimer)clearInterval(auditRefreshTimer);
+  async function loadAudit(){
+   refreshAudit.disabled=true;
+   if(!auditList.childElementCount)auditList.replaceChildren(el('p','muted','Consultando entregas…'));
+   try{
+    const {data,error}=await sb.from('pop_peel_asset_delivery_audit').select('created_at,consumer,asset_path,source,input_source,outcome,bytes,status_code,trace_id').order('created_at',{ascending:false}).limit(30);
+    if(error)throw error;
+    auditList.replaceChildren();
+    if(!data?.length){auditList.append(el('p','muted','Todavía no hay entregas registradas por los endpoints instrumentados.'));auditMeta.textContent='Sin registros · próxima actualización en 12 horas';return}
+    const groups=new Map();
+    for(const item of data){
+     const key=[item.asset_path,item.consumer].join('::');
+     if(!groups.has(key))groups.set(key,[]);
+     groups.get(key).push(item);
+    }
+    for(const items of groups.values()){
+     const latest=items[0],when=new Date(latest.created_at).toLocaleString('es-US');
+     const row=el('div','studio-row audit-compact-row');
+     row.append(el('strong','',latest.asset_path+' · '+latest.consumer));
+     row.append(el('p','muted','Última entrega: '+latest.source+(latest.input_source?' · Entrada: '+latest.input_source:'')+' · '+latest.outcome+' · '+(latest.bytes??'—')+' bytes · '+when+(items.length>1?' · '+items.length+' registros agrupados':'')));
+     if(items.length>1||latest.trace_id){
+      const details=document.createElement('details');details.className='audit-record-details';
+      const summary=document.createElement('summary');summary.textContent='Ver '+items.length+' registro'+(items.length===1?'':'s')+' de este archivo';details.append(summary);
+      for(const item of items){
+       const record=el('p','studio-note',''+new Date(item.created_at).toLocaleString('es-US')+' · '+item.source+(item.input_source?' · Entrada: '+item.input_source:'')+' · '+item.outcome+' · '+(item.bytes??'—')+' bytes · ID: '+(item.trace_id||'—'));
+       details.append(record);
+      }
+      row.append(details);
+     }
+     auditList.append(row);
+    }
+    auditMeta.textContent=groups.size+' archivos · '+data.length+' entregas recientes agrupadas · Actualizado: '+new Date().toLocaleString('es-US')+' · Automático cada 12 horas';
+   }catch(e){auditList.replaceChildren(el('p','error','No se pudo cargar el historial: '+(e.message||'error')));auditMeta.textContent='No se pudo actualizar. Puedes volver a intentarlo.'}
+   finally{refreshAudit.disabled=false}
+  }
+  if(!document.getElementById('pp-audit-compact-style')){
+   const style=el('style');style.id='pp-audit-compact-style';style.textContent='.audit-compact-list{gap:8px}.audit-compact-row{padding:10px 12px!important;gap:4px!important}.audit-compact-row>strong{font-size:13px;line-height:1.35;overflow-wrap:anywhere}.audit-compact-row>p{font-size:12px;line-height:1.4;margin:0}.audit-record-details{margin-top:3px;font-size:12px}.audit-record-details summary{cursor:pointer;color:var(--muted,#777);padding:4px 0}.audit-record-details .studio-note{margin:4px 0;overflow-wrap:anywhere}';document.head.append(style);
+  }
+  auditSection.append(auditMeta,refreshAudit,auditList);view.append(auditSection);
+  loadAudit();
+  auditRefreshTimer=setInterval(()=>{if(run===epoch&&tab==='integrations')loadAudit()},12*60*60*1000);
+ }
+ if(storageAudit){
+  const a=section('Almacenamiento · alerta de cuota');
+  a.append(el('p','studio-note','Supabase avisó de una posible restricción desde el 8 de diciembre de 2026. Esta es una auditoría puntual, no el consumo facturado en tiempo real.'),el('p','', 'Revisión: '+new Date(storageAudit.checked_at).toLocaleString('es-US')));
+  studioMetrics([[storageAudit.original_mib.toFixed(2)+' MiB','Originales'],[storageAudit.preview_mib.toFixed(2)+' MiB','Previews'],[storageAudit.other_project_mib.toFixed(2)+' MiB','Otro proyecto activo'],[storageAudit.originals_without_reference,'Originales sin referencia']],a);
+  a.append(el('p','',storageAudit.sellable+' diseños autorizados; '+storageAudit.missing_sellable_original_rows+' rutas de originales faltantes según registros. No se eliminaron archivos. La sincronización automática de nuevas cargas manuales está activa; la migración histórica pendiente se ejecuta por separado.'),link('Consultar uso y cuota de Supabase ↗','https://supabase.com/dashboard/org/sagigqnlyuhswslzysnm/usage'));
+ }
+ for(const [name,desc,url] of [['Notion','Plan importado: '+(plan?.posts?.length||0)+' publicaciones. Sincronización diaria Notion → Studio; los borradores locales se conservan.',plan?.calendar_url],['Metricool','Pop & Peel no está conectado en la cuenta consultada. No usar Self Love Gym.','https://app.metricool.com/'],['Stripe','Checkout existente. Los códigos promocionales se validan en Supabase y el total final llega a Stripe. Las comisiones se revisan por separado.','https://dashboard.stripe.com/'],['Tráfico y búsquedas','Sin medición de visitas, búsquedas o atribución.',''],['Peel Assistant','Motor por reglas y backend privado compatible con Groq y OpenAI.','https://supabase.com/dashboard/project/ulmjngflopipcradglno/functions/secrets']]){
+  const p=section(name);p.append(el('p','',desc));if(url)p.append(link('Abrir '+name,url));
+  if(name==='Peel Assistant'){
+   const status=el('p','muted','Comprobando configuración…');p.append(status);
+   const check=button('Comprobar conexión IA',async()=>{
+    check.disabled=true;status.textContent='Comprobando…';
+    try{const {data,error}=await sb.functions.invoke('pop-peel-assistant',{body:{question:'Responde únicamente: Conexión IA correcta.'}});if(error)throw Error(await peelAIError(error));if(!data?.answer)throw Error('Respuesta vacía.');status.textContent='Consulta real completada · '+(data.provider||'IA')+'. '+data.answer;}
+    catch(e){status.textContent=e.message}
+    finally{check.disabled=false}
+   });
+   p.append(check);
+   sb.functions.invoke('pop-peel-assistant',{body:{action:'status'}}).then(async({data,error})=>{if(run!==epoch)return;status.textContent=error?await peelAIError(error):data?.configured?'Clave detectada · '+data.provider+' (falta probar consulta real).':'Clave no detectada. Guarda GROQ_API_KEY en los Secrets de Pop & Peel.'}).catch(()=>{if(run===epoch)status.textContent='No se pudo consultar el estado.'});
+  }
+ }
+}
 
 async function peelAIError(error){try{const response=error.context;if(response&&typeof response.json==='function'){const body=await response.json();if(typeof body?.error==='string'){const known={unauthorized:'Tu sesión expiró. Inicia sesión de nuevo.',forbidden:'Tu cuenta no tiene permiso de administrador.',origin:'Origen no autorizado.'};return known[body.error]||body.error;}}}catch{}return 'No se pudo conectar con Peel Assistant. Comprueba tu conexión y vuelve a intentar.';}
 
