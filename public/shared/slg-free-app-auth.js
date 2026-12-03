@@ -82,9 +82,9 @@
     const cooling=state.cooldownUntil>Date.now();q("slg-auth-submit").textContent=state.busy?t("sending"):(cooling?t("wait"):t("button"));q("slg-auth-submit").disabled=state.busy||cooling;
     q("slg-auth-note").textContent=t("note");q("slg-auth-local").textContent=t("local");
   }
-  async function sendLink(e){
+  async function sendLink(e,resend=false){
     e.preventDefault();if(state.busy)return;
-    if(state.otpMode)return;const email=state.root.querySelector("#slg-auth-email").value.trim().toLowerCase(),consent=state.root.querySelector("#slg-auth-consent").checked,msg=state.root.querySelector("#slg-auth-message");
+    if(state.otpMode&&!resend)return;const email=resend?state.email:state.root.querySelector("#slg-auth-email").value.trim().toLowerCase(),consent=state.root.querySelector("#slg-auth-consent").checked,msg=state.root.querySelector("#slg-auth-message");
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){msg.textContent=t("required");return;}
     if(state.cooldownUntil>Date.now()){msg.textContent=t("wait");showToast(msg.textContent,"error");return;}
     state.busy=true;state.cooldownUntil=Date.now()+60000;sessionStorage.setItem(COOLDOWN_KEY,String(state.cooldownUntil));
@@ -116,7 +116,7 @@
     catch(err){msg.textContent=err?.message||t("error");showToast(msg.textContent,"error");}
     finally{state.busy=false;renderGate();}
   }
-  async function resendCode(){if(state.busy||!state.email)return;state.root.querySelector("#slg-auth-email").value=state.email;state.otpMode=false;await sendLink({preventDefault(){}});}
+  async function resendCode(){if(state.busy||!state.email)return;await sendLink({preventDefault(){}},true);}
   function changeEmail(){state.otpMode=false;state.email="";state.verificationType="";state.root.querySelector("#slg-auth-code").value="";state.root.querySelector("#slg-auth-message").textContent="";renderGate();}
   async function callBilling(payload){
     const {data}=await state.client.auth.getSession(),session=data?.session;if(!session?.access_token)throw new Error(t("error"));
