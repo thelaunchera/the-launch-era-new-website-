@@ -32,6 +32,7 @@ assert.ok(paymentUi.includes("restricted key") && paymentUi.includes("whsec_"), 
 assert.ok(paymentUi.includes("coachStripe.request") && paymentUi.includes("Sync now"), "Coach Desk must use authenticated Stripe service and offer reconciliation");
 assert.ok(paymentUi.includes("navigator.share") && paymentUi.includes("Share2"), "Coaches must be able to share saved payment links through the device share sheet");
 assert.ok(paymentUi.includes("Demo preview") && paymentUi.includes("disabled={demo||"), "Demo must use sample data and disable real Stripe actions");
+assert.ok(paymentUi.includes("Preview only") && !paymentUi.includes("https://buy.stripe.com/demo"), "Demo must never expose a fake clickable Stripe checkout URL");
 assert.ok(paymentCss.includes("@media(max-width:700px)") && paymentCss.includes("coach-payments-stats"), "Payment interface must have responsive mobile styling");
 assert.ok(!coachApp.includes("StripeConnectPanel") && !coachApp.includes("coach-stripe-connect"), "Canonical Coach Desk must not depend on Stripe Connect");
 assert.ok(paymentUi.includes("No Stripe Connect"), "Payment UI must clearly state standalone Stripe ownership");
