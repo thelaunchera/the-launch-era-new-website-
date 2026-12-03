@@ -13,6 +13,7 @@ const response=(body:unknown,status=200)=>new Response(JSON.stringify(body),{sta
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const slug=/^[a-z0-9][a-z0-9_-]{0,160}$/;
 const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
+const cleanText=(value:unknown,max=160):string|null=>{if(typeof value!=="string")return null;const cleaned=value.replace(/[\u0000-\u001f\u007f]/g,"").trim().slice(0,max);return cleaned||null};
 const stickerQuestRewardIds=["creator-blue-pencil-girl","creator-camera-girl","creator-coffee-on-the-go","creator-laptop-girl","creator-hello-creative-girl","creator-pink-goal","creator-lavender-idea","creator-podcast-microphone","creator-cream-bunny","creator-creative-wolf","creator-lavender-kitten","creator-playful-puppy"];
 const hex=(v:ArrayBuffer)=>Array.from(new Uint8Array(v),b=>b.toString(16).padStart(2,"0")).join("");
 const sha=async(s:string)=>hex(await crypto.subtle.digest("SHA-256",enc.encode(s)));
@@ -677,7 +678,7 @@ Deno.serve(async(req:Request)=>{
           source_event_id:String(e.id),
           session_id:uuid.test(a.analytics_session_id||"")?a.analytics_session_id:crypto.randomUUID(),
           visitor_id:uuid.test(a.analytics_visitor_id||"")?a.analytics_visitor_id:null,
-          traffic_class:testTraffic?"test":(["visitor","internal"].includes(a.analytics_traffic_class)?a.analytics_traffic_class:"unclassified"),
+          traffic_class:testTraffic?"test":(["visitor","internal","bot"].includes(a.analytics_traffic_class)?a.analytics_traffic_class:"unclassified"),
           event_name:"purchase",
           page_path:"/pop-and-peel/thank-you/",
           referrer_host:a.analytics_referrer_host||null,
