@@ -1,6 +1,9 @@
 -- Pop & Peel growth system: resource-aware consent enrollment and purchase event repair
 -- Additive and idempotent. No historical freebie requests are enrolled or emailed.
 
+ALTER TABLE public.pp_creative_freebie_delivery_attempts
+  ADD COLUMN IF NOT EXISTS marketing_consent boolean NOT NULL DEFAULT false;
+
 ALTER TABLE public.pp_analytics_events
   DROP CONSTRAINT IF EXISTS pp_analytics_events_event_name_check;
 ALTER TABLE public.pp_analytics_events
@@ -130,10 +133,7 @@ begin
     if (select count(*) from public.pp_creative_freebie_delivery_attempts
         where request_id=q.id and attempted_at>now()-interval '1 hour')>=3
        or (select count(*) from public.pp_creative_freebie_delivery_attempts
-           where request_fingerprint=p_fingerprint and attempted_at>now()-interval '1 hour')>=greatest(30,catalog_size+10)
-       or (select count(*) from public.pp_creative_freebie_delivery_attempts d
-           join public.pp_creative_freebie_requests s on s.id=d.request_id
-           where s.email=p_email and d.attempted_at>now()-interval '1 hour')>=greatest(20,catalog_size+5) then
+           where request_id=q.id and attempted_at>now()-interval '24 hours')>=6 then
       return jsonb_build_object('status','limited','retry_after',3600);
     end if;
   end if;
@@ -154,8 +154,8 @@ begin
     ) returning * into q;
   end if;
   insert into public.pp_creative_freebie_delivery_attempts(
-    request_id,request_fingerprint,status
-  ) values(q.id,p_fingerprint,'processing') returning id into attempt_id;
+    request_id,request_fingerprint,status,marketing_consent
+  ) values(q.id,p_fingerprint,'processing',coalesce(p_consent,false)) returning id into attempt_id;
   return jsonb_build_object(
     'status','claimed','id',attempt_id,'source_url',r.source_url,
     'cover_url',r.cover_url,'email_template_id',r.email_template_id,'title',r.title
@@ -173,10 +173,19 @@ DECLARE
   v_subscriber_id uuid;
   v_was_unsubscribed boolean := false;
   v_has_confirmation boolean := false;
+  v_current_consent boolean := false;
 BEGIN
-  IF NEW.delivery_status <> 'accepted'
-     OR NOT COALESCE(NEW.marketing_consent,false)
-     OR (OLD.delivery_status='accepted' AND COALESCE(OLD.marketing_consent,false)) THEN
+  IF NEW.delivery_status <> 'accepted' THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT COALESCE((
+    SELECT a.marketing_consent
+    FROM public.pp_creative_freebie_delivery_attempts a
+    WHERE a.request_id=NEW.id AND a.status='accepted'
+    ORDER BY a.attempted_at DESC LIMIT 1
+  ),false) INTO v_current_consent;
+  IF NOT v_current_consent THEN
     RETURN NEW;
   END IF;
 
