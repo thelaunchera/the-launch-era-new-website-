@@ -30,7 +30,7 @@ assert.ok(coachApp.includes("<option>Monthly</option><option>Weekly</option>"), 
 assert.ok(paymentUi.includes("Create a payment link") && paymentUi.includes("Transaction history"), "Coach Desk must provide redesigned payment link and transaction screens");
 assert.ok(paymentUi.includes("restricted key") && paymentUi.includes("whsec_"), "Coach Desk must connect each coach-owned Stripe account without Connect");
 assert.ok(paymentUi.includes("coachStripe.request") && paymentUi.includes("Sync now"), "Coach Desk must use authenticated Stripe service and offer reconciliation");
-assert.ok(paymentUi.includes("Demo preview") && paymentUi.includes("if(demo)return"), "Demo must use sample data and avoid real Stripe calls");
+assert.ok(paymentUi.includes("Demo preview") && paymentUi.includes("disabled={demo||"), "Demo must use sample data and disable real Stripe actions");
 assert.ok(paymentCss.includes("@media(max-width:700px)") && paymentCss.includes("coach-payments-stats"), "Payment interface must have responsive mobile styling");
 assert.ok(!coachApp.includes("StripeConnectPanel") && !coachApp.includes("coach-stripe-connect"), "Canonical Coach Desk must not depend on Stripe Connect");
 assert.ok(paymentUi.includes("No Stripe Connect"), "Payment UI must clearly state standalone Stripe ownership");
