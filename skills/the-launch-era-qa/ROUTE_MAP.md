@@ -1978,3 +1978,10 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 
 - `/pop-and-peel/bonus/` — planned public Bonus Vault email-recovery page. The visitor enters the email used at checkout; the same address receives the assigned gift only when the backend finds a non-test paid/fulfilled order with confirmed payment and non-revoked access. The endpoint returns a generic response to prevent purchase/email enumeration, stores only keyed fingerprints for rate limiting, and sends the bonus resource link through Resend. No buyer account, order ID or private download token is exposed. Published to GitHub Pages on 2026-12-03 after the deployment workflow and static route-integrity QA passed. The live page is bilingual and posts to the private `pop-peel-bonus-claim` Edge Function. End-to-end form submission was not browser-verified because the external browser-automation wallet was below zero; do not claim that a positive claim email was tested.
+
+
+## 2026-12-03 — Pop & Peel request confirmation popups (IN REVIEW)
+- No route or endpoint changed. In `/pop-and-peel/`, successful Fitness Sticker Pack requests still mint the same five short-lived private download links and keep the five download buttons in the library; the new bilingual confirmation dialog only points the visitor to those existing buttons. It does not email the stickers, alter storage access, or expose additional assets.
+- Successful Pop & Peel contact inquiries now close the contact form and show a focused, accessible bilingual confirmation popup. The existing Resend auto-reply remains the email confirmation; errors and rate-limit feedback remain inline.
+- Existing Bonus Vault claim and Creative Starter Kit success dialogs remain unchanged. Self Love Gym public inquiry source was not found in the audited route set; no Gym login/auth or workout flow was modified.
+- Pending: PR CI, static route-integrity QA, GitHub Pages deployment and live iPhone Safari/desktop click-through of both Pop & Peel success states. Do not call this live until those checks pass.
