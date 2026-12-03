@@ -166,7 +166,7 @@ $function$;
 CREATE OR REPLACE FUNCTION pop_peel_private.enroll_creative_freebie_optin()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path TO ''
 AS $function$
 DECLARE
@@ -251,6 +251,7 @@ BEGIN
 END;
 $function$;
 
+GRANT USAGE ON SCHEMA pop_peel_private TO service_role;
 REVOKE ALL ON FUNCTION pop_peel_private.enroll_creative_freebie_optin() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION pop_peel_private.enroll_creative_freebie_optin() TO service_role;
 
