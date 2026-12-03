@@ -83,6 +83,15 @@ export const api = {
 };
 
 
+export const coachStripe = {
+  async request(action: string, payload: Record<string, unknown> = {}) {
+    const { data, error } = await supabase.functions.invoke('coach-owned-stripe', { body: { action, ...payload } });
+    if (error) throw error;
+    if (!data?.ok) throw new Error(data?.error || 'Stripe billing request failed.');
+    return data as Record<string, any>;
+  },
+};
+
 export type VisitStatus = {
   sessionId: string;
   clientId: string;
