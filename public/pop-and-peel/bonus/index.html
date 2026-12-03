@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Get your Bonus Vault gift | Pop &amp; Peel Studio</title>
+<style>
+:root{color-scheme:light;--ink:#242021;--muted:#765969;--cream:#FEF9F5;--pink:#FAE5EE;--pink-strong:#EF8CB3;--plum:#79425C;--line:#ead3df}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#fff 0%,transparent 42%),var(--cream);color:var(--ink);font:16px/1.6 Futura,"Trebuchet MS",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(100% - 30px,680px);margin:0 auto;padding:22px 0 44px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:26px}
+.logo{display:block;width:clamp(130px,34vw,164px);height:auto}
+button,input{font:inherit}
+#language{min-width:48px;min-height:44px;padding:8px 13px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--plum);font-size:13px;font-weight:800;cursor:pointer}
+.panel{overflow:hidden;border:1px solid var(--line);border-radius:26px;background:#fff;box-shadow:0 18px 55px rgba(83,48,65,.07)}
+.hero{padding:clamp(26px,7vw,44px) clamp(20px,6vw,42px);background:linear-gradient(145deg,#fff5f7 0%,var(--pink) 100%);text-align:center}
+.kicker{font-size:10px;font-weight:900;letter-spacing:.2em;color:var(--plum);text-transform:uppercase}
+h1{max-width:520px;margin:13px auto 12px;font:normal clamp(34px,8vw,49px)/1.08 Georgia,serif;letter-spacing:-.035em}
+.hero p{max-width:470px;margin:0 auto;color:#654e58;font-size:15px;line-height:1.7}
+.content{padding:clamp(22px,6vw,38px)}
+.content>p{margin:0 0 20px;color:var(--muted);font-size:14px;line-height:1.75}
+label{display:block;margin-bottom:8px;font-size:13px;font-weight:800;color:#48323d}
+input[type=email]{display:block;width:100%;min-height:52px;padding:13px 15px;border:1px solid #d9c7ce;border-radius:13px;background:#fffdfa;color:var(--ink);font-size:16px;outline:none}
+input[type=email]:focus{border-color:#b76d8c;box-shadow:0 0 0 3px rgba(239,140,179,.22)}
+.submit{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:14px;padding:13px 18px;border:1px solid var(--ink);border-radius:999px;background:var(--pink-strong);color:var(--ink);font-weight:900;box-shadow:0 3px 0 var(--ink);cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+.submit:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.submit:disabled{opacity:.6;cursor:wait;box-shadow:none}
+#status{display:none;margin:16px 0 0;padding:13px 14px;border:1px solid var(--line);border-radius:13px;background:#fff7fa;color:#563746;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+#status.show{display:block}
+#status.error{border-color:#d9b8b8;background:#fff7f5;color:#793d3d}
+.modal-backdrop{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(36,32,33,.48);backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}
+.modal-backdrop.open{opacity:1;visibility:visible}
+.success-modal{position:relative;width:min(100%,440px);padding:34px 28px 28px;border:1px solid var(--line);border-radius:26px;background:#fffdfa;box-shadow:0 24px 80px rgba(36,32,33,.22);text-align:center;transform:translateY(12px) scale(.98);transition:transform .22s ease}
+.modal-backdrop.open .success-modal{transform:translateY(0) scale(1)}
+.modal-mark{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 18px;border:1px solid #e8c5d4;border-radius:50%;background:#fff0f5;color:var(--plum);font:26px/1 Georgia,serif}
+.modal-kicker{margin:0 0 8px;color:var(--plum);font-size:10px;font-weight:900;letter-spacing:.18em;text-transform:uppercase}
+.success-modal h2{margin:0 0 12px;font:normal clamp(29px,7vw,36px)/1.12 Georgia,serif;letter-spacing:-.03em;color:var(--ink)}
+.success-modal p{margin:0;color:#654e58;font-size:14px;line-height:1.75}
+.modal-close{width:100%;min-height:48px;margin-top:24px;padding:11px 18px;border:1px solid var(--ink);border-radius:999px;background:var(--pink-strong);color:var(--ink);font-weight:900;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.modal-close:focus-visible,#language:focus-visible,.submit:focus-visible{outline:3px solid #b76d8c;outline-offset:3px}
+body.modal-open{overflow:hidden}
+@media(prefers-reduced-motion:reduce){.submit,.modal-backdrop,.success-modal{transition:none}}
+.honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+.trust{margin:18px 0 0!important;font-size:12px!important;text-align:center;color:#8a747e!important}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 22px;margin:24px 0 0;font-size:13px}
+a{color:#694055;text-underline-offset:3px}
+footer{margin-top:28px;text-align:center;color:#8a747e;font-size:12px;line-height:1.7}
+footer strong{color:#563746}
+@media(max-width:380px){main{width:min(100% - 22px,680px);padding-top:14px}.hero{padding:25px 18px}.content{padding:21px 18px}header{margin-bottom:18px}}
+@media(prefers-reduced-motion:reduce){.submit{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<a href="/pop-and-peel/" aria-label="Pop &amp; Peel Studio home"><img class="logo" src="/pop-and-peel/assets/logo.svg" alt="Pop &amp; Peel Studio"></a>
+<button id="language" type="button" aria-label="Switch language">ES</button>
+</header>
+<section class="panel">
+<div class="hero">
+<div class="kicker" id="kicker">A LITTLE EXTRA, JUST FOR YOU</div>
+<h1 id="heading">Your Bonus Vault gift is waiting.</h1>
+<p id="intro">Enter the email you used at checkout. If we find an eligible paid order, we’ll send your gift straight to that inbox.</p>
+</div>
+<div class="content">
+<p id="explain">No account or password needed. For your privacy, we’ll show the same confirmation whether or not a matching purchase is found.</p>
+<form id="bonusForm" novalidate>
+<label for="email" id="emailLabel">Email address</label>
+<input id="email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
+<div class="honeypot" aria-hidden="true"><label for="website">Leave this field empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+<button class="submit" id="submit" type="submit">Send my bonus</button>
+<p id="status" role="status" aria-live="polite"></p>
+</form>
+<p class="trust" id="trust">We only use this email to locate your verified purchase and send its bonus gift.</p>
+<div class="links">
+<a id="shopLink" href="/pop-and-peel/">Explore the shop</a>
+<a id="privacyLink" href="/pop-and-peel/legal/?lang=en#privacy">Privacy</a>
+</div>
+</div>
+</section>
+<footer><strong>Pop &amp; Peel Studio</strong><br>Powered by The Launch Era · <a href="mailto:hello@thelaunchera.com">hello@thelaunchera.com</a></footer>
+</main>
+<div class="modal-backdrop" id="successModal" aria-hidden="true">
+<section class="success-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMessage">
+<div class="modal-mark" aria-hidden="true">P&amp;P</div>
+<p class="modal-kicker" id="modalKicker">REQUEST RECEIVED</p>
+<h2 id="modalTitle">Check your inbox</h2>
+<p id="modalMessage">If we find an eligible purchase for this email, we’ll send the Bonus Vault gift shortly. Please check your inbox and spam folder.</p>
+<button class="modal-close" id="modalClose" type="button">Got it</button>
+</section>
+</div>
+<script>
+const API="https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-bonus-claim";
+const $=id=>document.getElementById(id);
+const copy={
+ en:{kicker:"A LITTLE EXTRA, JUST FOR YOU",heading:"Your Bonus Vault gift is waiting.",intro:"Enter the email you used at checkout. If we find an eligible paid order, we’ll send your gift straight to that inbox.",explain:"No account or password needed. For your privacy, we’ll show the same confirmation whether or not a matching purchase is found.",email:"Email address",placeholder:"you@example.com",submit:"Send my bonus",sending:"Sending request…",success:"If we find an eligible purchase for this email, we’ll send the Bonus Vault gift shortly. Please check your inbox and spam folder.",modalKicker:"REQUEST RECEIVED",modalTitle:"Check your inbox",modalClose:"Got it",error:"We couldn’t process your request just now. Please try again in a moment.",invalid:"Enter a valid email address.",trust:"We only use this email to locate your verified purchase and send its bonus gift.",shop:"Explore the shop",privacy:"Privacy",switch:"ES"},
+ es:{kicker:"UN REGALITO PARA TI",heading:"Tu regalo Bonus Vault te está esperando.",intro:"Escribe el correo que usaste al comprar. Si encontramos una compra pagada válida, enviaremos tu regalo directamente a esa bandeja.",explain:"No necesitas cuenta ni contraseña. Por privacidad, mostraremos la misma confirmación tanto si encontramos una compra como si no.",email:"Correo electrónico",placeholder:"tu@correo.com",submit:"Enviarme mi regalo",sending:"Enviando solicitud…",success:"Si encontramos una compra válida asociada a este correo, enviaremos tu regalo Bonus Vault en breve. Revisa también el spam.",modalKicker:"SOLICITUD RECIBIDA",modalTitle:"Revisa tu correo",modalClose:"Entendido",error:"No pudimos procesar tu solicitud ahora. Inténtalo de nuevo en un momento.",invalid:"Escribe un correo electrónico válido.",trust:"Usamos este correo únicamente para localizar tu compra verificada y enviar su regalo.",shop:"Explorar la tienda",privacy:"Privacidad",switch:"EN"}
+};
+let lang=new URLSearchParams(location.search).get("lang")==="es"?"es":new URLSearchParams(location.search).get("lang")==="en"?"en":(navigator.language||"").toLowerCase().startsWith("es")?"es":"en";
+function render(){const t=copy[lang];document.documentElement.lang=lang;document.title=lang==="es"?"Recibe tu regalo Bonus Vault | Pop & Peel Studio":"Get your Bonus Vault gift | Pop & Peel Studio";for(const [id,key] of [["kicker","kicker"],["heading","heading"],["intro","intro"],["explain","explain"],["emailLabel","email"],["submit","submit"],["trust","trust"],["shopLink","shop"],["privacyLink","privacy"]])$(id).textContent=t[key];$("email").placeholder=t.placeholder;$("language").textContent=t.switch;$("privacyLink").href="/pop-and-peel/legal/?lang="+lang+"#privacy";$("status").className="";$("status").textContent="";$("modalKicker").textContent=t.modalKicker;$("modalTitle").textContent=t.modalTitle;$("modalMessage").textContent=t.success;$("modalClose").textContent=t.modalClose}
+let previousFocus=null;
+function openSuccessModal(){const modal=$("successModal");previousFocus=document.activeElement;modal.classList.add("open");modal.setAttribute("aria-hidden","false");document.body.classList.add("modal-open");$("modalClose").focus()}
+function closeSuccessModal(){const modal=$("successModal");if(!modal.classList.contains("open"))return;modal.classList.remove("open");modal.setAttribute("aria-hidden","true");document.body.classList.remove("modal-open");if(previousFocus&&typeof previousFocus.focus==="function")previousFocus.focus()}
+$("modalClose").addEventListener("click",closeSuccessModal);
+$("successModal").addEventListener("click",e=>{if(e.target===$("successModal"))closeSuccessModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSuccessModal()});
+$("language").addEventListener("click",()=>{lang=lang==="en"?"es":"en";const u=new URL(location.href);u.searchParams.set("lang",lang);history.replaceState(null,"",u.pathname+u.search);render()});
+$("bonusForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("email").value.trim().toLowerCase();const t=copy[lang];const status=$("status");if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){status.textContent=t.invalid;status.className="show error";$("email").focus();return}const button=$("submit");button.disabled=true;button.textContent=t.sending;status.className="";status.textContent="";try{const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,website:$("website").value}),cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});const data=await response.json().catch(()=>({}));if(!response.ok||data.ok!==true)throw new Error("request_failed");status.textContent="";status.className="";$("bonusForm").reset();openSuccessModal()}catch{status.textContent=t.error;status.className="show error"}finally{button.disabled=false;button.textContent=t.submit}});
+render();
+</script>
+</body>
+</html>
