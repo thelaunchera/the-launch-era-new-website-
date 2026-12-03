@@ -20,6 +20,8 @@ for (const value of [
   "a.status='accepted'",
   'IF NOT v_current_consent THEN',
   'AFTER UPDATE OF delivery_status',
+  'SECURITY INVOKER',
+  'GRANT USAGE ON SCHEMA pop_peel_private TO service_role',
   'request_id,request_fingerprint,status,marketing_consent',
   'marketing_consent=coalesce(req.marketing_consent,false) or coalesce(p_consent,false)',
   "interval '24 hours')>=6",
@@ -30,6 +32,7 @@ for (const value of [
 ]) assert.ok(migration.includes(value), 'Missing migration invariant: ' + value);
 
 assert.equal((migration.match(/pop_peel_creative_email_draft_/g) || []).length, 10, 'Expected 10 bilingual creative email templates');
+assert.ok(!migration.includes('SECURITY DEFINER'), 'Trigger function must not bypass RLS');
 assert.ok(commerce.includes('event_name:"purchase"'));
 assert.ok(commerce.includes('entity_type:"order"'));
 assert.ok(commerce.includes('pp_analytics_events?on_conflict=order_id'));
