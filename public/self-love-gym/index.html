@@ -22,20 +22,51 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "WebPage",
-  "name": "Self Love Gym | Free Beginner Workouts & Meal Planner",
-  "url": "https://thelaunchera.com/self-love-gym/",
-  "description": "Free beginner-friendly workouts and meal planning, with an optional coaching workspace for fitness coaches.",
-  "isPartOf": {
-    "@type": "WebSite",
-    "name": "Self Love Gym",
-    "url": "https://thelaunchera.com/self-love-gym/"
-  },
-  "about": {
-    "@type": "Thing",
-    "name": "Beginner fitness, home workouts, meal planning and fitness coaching"
-  },
-  "inLanguage": ["en", "es"]
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://thelaunchera.com/#organization",
+      "name": "The Launch Era",
+      "url": "https://thelaunchera.com/",
+      "subOrganization": [
+        { "@id": "https://thelaunchera.com/self-love-gym/#organization" },
+        { "@id": "https://thelaunchera.com/pop-and-peel/#organization" }
+      ]
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://thelaunchera.com/self-love-gym/#organization",
+      "name": "Self Love Gym",
+      "url": "https://thelaunchera.com/self-love-gym/",
+      "parentOrganization": { "@id": "https://thelaunchera.com/#organization" }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://thelaunchera.com/pop-and-peel/#organization",
+      "name": "Pop & Peel Studio",
+      "alternateName": "Pop & Peel Studio | Digital Stickers",
+      "url": "https://thelaunchera.com/pop-and-peel/",
+      "sameAs": ["https://www.instagram.com/popandpeelstudio/"],
+      "parentOrganization": { "@id": "https://thelaunchera.com/#organization" }
+    },
+    {
+      "@type": "WebPage",
+      "name": "Self Love Gym | Free Beginner Workouts & Meal Planner",
+      "url": "https://thelaunchera.com/self-love-gym/",
+      "description": "Free beginner-friendly workouts and meal planning, with an optional coaching workspace for fitness coaches.",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "Self Love Gym",
+        "url": "https://thelaunchera.com/self-love-gym/"
+      },
+      "publisher": { "@id": "https://thelaunchera.com/#organization" },
+      "about": {
+        "@type": "Thing",
+        "name": "Beginner fitness, home workouts, meal planning and fitness coaching"
+      },
+      "inLanguage": ["en", "es"]
+    }
+  ]
 }
 </script>
 <link rel="preload" as="image" href="/self-love-gym/photos/hero.png" fetchpriority="high">
