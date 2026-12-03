@@ -79,16 +79,9 @@ jobs:
         with:
           node-version: 22
 
-      - name: Checkout Self Love Gym published build
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || 'archive/self-love-gym' }}
-          path: self-love-gym-published
-
-      # Rebuild the isolated Self Love Gym release from archive/self-love-gym on every Pages run, including the latest Coach Desk login asset.
-      # This keeps the landing, private Studio and Coach Desk route in sync with the published source.
-      - name: Checkout published Coach Desk demo fallback
-        if: github.event_name == 'pull_request'
+      # Use the merged main branch as the canonical source for the current Self Love Gym site and private Studio.
+      # The archive branch is retained only for the standalone Coach Desk demo assets.
+      - name: Checkout archived Coach Desk demo assets
         uses: actions/checkout@v4
         with:
           ref: archive/self-love-gym
@@ -106,23 +99,21 @@ jobs:
           # Publish the complete Self Love Gym website, private Studio and Coach Desk
           # from the dedicated branch. The website route must remain the landing page,
           # not redirect to the paid Coach Desk.
-          test -d self-love-gym-published/public/self-love-gym
-          test -d self-love-gym-published/public/apps/self-love-gym
+          test -d public/self-love-gym
+          test -d public/apps/self-love-gym
           mkdir -p .output/public/self-love-gym .output/public/apps/self-love-gym .output/public/demos/self-love-gym-coach-desk
-          cp -a self-love-gym-published/public/self-love-gym/. .output/public/self-love-gym/
+          cp -a public/self-love-gym/. .output/public/self-love-gym/
           mkdir -p .output/public/eating
           cp -a public/eating/. .output/public/eating/
           mkdir -p .output/public/shared .output/public/email-preferences .output/public/command-center/vendor
           cp -a public/shared/. .output/public/shared/
           cp -a public/email-preferences/. .output/public/email-preferences/
           cp public/command-center/vendor/supabase-js-v2.57.0.umd.js .output/public/command-center/vendor/supabase-js-v2.57.0.umd.js
-          cp -a self-love-gym-published/public/apps/self-love-gym/. .output/public/apps/self-love-gym/
-          if [ -d self-love-gym-published/public/demos/self-love-gym-coach-desk ]; then
-            cp -a self-love-gym-published/public/demos/self-love-gym-coach-desk/. .output/public/demos/self-love-gym-coach-desk/
-          elif [ -d self-love-gym-demo-published/public/demos/self-love-gym-coach-desk ]; then
+          cp -a public/apps/self-love-gym/. .output/public/apps/self-love-gym/
+          if [ -d self-love-gym-demo-published/public/demos/self-love-gym-coach-desk ]; then
             cp -a self-love-gym-demo-published/public/demos/self-love-gym-coach-desk/. .output/public/demos/self-love-gym-coach-desk/
           else
-            echo "::error::Coach Desk demo source is missing from both published branches"
+            echo "::error::Coach Desk demo assets are missing from archive/self-love-gym"
             exit 1
           fi
           if [ -d public/digital-stickers ]; then
@@ -143,9 +134,9 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/qa-private-christmas-games.mjs
-          node scripts/qa-self-love-gym-studio.mjs self-love-gym-published/public/self-love-gym/studio/index.html
-          test -s self-love-gym-published/public/self-love-gym/studio-products.json
-          grep -q '"id": "better-eating"' self-love-gym-published/public/self-love-gym/studio-products.json
+          node scripts/qa-self-love-gym-studio.mjs public/self-love-gym/studio/index.html
+          test -s public/self-love-gym/studio-products.json
+          grep -q '"id": "better-eating"' public/self-love-gym/studio-products.json
           test -s .output/public/index.html
           test -s .output/public/es/index.html
           test -s .output/public/pop-peel-studio/index.html
