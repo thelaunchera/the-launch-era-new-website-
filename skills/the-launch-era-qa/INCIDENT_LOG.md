@@ -2214,3 +2214,12 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Production reports 45 applied migrations, but only 13 matching migration source files exist in the standalone repo. The remaining 32 migration SQL sources were not found in the inspected legacy website repo either. Never reset production or invent missing migration SQL; recover from a trusted backup or create a separately reviewed baseline.
 - The standalone GitHub repository metadata reports public, while its README says it should be private. Visibility was not changed because this may affect Pages hosting and needs owner decision.
 - Legacy copies remain in the TLE website and `launch-Era-App-` repositories. No legacy Gym code was deleted and no legacy redirects were published. Continue only after public route, auth/OTP, Stripe/webhook, delivery and Pop & Peel isolation verification; preserve all purchase, R2, catalog, freebie and bonus workflows.
+
+
+## 2026-12-03 — Legacy product URLs still used for auth and Stripe Connect callbacks (FIX PUBLISHED; PUBLIC CLICK-THROUGH PENDING)
+
+- Verified production `slg_product_settings` had old app URLs for Workout (`https://app.thelaunchera.com/self-love-gym/`) and Better Eating (`https://thelaunchera.com/eating/`). Updated both to the independent Gym routes and read back the new values. Apps remain published/free/email-authenticated; no customer or consent records changed.
+- Verified `coach-stripe-connect` had an old Coach Desk APP_URL and did not allow the new Gym origin. Updated the source and deployed function v9 with `https://gym.thelaunchera.com/apps/self-love-gym/` as the onboarding return destination and Gym origin in CORS. Legacy origins remain allowed until redirects are verified. No Stripe onboarding or charge was initiated.
+- Corrected Workout canonical/Open Graph/structured metadata from the landing URL to its own `/workout/` route and added a static QA assertion.
+- Focused CI for commit `29b05b14fb2dc592d47b6ceb9834c5f7e541cbe1` passed; Pages build succeeded and deployment was queued at the last check. The newer Stripe Connect commit's CI was still running at the last check.
+- Public-route click-through remains pending; do not delete legacy copies or remove old CORS origins until live route and auth callback tests pass.
