@@ -1996,7 +1996,7 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 
 ## 2026-12-03 — Pop & Peel canonical and language alternates (IN REVIEW)
-- The standalone store route is `/pop-and-peel/`. The company homepage routes `/` and `/es/` remain The Launch Era company pages and are not Pop & Peel language variants.
-- The storefront language switch reads the `lang=en|es` query parameter; there is no `/es/pop-and-peel/` route. Canonical is `https://thelaunchera.com/pop-and-peel/`; hreflang EN/ES use `/pop-and-peel/?lang=en` and `?lang=es`; x-default points to the clean store route.
+- The standalone store route is `/pop-and-peel/`. The Pages build retains `/` as a legacy English storefront alias and generates `/es/` as the Spanish storefront route; the root alias is not the canonical store URL.
+- The storefront reads `?lang=en|es`, and the generated `/es/` route initializes Spanish from its pathname. Canonical is `https://thelaunchera.com/pop-and-peel/`; hreflang EN points to `/pop-and-peel/`, ES to `/es/`, and x-default to `/pop-and-peel/`.
 - The head-only metadata edit was checked against open PRs #740, #741 and #897. Their `public/pop-and-peel/index.html` hunks change body scripts/confirmation behavior, not canonical or hreflang. Those pending body changes remain untouched.
 - Pending: PR CI, GitHub Pages deployment and production HTML head readback. Do not claim SEO is live before deployment verification.
