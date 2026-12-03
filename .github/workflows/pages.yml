@@ -1,62 +1,52 @@
-name: Deploy The Launch Era website to GitHub Pages
+name: Deploy Pop & Peel Studio to GitHub Pages
 
 on:
   pull_request:
-    branches: [main]
     paths:
-      - "apps-source/self-love-gym/**"
-      - "public/apps/self-love-gym/**"
-      - "public/self-love-gym/**"
+      - "public/pop-and-peel/**"
+      - "public/sitemap.xml"
+      - "scripts/prepare-pop-peel-seo.mjs"
+      - "scripts/qa-route-integrity.mjs"
       - "public/eating/**"
+      - "public/apps/self-love-gym-coaching/**"
       - "public/shared/**"
       - "public/email-preferences/**"
-      - "public/_headers"
-      - "public/pop-and-peel/**"
-      - "public/pop-peel-studio/**"
-      - "public/play/**"
-      - "public/digital-stickers/**"
-      - "public/es/**"
-      - "scripts/ensure-cloudflare-static-games.mjs"
-      - "scripts/qa-cloudflare-static-routes.mjs"
-      - "scripts/qa-better-eating.mjs"
-      - "scripts/qa-slg-route-integrity.mjs"
+      - "public/command-center/vendor/supabase-js-v2.57.0.umd.js"
+      - "skills/the-launch-era-qa/**"
       - "scripts/qa-route-integrity.mjs"
-      - "scripts/build-pop-peel-collections.mjs"
-      - "scripts/prepare-pop-peel-seo.mjs"
-      - "scripts/build-card-envelope-catalog.mjs"
-      - "scripts/qa-private-christmas-games.mjs"
-      - "supabase/migrations/**"
-      - "package.json"
+      - "scripts/qa-free-app-auth.mjs"
       - ".github/workflows/pages.yml"
   push:
-    branches: [main]
+    branches:
+      - main
     paths:
-      - "apps-source/self-love-gym/**"
-      - "public/apps/self-love-gym/**"
+      - "public/pop-and-peel/**"
+      - "public/sitemap.xml"
+      - "scripts/qa-route-integrity.mjs"
       - "public/self-love-gym/**"
       - "public/eating/**"
+      - "public/apps/self-love-gym-coaching/**"
       - "public/shared/**"
       - "public/email-preferences/**"
-      - "public/_headers"
-      - "public/pop-and-peel/**"
+      - "public/command-center/vendor/supabase-js-v2.57.0.umd.js"
       - "public/pop-peel-studio/**"
       - "public/play/**"
       - "private-games/**"
       - "public/digital-stickers/**"
-      - "public/es/**"
-      - "scripts/ensure-cloudflare-static-games.mjs"
-      - "scripts/qa-cloudflare-static-routes.mjs"
-      - "scripts/qa-better-eating.mjs"
-      - "scripts/qa-slg-route-integrity.mjs"
-      - "scripts/qa-route-integrity.mjs"
       - "scripts/build-pop-peel-collections.mjs"
       - "scripts/prepare-pop-peel-seo.mjs"
       - "scripts/build-card-envelope-catalog.mjs"
       - "scripts/qa-private-christmas-games.mjs"
+      - "scripts/qa-self-love-gym-studio.mjs"
+      - "scripts/qa-free-app-auth.mjs"
       - "supabase/migrations/**"
-      - "package.json"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - Publish Self Love Gym
+    types:
+      - completed
 
 permissions:
   contents: read
@@ -64,81 +54,128 @@ permissions:
   id-token: write
 
 concurrency:
-  group: the-launch-era-github-pages
+  group: pop-peel-github-pages
   cancel-in-progress: false
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
-      - name: Checkout canonical website source
+      - name: Checkout Pop & Peel source
         uses: actions/checkout@v4
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install website dependencies
-        run: npm install --legacy-peer-deps --no-audit --no-fund
-      - name: Build Cloudflare bundle and canonical Coach Desk from the same source
-        run: npm run build
-      - name: Run Better Eating and Self Love Gym release gates
-        run: |
-          set -euo pipefail
-          node scripts/qa-better-eating.mjs
-          node scripts/qa-slg-route-integrity.mjs
-          node apps-source/self-love-gym/qa/billing-regression.mjs
-          node scripts/qa-route-integrity.mjs --static
-      - name: Assemble isolated GitHub Pages artifact
+
+      - name: Checkout Self Love Gym published build
+        uses: actions/checkout@v4
+        with:
+          ref: archive/self-love-gym
+          path: self-love-gym-published
+
+      # Rebuild the isolated Self Love Gym release from archive/self-love-gym on every Pages run, including the latest Coach Desk login asset.
+      # This keeps the landing, private Studio and Coach Desk route in sync with the published source.
+      - name: Build isolated Pop & Peel Pages artifact
         shell: bash
         run: |
           set -euo pipefail
           rm -rf .output/public
-          mkdir -p .output/public/es .output/public/self-love-gym .output/public/apps/self-love-gym .output/public/demos/self-love-gym-coach-desk
+          mkdir -p .output/public/es
           cp -a public/pop-and-peel .output/public/pop-and-peel
           cp -a public/pop-peel-studio .output/public/pop-peel-studio
           cp -a public/play .output/public/play
-          cp -a public/es/. .output/public/es/
-          cp -a public/self-love-gym/. .output/public/self-love-gym/
+          # Publish the complete Self Love Gym website, private Studio and Coach Desk
+          # from the dedicated branch. The website route must remain the landing page,
+          # not redirect to the paid Coach Desk.
+          test -d self-love-gym-published/public/self-love-gym
+          test -d self-love-gym-published/public/apps/self-love-gym
+          test -d self-love-gym-published/public/demos/self-love-gym-coach-desk
+          mkdir -p .output/public/self-love-gym .output/public/apps/self-love-gym .output/public/demos/self-love-gym-coach-desk
+          cp -a self-love-gym-published/public/self-love-gym/. .output/public/self-love-gym/
+          mkdir -p .output/public/eating
           cp -a public/eating/. .output/public/eating/
-          mkdir -p .output/public/shared .output/public/email-preferences
+          mkdir -p .output/public/shared .output/public/email-preferences .output/public/command-center/vendor
           cp -a public/shared/. .output/public/shared/
           cp -a public/email-preferences/. .output/public/email-preferences/
-          cp -a apps-source/self-love-gym/dist/. .output/public/apps/self-love-gym/
-          cat > .output/public/demos/self-love-gym-coach-desk/index.html <<'DEMO'
-          <!doctype html>
-          <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Self Love Gym Coach Desk Demo</title><meta http-equiv="refresh" content="0;url=/apps/self-love-gym/?demo=1"></head><body><p>Opening the <a href="/apps/self-love-gym/?demo=1">Self Love Gym Coach Desk demo</a>…</p></body></html>
-          DEMO
-          if [ -d public/digital-stickers ]; then cp -a public/digital-stickers .output/public/digital-stickers; fi
+          cp public/command-center/vendor/supabase-js-v2.57.0.umd.js .output/public/command-center/vendor/supabase-js-v2.57.0.umd.js
+          cp -a self-love-gym-published/public/apps/self-love-gym/. .output/public/apps/self-love-gym/
+          cp -a self-love-gym-published/public/demos/self-love-gym-coach-desk/. .output/public/demos/self-love-gym-coach-desk/
+          if [ -d public/digital-stickers ]; then
+            cp -a public/digital-stickers .output/public/digital-stickers
+          fi
           cp public/pop-and-peel/index.html .output/public/index.html
           cp public/sitemap.xml .output/public/sitemap.xml
           cp public/robots.txt .output/public/robots.txt
           node scripts/prepare-pop-peel-seo.mjs .output/public
           node scripts/build-pop-peel-collections.mjs .output/public
           node scripts/build-card-envelope-catalog.mjs .output/public
+          echo "Pop & Peel-only artifact assembled."
+
+      - name: Verify free-app sign-in and redirect protections
+        run: node scripts/qa-free-app-auth.mjs
+
+      - name: Verify Pop & Peel storefront, Studio and private game routes
+        run: |
+          set -euo pipefail
+          node scripts/qa-private-christmas-games.mjs
+          node scripts/qa-self-love-gym-studio.mjs self-love-gym-published/public/self-love-gym/studio/index.html
+          test -s self-love-gym-published/public/self-love-gym/studio-products.json
+          grep -q '"id": "better-eating"' self-love-gym-published/public/self-love-gym/studio-products.json
           test -s .output/public/index.html
           test -s .output/public/es/index.html
+          test -s .output/public/pop-peel-studio/index.html
           test -s .output/public/apps/self-love-gym/index.html
-          test -s .output/public/apps/self-love-gym/manifest.json
+          test -s .output/public/self-love-gym/index.html
+          grep -q 'id="better-eating"' .output/public/self-love-gym/index.html
+          grep -q 'FREE MEAL PLANNER' .output/public/self-love-gym/index.html
+          grep -q 'id="workout-faq"' .output/public/self-love-gym/index.html
+          grep -q 'id="meal-faq"' .output/public/self-love-gym/index.html
+          grep -q 'id="coach-faq"' .output/public/self-love-gym/index.html
+          grep -q '\$4.99' .output/public/self-love-gym/index.html
+          ! grep -q '\$2.99' .output/public/self-love-gym/index.html
+          test -s .output/public/eating/index.html
+          grep -q '../shared/slg-free-app-auth.js' .output/public/eating/index.html
+          test -s .output/public/apps/self-love-gym/index.html
+          test -d .output/public/apps/self-love-gym/assets
           test -s .output/public/shared/slg-free-app-auth.js
           test -s .output/public/email-preferences/index.html
-          test -s .output/public/eating/index.html
-          test -s .output/public/self-love-gym/index.html
+          test -s .output/public/command-center/vendor/supabase-js-v2.57.0.umd.js
+          grep -q 'data-app-id="better-eating"' .output/public/eating/index.html
+          test -s .output/public/self-love-gym/photos/hero.png
+          test -s .output/public/self-love-gym/photos/workouts.png
+          test -s .output/public/self-love-gym/photos/coach.png
+          test -s .output/public/self-love-gym/photos/how.png
+          test -s .output/public/self-love-gym/photos/contact.png
+          ! grep -Eq '/self-love-gym/photos/[^" ]+\.webp' .output/public/self-love-gym/index.html
           test -s .output/public/self-love-gym/studio/index.html
           test -s .output/public/demos/self-love-gym-coach-desk/index.html
+          test -s .output/public/apps/self-love-gym/manifest.json
+          test -s .output/public/play/missing-christmas-star/index.html
+          test -s .output/public/play/great-christmas-game/index.html
           test -s .output/public/play/sticker-studio-challenge/index.html
+          test -s .output/public/pop-and-peel/analytics.js
           test -s .output/public/sitemap.xml
-          echo "Canonical Pop & Peel, Self Love Gym, Better Eating and shared auth routes assembled."
+          ! find .output/public -iname '*cleaning*' | grep -q .
+          node scripts/qa-route-integrity.mjs --static
+          echo "Pop & Peel and the isolated Self Love Gym routes are included."
+
       - name: Preserve custom domain
         run: |
           echo "thelaunchera.com" > .output/public/CNAME
           touch .output/public/.nojekyll
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: .output/public
+
   deploy:
     if: github.event_name != 'pull_request'
     environment:
@@ -147,8 +184,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     steps:
-      - name: Deploy website
+      - name: Deploy Pop & Peel Studio
         id: deployment
         uses: actions/deploy-pages@v4
-      - name: Confirm canonical deployment
-        run: echo "GitHub Pages deploys the canonical main source; pull-request builds never deploy."
+
+      - name: Confirm isolated publication
+        run: echo "GitHub Pages publishes Pop & Peel Studio only. Legacy projects remain archived on their separate branch."
