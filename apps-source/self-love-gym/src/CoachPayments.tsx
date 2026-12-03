@@ -8,7 +8,7 @@ type LinkRow={id:string;client_id:string|null;url:string;name:string;amount_cent
 type PaymentRow={id:string;client_id:string|null;description:string;amount_cents:number;amount_refunded_cents?:number;currency:string;status:string;customer_email:string|null;paid_at:string|null};
 type Props={language:Language;mode:'demo'|'account';clients:ClientOption[];view:'links'|'payments'};
 const demoLinks:LinkRow[]=[{id:'demo-link',client_id:'demo-maya',url:'',name:'Strong Start Membership',amount_cents:9000,currency:'usd',billing_interval:'month',active:true}];
-const demoPayments:PaymentRow[]=[{id:'demo-paid',description:'Strong Start Membership',amount_cents:9000,currency:'usd',status:'paid',customer_email:'maya@example.com',paid_at:new Date().toISOString()},{id:'demo-pending',description:'One-time coaching session',amount_cents:4500,currency:'usd',status:'pending',customer_email:'sofia@example.com',paid_at:null}];
+const demoPayments:PaymentRow[]=[{id:'demo-paid',client_id:'demo-maya',description:'Strong Start Membership',amount_cents:9000,currency:'usd',status:'paid',customer_email:'maya@example.com',paid_at:new Date().toISOString()},{id:'demo-pending',client_id:'demo-sofia',description:'One-time coaching session',amount_cents:4500,currency:'usd',status:'pending',customer_email:'sofia@example.com',paid_at:null}];
 const money=(c:number,cur='usd')=>new Intl.NumberFormat('en-US',{style:'currency',currency:cur.toUpperCase()}).format(c/100);
 export default function CoachPayments({language,mode,clients,view}:Props){
  const es=language==='es',demo=mode==='demo';
