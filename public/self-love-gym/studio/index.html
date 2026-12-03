@@ -1033,6 +1033,7 @@ if(innerWidth<=750)$("mobile-logout").style.display="inline-flex";
 try{const {data}=await client.auth.getSession();if(data.session)await verifyOwner()}catch(e){setError("login-error","Please sign in to open your Studio.")}
 
 
+Object.assign(studioDictionary,{
  "Pricing mode":"Modalidad de precio","Price (USD)":"Precio (USD)","Billing period":"Período de cobro",
  "Free · live":"Gratis · activo","Paid price draft":"Borrador de precio de pago","One-time":"Pago único","Monthly":"Mensual","Yearly":"Anual",
  "Save pricing settings":"Guardar precio","Loading pricing…":"Cargando precio…","A paid price saved here is only a pricing draft. It does not activate checkout, charge anyone or restrict the free app.":"El precio de pago que guardes aquí será solo un borrador. No activa el checkout, no cobra a nadie ni bloquea la app gratuita.",
