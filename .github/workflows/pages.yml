@@ -95,7 +95,7 @@ jobs:
       - name: Build isolated Pop & Peel Pages artifact
         shell: bash
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           rm -rf .output/public
           mkdir -p .output/public/es
           cp -a public/pop-and-peel .output/public/pop-and-peel
@@ -138,8 +138,12 @@ jobs:
       - name: Verify Pop & Peel storefront, Studio and private game routes
         run: |
           set -euo pipefail
+          echo 'QA_MARKER private-christmas-games: start'
           node scripts/qa-private-christmas-games.mjs
+          echo 'QA_MARKER private-christmas-games: passed'
+          echo 'QA_MARKER self-love-gym-studio: start'
           node scripts/qa-self-love-gym-studio.mjs public/self-love-gym/studio/index.html
+          echo 'QA_MARKER self-love-gym-studio: passed'
           test -s public/self-love-gym/studio-products.json
           grep -q '"id": "better-eating"' public/self-love-gym/studio-products.json
           test -s .output/public/index.html
@@ -177,8 +181,12 @@ jobs:
           test -s .output/public/pop-and-peel/analytics.js
           test -s .output/public/sitemap.xml
           ! find .output/public -iname '*cleaning*' | grep -q .
+          echo 'QA_MARKER better-eating: start'
           node scripts/qa-better-eating.mjs
+          echo 'QA_MARKER better-eating: passed'
+          echo 'QA_MARKER slg-route-integrity: start'
           node scripts/qa-slg-route-integrity.mjs
+          echo 'QA_MARKER slg-route-integrity: passed'
           echo "Pop & Peel and the isolated Self Love Gym routes are included."
 
       - name: Preserve custom domain
