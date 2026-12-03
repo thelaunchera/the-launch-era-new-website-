@@ -24,7 +24,7 @@ Do not deploy or activate the Connect functions for this flow. Existing Connect-
 ## Coach onboarding
 
 1. Coach creates a Stripe restricted key with only the permissions needed to read the account and create/read products, prices, Payment Links and Checkout Sessions. Start with a test-mode key (rk_test_...).
-2. Coach creates a webhook endpoint in that same Stripe mode, using the personal URL displayed in Coach Desk after account verification. Subscribe to checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, invoice.paid, invoice.payment_failed, customer.subscription.updated, customer.subscription.deleted and charge.refunded.
+2. Coach creates a webhook endpoint in that same Stripe mode, using the personal URL shown in Coach Desk's Stripe connection panel before connecting. Subscribe to checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, invoice.paid, invoice.payment_failed, customer.subscription.updated, customer.subscription.deleted and charge.refunded.
 3. Coach pastes the restricted key and the matching endpoint signing secret (whsec_...) into Coach Desk. Secrets are sent only to the authenticated Edge Function and encrypted with AES-GCM before storage.
 4. Coach creates a test Payment Link, completes a test payment, and confirms the webhook-driven transaction appears in Coach Desk. Run reconciliation to recover missed successful Checkout Sessions.
 5. Only after test-mode QA passes and the owner explicitly enables COACH_STRIPE_LIVE_ENABLED should a coach repeat onboarding with their own live-mode restricted key and live webhook secret.
