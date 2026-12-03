@@ -1932,3 +1932,11 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Resolution: Clear now resets `placed` to `Array(wordData[wordIndex].answer.length).fill(null)`, preserving the active word length. Existing score, round order, stickers, feedback, and game route remain unchanged.
 - Regression coverage: `scripts/qa-private-christmas-games.mjs` now checks initial slot sizing, Clear recovery, next-word slot sizing, and replay initialization. GitHub Pages run `46641182710` built and deployed successfully from commit `6999133988719cdb0df59d7914ac6201cefa1421`; the private-game suite passed 49/49, including all four Wedding Guest Quest regressions. Physical iPhone Safari click-through remains a separate verification step.
 - No checkout, price, catalog, payment, customer data, R2 access or paid-delivery settings changed.
+
+
+## 2026-12-03 — Self Love Gym landing inquiry success was easy to miss (FIX CANDIDATE)
+- Symptom: after submitting the public Self Love Gym landing contact form, successful receipt was communicated only through small inline text inside the form dialog. Owner requested a visible popup confirmation.
+- Verified source: `public/self-love-gym/index.html` on `archive/self-love-gym`; form submits to the existing production `slg-studio-inquiry` Edge Function and treats only HTTP success plus `out.ok` as accepted. No backend or email provider change was needed.
+- Fix candidate: on that accepted-success branch only, reset the form, clear inline feedback, close the contact form dialog and open a bilingual accessible success dialog. It confirms receipt and tells the visitor to check email for a reply. Network/delivery failures and HTTP 429 rate-limit messages remain inline; existing contact fallback link is preserved. Focus returns to the original contact trigger after the success dialog closes.
+- Source commit: `509c6220f51b3ae4d35aaf906589edade1676ab2` on `fix/slg-landing-inquiry-popup-20261203`. No route, endpoint, payload, Coach Desk, free-app auth, billing, subscription, customer record or email behavior changed. No test inquiry or email was submitted.
+- Verification pending: JavaScript/HTML QA, required route integrity checks, PR CI, GitHub Pages publication and real browser/iPhone Safari click-through. Do not claim the popup is live until publication and browser confirmation succeed.
