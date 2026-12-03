@@ -15,7 +15,89 @@
   };
   const locale=()=>document.documentElement.lang==="es"||localStorage.getItem("better-eating-lang")==="es"||(()=>{try{return JSON.parse(localStorage.getItem("self-love-gym-v1")||"{}").lang==="es"}catch{return false}})()?"es":"en";
   const t=k=>copy[locale()][k]||copy.en[k]||k;
-  const esc=s=>String(s??"").replace(/\D/g,""),msg=state.root.querySelector("#slg-auth-message");
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function styles(){
+    if(document.getElementById("slg-free-app-auth-style"))return;
+    const style=document.createElement("style");style.id="slg-free-app-auth-style";
+    style.textContent=`
+      #slg-auth-overlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:18px;background:rgba(26,22,25,.72);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+      #slg-auth-card{--auth-accent:#a85e70;--auth-button:#242321;--auth-tint:#f4ece7;width:min(100%,470px);max-height:min(94dvh,820px);overflow:auto;background:#fffefa;color:#242321;border:1px solid #e8e0dc;border-radius:26px;padding:clamp(18px,4vw,28px);box-shadow:0 25px 80px rgba(0,0,0,.24);font:500 14px/1.55 system-ui,-apple-system,sans-serif}
+      #slg-auth-card .slg-visual{position:relative;height:clamp(132px,23vw,174px);overflow:hidden;border-radius:18px;margin:0 0 22px;background:var(--auth-tint)}
+      #slg-auth-card .slg-visual img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 46%}
+      #slg-auth-card .slg-visual:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(180deg,transparent,rgba(22,18,20,.48))}
+      #slg-auth-card .slg-visual-caption{position:absolute;z-index:1;left:15px;right:15px;bottom:13px;color:#fff;font:700 11px/1.3 system-ui,-apple-system,sans-serif;letter-spacing:.04em;text-shadow:0 1px 8px #0008}
+      #slg-free-app-auth-root[data-app-id="self-love-gym-free"] #slg-auth-card{--auth-accent:#80658e;--auth-button:#342b3d;--auth-tint:#f0eaf2}
+      #slg-free-app-auth-root[data-app-id="better-eating"] #slg-auth-card{--auth-accent:#a85e70;--auth-button:#242321;--auth-tint:#f4ece7}
+      #slg-auth-card .slg-kicker{font-size:10px;font-weight:800;letter-spacing:2px;color:var(--auth-accent);margin:0 0 10px}
+      #slg-auth-card h1{font-family:Georgia,serif;font-size:clamp(30px,8vw,40px);font-weight:500;line-height:1.08;letter-spacing:-.7px;margin:0 0 12px}
+      #slg-auth-card p{color:#6e6863;margin:0 0 18px}
+      #slg-auth-card label.slg-email-label{display:block;font-size:12px;font-weight:700;color:#4c4642;margin:18px 0 7px}
+      #slg-auth-card input[type=email],#slg-auth-card input[type=text]{width:100%;min-height:52px;border:1px solid #d9d0ca;border-radius:12px;padding:12px 14px;font:600 18px/1.3 system-ui,-apple-system,sans-serif;color:#242321;background:white;box-sizing:border-box}#slg-auth-card #slg-auth-code{text-align:center;letter-spacing:.38em;font-variant-numeric:tabular-nums}#slg-auth-card .slg-code-destination{font-size:13px;margin:8px 0 14px}#slg-auth-card .slg-secondary{display:block;width:100%;min-height:42px;border:0;background:transparent;color:#6e6863;font:600 13px system-ui;margin-top:8px}
+      #slg-auth-card .slg-consent{display:flex;align-items:flex-start;gap:10px;margin:16px 0 12px;color:#4e4944;font-size:12px;line-height:1.5}
+      #slg-auth-card .slg-consent input{width:18px;height:18px;flex:0 0 18px;margin:1px 0 0;accent-color:var(--auth-accent)}
+      #slg-auth-card .slg-primary{width:100%;min-height:49px;border:0;border-radius:14px;background:var(--auth-button);color:#fffefa;font:700 14px system-ui;letter-spacing:.3px;margin-top:8px;padding:12px 16px}
+      #slg-auth-card .slg-primary:disabled{opacity:.55;cursor:wait}
+      #slg-auth-card .slg-fine{font-size:11px;line-height:1.55;margin:14px 0 0;color:#827a74}
+      #slg-auth-message{min-height:20px;margin:12px 0 0;font-size:12px;color:#7b5363}
+      #slg-account-button{position:fixed;z-index:2147482000;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));border:1px solid rgba(36,35,33,.16);background:#fffefa;color:#242321;border-radius:999px;padding:10px 15px;font:700 12px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.13)}
+      #slg-account-panel{position:fixed;z-index:2147482500;right:max(14px,env(safe-area-inset-right));bottom:max(68px,calc(env(safe-area-inset-bottom) + 64px));width:min(340px,calc(100vw - 28px));padding:18px;background:#fffefa;color:#242321;border:1px solid #e8e0dc;border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,.2);font:500 13px/1.5 system-ui,-apple-system,sans-serif}
+      #slg-account-panel p{margin:0 0 10px;color:#6e6863;overflow-wrap:anywhere}
+      #slg-account-panel label{display:flex;gap:10px;align-items:flex-start;margin:14px 0;color:#3e3935}
+      #slg-account-panel input{width:18px;height:18px;flex:0 0 18px;accent-color:#8d596d}
+      #slg-account-panel button{border:0;border-radius:999px;padding:10px 14px;font:700 12px system-ui;cursor:pointer}
+      #slg-account-panel .slg-save{background:#242321;color:white;margin-right:6px}
+      #slg-account-panel .slg-out{background:#eee9e5;color:#242321}
+      #slg-account-panel .slg-close{float:right;background:transparent;color:#777;padding:3px 6px}
+      @media(prefers-reduced-motion:no-preference){#slg-auth-card{animation:slgAuthIn .24s ease-out}@keyframes slgAuthIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+    `;
+    document.head.append(style);
+  }
+  function makeRoot(){
+    if(state.root)return;styles();
+    const root=document.createElement("div");root.id="slg-free-app-auth-root";root.dataset.appId=APP_ID;
+    root.innerHTML='<div id="slg-auth-overlay" role="dialog" aria-modal="true" aria-labelledby="slg-auth-title"><div id="slg-auth-card"><div class="slg-visual"><img id="slg-auth-visual" alt="" loading="eager"><span class="slg-visual-caption" id="slg-auth-visual-caption"></span></div><p class="slg-kicker" id="slg-auth-kicker"></p><h1 id="slg-auth-title"></h1><p id="slg-auth-body"></p><form id="slg-auth-form"><div id="slg-auth-email-step"><label class="slg-email-label" for="slg-auth-email" id="slg-auth-email-label"></label><input id="slg-auth-email" type="email" autocomplete="email" required maxlength="180" placeholder="you@example.com"><label class="slg-consent"><input id="slg-auth-consent" type="checkbox"><span id="slg-auth-consent-copy"></span></label><button class="slg-primary" id="slg-auth-submit" type="submit"></button></div><div id="slg-auth-code-step" hidden><p id="slg-auth-code-destination" class="slg-code-destination"></p><label class="slg-email-label" for="slg-auth-code" id="slg-auth-code-label"></label><input id="slg-auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" minlength="6" required placeholder="123456"><button class="slg-primary" id="slg-auth-verify" type="button"></button><button class="slg-secondary" id="slg-auth-change" type="button"></button></div><p id="slg-auth-message" aria-live="polite"></p></form><button class="slg-primary" id="slg-auth-buy" type="button" hidden></button><button id="slg-auth-signout" type="button" hidden style="margin-top:10px;border:0;background:transparent;color:#6e6863;font:600 12px system-ui"></button><p class="slg-fine" id="slg-auth-note"></p><p class="slg-fine" id="slg-auth-local"></p></div></div>';
+    const visual=APP_ID==="better-eating"
+      ?{src:"https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1200&q=85",alt:"Fresh, colorful ingredients ready for a balanced meal",caption:locale()==="es"?"Un plan sencillo. Una semana mejor.":"A little plan. A better week."}
+      :{src:"https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=1200&q=85",alt:"A woman enjoying an energizing workout",caption:locale()==="es"?"Muévete a tu ritmo.":"Move at your own pace."};
+    root.querySelector("#slg-auth-visual").src=visual.src;root.querySelector("#slg-auth-visual").alt=visual.alt;root.querySelector("#slg-auth-visual-caption").textContent=visual.caption;
+    document.body.append(root);state.root=root;root.querySelector("#slg-auth-form").addEventListener("submit",sendLink);root.querySelector("#slg-auth-verify").addEventListener("click",verifyCode);root.querySelector("#slg-auth-change").addEventListener("click",changeEmail);root.querySelector("#slg-auth-buy").addEventListener("click",startCheckout);root.querySelector("#slg-auth-signout").addEventListener("click",()=>state.client.auth.signOut());renderGate();
+  }
+  function renderGate(){
+    if(!state.root)return;const q=id=>state.root.querySelector("#"+id);
+    q("slg-auth-kicker").textContent=t("eyebrow");q("slg-auth-title").textContent=state.paywall?t("paidTitle"):t("title");q("slg-auth-body").textContent=state.paywall?t("paidBody"):t("body");
+    const visualCaption=q("slg-auth-visual-caption");if(visualCaption)visualCaption.textContent=APP_ID==="better-eating"?(locale()==="es"?"Un plan sencillo. Una semana mejor.":"A little plan. A better week."):(locale()==="es"?"Muévete a tu ritmo.":"Move at your own pace.");
+    q("slg-auth-form").hidden=state.paywall;q("slg-auth-buy").hidden=!state.paywall;q("slg-auth-buy").textContent=t("unlock");q("slg-auth-signout").hidden=!state.paywall;q("slg-auth-signout").textContent=t("signoutGate");q("slg-auth-email-label").textContent=t("email");q("slg-auth-consent-copy").textContent=t("consent");q("slg-auth-code-label").textContent=t("codeLabel");q("slg-auth-verify").textContent=state.busy?t("verifying"):t("verify");q("slg-auth-change").textContent=t("changeEmail");q("slg-auth-email-step").hidden=state.otpMode;q("slg-auth-code-step").hidden=!state.otpMode;
+    const cooling=state.cooldownUntil>Date.now();q("slg-auth-submit").textContent=state.busy?t("sending"):(cooling?t("wait"):t("button"));q("slg-auth-submit").disabled=state.busy||cooling;
+    q("slg-auth-note").textContent=t("note");q("slg-auth-local").textContent=t("local");
+  }
+  async function sendLink(e){
+    e.preventDefault();if(state.busy)return;
+    if(state.otpMode)return;const email=state.root.querySelector("#slg-auth-email").value.trim().toLowerCase(),consent=state.root.querySelector("#slg-auth-consent").checked,msg=state.root.querySelector("#slg-auth-message");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){msg.textContent=t("required");return;}
+    if(state.cooldownUntil>Date.now()){msg.textContent=t("wait");return;}
+    state.busy=true;state.cooldownUntil=Date.now()+60000;sessionStorage.setItem(COOLDOWN_KEY,String(state.cooldownUntil));
+    if(state.cooldownTimer)clearTimeout(state.cooldownTimer);
+    state.cooldownTimer=setTimeout(()=>{state.cooldownUntil=0;sessionStorage.removeItem(COOLDOWN_KEY);renderGate();},61000);
+    renderGate();msg.textContent="";
+    try{
+      if(consent)sessionStorage.setItem(PENDING_KEY,"1");else sessionStorage.removeItem(PENDING_KEY);
+      const response=await fetch(SUPABASE_URL+"/functions/v1/slg-app-auth-link",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY},body:JSON.stringify({appId:APP_ID,email,locale:locale()})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||result.ok!==true){
+        if(response.status===429){
+          state.cooldownUntil=Date.now()+15*60*1000;sessionStorage.setItem(COOLDOWN_KEY,String(state.cooldownUntil));
+          if(state.cooldownTimer)clearTimeout(state.cooldownTimer);
+          state.cooldownTimer=setTimeout(()=>{state.cooldownUntil=0;sessionStorage.removeItem(COOLDOWN_KEY);renderGate();},15*60*1000+500);
+        }
+        throw new Error(response.status===429?(result.error||t("rateLimited")):(result.error||t("error")));
+      }
+      state.email=email;state.verificationType=String(result.verificationType||"");if(!["signup","magiclink"].includes(state.verificationType))throw new Error(t("error"));state.otpMode=true;state.root.querySelector("#slg-auth-code-destination").textContent=(locale()==="es"?"Código enviado a ":"Code sent to ")+email;state.root.querySelector("#slg-auth-code").value="";msg.textContent=result.message||t("codeSent");
+    }catch(err){sessionStorage.removeItem(PENDING_KEY);msg.textContent=err?.message||t("error");}
+    finally{state.busy=false;renderGate();}
+  }
+  async function verifyCode(){
+    if(state.busy||!state.otpMode)return;
+    const token=state.root.querySelector("#slg-auth-code").value.replace(/\D/g,"").slice(0,6),msg=state.root.querySelector("#slg-auth-message");
     if(!/^\d{6}$/.test(token)){msg.textContent=t("invalidCode");return;}
     state.busy=true;renderGate();msg.textContent="";
     try{const {data,error}=await state.client.auth.verifyOtp({email:state.email,token,type:state.verificationType});if(error)throw error;if(!data?.session)throw new Error(t("error"));state.session=data.session;await handleSession(data.session);}
