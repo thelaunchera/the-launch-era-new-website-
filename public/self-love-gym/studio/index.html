@@ -780,7 +780,7 @@ function setError(id,text){$(id).textContent=text||""}
 function setBusy(b){loading=b;$("refresh").disabled=b;$("refresh").textContent=b?(studioLang==="es"?"Actualizando…":"Refreshing…"):(studioLang==="es"?"↻ Actualizar":"↻ Refresh")}
 function setPage(page){currentPage=page;for(const p of ["overview","inquiries","products","payments","analytics","freebies","notifications"])$("page-"+p).hidden=p!==page;
  document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",b.dataset.page===page?"page":"false"));
- const headings=studioLang==="es"?{overview:"Tu <em>resumen.</em>",inquiries:"Tus <em>consultas.</em>",products:"Productos <em>y enlaces.</em>",payments:"Pagos de <em>coaches.</em>",analytics:"Tus <em>estadísticas.</em>",freebies:"Solicitudes <em>gratuitas.</em>",notifications:"Tus <em>notificaciones.</em>"}:{overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>",analytics:"Your <em>analytics.</em>",freebies:"Freebie <em>orders.</em>",notifications:"Your <em>notifications.</em>"};
+ const headings=studioLang==="es"?{overview:"Tu <em>resumen.</em>",inquiries:"Tus <em>consultas.</em>",products:"Productos <em>y enlaces.</em>",payments:"Pagos de <em>coaches.</em>",analytics:"Tus <em>estadísticas.</em>",freebies:"Solicitudes <em>gratuitas.</em>",notifications:"Tus <em>notificaciones.</em>"}:{overview:"Your <em>overview.</em>",inquiries:"Your <em>inquiries.</em>",products:"Products <em>& links.</em>",analytics:"Your <em>analytics.</em>",freebies:"Freebie <em>orders.</em>",payments:"Coach <em>payments.</em>",notifications:"Your <em>notifications.</em>"};
  $("page-title").innerHTML=headings[page];if(page==="inquiries")renderList();if(page==="payments")loadCoachPayments();if(page==="analytics")loadAnalytics();if(page==="freebies")loadFreebies();if(page==="notifications")loadNotifications();
 }
 function labels(v){return topicLabels[v]||"General"}
@@ -1033,6 +1033,13 @@ if(innerWidth<=750)$("mobile-logout").style.display="inline-flex";
 try{const {data}=await client.auth.getSession();if(data.session)await verifyOwner()}catch(e){setError("login-error","Please sign in to open your Studio.")}
 
 Object.assign(studioDictionary,{
+ "Payments":"Pagos","Coach-owned payments.":"Pagos de coaches.","Private monitoring for coaches' own Stripe accounts. No Stripe Connect and no access to their secret credentials.":"Supervisión privada de las cuentas Stripe de cada coach. Sin Stripe Connect y sin acceso a sus credenciales secretas.",
+ "Refresh payments":"Actualizar pagos","CONNECTED COACHES":"COACHES CONECTADOS","CONFIRMED PAYMENTS":"PAGOS CONFIRMADOS","CONFIRMED VOLUME":"VOLUMEN CONFIRMADO","EVENTS NEEDING ATTENTION":"EVENTOS QUE REQUIEREN ATENCIÓN",
+ "Coach Stripe accounts":"Cuentas Stripe de coaches","Recent client payments":"Pagos recientes de clientes","Webhook event health":"Estado de eventos webhook",
+ "This panel is owner-only. It shows account status, payment records and webhook processing health. Restricted API keys and webhook signing secrets are never returned to the Studio.":"Este panel es exclusivo de la propietaria. Muestra el estado de las cuentas, los pagos y la salud de los webhooks. Las claves restringidas y los secretos de firma nunca se envían al Studio.",
+ "Loading coach payments…":"Cargando pagos de coaches…","Stripe monitoring updated.":"Supervisión de Stripe actualizada.","Could not load coach payments. ":"No se pudieron cargar los pagos de coaches. ",
+ "No coaches have connected Stripe yet.":"Todavía no hay coaches conectados a Stripe.","No client payments recorded yet.":"Todavía no hay pagos de clientes registrados.","No webhook events yet.":"Todavía no hay eventos webhook."
+});
  "Pricing mode":"Modalidad de precio","Price (USD)":"Precio (USD)","Billing period":"Período de cobro",
  "Free · live":"Gratis · activo","Paid price draft":"Borrador de precio de pago","One-time":"Pago único","Monthly":"Mensual","Yearly":"Anual",
  "Save pricing settings":"Guardar precio","Loading pricing…":"Cargando precio…","A paid price saved here is only a pricing draft. It does not activate checkout, charge anyone or restrict the free app.":"El precio de pago que guardes aquí será solo un borrador. No activa el checkout, no cobra a nadie ni bloquea la app gratuita.",
