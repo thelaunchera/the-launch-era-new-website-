@@ -229,7 +229,7 @@ function updatePhotoChoice(){
  const kind=form.elements.namedItem('industry')?.value||'';
  const category={restaurant:'food',cafe:'bakery',retail:'retail',cleaning:'cleaning',beauty:'beauty',wellness:'beauty',professional:'services'}[kind]||'all';
  const gallery=$('ai-photo-gallery-link');
- if(gallery)gallery.href='/demos/photo-gallery/?category='+encodeURIComponent(category)+'&lang='+encodeURIComponent(lang());
+ if(gallery)gallery.href='/demos/?category='+encodeURIComponent(category)+'&lang='+encodeURIComponent(lang());
 }
 
 /* Photo gallery appears *over* the paid intake; users never leave its URL.
@@ -251,7 +251,7 @@ if(pickerDialog&&pickerFrame&&pickerLink&&pickerClose){
   event.preventDefault();
   previousPickerFocus=document.activeElement;
   const url=new URL(pickerLink.href,location.origin);
-  if(url.origin!==location.origin||url.pathname!=='/demos/photo-gallery/')return;
+  if(url.origin!==location.origin||url.pathname!=='/demos/')return;
   url.searchParams.set('picker','1');
   url.searchParams.set('lang',lang());
   pickerFrame.src=url.pathname+url.search;
