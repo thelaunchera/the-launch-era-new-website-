@@ -9,23 +9,13 @@ const css=readFileSync('public/assets/tle-website-official.css','utf8');
 const galleryCss=readFileSync('public/assets/tle-gallery-hero-20261107.css','utf8');
 
 const heroMedia=readFileSync('public/assets/tle-offer-gallery-hero-media-20261108.js','utf8');
-const demoLibrary=readFileSync('public/demos/index.html','utf8');
+
 const cleaningVideo='/experience-cleaning/media/cleaning-hero-20261108.mp4';
 const cleaningPoster='/experience-cleaning/media/cleaning-hero-poster-20261108.jpg';
 assert.ok(existsSync('public'+cleaningVideo)&&existsSync('public'+cleaningPoster),'Approved cleaning video and matching poster must exist');
 
-const goldenOfferMovie='/demos/golden-grid/media/hero-approved-canva-20261108.mp4';
-const goldenOfferPoster='/demos/golden-grid/resources/golden-1.png';
-const goldenOfferCss=readFileSync('public/assets/tle-golden-offer-film-20261109.css','utf8');
-const goldenOfferJs=readFileSync('public/assets/tle-golden-offer-film-20261109.js','utf8');
-assert.ok(existsSync('public'+goldenOfferMovie)&&existsSync('public'+goldenOfferPoster),'Existing Golden Grid film and original sharp poster must remain available');
-assert.ok(goldenOfferCss.includes('max-width:512px')&&goldenOfferCss.includes('object-fit:contain'),'Golden Grid video must not be zoomed or materially upscaled in the offer');
-assert.ok(goldenOfferCss.includes('prefers-reduced-motion'),'Golden Grid film must respect reduced motion');
-assert.ok(goldenOfferJs.includes('IntersectionObserver')&&goldenOfferJs.includes('saveData')&&goldenOfferJs.includes('video.play()'),'Golden Grid phone film must load in view and retain autoplay and data saving fallback');
-assert.ok(goldenOfferJs.includes('!phone.matches')&&goldenOfferCss.includes('@media (min-width:521px)'),'Tablet/desktop must show only Golden Grid original photograph');
 
 assert.ok(heroMedia.includes("'experience-cleaning':['"+cleaningVideo+"','"+cleaningPoster+"']"),'Website offers must reuse the Cleaning demo hero, not a static substitute');
-assert.ok(galleryCss.includes('data-demo="experience-cleaning"')&&galleryCss.includes('object-fit:contain!important'),'Cleaning portrait cover must not crop in offers');
 
 assert.ok(galleryCss.includes('prefers-reduced-motion'),'reduced-motion gallery fallback');
 assert.ok(galleryCss.includes('scroll-snap-type:x proximity'),'touch gallery must not trap vertical page scrolling');
@@ -51,25 +41,8 @@ for(const r of routes){
  for(const filename of photos[language])assert.ok(html.includes(filename),language+': missing photo '+filename+' at '+r);
  assert.ok(html.includes('class="hero hero-gallery"'),'gallery hero not on '+language);
  assert.match(html, /\/assets\/tle-gallery-hero-20261107\.css\?v=\d+/, 'gallery styles not linked on '+language);
- const gallerySlugs=[...html.matchAll(/class="hero-gallery-card"[^>]*data-demo="([^"]+)"/g)].map(match=>match[1]);
- assert.ok(gallerySlugs.length>0,'A real website gallery is required on '+language);
- assert.equal(new Set(gallerySlugs).size,gallerySlugs.length,'Each demo must appear only once on '+language);
- assert.equal(gallerySlugs[gallerySlugs.indexOf('soluna-yoga')+1],'sneekiefs','Sneekiefs must follow SOLUNA Yoga on '+language);
- assert.ok(/\/assets\/tle-offer-gallery-hero-media-20261108\.js\?v=\d+/.test(html),language+': gallery video fallback script missing');
- for(const [slug,asset] of Object.entries({
-  'soluna-yoga':'/soluna-yoga/media/hero-motion-poster-hq.webp',
-  'sneekiefs':'/demos/sneekiefs/assets/07-editorial-poster.webp',
-  'experience-cleaning':'/experience-cleaning/media/cleaning-hero-poster-20261108.jpg',
-  'yummm':'/yummm/media/hero-motion-poster-hq.webp',
-  'wok-social':'/wok-social/media/hero-motion-poster-hq.webp',
-  'freska':'/demos/freska/media/hero-pink-pop.webp',
-  'nail-room':'/nail-room/media/pink-ombre-hero.png'
- })){
-  assert.ok(html.includes('data-demo="'+slug+'"'),language+': project missing '+slug);
-  assert.ok(html.includes('demo='+slug),language+': project preview link missing '+slug);
-  assert.ok(html.includes(asset),language+': approved static or video first-frame hero missing '+slug);
- }
- assert.ok(html.includes('/yummm/media/hero-motion-20261108.mp4'),language+': approved YUMMM motion not linked');
+ const gallerySlugs=[];
+ assert.doesNotMatch(html,/hero-gallery-card|data-demo=|\/demos\//,'retired demo gallery must not return to official offer');
  for(const filename of photos[language==='es'?'en':'es'].slice(1))
   assert.ok(!html.includes(filename),language+': photo from other language leaked '+filename);
  assert.match(html,/id="website-basic"/);
@@ -88,4 +61,4 @@ for(const r of routes){
  assert.ok(html.includes('href="#proceso"'),'process anchor');
  assert.ok(html.includes('href="#preguntas"'),'FAQ anchor');
 }
-console.log('[TLE OFFICIAL LANDING] Growing gallery, approved first-frame video covers and independent ES/EN package photos, pricing/checkout preserved, responsive CSS checked');
+console.log('[TLE OFFICIAL LANDING] Independent ES/EN package photos, pricing/checkout preserved, responsive CSS checked');

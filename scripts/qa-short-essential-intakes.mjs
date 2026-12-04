@@ -26,7 +26,7 @@ for(const [label,html] of [['basic',basic],['plus',plus],['legacy',advanced]]){
  assert.doesNotMatch(html,/custom domain \(extra cost\)|dominio propio \(costo adicional\)/i,'do not imply agency charges for an optional domain');
  assert.match(html,/<select name="website_language"/,'language selected without a long text prompt');
  assert.match(html,/name="consent"[^>]*\brequired/,'explicit consent retained');
- assert.match(html,/id="photo-picker-dialog"/,'photo gallery stays within intake');
+ assert.doesNotMatch(html,/photo-picker-dialog|photo-picker-frame|photo-gallery-link/,'retired demo gallery must not return to intake');
  assert.match(html,/id="intake-form" hidden/,'paid-only form must start hidden');
  assert.doesNotMatch(html,/type="password"/,'do not ask customer for their password');
 }
