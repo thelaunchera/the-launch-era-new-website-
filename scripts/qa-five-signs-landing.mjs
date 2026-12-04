@@ -42,7 +42,7 @@ assert.match(routeTree, /EsFiveSignsCleaningBusinessRouteImport/);
 assert.match(routeTree, /\/5-signs-cleaning-business/);
 assert.match(routeTree, /\/es\/5-signs-cleaning-business/);
 assert.ok(universal404.includes('id="home" href="/"'), '404 home link');
-assert.ok(universal404.includes('id="demos" href="/demos/"'), '404 demo gallery link');
+assert.ok(!universal404.includes('/demos/'), 'retired demo gallery must not be linked from 404');
 assert.ok(universal404.includes("document.getElementById('home').href='/es/'"), 'Spanish 404 home localization');
 assert.doesNotMatch(universal404, /command-center|Open Command Center|Private access|client information/i);
 console.log('5 Signs marketing route: bilingual copy, isolated CSS, safe product links and Pages fallback and universal 404 OK');
