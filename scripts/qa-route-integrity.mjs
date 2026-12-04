@@ -56,19 +56,7 @@ function isPlannedDemoImage(pathname){
 function staticChecks(){
  if(!existsSync(pub))throw Error('Run this script from the website repository root');
  // Owner-retired demo routes must not reappear in the public catalog or tree.
- const gallerySource=readFileSync(join(pub,'demos/index.html'),'utf8');
- for(const slug of ['aftr','casa-brownie','crumb','fuego-y-maiz','havana-19','lavender-edit','marea-wigs-miami','offcourt','sova','sweet-lisas-cafe','umbral']){
-  if(existsSync(join(pub,'demos',slug)))errors.push('Retired demo directory restored: '+slug);
-  if([...gallerySource.matchAll(/<article\b[^>]*data-brand="([^"]+)"/g)].some(match=>match[1]===slug))errors.push('Retired demo card restored: '+slug);
- }
- for(const slug of ['freska','golden-grid','ivory-and-bloom','la-vie-in-pink','sneekiefs']){
-  if(!existsRoute('/demos/'+slug+'/'))errors.push('Missing retained demo route: '+slug);
-  if(!gallerySource.includes('data-brand="'+slug+'"'))errors.push('Missing retained demo card: '+slug);
- }
- for(const policy of ['/privacy.html','/terms.html','/cookies.html','/refunds.html','/privacy-choices.html']){
-   if(!gallerySource.includes('href="'+policy+'"')||!existsRoute(policy))errors.push('Gallery missing working legal link '+policy);
- }
-
+ if(existsSync(join(pub,'demos')))errors.push('Retired commercial demo directory restored');
  const pages=walk(pub).filter(f=>extname(f)==='.html');
  // SEO intent: only the active bilingual Pop & Peel storefront is discoverable;
  // retired service and offer URLs must not be reintroduced into the public sitemap.
@@ -144,7 +132,6 @@ const critical=[
  ['/client-review/','Launch Era'],['/client-legal/','policies'],
  ['/booking-flow-intake/','Booking'],['/es/booking-flow-intake/','Booking'],
  ['/booking-flow-payment-success/','Payment'],['/service-checkout/','checkout'],
- ['/demos/sneekiefs/','Sneekiefs'],['/demos/freska/','Freska'],['/demos/ivory-and-bloom/','Ivory'],
  ['/command-center/lead-insights.html','Lead Insights'],
  ['/command-center/buyer-account-preview.html','Buyer Account Preview'],
  ['/cb-depot/privacy/','CB Depot'],['/cb-depot/terms/','CB Depot'],
@@ -166,7 +153,7 @@ async function liveChecks(){
  try{
   const missing=await safeFetch(site+'/__tle_route_qa_missing_page_20261012');
   const fallback=await missing.text();
-  if(missing.status!==404 || !fallback.includes('Page not found') || !fallback.includes('/demos/') || !fallback.includes('href="/"'))errors.push('Missing-route fallback must serve the current 404 design with homepage and demo recovery links');
+  if(missing.status!==404 || !fallback.includes('Page not found') || !fallback.includes('href="/"'))errors.push('Missing-route fallback must serve the current 404 design with homepage recovery link');
  }catch(e){errors.push('Missing-route fallback '+String(e.message||e))}
  // Safe invalid-UUID consent call: no actual lead is changed or authorized.
  const endpoint='https://bowacxhmjvrqixtwaikv.supabase.co/functions/v1/tle-crm-interest?lead=invalid';

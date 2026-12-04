@@ -40,7 +40,6 @@ footer a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--ink
 </style>
 <script>
 (function(){
- if(location.pathname.replace(/\/+$/,'')==='/demos'){location.replace('/demos/'+location.search+location.hash);return}
  if(!location.pathname.startsWith('/es/'))return;
  document.documentElement.lang='es';
  document.addEventListener('DOMContentLoaded',function(){
@@ -58,7 +57,7 @@ footer a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--ink
 <section aria-labelledby="not-found-title"><p class="kicker" id="kicker">404 / THE WRONG TURN</p>
 <h1 id="not-found-title"><span id="heading">This page</span><br><em id="ending">isn't here.</em></h1>
 <p class="desc" id="desc">Looks like this link has taken a different direction. There are plenty of good ideas to explore in our collection.</p>
-<div class="actions"><a class="action-primary" id="demos" href="/demos/">Explore the demos</a><a class="action-secondary" id="home" href="/">Back to homepage</a></div></section>
+<div class="actions"><a class="action-secondary" id="home" href="/">Back to homepage</a></div></section>
 <aside class="graphic" aria-label="404 not found illustration"><div class="sheet"><span class="number" aria-hidden="true">404</span><span class="sheet-label" id="label">NOT ALL PATHS LEAD HERE</span></div></aside>
 </main>
 <footer><span>© 2026 The Launch Era</span><span>Original websites, ideas &amp; digital experiences. <a href="/">Powered by The Launch Era</a></span></footer>
