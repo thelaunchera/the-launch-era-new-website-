@@ -70,11 +70,13 @@ async function serveR2Download(req:Request){
   if(data?.aud!=="pop-peel-commerce-download"||(data.bucket!=="pop-peel-originals"&&data.bucket!=="pop-peel-planner-delivery")||typeof data.key!=="string"||typeof data.filename!=="string"||!/^[A-Za-z0-9_.-]{1,180}$/.test(data.filename)||!Number.isInteger(data.exp)||data.exp<now||data.exp>now+240)return response({error:"Download expired"},403);
   const expectedPrefix=data.bucket==="pop-peel-originals"?"originals/":"planner-delivery/";
   if(!data.key.startsWith(expectedPrefix))return response({error:"Invalid download"},403);
-  const inventory=await verifiedR2Object(data.bucket,data.key);
-  const asset=await r2Object(data.key);
-  if(!asset.ok){await asset.body?.cancel();return response({error:"Download unavailable"},503);}
-  const headersOut={...cors,"Content-Type":data.filename.endsWith(".pdf")?"application/pdf":data.filename.endsWith(".png")?"image/png":"application/octet-stream","Content-Disposition":"attachment; filename*=UTF-8''"+encodeURIComponent(data.filename),"X-Asset-Source":"R2","Content-Length":String(inventory.source_bytes)};
-  return new Response(asset.body,{status:200,headers:headersOut});
+  await verifiedR2Object(data.bucket,data.key);
+  const {aws,base}=r2Client();
+  const target=new URL(base+"/"+encodePath(data.key));
+  target.searchParams.set("X-Amz-Expires",String(Math.max(1,Math.min(180,data.exp-now))));
+  target.searchParams.set("response-content-disposition","attachment; filename=\""+data.filename+"\"");
+  const signed=await aws.sign(new Request(target.toString(),{method:"GET"}),{aws:{signQuery:true}});
+  return new Response(null,{status:302,headers:{...cors,Location:signed.url,"Cache-Control":"private, no-store","Referrer-Policy":"no-referrer"}});
 }
 
 async function issueGameTicket(req:Request,orderId:string,gameSlug:string){
