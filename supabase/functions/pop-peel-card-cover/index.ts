@@ -8,6 +8,16 @@ function r2Config(){
  return {aws:new AwsClient({accessKeyId,secretAccessKey,service:"s3",region:"auto",retries:0}),base:u.origin+"/pop-peel-assets/"};
 }
 
+async function signedCardMedia(path:string,bytes:number,mime:string){
+ if(!bytes)return "";
+ if(!/^(photo|audio)\/[0-9a-f-]{36}$/i.test(path))throw Error("Invalid media");
+ const key="card-delivery/"+path;
+ const rows=await api("pop_peel_r2_objects?bucket_id=eq.pop-peel-card-delivery&status=eq.verified&r2_key=eq."+encodeURIComponent(key)+"&select=r2_key,source_bytes,mime_type");
+ if(!rows?.some((r:any)=>r.r2_key===key&&Number(r.source_bytes)===bytes&&r.mime_type===mime))throw Error("Unverified media");
+ const {aws,base}=r2Config();
+ return (await aws.sign(new Request(base+key.split("/").map(encodeURIComponent).join("/")+"?X-Amz-Expires=300"),{aws:{signQuery:true}})).url;
+}
+
 async function writeCardR2(path:string,bytes:Uint8Array,mime:string){
  if(!/^(photo|audio)\/[0-9a-f-]{36}$/i.test(path))throw Error("Invalid card path");
  const {aws,base}=r2Config(),r2_key="card-delivery/"+path,url=base+r2_key.split("/").map(encodeURIComponent).join("/");
@@ -42,6 +52,7 @@ Deno.serve(async req=>{
   if(d.action==="load"){
    if(typeof d.ref!=="string"||!uuid.test(d.ref))return reply({error:"Unavailable"},404);
    const v=await findCover(d.card_key,d.ref);if(!v||v.settings?.coverReady!==true||v.photo_mime!=="image/jpeg")return reply({error:"Unavailable"},404);
+   if(d.delivery==="signed-link")return reply({coverUrl:await signedCardMedia("photo/"+d.ref,v.photo_bytes,v.photo_mime)});
    return reply({coverData:"data:image/jpeg;base64,"+encode(await readCover(d.ref,v.photo_bytes))})
   }
   if(d.action!=="stage"||typeof d.coverData!=="string"||d.coverData.length>480024)return reply({error:"Invalid cover"},400);
