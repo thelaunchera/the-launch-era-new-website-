@@ -89,12 +89,12 @@ async function privateStickerRequest(path,route){
 async function privateStickerUrl(path){
  const r=await privateStickerRequest(path,'admin-original-url').catch(()=>null);
  if(r?.ok)return {data:await r.json(),error:null};
- return sb.storage.from('pop-peel-originals').createSignedUrl(path,300);
+ return {data:null,error:Error('PNG no disponible en R2. Sincroniza el archivo y reintenta.')};
 }
 async function privateStickerDownload(path){
  const r=await privateStickerRequest(path,'admin-original').catch(()=>null);
  if(r?.ok)return {data:await r.blob(),error:null};
- return sb.storage.from('pop-peel-originals').download(path);
+ return {data:null,error:Error('PNG no disponible en R2. Sincroniza el archivo y reintenta.')};
 }
 async function showRecovered(r,art,renderId){const path=recoveredPath(r);if(!path||!user)return;try{const {data,error}=await privateStickerUrl(path);if(error)throw error;if(renderId!==libraryRenderId||!art.isConnected||!user)return;const img=el('img');img.alt=r.title;img.loading='lazy';img.decoding='async';img.src=data.signedUrl;img.onerror=()=>art.replaceChildren(el('span','','No se pudo cargar el PNG privado'));art.replaceChildren(img)}catch{if(renderId===libraryRenderId&&art.isConnected)art.replaceChildren(el('span','','No se pudo cargar el PNG privado'))}}
 async function downloadRecovered(r,b){const path=recoveredPath(r);if(!path||!user)return;b.disabled=true;const original=b.textContent;b.textContent='Abriendo…';try{const {data,error}=await privateStickerDownload(path);if(error)throw error;const url=URL.createObjectURL(data),a=document.createElement('a');a.href=url;a.download=(r.title||'sticker').replace(/[^a-zA-Z0-9À-ÿ _-]/g,'').slice(0,100)+'.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000)}catch{b.textContent='Reintentar';b.disabled=false;return}b.textContent=original;b.disabled=false}
