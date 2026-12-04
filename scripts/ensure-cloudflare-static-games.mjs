@@ -1,4 +1,4 @@
-import { copyFile, cp, mkdir, readFile, rm } from "node:fs/promises";
+import { copyFile, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 const root = process.cwd();
 const gameSource = resolve(root, "public/play/sticker-studio-challenge/index.html");
@@ -32,3 +32,26 @@ for (const outputRoot of outputRoots) {
   if (!routes.exclude?.includes("/play/*")) throw new Error(`Cloudflare static route exclusion is missing in ${outputRoot}.`);
   console.log(`Verified shared compatibility assets and static game routes in ${outputRoot}`);
 }
+ // Wrangler follows Nitro's generated deployment configuration. Preserve every
+ // generated setting and opt into preview deployments without changing production.
+ const pointerPath = resolve(root, ".wrangler/deploy/config.json");
+ let configPath;
+ try {
+   const pointer = JSON.parse(await readFile(pointerPath, "utf8"));
+   if (typeof pointer.configPath !== "string") throw new Error("Invalid Wrangler deploy config pointer");
+   configPath = resolve(dirname(pointerPath), pointer.configPath);
+ } catch (error) {
+   if (error.code !== "ENOENT") throw error;
+   for (const candidate of [".output/server/wrangler.json", ".output/server/wrangler.jsonc", ".output/wrangler.json"]) {
+     try { await readFile(resolve(root, candidate)); configPath = resolve(root, candidate); break; }
+     catch (error) { if (error.code !== "ENOENT") throw error; }
+   }
+ }
+ if (configPath) {
+   const config = JSON.parse(await readFile(configPath, "utf8"));
+   config.previews ??= {};
+   await writeFile(configPath, JSON.stringify(config, null, 2) + "\n");
+   console.log("Verified Wrangler previews configuration:", configPath);
+ } else if (process.env.CF_PAGES || process.env.WORKERS_CI) {
+   throw new Error("Cloudflare build did not generate a Wrangler configuration");
+ }
