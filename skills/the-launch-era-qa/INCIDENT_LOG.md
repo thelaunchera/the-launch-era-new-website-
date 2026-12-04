@@ -1,3 +1,9 @@
+## 2026-12-04 — Legacy Gym static references (PR #912)
+- Static QA reported 16 missing assets/links across four old Gym pages. Replaced these pages with cross-domain redirects preserving query and fragment; destination files verified in dedicated repository. No QA exclusions added. CI and live browser verification pending.
+
+## 2026-12-04 — Cloudflare build after Gym separation (QA pending)
+- Cloudflare log confirms ENOENT copying retired public/apps/self-love-gym-coaching after successful Vite/Nitro compilation. Remove mandatory Coach Desk build and copy checks; retain shared compatibility assets and Sticker Quest checks, including Nitro .output/public. No public route or payment changes. Full CI and provider deployment verification pending.
+
 ### Pop & Peel — duplicate storage and R2 delivery (2026-12-03)
 
 - Verified direct Supabase reads in fitness downloads, Studio original tools, and the hero preview renderer. The existing paid sticker delivery reads R2.
