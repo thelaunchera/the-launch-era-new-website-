@@ -11,6 +11,27 @@ const cors = {
 };
 const reply = (value: unknown, status = 200) =>
   new Response(JSON.stringify(value), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+
+import { AwsClient } from "npm:aws4fetch@1.0.20";
+function r2Config(){
+ const clean=(s:string)=>s.trim().replace(/^["']|["']$/g,"").trim();
+ let endpoint=clean(Deno.env.get("R2_ENDPOINT")||"");if(/^[a-f0-9]{32}$/i.test(endpoint))endpoint="https://"+endpoint+".r2.cloudflarestorage.com";else if(!endpoint.startsWith("https://"))endpoint="https://"+endpoint;
+ const u=new URL(endpoint),accessKeyId=clean(Deno.env.get("R2_ACCESS_KEY_ID")||""),secretAccessKey=clean(Deno.env.get("R2_SECRET_ACCESS_KEY")||"");
+ if(!accessKeyId||!secretAccessKey||clean(Deno.env.get("R2_BUCKET")||"")!=="pop-peel-assets"||u.protocol!=="https:"||!/^[a-f0-9]{32}(?:\.(?:eu|us|fedramp))?\.r2\.cloudflarestorage\.com$/i.test(u.hostname)||u.port||u.username||u.password||u.search||u.hash)throw Error("R2 unavailable");
+ return {aws:new AwsClient({accessKeyId,secretAccessKey,service:"s3",region:"auto",retries:0}),base:u.origin+"/pop-peel-assets/"};
+}
+
+const digest=async(b:Uint8Array)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
+async function copyOriginalToR2(path:string,bytes:Uint8Array){
+ const {aws,base}=r2Config(),bucket="pop-peel-originals",r2_key="originals/"+path,url=base+r2_key.split("/").map(encodeURIComponent).join("/"),sha256=await digest(bytes);
+ let get=await aws.fetch(url,{signal:AbortSignal.timeout(20000)});
+ if(get.status===404){await get.body?.cancel();const put=await aws.fetch(url,{method:"PUT",headers:{"Content-Type":"image/png","If-None-Match":"*"},body:bytes,signal:AbortSignal.timeout(30000)});if(!put.ok&&put.status!==412)throw Error("R2 upload failed: "+put.status);await put.body?.cancel();get=await aws.fetch(url,{signal:AbortSignal.timeout(30000)});}
+ if(!get.ok)throw Error("R2 readback failed: "+get.status);
+ const read=new Uint8Array(await get.arrayBuffer());if(read.length!==bytes.length||await digest(read)!==sha256)throw Error("R2 existing asset differs or verification failed");
+ const now=new Date().toISOString();
+ const ledger=await fetch(project+"/rest/v1/pop_peel_r2_objects?on_conflict=bucket_id,object_path",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({bucket_id:bucket,object_path:path,r2_key,source_bytes:bytes.length,mime_type:"image/png",sha256,status:"verified",attempts:1,copied_at:now,verified_at:now,updated_at:now,consumers:["shop_catalog"]})});if(!ledger.ok)throw Error("R2 ledger update failed");await ledger.body?.cancel();
+ return {status:"verified",verified:true,error:undefined};
+}
 const safeSlug = (value: string) => value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 140);
 
 Deno.serve(async (req) => {
@@ -38,6 +59,7 @@ Deno.serve(async (req) => {
     const collectionId = String(form.get("collection_id") || "").trim() || null;
     if (!(file instanceof File) || !title || !id || !category || !/^[a-z0-9][a-z0-9_-]{0,140}$/.test(id)) return reply({ error: "Invalid sticker details" }, 400);
     if (file.size < 33 || !/\.png$/i.test(file.name)) return reply({ error: "PNG file is empty or invalid" }, 422);
+    if (file.size > 40 * 1024 * 1024) return reply({ error: "PNG must be 40 MB or smaller for automatic R2 sync." }, 413);
     if (collectionId) {
       const c = await fetch(project + "/rest/v1/collections?select=id&id=eq." + encodeURIComponent(collectionId), { headers: auth });
       if (!c.ok || !(await c.json()).length) return reply({ error: "Collection not found" }, 400);
@@ -56,14 +78,10 @@ Deno.serve(async (req) => {
     // The private bucket was configured to the current plan's 50 MB per-file maximum.
 
     const path = "catalog/" + id + ".png";
-    const storageUrl = project + "/storage/v1/object/pop-peel-originals/" + path.split("/").map(encodeURIComponent).join("/");
-    const uploaded = await fetch(storageUrl, { method: "POST", headers: { ...auth, "Content-Type": "image/png", "x-upsert": "false", "Cache-Control": "private, max-age=0" }, body: bytes });
-    if (!uploaded.ok) { await uploaded.body?.cancel(); return reply({ error: "Private storage upload failed", status: uploaded.status }, 502); }
-    await uploaded.body?.cancel();
+    const r2Copy=await copyOriginalToR2(path,bytes);
 
     const stickerRes = await fetch(project + "/rest/v1/stickers", { method: "POST", headers: { ...auth, Prefer: "return=representation" }, body: JSON.stringify({ slug: id, title, collection_id: collectionId, storage_path: path, status: "ready" }) });
     if (!stickerRes.ok) {
-      await fetch(storageUrl, { method: "DELETE", headers: auth });
       const detail = await stickerRes.text();
       return reply({ error: "Could not register sticker", detail: detail.slice(0, 180) }, 409);
     }
@@ -76,7 +94,6 @@ Deno.serve(async (req) => {
     }) });
     if (!catalogRes.ok) {
       await fetch(project + "/rest/v1/stickers?id=eq." + encodeURIComponent(sticker.id), { method: "DELETE", headers: auth });
-      await fetch(storageUrl, { method: "DELETE", headers: auth });
       const detail = await catalogRes.text();
       return reply({ error: "Could not create catalog entry", detail: detail.slice(0, 180) }, 409);
     }
@@ -102,6 +119,8 @@ Deno.serve(async (req) => {
       previewError = previewFailure instanceof Error ? previewFailure.message.slice(0, 160) : "Preview generation is still pending";
     }
 
+
+
     return reply({
       ok: true,
       sticker_id: sticker.id,
@@ -112,6 +131,9 @@ Deno.serve(async (req) => {
       bytes: bytes.length,
       preview_ready: previewReady,
       preview_qa: previewQa,
+      r2_status:r2Copy.status,
+      r2_verified:r2Copy.verified,
+      ...(r2Copy.error?{r2_message:r2Copy.error}:{}),
       ...(previewError ? { preview_message: previewError } : {}),
     });
   } catch (error) {
