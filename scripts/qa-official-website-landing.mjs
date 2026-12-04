@@ -31,7 +31,7 @@ for(const [language,paths] of Object.entries(photos))
 for(const r of routes){
  const html=readFileSync(r,'utf8');
 
- assert.doesNotMatch(html,/data-gg-offer-video|\\/demos\\/golden-grid|Golden Grid|Havana 19|SOVA/,'retired demo media and brand names must not return to the public offer landing');
+ assert.doesNotMatch(html,/data-gg-offer-video|\/demos\/golden-grid|Golden Grid|Havana 19|SOVA/,'retired demo media and brand names must not return to the public offer landing');
 
  const language=r.includes('/es/')?'es':'en';
  for(const filename of photos[language])assert.ok(html.includes(filename),language+': missing photo '+filename+' at '+r);

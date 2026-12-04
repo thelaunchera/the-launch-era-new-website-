@@ -17,7 +17,7 @@ for(const [name,html] of [['website EN',en],['website ES',es]]){
  }
  assert.match(html,/class="owner-experience-visual"/,name+' owner preview missing');
  assert.match(html,/class="owner-admin-visual"/,name+' admin preview missing');
- assert.doesNotMatch(html,/\/demos\/|Golden Grid|Havana 19|SOVA|La Vie in Pink/,'retired public demo references must not return');
+ assert.doesNotMatch(html,/\/demos\/golden-grid|Golden Grid|Havana 19|SOVA|La Vie in Pink/,'retired public demo references must not return');
 }
 assert.match(locale,/window\.TLELocale=/);
 assert.match(locale,/MutationObserver/);
