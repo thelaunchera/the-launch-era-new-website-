@@ -55,14 +55,16 @@ function isPlannedDemoImage(pathname){
 }
 function staticChecks(){
  if(!existsSync(pub))throw Error('Run this script from the website repository root');
- // Owner-approved CRUMB art direction: never re-publish the retired alternate hero.
- const retiredCrumb='CRUMB_Storefront_Hero_Blue.png';
- if(existsSync(join(pub,'demos/crumb/assets',retiredCrumb)))errors.push('Retired CRUMB hero asset was restored to the published repository');
+ // Owner-retired demo routes must not reappear in the public catalog or tree.
  const gallerySource=readFileSync(join(pub,'demos/index.html'),'utf8');
- const crumbSource=readFileSync(join(pub,'demos/crumb/index.html'),'utf8');
- if(gallerySource.includes(retiredCrumb)||crumbSource.includes(retiredCrumb))errors.push('A public CRUMB page references the forbidden archived hero');
- const approvedCrumb='CRUMB_Storefront_Approved_20261030.webp';
- if(!gallerySource.includes(approvedCrumb)||!crumbSource.includes(approvedCrumb))errors.push('CRUMB catalog and website must share the approved hero image');
+ for(const slug of ['aftr','casa-brownie','crumb','fuego-y-maiz','havana-19','lavender-edit','marea-wigs-miami','offcourt','sova','sweet-lisas-cafe','umbral']){
+  if(existsSync(join(pub,'demos',slug)))errors.push('Retired demo directory restored: '+slug);
+  if(gallerySource.includes('data-brand="'+slug+'"'))errors.push('Retired demo card restored: '+slug);
+ }
+ for(const slug of ['freska','golden-grid','ivory-and-bloom','la-vie-in-pink','pumpkins-kitchen','sneekiefs']){
+  if(!existsRoute('/demos/'+slug+'/'))errors.push('Missing retained demo route: '+slug);
+  if(!gallerySource.includes('data-brand="'+slug+'"'))errors.push('Missing retained demo card: '+slug);
+ }
  for(const policy of ['/privacy.html','/terms.html','/cookies.html','/refunds.html','/privacy-choices.html']){
    if(!gallerySource.includes('href="'+policy+'"')||!existsRoute(policy))errors.push('Gallery missing working legal link '+policy);
  }
@@ -142,7 +144,7 @@ const critical=[
  ['/client-review/','Launch Era'],['/client-legal/','policies'],
  ['/booking-flow-intake/','Booking'],['/es/booking-flow-intake/','Booking'],
  ['/booking-flow-payment-success/','Payment'],['/service-checkout/','checkout'],
- ['/demos/claudia/','Claudia'],['/demos/angela-so-fresh-clean-queen/','Angela'],
+ ['/demos/sneekiefs/','Sneekiefs'],['/demos/freska/','Freska'],['/demos/pumpkins-kitchen/','Pumpkin'],['/demos/ivory-and-bloom/','Ivory'],
  ['/command-center/lead-insights.html','Lead Insights'],
  ['/command-center/buyer-account-preview.html','Buyer Account Preview'],
  ['/cb-depot/privacy/','CB Depot'],['/cb-depot/terms/','CB Depot'],
