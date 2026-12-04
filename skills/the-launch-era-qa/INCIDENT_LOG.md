@@ -1,3 +1,6 @@
+## 2026-12-04 — Mini Planner signup image (fix in review)
+- Owner screenshot shows broken signup artwork. Current signup HTML references a dynamic mascot endpoint; HTTP failure reason not independently verified. Replaced only signup artwork with existing Pop & Peel Mini Planner product preview already present in dedicated Gym repository (JPEG blob verified). No auth, consent, email or checkout changes. CI and live browser verification pending.
+
 ## 2026-12-04 — Retired Golden Grid media remained in bilingual business landing (PR #914)
 - Symptom: the static route-integrity gate found four missing local references (image and video in EN/ES) after the public demo gallery and local assets were intentionally retired.
 - Verified root cause: both `public/website-for-your-business/index.html` and `public/es/website-for-your-business/index.html` still embedded Golden Grid campaign media and branded sample dashboard copy; the retirement commit removed `public/demos/golden-grid/` while retaining the landing section.
