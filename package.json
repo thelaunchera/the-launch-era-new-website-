@@ -11,8 +11,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "build:coach-desk": "npm --prefix apps-source/self-love-gym install --no-audit --no-fund && npm --prefix apps-source/self-love-gym run build"
+    "test:watch": "vitest"
   },
   "overrides": {
     "rolldown": "1.2.1"
