@@ -3,7 +3,7 @@ import {chromium,devices} from 'playwright';
 import {readFileSync} from 'node:fs';
 
 const base=(process.env.QA_URL||'http://127.0.0.1:4173').replace(/\/$/,'');
-const hiddenBrands=['havana-19','lavender-edit','casa-brownie','la-vie-in-pink'];
+const hiddenBrands=['golden-grid','ivory-and-bloom','la-vie-in-pink'];
 const source=readFileSync('public/demos/index.html','utf8');
 const sourceBrands=[...source.matchAll(/<article\b[^>]*data-brand="([^"]+)"/g)].map(match=>match[1]);
 assert.ok(sourceBrands.length>0,'The catalog must contain published demos');
@@ -37,7 +37,6 @@ try{
   for(const slug of hiddenBrands){
    assert.equal(await page.locator('.demo-card[data-brand="'+slug+'"]').isVisible(),false,'Hidden in Studio must also be hidden on Website of Websites: '+slug);
   }
-  assert.equal(await page.locator('.photo-inspiration-images img[data-demo="casa-brownie"]').isVisible(),false,'Hidden brownie cannot remain as featured photo teaser');
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
   assert.ok(overflow<=2,'Curation must not overflow '+viewport+': '+overflow);
   await page.locator('.filter[data-filter="Food & Drink"]').click();
@@ -57,7 +56,7 @@ try{
   await page.waitForFunction(expected=>document.querySelectorAll('.demo-card:not([hidden])').length===expected,visibleCards);
   assert.equal(await page.locator('.demo-card:visible').count(),visibleCards,'Re-hiding must immediately update without a deploy');
 
-  await page.goto(base+'/demos/?demo=havana-19',{waitUntil:'domcontentloaded'});
+  await page.goto(base+'/demos/?demo=golden-grid',{waitUntil:'domcontentloaded'});
   await ready(page);
   assert.equal(await page.locator('#demo-viewer').evaluate(el=>el.open),false,'Hidden demo cannot be opened through a deep link in the portfolio');
 

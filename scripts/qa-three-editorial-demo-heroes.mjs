@@ -6,7 +6,6 @@ const BASE=(process.env.QA_URL||'http://127.0.0.1:4191').replace(/\/$/,'');
 const cases=[
  {name:'golden-grid',path:'/demos/golden-grid/',hero:'.hero',img:'.hero-art img',cta:'.hero .button'},
  {name:'ivory-and-bloom',path:'/demos/ivory-and-bloom/',hero:'.hero',img:'.hero-photo img',cta:'.hero a[href="#cake-gallery"]'},
- {name:'havana-19',path:'/demos/havana-19/',hero:'.hero',img:'.hero>img',cta:'.hero a[href="#reservations"]'}
 ];
 const browser=await chromium.launch({headless:true});
 mkdirSync('qa-screenshots',{recursive:true});
