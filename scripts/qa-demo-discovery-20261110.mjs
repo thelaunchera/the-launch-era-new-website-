@@ -7,6 +7,7 @@ const { chromium, webkit } = createRequire(import.meta.url)(process.env.PLAYWRIG
 const root=process.cwd(), secondary=process.env.SECONDARY_ROOT||path.resolve(root,'../secondary'), jaramillo=process.env.JARAMILLO_ROOT||path.resolve(root,'../jaramillo');
 const asset=fs.readFileSync('public/assets/tle-demo-discovery-20261110.js','utf8');
 const configs=JSON.parse(asset.split('/* CONFIG_START */')[1].split('/* CONFIG_END */')[0]);
+const retainedPrimary=new Set(['freska','sneekiefs','golden-grid','ivory-and-bloom','la-vie-in-pink','pumpkins-kitchen','experience-cleaning']);
 const secondaryBrands=['wok-social','seasonal-brew','yummm','soluna-yoga','nail-room','jaramillo-boutique'];
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.mp4':'video/mp4','.json':'application/json','.woff2':'font/woff2'};
 function localFile(url){const name=decodeURIComponent(new URL(url,'http://localhost').pathname);let file;if(name.startsWith('/secondary/jaramillo-boutique/'))file=path.join(jaramillo,'demos',name.slice('/secondary/'.length));else if(name.startsWith('/secondary/assets/'))file=path.join(secondary,'assets',name.slice('/secondary/assets/'.length));else if(name.startsWith('/secondary/'))file=path.join(secondary,'demos',name.slice('/secondary/'.length));else file=path.join(root,'public',name);if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');return file;}
@@ -14,7 +15,7 @@ const server=http.createServer((req,res)=>{const file=localFile(req.url);if(!fs.
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
 const out='qa-artifacts/demo-discovery';fs.mkdirSync(out,{recursive:true});const report=[];
 const engine=process.env.BROWSER==='webkit'?webkit:chromium;const browser=await engine.launch({headless:true});
-try{for(const width of [375,1440])for(const [brand,cfg]of Object.entries(configs).sort(([a],[b])=>(a==='jaramillo-boutique'?-1:b==='jaramillo-boutique'?1:0))){
+try{for(const width of [375,1440])for(const [brand,cfg]of Object.entries(configs).filter(([brand])=>retainedPrimary.has(brand)||secondaryBrands.includes(brand)).sort(([a],[b])=>(a==='jaramillo-boutique'?-1:b==='jaramillo-boutique'?1:0))){
 const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/*',async route=>{const u=new URL(route.request().url());if(u.origin===origin)return route.continue();if(u.hostname==='thelaunchera.com'){const file=localFile(u.pathname);if(fs.existsSync(file))return route.fulfill({path:file,contentType:mime[path.extname(file)]});}return route.abort()});
 const url=origin+(secondaryBrands.includes(brand)?'/secondary/'+brand+'/':brand==='experience-cleaning'?'/experience-cleaning/':'/demos/'+brand+'/');
