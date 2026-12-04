@@ -78,7 +78,7 @@ Deno.serve(async (req: Request) => {
   try {
     const r2 = r2Client();
     if (req.method === "GET") {
-      const asset = await r2.aws.fetch(r2.target(key), { signal: AbortSignal.timeout(20000), redirect: "error" });
+      const asset = await r2.aws.fetch(r2.target(key), { method: "HEAD", signal: AbortSignal.timeout(20000), redirect: "error" });
       if (!asset.ok) {
         const status = asset.status === 404 ? 404 : 502;
         await asset.body?.cancel();
@@ -89,14 +89,12 @@ Deno.serve(async (req: Request) => {
         await asset.body?.cancel();
         return json({ error: "Stored planner preview is invalid" }, 502, origin);
       }
+      const signed = await r2.aws.sign(new Request(r2.target(key)+"?X-Amz-Expires=300",{method:"GET"}),{aws:{signQuery:true}});
       const headers = new Headers(responseHeaders(origin));
-      headers.set("Content-Type", type);
-      headers.set("Cache-Control", "no-cache, max-age=0, must-revalidate");
-      const length = asset.headers.get("content-length");
-      const etag = asset.headers.get("etag");
-      if (length) headers.set("Content-Length", length);
-      if (etag) headers.set("ETag", etag);
-      return new Response(asset.body, { status: 200, headers });
+      headers.set("Location",signed.url);
+      headers.set("Cache-Control","no-store");
+      headers.set("Referrer-Policy","no-referrer");
+      return new Response(null,{status:302,headers});
     }
 
     if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
