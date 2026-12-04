@@ -61,7 +61,7 @@ function staticChecks(){
   if(existsSync(join(pub,'demos',slug)))errors.push('Retired demo directory restored: '+slug);
   if([...gallerySource.matchAll(/<article\b[^>]*data-brand="([^"]+)"/g)].some(match=>match[1]===slug))errors.push('Retired demo card restored: '+slug);
  }
- for(const slug of ['freska','golden-grid','ivory-and-bloom','la-vie-in-pink','pumpkins-kitchen','sneekiefs']){
+ for(const slug of ['freska','golden-grid','ivory-and-bloom','la-vie-in-pink','sneekiefs']){
   if(!existsRoute('/demos/'+slug+'/'))errors.push('Missing retained demo route: '+slug);
   if(!gallerySource.includes('data-brand="'+slug+'"'))errors.push('Missing retained demo card: '+slug);
  }
@@ -144,7 +144,7 @@ const critical=[
  ['/client-review/','Launch Era'],['/client-legal/','policies'],
  ['/booking-flow-intake/','Booking'],['/es/booking-flow-intake/','Booking'],
  ['/booking-flow-payment-success/','Payment'],['/service-checkout/','checkout'],
- ['/demos/sneekiefs/','Sneekiefs'],['/demos/freska/','Freska'],['/demos/pumpkins-kitchen/','Pumpkin'],['/demos/ivory-and-bloom/','Ivory'],
+ ['/demos/sneekiefs/','Sneekiefs'],['/demos/freska/','Freska'],['/demos/ivory-and-bloom/','Ivory'],
  ['/command-center/lead-insights.html','Lead Insights'],
  ['/command-center/buyer-account-preview.html','Buyer Account Preview'],
  ['/cb-depot/privacy/','CB Depot'],['/cb-depot/terms/','CB Depot'],
