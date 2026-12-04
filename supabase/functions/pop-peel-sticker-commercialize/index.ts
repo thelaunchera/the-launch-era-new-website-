@@ -4,7 +4,6 @@ const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
 const cors={"Access-Control-Allow-Origin":"https://thelaunchera.com","Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","X-Content-Type-Options":"nosniff"};
 const reply=(v:unknown,s=200)=>new Response(JSON.stringify(v),{status:s,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
 const authHeaders=()=>({apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"});
-const objectUrl=(p:string)=>project+"/storage/v1/object/pop-peel-originals/"+p.split("/").map(encodeURIComponent).join("/");
 const importDriveOriginal=async(stickerId:string,driveFileUrl:string):Promise<{bytes:Uint8Array;path:string}>=>{
  let driveId="";
  try{const u=new URL(driveFileUrl);if(u.protocol==="https:"&&u.hostname==="drive.google.com"){driveId=u.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)/)?.[1]||(u.pathname==="/uc"?u.searchParams.get("id")||"":"");}}catch{}
@@ -71,7 +70,7 @@ async function readOriginal(path:string):Promise<Response>{
   if(bytes.length!==Number(row.source_bytes)||await digest(bytes)!==row.sha256)throw Error("Original integrity check failed");
   return new Response(bytes);
  }
- return fetch(objectUrl(path),{headers:authHeaders(),signal:AbortSignal.timeout(30000)});
+ return new Response("Verified R2 original unavailable",{status:404});
 }
 const isPng=(b:Uint8Array)=>b.length>=33&&b[0]===137&&b[1]===80&&b[2]===78&&b[3]===71&&b[4]===13&&b[5]===10&&b[6]===26&&b[7]===10;
 const hex=(b:ArrayBuffer)=>Array.from(new Uint8Array(b)).map(v=>v.toString(16).padStart(2,"0")).join("");
