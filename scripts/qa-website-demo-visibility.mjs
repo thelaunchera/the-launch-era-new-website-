@@ -24,7 +24,7 @@ assert.match(lib,/portfolio\.subscribe\(applyPortfolioSelection\)/);
 assert.match(lib,/hiddenPortfolioDemos\.has\(slug\)/);
 assert.match(lib,/\.photo-inspiration-images img\[data-demo\]/);
 assert.match(en,/data-demo="ivory-and-bloom"/);
-assert.match(es,/data-demo="sova"/);
+assert.match(es,/data-demo="ivory-and-bloom"/);
 assert.ok(!js.includes('service_role'),'Never send a secret key to visitors');
 
 function testContext(fetcher){
@@ -37,13 +37,13 @@ function testContext(fetcher){
  return sandbox.window.TLEWebsiteDemoVisibility;
 }
 const success=testContext(async()=>({ok:true,json:async()=>[
- {demo_id:'havana-19',visible:false},{demo_id:'casa-brownie',visible:false},
- {demo_id:'sova',visible:true}
+ {demo_id:'freska',visible:false},{demo_id:'golden-grid',visible:false},
+ {demo_id:'ivory-and-bloom',visible:true}
 ]}));
 const hidden=await success.ready;
-assert.equal(hidden.has('havana-19'),true);
-assert.equal(hidden.has('casa-brownie'),true);
-assert.equal(hidden.has('sova'),false);
+assert.equal(hidden.has('freska'),true);
+assert.equal(hidden.has('golden-grid'),true);
+assert.equal(hidden.has('ivory-and-bloom'),false);
 const failure=testContext(async()=>{throw Error('Simulated offline');});
 assert.equal(await failure.ready,null,'An unreachable visibility service must never mean show all demos');
 const serverError=testContext(async()=>({ok:false,status:503}));
