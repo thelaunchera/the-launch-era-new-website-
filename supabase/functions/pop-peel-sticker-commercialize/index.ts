@@ -149,6 +149,6 @@ Deno.serve(async req=>{
   }
   const created=(await insertRes.json())[0];
 
-  return reply({ok:true,r2_status:r2Copy.status,r2_verified:r2Copy.verified,,public_id:created.public_id,display_number:created.display_number,review_state:created.review_state,published:created.published,sale_enabled:created.sale_enabled,storage_path:created.storage_path,width,height});
+  return reply({ok:true,r2_status:r2Copy.status,r2_verified:r2Copy.verified,public_id:created.public_id,display_number:created.display_number,review_state:created.review_state,published:created.published,sale_enabled:created.sale_enabled,storage_path:created.storage_path,width,height});
  }catch(error){return reply({error:error instanceof Error?error.message.slice(0,180):"Commercial listing failed"},500);}
 });
