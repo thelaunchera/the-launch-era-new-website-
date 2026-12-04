@@ -67,7 +67,7 @@ en:{
  aiPhotoExisting:'Enhance my existing product photography',
  aiPhotoBackdrop:'Clean background / premium studio look',
  aiPhotoCampaign:'Editorial product campaign concept',
- aiPhotoReference:'Example code from the gallery (optional)',
+ aiPhotoReference:'Visual reference (optional)',
  aiPhotoReview:'Request only — no automatic generation. We will confirm the scope before creating images. Add an original product photo above or share a Drive link.',
  photoPickerTitle:'Choose your photo style',photoPickerHelp:'Your website setup stays on this page. Choose a photo or close to continue editing.',photoPickerClose:'Close',
   security:'Do not send passwords, credit card details or security codes.'
@@ -228,59 +228,6 @@ function updatePhotoChoice(){
  if(!checked&&field)field.value='';
  const kind=form.elements.namedItem('industry')?.value||'';
  const category={restaurant:'food',cafe:'bakery',retail:'retail',cleaning:'cleaning',beauty:'beauty',wellness:'beauty',professional:'services'}[kind]||'all';
- const gallery=$('ai-photo-gallery-link');
- if(gallery)gallery.href='/demos/?category='+encodeURIComponent(category)+'&lang='+encodeURIComponent(lang());
-}
-
-/* Photo gallery appears *over* the paid intake; users never leave its URL.
- * Image selection is posted only between same-origin gallery and intake iframe.
- */
-const pickerDialog=$('photo-picker-dialog');
-const pickerFrame=$('photo-picker-frame');
-const pickerLink=$('ai-photo-gallery-link');
-const pickerClose=$('photo-picker-close');
-let previousPickerFocus=null,previousScrollLock=null;
-function closePhotoPicker(){
- if(!pickerDialog?.open)return;
- pickerDialog.close();
-}
-if(pickerDialog&&pickerFrame&&pickerLink&&pickerClose){
- pickerLink.addEventListener('click',event=>{
-  // The ordinary link remains a usable new-tab fallback if <dialog> isn't supported.
-  if(typeof pickerDialog.showModal!=='function')return;
-  event.preventDefault();
-  previousPickerFocus=document.activeElement;
-  const url=new URL(pickerLink.href,location.origin);
-  if(url.origin!==location.origin||url.pathname!=='/demos/')return;
-  url.searchParams.set('picker','1');
-  url.searchParams.set('lang',lang());
-  pickerFrame.src=url.pathname+url.search;
-  previousScrollLock=document.documentElement.style.overflow;
-  document.documentElement.style.overflow='hidden';
-  pickerDialog.showModal();
-  pickerClose.focus({preventScroll:true});
- });
- pickerClose.addEventListener('click',closePhotoPicker);
- pickerDialog.addEventListener('click',event=>{if(event.target===pickerDialog)closePhotoPicker()});
- pickerDialog.addEventListener('close',()=>{
-  document.documentElement.style.overflow=previousScrollLock??'';
-  pickerFrame.src='about:blank';
-  if(previousPickerFocus&&previousPickerFocus.isConnected)previousPickerFocus.focus({preventScroll:true});
-  previousPickerFocus=null;previousScrollLock=null;
- });
- window.addEventListener('message',event=>{
-  if(event.origin!==location.origin||event.source!==pickerFrame.contentWindow)return;
-  const data=event.data;
-  if(!data||data.type!=='tle:photo-gallery:select'||!(/^(?:FD|BK|PR|BT|CL|SV)-\d{2}$/.test(String(data.code||''))))return;
-  if(!pickerDialog.open)return;
-  const code=String(data.code);
-  const ref=field('ai_photo_reference');
-  if(ref)ref.value=code;
-  const checkbox=$('ai-photo-optin');
-  if(checkbox&&!checkbox.checked)checkbox.checked=true;
-  updatePhotoChoice();
-  closePhotoPicker();
- });
 }
 
 $('ai-photo-optin')?.addEventListener('change',updatePhotoChoice);

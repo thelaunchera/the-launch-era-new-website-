@@ -126,7 +126,7 @@
   <input type="checkbox" id="ai-photo-optin" name="ai_photo_request" value="yes">
   <span><strong data-i18n="aiPhotoQuestion">Want more polished product photos with AI?</strong><small data-i18n="aiPhotoHint">Optional: tell us if you want professional-looking product or service imagery for your new website.</small></span>
  </label>
- <a id="ai-photo-gallery-link" class="ai-photo-gallery-link" href="/demos/?lang=en" target="_blank" rel="noopener noreferrer"><span data-i18n="aiPhotoBrowse">Browse our AI photo inspiration library</span><span aria-hidden="true">↗</span></a>
+ 
  <div id="ai-photo-details" class="ai-photo-details" hidden>
   <label class="field"><span data-i18n="aiPhotoGoal">What should we improve?</span>
    <select name="ai_photo_goal" id="ai-photo-goal">
@@ -135,7 +135,7 @@
     <option value="editorial_campaign" data-i18n="aiPhotoCampaign">Create editorial product campaign concepts</option>
    </select>
   </label>
-  <label class="field"><span data-i18n="aiPhotoReference">Example code from the gallery (optional)</span>
+  <label class="field"><span data-i18n="aiPhotoReference">Visual reference (optional)</span>
    <input type="text" name="ai_photo_reference" id="ai-photo-reference" maxlength="80" placeholder="e.g., FD-01" autocomplete="off">
   </label>
   <p class="ai-photo-disclaimer" data-i18n="aiPhotoReview">This is a request for review, not automatic image generation. We will confirm the photo scope before creating anything. Please provide an original product photo using the upload or Drive link above.</p>
@@ -191,12 +191,6 @@
   </div>
  </section>
 </main><footer>Powered by The Launch Era</footer>
-<dialog id="photo-picker-dialog" class="tle-photo-picker" aria-labelledby="photo-picker-heading" aria-describedby="photo-picker-description">
- <div class="tle-photo-picker-topbar">
-  <div><span class="tle-photo-picker-eyebrow">THE LAUNCH ERA · PHOTO COLLECTION</span><h2 id="photo-picker-heading" data-i18n="photoPickerTitle">Choose a photo style</h2><p id="photo-picker-description" data-i18n="photoPickerHelp">Your website setup stays on this page. Pick a photo or close to keep editing.</p></div>
-  <button type="button" id="photo-picker-close" class="tle-photo-picker-close" aria-label="Close photo gallery">× <span data-i18n="photoPickerClose">Close</span></button>
- </div>
- <iframe id="photo-picker-frame" title="The Launch Era photo inspiration gallery" src="about:blank" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-</dialog>
+
 <script defer src="/assets/tle-global-legal-footer-20261109.js"></script>
 </body></html>
