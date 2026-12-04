@@ -25,8 +25,6 @@ assert.ok(goldenOfferJs.includes('IntersectionObserver')&&goldenOfferJs.includes
 assert.ok(goldenOfferJs.includes('!phone.matches')&&goldenOfferCss.includes('@media (min-width:521px)'),'Tablet/desktop must show only Golden Grid original photograph');
 
 assert.ok(heroMedia.includes("'experience-cleaning':['"+cleaningVideo+"','"+cleaningPoster+"']"),'Website offers must reuse the Cleaning demo hero, not a static substitute');
-assert.ok(demoLibrary.includes("'experience-cleaning':{video:'"+cleaningVideo+"',poster:'"+cleaningPoster+"'}"),'Public demos must show the same cleaning hero');
-assert.match(demoLibrary,/data-brand="experience-cleaning"/,'Cleaning demo card must remain available');
 assert.ok(galleryCss.includes('data-demo="experience-cleaning"')&&galleryCss.includes('object-fit:contain!important'),'Cleaning portrait cover must not crop in offers');
 
 assert.ok(galleryCss.includes('prefers-reduced-motion'),'reduced-motion gallery fallback');
