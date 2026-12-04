@@ -2025,3 +2025,11 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 - 2026-12-03 follow-up: production `slg_product_settings.app_url` values are now `https://gym.thelaunchera.com/workout/` for `self-love-gym-free` and `https://gym.thelaunchera.com/eating/` for `better-eating`. Both remain published, free and email-authenticated. This updates Supabase Auth return destinations from the previous `app.thelaunchera.com/self-love-gym/` and `thelaunchera.com/eating/` routes.
 - 2026-12-03 follow-up: `coach-stripe-connect` now returns onboarding to `https://gym.thelaunchera.com/apps/self-love-gym/`; Gym origin added to its CORS allowlist. Legacy origins remain temporarily allowed pending redirects.
 - 2026-12-03 follow-up: Workout canonical/Open Graph/structured URL metadata now points to `https://gym.thelaunchera.com/workout/`; regression assertion added.
+
+## 2026-12-04 — Permanent Pop & Peel email brand assets
+
+- Public horizontal email logo: `/pop-and-peel/assets/checkout-logo.png` (original PNG; email and Stripe Checkout branding).
+- Public square brand icon: `/pop-and-peel/assets/pop-peel-icon.png` (approved original converted from the supplied JPEG to PNG).
+- Private Studio icon: `/pop-and-peel/assets/studio-icon.png` (approved original converted from the supplied JPEG to PNG).
+- Email generators and automation templates must use `https://thelaunchera.com/pop-and-peel/assets/checkout-logo.png?v=20261204`.
+- This release changes only brand images and email HTML. Storefront routes, freebie delivery, consent, unsubscribe, paid delivery and security contracts are unchanged.

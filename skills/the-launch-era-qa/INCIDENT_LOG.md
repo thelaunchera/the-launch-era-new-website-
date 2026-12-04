@@ -2238,3 +2238,11 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Corrected Workout canonical/Open Graph/structured metadata from the landing URL to its own `/workout/` route and added a static QA assertion.
 - Focused CI for commit `29b05b14fb2dc592d47b6ceb9834c5f7e541cbe1` passed; Pages build succeeded and deployment was queued at the last check. The newer Stripe Connect commit's CI was still running at the last check.
 - Public-route click-through remains pending; do not delete legacy copies or remove old CORS origins until live route and auth callback tests pass.
+
+## 2026-12-04 — Pop & Peel / Self Love Gym email logos missing or inconsistent
+
+- **Symptom:** `/pop-and-peel/assets/checkout-logo.png` returned 404; Self Love Gym's landing used an embedded WebP; automated email sources referenced the missing PNG, the old Pop & Peel SVG, the Gym favicon, or had no brand image.
+- **Cause:** the approved originals had not been committed as repository PNG assets and downstream Resend, Supabase and Make HTML still referenced historical paths.
+- **Resolution:** committed each approved original to its brand repository, changed email HTML to versioned permanent public PNG URLs, preserved template IDs/aliases/variables and automation delivery logic, and removed the embedded Gym WebP reference.
+- **Protected behavior:** Pink Sticker Collection delivery/popup, prices, Stripe, consent, unsubscribe, access control and customer data were not changed.
+- **Required verification:** PNG signature/content type on both public domains; GitHub Actions and Pages; published Resend template readback; Supabase Edge Function version/source readback; Make scenario configuration, connections, schedules and recent execution status.
