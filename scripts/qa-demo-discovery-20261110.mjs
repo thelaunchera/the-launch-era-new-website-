@@ -7,7 +7,7 @@ const { chromium, webkit } = createRequire(import.meta.url)(process.env.PLAYWRIG
 const root=process.cwd(), secondary=process.env.SECONDARY_ROOT||path.resolve(root,'../secondary'), jaramillo=process.env.JARAMILLO_ROOT||path.resolve(root,'../jaramillo');
 const asset=fs.readFileSync('public/assets/tle-demo-discovery-20261110.js','utf8');
 const configs=JSON.parse(asset.split('/* CONFIG_START */')[1].split('/* CONFIG_END */')[0]);
-const retainedPrimary=new Set(['freska','sneekiefs','golden-grid','ivory-and-bloom','la-vie-in-pink','pumpkins-kitchen','experience-cleaning']);
+const retainedPrimary=new Set(['freska','sneekiefs','golden-grid','ivory-and-bloom','la-vie-in-pink','experience-cleaning']);
 const secondaryBrands=['wok-social','seasonal-brew','yummm','soluna-yoga','nail-room','jaramillo-boutique'];
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.mp4':'video/mp4','.json':'application/json','.woff2':'font/woff2'};
 function localFile(url){const name=decodeURIComponent(new URL(url,'http://localhost').pathname);let file;if(name.startsWith('/secondary/jaramillo-boutique/'))file=path.join(jaramillo,'demos',name.slice('/secondary/'.length));else if(name.startsWith('/secondary/assets/'))file=path.join(secondary,'assets',name.slice('/secondary/assets/'.length));else if(name.startsWith('/secondary/'))file=path.join(secondary,'demos',name.slice('/secondary/'.length));else file=path.join(root,'public',name);if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');return file;}
