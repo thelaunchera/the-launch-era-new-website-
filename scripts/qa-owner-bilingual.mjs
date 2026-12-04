@@ -9,7 +9,6 @@ import {Script,createContext} from "node:vm";
 
 const read=p=>readFileSync(p,"utf8");
 const lib=read("public/demos/index.html");
-const owner=read("public/demos/owner-center/index.html");
 const english=read("public/website-for-your-business/index.html");
 const spanish=read("public/es/website-for-your-business/index.html");
 const locale=read("public/assets/tle-demo-locale-20261108.js");
@@ -54,16 +53,7 @@ assert.ok((spanish.match(/href="\/demos\/\?demo=[^"]+lang=es/g)||[]).length>=7,"
 assert.match(spanish,/\.owner-experience-layout/);
 
 assert.match(lib,/src="\/assets\/tle-demo-locale-20261108\.js"/);
-assert.match(owner,/src="\/assets\/tle-demo-locale-20261108\.js"/);
 assert.match(lib,/TLELocale\?\.init\("library"\)/);
-assert.match(owner,/TLELocale\?\.init\("owner"\)/);
-assert.match(owner,/TLELocale\?\.apply\(\$\("#catalog-list"\)\)/);
-assert.match(owner,/TLELocale\?\.apply\(\$\("#small-preview"\)\)/);
-assert.match(owner,/TLELocale\?\.apply\(\$\("#requests-list"\)\)/);
-assert.match(owner,/\?demo="\+encodeURIComponent\(current\)/,"Return must preserve selected demo");
-assert.ok(owner.includes('"&lang=es"')&&(owner.includes('window.TLELocale?.isEs')||owner.includes('new URLSearchParams(location.search).get("lang")==="es"')),"Owner return must preserve Spanish language");
-assert.match(owner,/localStorage\.setItem\(key\(\),JSON\.stringify\(items\)\)/);
-assert.doesNotMatch(owner,/\bfetch\s*\(/);
 
 const cards=[...lib.matchAll(/<article\b[^>]*data-brand="([^"]+)"[^>]*>[\s\S]*?<\/article>/g)];
 const linked=new Map();
@@ -76,13 +66,5 @@ for(const [,slug] of cards){
 assert.ok(cards.length>0,"The published portfolio must contain demos");
 assert.equal(new Set(cards.map(([,slug])=>slug)).size,cards.length,"Each portfolio demo must have a unique brand ID");
 for(const slug of ["nail-room","sneekiefs","freska"])assert.ok(cards.some(([,brand])=>brand===slug),"Keep approved demo "+slug);
-assert.ok(linked.size>0,"The Owner Center must keep its linked demo examples");
-const themes=[...owner.matchAll(/^ "([a-z0-9-]+)":\{name:/gm)].map(x=>x[1]);
-assert.deepEqual([...linked.keys()].sort(),themes.sort(),"No owner brand can go missing");
-for(const [slug,href] of linked)assert.equal(href,"/demos/owner-center/?demo="+slug,"Canonically mapped brand "+slug);
-
-assert.match(lib,/approvedOwnerReturnRoutes/);
-assert.match(owner,/allowedOwnerReturnTo/);
-assert.match(lib,/ownerReturnRouteForDemo/);
-assert.match(owner,/safeOwnerEntryReturnTo/);
-console.log(`PASS: bilingual menus and services, ${linked.size} owners, ${cards.length} demos, Spanish homepage links, locale return paths and no live API.`);
+assert.equal(linked.size,0,'Retired owner links must not return');
+console.log(`PASS: ${cards.length} unique portfolio cards and bilingual locale`);
