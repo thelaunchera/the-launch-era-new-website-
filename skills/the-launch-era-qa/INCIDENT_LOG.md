@@ -1,3 +1,9 @@
+## 2026-12-04 — Retired Golden Grid media remained in bilingual business landing (PR #914)
+- Symptom: the static route-integrity gate found four missing local references (image and video in EN/ES) after the public demo gallery and local assets were intentionally retired.
+- Verified root cause: both `public/website-for-your-business/index.html` and `public/es/website-for-your-business/index.html` still embedded Golden Grid campaign media and branded sample dashboard copy; the retirement commit removed `public/demos/golden-grid/` while retaining the landing section.
+- Resolution in PR #914: remove the stale Golden Grid media panel and replace the brand-specific sample with a neutral, bilingual illustrative business admin preview. Keep the existing landing route and interactive customer journey unchanged. No archived demo assets were restored and no QA exclusions were added.
+- Regression: rerun `node scripts/qa-route-integrity.mjs --static`, Pop & Peel commerce QA, protected Christmas game QA and GitHub Pages build. Live/browser verification remains pending until the checks finish and the public route is checked.
+
 ## 2026-12-04 — Legacy Gym static references (PR #912)
 - Static QA reported 16 missing assets/links across four old Gym pages. Replaced these pages with cross-domain redirects preserving query and fragment; destination files verified in dedicated repository. No QA exclusions added. CI and live browser verification pending.
 
