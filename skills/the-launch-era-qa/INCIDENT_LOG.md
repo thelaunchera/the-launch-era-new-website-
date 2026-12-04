@@ -1,3 +1,9 @@
+## 2026-12-04 — Retired Golden Grid media remained in bilingual business landing (PR #914)
+- Symptom: the static route-integrity gate found four missing local references (image and video in EN/ES) after the public demo gallery and local assets were intentionally retired.
+- Verified root cause: both `public/website-for-your-business/index.html` and `public/es/website-for-your-business/index.html` still embedded Golden Grid campaign media and branded sample dashboard copy; the retirement commit removed `public/demos/golden-grid/` while retaining the landing section.
+- Resolution in PR #914: remove the stale Golden Grid media panel and replace the brand-specific sample with a neutral, bilingual illustrative business admin preview. Keep the existing landing route and interactive customer journey unchanged. No archived demo assets were restored and no QA exclusions were added.
+- Regression: align checkout/landing, bilingual owner-preview, 404 and legal-footer QA with the owner-approved retired-demo state; tests now assert that deleted public demo routes and Golden Grid/Havana/SOVA references stay absent rather than requiring archived assets. Rerun `node scripts/qa-route-integrity.mjs --static`, Pop & Peel commerce QA, protected Christmas game QA and GitHub Pages build. Live/browser verification remains pending until the checks finish and the public route is checked.
+
 ## 2026-12-04 — Legacy Gym static references (PR #912)
 - Static QA reported 16 missing assets/links across four old Gym pages. Replaced these pages with cross-domain redirects preserving query and fragment; destination files verified in dedicated repository. No QA exclusions added. CI and live browser verification pending.
 
@@ -2229,9 +2235,3 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - Corrected Workout canonical/Open Graph/structured metadata from the landing URL to its own `/workout/` route and added a static QA assertion.
 - Focused CI for commit `29b05b14fb2dc592d47b6ceb9834c5f7e541cbe1` passed; Pages build succeeded and deployment was queued at the last check. The newer Stripe Connect commit's CI was still running at the last check.
 - Public-route click-through remains pending; do not delete legacy copies or remove old CORS origins until live route and auth callback tests pass.
-
-## 2026-12-04 — Website-for-your-business CI referenced retired Golden Grid demo assets (FIX CANDIDATE)
-- Symptom: Pop & Peel commerce QA failed `qa-route-integrity.mjs --static` with four missing asset references (Golden Grid image and video) in the English and Spanish `/website-for-your-business/` pages.
-- Verified root cause: both public pages still contained a Golden Grid customer showcase after the demo assets were retired. The referenced PNG and MP4 are absent from the current tree; the failures were unrelated to the planner hero change.
-- Resolution candidate: replace the retired brand-specific customer/video mockup with a neutral, CSS-only illustrative website preview in both languages; generalize the adjacent owner dashboard sample. No demo assets are restored and no live booking, checkout, or customer data is touched.
-- Verification pending: rerun static route-integrity, relevant CI, GitHub Pages deploy and live URL checks. Do not claim release complete until those checks pass.

@@ -19,11 +19,6 @@
 .tle-universal .owner-visual-subtitle{font:500 10px/1.5 'Prompt',Arial,sans-serif;color:#706960;text-align:right}
 .tle-universal .owner-customer-visual{height:auto;aspect-ratio:auto;overflow:hidden;border-radius:15px;background:#aee0ee;box-shadow:none}
 .tle-universal .owner-customer-visual img{width:100%;height:auto;aspect-ratio:auto;display:block;object-fit:contain;object-position:center;max-height:none}
-.tle-universal .owner-preview-screen{box-sizing:border-box;min-height:250px;padding:clamp(22px,4vw,42px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:15px;background:linear-gradient(145deg,#f7eee4 0%,#e8d9c8 100%);color:#29231f}
-.tle-universal .owner-preview-brand{font:700 10px/1.4 Prompt,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#75604d}
-.tle-universal .owner-preview-screen strong{max-width:360px;font:400 clamp(25px,3vw,38px)/1.12 Georgia,serif;letter-spacing:-.035em}
-.tle-universal .owner-preview-screen>span:not(.owner-preview-brand):not(.owner-preview-link){max-width:310px;font:400 12px/1.7 Prompt,Arial,sans-serif;color:#64584d}
-.tle-universal .owner-preview-link{display:inline-flex;padding:10px 17px;border-radius:99px;background:#191919;color:#fff;font:600 10px/1.3 Prompt,Arial,sans-serif}
 .tle-universal .owner-admin-visual{position:relative;background:#191919;color:#fff;border-radius:23px;padding:clamp(19px,2.2vw,29px);margin:0;box-shadow:0 16px 36px #1919191b;min-width:0}
 .tle-universal .owner-admin-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .tle-universal .owner-admin-overline{font:700 10px/1.4 'Prompt',Arial,sans-serif;letter-spacing:.11em;color:#F2D85B}
@@ -52,6 +47,8 @@
 @media(max-width:860px){.tle-universal .owner-experience-layout{grid-template-columns:1fr;gap:31px}.tle-universal .owner-experience-visual{max-width:610px;margin:auto}}
 @media(max-width:480px){.tle-universal .owner-experience{padding:66px 0 76px}.tle-universal .owner-experience-copy h2{font-size:clamp(34px,10vw,46px);letter-spacing:-.045em}.tle-universal .owner-experience-eyebrow{letter-spacing:.1em;font-size:9px;margin-bottom:19px}.tle-universal a.owner-experience-cta{width:100%;font-size:14px;min-height:54px;justify-content:center;padding:15px 20px}.tle-universal .owner-experience-visual{gap:14px}.tle-universal .owner-customer-frame{padding:8px;border-radius:19px}.tle-universal .owner-customer-visual{border-radius:12px}.tle-universal .owner-admin-visual{padding:20px 17px;border-radius:18px}.tle-universal .owner-admin-product{gap:10px}.tle-universal .owner-admin-visual .owner-admin-brand{font-size:30px}}
 @media(prefers-reduced-motion:reduce){.owner-experience-cta{transition:none}}
+
+@media(min-width:1100px){.tle-universal .owner-experience-visual{grid-template-columns:minmax(0,1fr);max-width:520px;margin-left:auto}}
 </style><style id="tle-raspberry-showcase">
 /* Contrast-led raspberry accents within this one editorial section only. */
 .tle-universal .owner-experience{background:#FEFDFE;border-block-color:#F1DFE8}
@@ -85,18 +82,14 @@
    <p>Una experiencia bonita para tus clientes. Un solo lugar para gestionar solicitudes, productos y precios.</p>
    
   </div>
-  <div class="owner-experience-visual" role="group" aria-label="Vista ilustrativa del website del cliente y su panel de administración">
-   <div class="owner-customer-frame">
-    <div class="owner-visual-top"><span class="owner-visual-label">VISTA DEL CLIENTE</span><span class="owner-visual-subtitle">Un website acogedor para tu negocio</span></div>
-    <div class="owner-customer-visual owner-preview-screen" aria-label="Vista ilustrativa del website"><span class="owner-preview-brand">TU NEGOCIO</span><strong>Un poco más fácil, cada día.</strong><span>Explora servicios, encuentra lo que necesitas y contáctanos.</span><span class="owner-preview-link">Ver servicios</span></div>
-   </div>
-   <div class="owner-admin-visual" aria-label="Panel ilustrativo para gestionar servicios, precios y disponibilidad">
+  <div class="owner-experience-visual" role="group" aria-label="Panel ilustrativo de administración con producto, precio y disponibilidad de ejemplo">
+   <div class="owner-admin-visual" aria-label="Panel de negocio ilustrativo con un producto, precio y disponibilidad de ejemplo">
     <div class="owner-admin-head"><span class="owner-admin-overline">VISTA DEL PROPIETARIO <span>· EJEMPLO</span></span><span class="owner-admin-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
-    <strong class="owner-admin-brand">Tu negocio</strong><span class="owner-admin-caption">Gestor de servicios · Ejemplo</span>
-    <div class="owner-admin-product"><span class="owner-product-symbol">01</span><span class="owner-product-info"><b>Servicio destacado</b><small>Citas · Disponible</small></span><b class="owner-product-price">$60.00</b></div>
-    <div class="owner-admin-fields"><div class="owner-admin-field"><span>Precio habitual</span><strong>$60.00</strong></div><div class="owner-admin-field"><span>Disponibilidad</span><strong class="offer">Abierta</strong></div></div>
-    <div class="owner-admin-status"><span>Estado de solicitud</span><b>Lista para revisar</b></div>
-    <span class="owner-admin-footnote">Datos ilustrativos · Vista de ejemplo en el navegador</span>
+    <strong class="owner-admin-brand">Tu negocio</strong><span class="owner-admin-caption">Gestor de productos · Ejemplo</span>
+    <div class="owner-admin-product"><span class="owner-product-symbol">01</span><span class="owner-product-info"><b>Producto destacado</b><small>Tu oferta · Artículo de ejemplo</small></span><b class="owner-product-price">$16.20</b></div>
+    <div class="owner-admin-fields"><div class="owner-admin-field"><span>Precio habitual</span><strong>$18.00</strong></div><div class="owner-admin-field"><span>Oferta especial</span><strong class="offer">10 % de descuento</strong></div></div>
+    <div class="owner-admin-status"><span>Disponibilidad</span><b>Disponible</b></div>
+    <span class="owner-admin-footnote">Información ilustrativa · Vista previa en este navegador</span>
    </div>
   </div>
  </div>
