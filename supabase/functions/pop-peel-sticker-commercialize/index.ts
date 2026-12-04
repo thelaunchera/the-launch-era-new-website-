@@ -16,7 +16,7 @@ const importDriveOriginal=async(stickerId:string,driveFileUrl:string):Promise<{b
  try{hookUrl=new URL(hook)}catch{throw new Error("The private Drive import connection is not configured.")}
  if(hookUrl.protocol!=="https:"||hookUrl.hostname!=="hook.us2.make.com")throw new Error("The private Drive import endpoint is not trusted.");
  const catalogId="creator-"+stickerId,path="catalog/"+catalogId+".png";
- const existingRes=await fetch(objectUrl(path),{headers:authHeaders(),signal:AbortSignal.timeout(20000)});
+ const existingRes=await readOriginal(path);
  if(existingRes.ok){
   const bytes=new Uint8Array(await existingRes.arrayBuffer());
   if(bytes.length>50*1024*1024)throw new Error("PNG must be 50 MB or smaller.");
@@ -29,7 +29,7 @@ const importDriveOriginal=async(stickerId:string,driveFileUrl:string):Promise<{b
  if(!importRes.ok)throw new Error("Google Drive could not import this original. Check the Drive connection or upload its PNG.");
  const result=await importRes.json();
  if(result?.ok!==true||result.storage_key!=="pop-peel-originals/"+path)throw new Error("Drive import did not return the expected private original.");
- const originalRes=await fetch(objectUrl(path),{headers:authHeaders(),signal:AbortSignal.timeout(30000)});
+ const originalRes=await readOriginal(path);
  if(!originalRes.ok)throw new Error("The Drive original was not saved to private storage.");
  const bytes=new Uint8Array(await originalRes.arrayBuffer());
  if(bytes.length>50*1024*1024)throw new Error("PNG must be 50 MB or smaller.");
@@ -37,6 +37,42 @@ const importDriveOriginal=async(stickerId:string,driveFileUrl:string):Promise<{b
  if(!updateRes.ok)throw new Error("The original was imported, but its private library path could not be saved.");
  return {bytes,path};
 };
+
+import { AwsClient } from "npm:aws4fetch@1.0.20";
+function r2Config(){
+ const clean=(s:string)=>s.trim().replace(/^["']|["']$/g,"").trim();
+ let endpoint=clean(Deno.env.get("R2_ENDPOINT")||"");if(/^[a-f0-9]{32}$/i.test(endpoint))endpoint="https://"+endpoint+".r2.cloudflarestorage.com";else if(!endpoint.startsWith("https://"))endpoint="https://"+endpoint;
+ const u=new URL(endpoint),accessKeyId=clean(Deno.env.get("R2_ACCESS_KEY_ID")||""),secretAccessKey=clean(Deno.env.get("R2_SECRET_ACCESS_KEY")||"");
+ if(!accessKeyId||!secretAccessKey||clean(Deno.env.get("R2_BUCKET")||"")!=="pop-peel-assets"||u.protocol!=="https:"||!/^[a-f0-9]{32}(?:\.(?:eu|us|fedramp))?\.r2\.cloudflarestorage\.com$/i.test(u.hostname)||u.port||u.username||u.password||u.search||u.hash)throw Error("R2 unavailable");
+ return {aws:new AwsClient({accessKeyId,secretAccessKey,service:"s3",region:"auto",retries:0}),base:u.origin+"/pop-peel-assets/"};
+}
+
+const digest=async(b:Uint8Array)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
+async function copyOriginalToR2(path:string,bytes:Uint8Array){
+ const {aws,base}=r2Config(),bucket="pop-peel-originals",r2_key="originals/"+path,url=base+r2_key.split("/").map(encodeURIComponent).join("/"),sha256=await digest(bytes);
+ let get=await aws.fetch(url,{signal:AbortSignal.timeout(20000)});
+ if(get.status===404){await get.body?.cancel();const put=await aws.fetch(url,{method:"PUT",headers:{"Content-Type":"image/png","If-None-Match":"*"},body:bytes,signal:AbortSignal.timeout(30000)});if(!put.ok&&put.status!==412)throw Error("R2 upload failed: "+put.status);await put.body?.cancel();get=await aws.fetch(url,{signal:AbortSignal.timeout(30000)});}
+ if(!get.ok)throw Error("R2 readback failed: "+get.status);
+ const read=new Uint8Array(await get.arrayBuffer());if(read.length!==bytes.length||await digest(read)!==sha256)throw Error("R2 existing asset differs or verification failed");
+ const now=new Date().toISOString();
+ const ledger=await fetch(project+"/rest/v1/pop_peel_r2_objects?on_conflict=bucket_id,object_path",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({bucket_id:bucket,object_path:path,r2_key,source_bytes:bytes.length,mime_type:"image/png",sha256,status:"verified",attempts:1,copied_at:now,verified_at:now,updated_at:now,consumers:["shop_catalog"]})});if(!ledger.ok)throw Error("R2 ledger update failed");await ledger.body?.cancel();
+ return {status:"verified",verified:true,error:undefined};
+}
+
+async function readOriginal(path:string):Promise<Response>{
+ const ledger=await fetch(project+"/rest/v1/pop_peel_r2_objects?bucket_id=eq.pop-peel-originals&object_path=eq."+encodeURIComponent(path)+"&select=status,sha256,source_bytes,r2_key",{headers:authHeaders()});
+ if(!ledger.ok)throw Error("Original ledger unavailable");
+ const row=(await ledger.json())[0];
+ if(row?.status==="verified"){
+  if(row.r2_key!=="originals/"+path||!row.sha256)throw Error("Invalid original ledger");
+  const {aws,base}=r2Config();const res=await aws.fetch(base+row.r2_key.split("/").map(encodeURIComponent).join("/"),{signal:AbortSignal.timeout(30000)});
+  if(!res.ok)throw Error("Verified original unavailable");
+  const bytes=new Uint8Array(await res.arrayBuffer());
+  if(bytes.length!==Number(row.source_bytes)||await digest(bytes)!==row.sha256)throw Error("Original integrity check failed");
+  return new Response(bytes);
+ }
+ return fetch(objectUrl(path),{headers:authHeaders(),signal:AbortSignal.timeout(30000)});
+}
 const isPng=(b:Uint8Array)=>b.length>=33&&b[0]===137&&b[1]===80&&b[2]===78&&b[3]===71&&b[4]===13&&b[5]===10&&b[6]===26&&b[7]===10;
 const hex=(b:ArrayBuffer)=>Array.from(new Uint8Array(b)).map(v=>v.toString(16).padStart(2,"0")).join("");
 Deno.serve(async req=>{
@@ -73,18 +109,18 @@ Deno.serve(async req=>{
   if(!existingRes.ok)return reply({error:"Could not check the commercial catalog"},503);
   const existing=(await existingRes.json())[0];
   if(existing)return reply({error:"This sticker already has a commercial listing",existing},409);
-  let bytes:Uint8Array|null=null,storagePath="",uploadedPath="";
+  let bytes:Uint8Array|null=null,storagePath="";
   const useDriveOriginal=async()=>{
    try{const imported=await importDriveOriginal(stickerId,String(sticker.drive_file_url||""));bytes=imported.bytes;storagePath=imported.path;return null;}
    catch(error){return reply({error:error instanceof Error?error.message:"The Drive original could not be imported."},422);}
   };
   if(suppliedFile instanceof File){
-   if(suppliedFile.size>50*1024*1024)return reply({error:"PNG must be 50 MB or smaller"},413);
+   if(suppliedFile.size>40*1024*1024)return reply({error:"PNG must be 40 MB or smaller for automatic R2 sync"},413);
    bytes=new Uint8Array(await suppliedFile.arrayBuffer());
   }else{
    const source=String(sticker.storage_path||"");
    if(/^(?:catalog|recovered-lab)\/[A-Za-z0-9_-]+\.png$/i.test(source)){
-    const originalRes=await fetch(objectUrl(source),{headers:authHeaders(),signal:AbortSignal.timeout(30000)});
+    const originalRes=await readOriginal(source);
     if(originalRes.ok){bytes=new Uint8Array(await originalRes.arrayBuffer());storagePath=source;}
     else if(sticker.drive_file_url){const failed=await useDriveOriginal();if(failed)return failed;}
     else return reply({error:"The private original could not be opened. Upload its PNG from your device."},422);
@@ -102,23 +138,17 @@ Deno.serve(async req=>{
   if(!storagePath){
    const digest=hex(await crypto.subtle.digest("SHA-256",bytes)).slice(0,12);
    storagePath="catalog/"+publicId+"-"+digest+".png";
-   const uploadRes=await fetch(objectUrl(storagePath),{method:"POST",headers:{...authHeaders(),"Content-Type":"image/png","x-upsert":"false","Cache-Control":"private, max-age=0"},body:bytes,signal:AbortSignal.timeout(30000)});
-   if(!uploadRes.ok){
-    await uploadRes.body?.cancel();
-    const checkRes=await fetch(objectUrl(storagePath),{headers:authHeaders(),signal:AbortSignal.timeout(15000)});
-    if(!checkRes.ok)return reply({error:"Could not save the original in private storage"},502);
-    const saved=new Uint8Array(await checkRes.arrayBuffer());
-    const [savedHash,newHash]=await Promise.all([crypto.subtle.digest("SHA-256",saved),crypto.subtle.digest("SHA-256",bytes)]);
-    if(saved.length!==bytes.length||hex(savedHash)!==hex(newHash))return reply({error:"A different original already uses this private storage path"},409);
-   }else{await uploadRes.body?.cancel();uploadedPath=storagePath;}
   }
+  const r2Copy=await copyOriginalToR2(storagePath,bytes);
+
   const insertRes=await fetch(project+"/rest/v1/shop_catalog",{method:"POST",headers:{...authHeaders(),Prefer:"return=representation"},body:JSON.stringify({public_id:publicId,title:titleInput||sticker.title,category,sticker_id:stickerId,storage_path:storagePath,original_verified:true,sale_enabled:false,published:false,preview_path:publicId+".jpg",preview_qa:"pending",review_state:"pending"}),signal:AbortSignal.timeout(20000)});
   if(!insertRes.ok){
    const detail=await insertRes.text().catch(()=>"");
-   if(uploadedPath)await fetch(objectUrl(uploadedPath),{method:"DELETE",headers:authHeaders()});
+
    return reply({error:"Could not create the private commercial listing",detail:detail.slice(0,180)},409);
   }
   const created=(await insertRes.json())[0];
-  return reply({ok:true,public_id:created.public_id,display_number:created.display_number,review_state:created.review_state,published:created.published,sale_enabled:created.sale_enabled,storage_path:created.storage_path,width,height});
+
+  return reply({ok:true,r2_status:r2Copy.status,r2_verified:r2Copy.verified,,public_id:created.public_id,display_number:created.display_number,review_state:created.review_state,published:created.published,sale_enabled:created.sale_enabled,storage_path:created.storage_path,width,height});
  }catch(error){return reply({error:error instanceof Error?error.message.slice(0,180):"Commercial listing failed"},500);}
 });
