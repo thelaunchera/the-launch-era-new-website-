@@ -7,19 +7,13 @@ on:
       - "public/sitemap.xml"
       - "scripts/prepare-pop-peel-seo.mjs"
       - "scripts/qa-route-integrity.mjs"
-      - "apps-source/self-love-gym/**"
       - "public/self-love-gym/**"
-      - "public/apps/self-love-gym/**"
-      - "public/demos/self-love-gym-coach-desk/**"
       - "public/eating/**"
-      - "public/apps/self-love-gym-coaching/**"
       - "public/shared/**"
       - "public/email-preferences/**"
       - "public/command-center/vendor/supabase-js-v2.57.0.umd.js"
       - "skills/the-launch-era-qa/**"
       - "scripts/qa-route-integrity.mjs"
-      - "scripts/qa-free-app-auth.mjs"
-      - "scripts/qa-better-eating.mjs"
       - ".github/workflows/pages.yml"
   push:
     branches:
@@ -29,12 +23,8 @@ on:
       - "public/sitemap.xml"
       - "scripts/qa-route-integrity.mjs"
       - "public/self-love-gym/**"
-      - "apps-source/self-love-gym/**"
       - "public/self-love-gym/**"
-      - "public/apps/self-love-gym/**"
-      - "public/demos/self-love-gym-coach-desk/**"
       - "public/eating/**"
-      - "public/apps/self-love-gym-coaching/**"
       - "public/shared/**"
       - "public/email-preferences/**"
       - "public/command-center/vendor/supabase-js-v2.57.0.umd.js"
@@ -46,17 +36,9 @@ on:
       - "scripts/prepare-pop-peel-seo.mjs"
       - "scripts/build-card-envelope-catalog.mjs"
       - "scripts/qa-private-christmas-games.mjs"
-      - "scripts/qa-self-love-gym-studio.mjs"
-      - "scripts/qa-free-app-auth.mjs"
-      - "scripts/qa-better-eating.mjs"
       - "supabase/migrations/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
-  workflow_run:
-    workflows:
-      - Publish Self Love Gym
-    types:
-      - completed
 
 permissions:
   contents: read
@@ -69,7 +51,6 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -81,19 +62,6 @@ jobs:
         with:
           node-version: 22
 
-      # Use the merged main branch as the canonical source for the current Self Love Gym site and private Studio.
-      # The archive branch is retained only for the standalone Coach Desk demo assets.
-      - name: Checkout archived Coach Desk demo assets
-        uses: actions/checkout@v4
-        with:
-          ref: archive/self-love-gym
-          path: self-love-gym-demo-published
-
-      - name: Build Coach Desk from the merged main source
-        run: |
-          npm --prefix apps-source/self-love-gym install --no-audit --no-fund
-          npm --prefix apps-source/self-love-gym run build
-
       - name: Build isolated Pop & Peel Pages artifact
         shell: bash
         run: |
@@ -103,26 +71,13 @@ jobs:
           cp -a public/pop-and-peel .output/public/pop-and-peel
           cp -a public/pop-peel-studio .output/public/pop-peel-studio
           cp -a public/play .output/public/play
-          # Publish the complete Self Love Gym website, private Studio and Coach Desk
-          # from the dedicated branch. The website route must remain the landing page,
-          # not redirect to the paid Coach Desk.
-          test -d public/self-love-gym
-          test -d public/apps/self-love-gym
-          mkdir -p .output/public/self-love-gym .output/public/apps/self-love-gym .output/public/demos/self-love-gym-coach-desk
-          cp -a public/self-love-gym/. .output/public/self-love-gym/
+          cp -a public/self-love-gym .output/public/self-love-gym
           mkdir -p .output/public/eating
           cp -a public/eating/. .output/public/eating/
           mkdir -p .output/public/shared .output/public/email-preferences .output/public/command-center/vendor
           cp -a public/shared/. .output/public/shared/
           cp -a public/email-preferences/. .output/public/email-preferences/
           cp public/command-center/vendor/supabase-js-v2.57.0.umd.js .output/public/command-center/vendor/supabase-js-v2.57.0.umd.js
-          cp -a apps-source/self-love-gym/dist/. .output/public/apps/self-love-gym/
-          if [ -d self-love-gym-demo-published/public/demos/self-love-gym-coach-desk ]; then
-            cp -a self-love-gym-demo-published/public/demos/self-love-gym-coach-desk/. .output/public/demos/self-love-gym-coach-desk/
-          else
-            echo "::error::Coach Desk demo assets are missing from archive/self-love-gym"
-            exit 1
-          fi
           if [ -d public/digital-stickers ]; then
             cp -a public/digital-stickers .output/public/digital-stickers
           fi
@@ -134,54 +89,29 @@ jobs:
           node scripts/build-card-envelope-catalog.mjs .output/public
           echo "Pop & Peel-only artifact assembled."
 
-      - name: Verify free-app sign-in and redirect protections
-        run: node scripts/qa-free-app-auth.mjs
-
       - name: Verify Pop & Peel storefront, Studio and private game routes
         run: |
           set -euo pipefail
           node scripts/qa-private-christmas-games.mjs
-          node scripts/qa-self-love-gym-studio.mjs public/self-love-gym/studio/index.html
-          test -s public/self-love-gym/studio-products.json
-          grep -q '"id": "better-eating"' public/self-love-gym/studio-products.json
           test -s .output/public/index.html
           test -s .output/public/es/index.html
           test -s .output/public/pop-peel-studio/index.html
-          test -s .output/public/apps/self-love-gym/index.html
           test -s .output/public/self-love-gym/index.html
-          grep -q 'id="better-eating"' .output/public/self-love-gym/index.html
-          grep -q 'FREE MEAL PLANNER' .output/public/self-love-gym/index.html
-          grep -q 'id="workout-faq"' .output/public/self-love-gym/index.html
-          grep -q 'id="meal-faq"' .output/public/self-love-gym/index.html
-          grep -q 'id="coach-faq"' .output/public/self-love-gym/index.html
-          grep -q '\$4.99' .output/public/self-love-gym/index.html
-          ! grep -q '\$2.99' .output/public/self-love-gym/index.html
           test -s .output/public/eating/index.html
           grep -q '../shared/slg-free-app-auth.js' .output/public/eating/index.html
-          test -s .output/public/apps/self-love-gym/index.html
-          test -d .output/public/apps/self-love-gym/assets
           test -s .output/public/shared/slg-free-app-auth.js
           test -s .output/public/email-preferences/index.html
           test -s .output/public/command-center/vendor/supabase-js-v2.57.0.umd.js
           grep -q 'data-app-id="better-eating"' .output/public/eating/index.html
-          test -s .output/public/self-love-gym/photos/hero.png
-          test -s .output/public/self-love-gym/photos/workouts.png
-          test -s .output/public/self-love-gym/photos/coach.png
-          test -s .output/public/self-love-gym/photos/how.png
-          test -s .output/public/self-love-gym/photos/contact.png
-          ! grep -Eq '/self-love-gym/photos/[^" ]+\.webp' .output/public/self-love-gym/index.html
           test -s .output/public/self-love-gym/studio/index.html
-          test -s .output/public/demos/self-love-gym-coach-desk/index.html
-          test -s .output/public/apps/self-love-gym/manifest.json
           test -s .output/public/play/missing-christmas-star/index.html
           test -s .output/public/play/great-christmas-game/index.html
           test -s .output/public/play/sticker-studio-challenge/index.html
           test -s .output/public/pop-and-peel/analytics.js
           test -s .output/public/sitemap.xml
           ! find .output/public -iname '*cleaning*' | grep -q .
-          node scripts/qa-better-eating.mjs
-          node scripts/qa-slg-route-integrity.mjs
-          echo "Pop & Peel and the isolated Self Love Gym routes are included."
+          node scripts/qa-route-integrity.mjs --static
+          echo "Pop & Peel and legacy Gym redirects are included."
 
       - name: Preserve custom domain
         run: |
