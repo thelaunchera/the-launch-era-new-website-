@@ -1,3 +1,6 @@
+## 2026-12-04 — Gym legacy redirects (PR #912; verification pending)
+- Old /self-love-gym/, /self-love-gym/free-app/, /self-love-gym/studio/ and /self-love-gym/thanks.html redirect to identical paths on https://gym.thelaunchera.com, preserving query and fragment. All four destination source files confirmed in dedicated Gym main. Live verification pending.
+
 ### Pop & Peel sticker storage routing (2026-12-03)
 
 - Storefront and email fitness downloads use a ten-minute link to `pop-peel-assets/freebie-download`, with the same pack membership and consent checks. The Edge Function streams the private PNG from R2.
