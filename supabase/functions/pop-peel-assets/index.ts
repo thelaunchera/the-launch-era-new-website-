@@ -375,12 +375,19 @@ Deno.serve(async (req: Request) => {
       if (!row || row.preview_qa === "rejected") return json({ error: "not_found" }, 404);
       if (review) { if (!await adminUser(req)) return json({ error: "forbidden" }, 403); }
       else if (!row.published) return json({ error: "not_found" }, 404);
-      const bytes = await previewBytes(id);
       if (new URL(req.url).searchParams.get("check") === "1") {
-        const dimensions = validatePreview(bytes);
+        const dimensions = validatePreview(await previewBytes(id));
         return json({ ready: true, format: "jpeg", width: dimensions.width, height: dimensions.height, source: "r2" });
       }
-      return new Response(bytes, { headers: { ...common, "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=3600", "X-Asset-Source": "R2" } });
+      const key = `previews/v4/thumb/${id}.jpg`;
+      const {aws,base}=r2Config();
+      const existing=await aws.fetch(r2Url(base,key),{method:"HEAD"});
+      if (!existing.ok) {
+        if(existing.status!==404) return json({error:"unavailable"},503);
+        await previewBytes(id);
+      }
+      const signed=await aws.sign(new Request(r2Url(base,key,"?X-Amz-Expires=300")),{aws:{signQuery:true}});
+      return new Response(null,{status:302,headers:{...common,Location:signed.url,"Cache-Control":"private, no-store","Referrer-Policy":"no-referrer"}});
     }
 
     if (route === "download" && req.method === "POST") {
