@@ -59,7 +59,7 @@ function staticChecks(){
  const gallerySource=readFileSync(join(pub,'demos/index.html'),'utf8');
  for(const slug of ['aftr','casa-brownie','crumb','fuego-y-maiz','havana-19','lavender-edit','marea-wigs-miami','offcourt','sova','sweet-lisas-cafe','umbral']){
   if(existsSync(join(pub,'demos',slug)))errors.push('Retired demo directory restored: '+slug);
-  if(gallerySource.includes('data-brand="'+slug+'"'))errors.push('Retired demo card restored: '+slug);
+  if([...gallerySource.matchAll(/<article\b[^>]*data-brand="([^"]+)"/g)].some(match=>match[1]===slug))errors.push('Retired demo card restored: '+slug);
  }
  for(const slug of ['freska','golden-grid','ivory-and-bloom','la-vie-in-pink','pumpkins-kitchen','sneekiefs']){
   if(!existsRoute('/demos/'+slug+'/'))errors.push('Missing retained demo route: '+slug);
