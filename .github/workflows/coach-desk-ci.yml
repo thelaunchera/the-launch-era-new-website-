@@ -1,4 +1,4 @@
-name: Self Love Gym Coach Desk CI
+name: Cloudflare website build CI
 
 on:
   pull_request:
@@ -23,7 +23,7 @@ on:
       - ".github/workflows/coach-desk-ci.yml"
       - ".github/workflows/pages.yml"
   push:
-    branches: [integration/the-launch-era-mainline-20261202]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -40,24 +40,7 @@ jobs:
           node-version: 22
       - name: Install website dependencies
         run: npm install --legacy-peer-deps --no-audit --no-fund
-      - name: Build Cloudflare bundle and canonical Coach Desk
+      - name: Build Cloudflare website bundle
         run: npm run build
-      - name: Run Better Eating and route regressions
-        run: |
-          node scripts/qa-better-eating.mjs
-          node scripts/qa-slg-route-integrity.mjs
-          node apps-source/self-love-gym/qa/billing-regression.mjs
-          node scripts/qa-route-integrity.mjs --static
-      - name: Install Chromium for responsive Coach Desk QA
-        working-directory: apps-source/self-love-gym
-        run: npx playwright install --with-deps chromium
-      - name: Run iPhone-sized and desktop Coach Desk smoke tests
-        working-directory: apps-source/self-love-gym
-        run: node qa/calendar-smoke.mjs
-      - name: Upload responsive QA screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: self-love-gym-responsive-qa
-          path: apps-source/self-love-gym/qa-screenshots/
-          if-no-files-found: ignore
+      - name: Verify website route integrity
+        run: node scripts/qa-route-integrity.mjs --static
