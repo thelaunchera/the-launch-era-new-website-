@@ -3,7 +3,7 @@ const project = Deno.env.get("SUPABASE_URL") || "";
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const resend = (Deno.env.get("RESEND_API_KEY") || "").trim();
 const origin = "https://thelaunchera.com";
-const logo = "https://thelaunchera.com/pop-and-peel/assets/checkout-logo.png?v=20261204";
+const logo = origin + "/pop-and-peel/assets/checkout-logo.png?v=20261204";
 const cors = {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"content-type,x-pop-peel-worker","Access-Control-Allow-Methods":"POST,OPTIONS","Vary":"Origin"};
 const reply = (body:unknown,status=200) => new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
 const authHeaders = () => ({apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"});
