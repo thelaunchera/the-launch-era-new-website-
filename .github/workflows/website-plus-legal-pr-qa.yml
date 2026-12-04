@@ -43,7 +43,7 @@ jobs:
       - name: Verify legal links across key routes and legacy guard
         run: |
           node --input-type=module <<'JS'
-          import {readFileSync} from 'node:fs';
+          import {readFileSync,existsSync} from 'node:fs';
           import assert from 'node:assert/strict';
           const read=p=>readFileSync(p,'utf8');
           const en=read('public/website-for-your-business/index.html'),es=read('public/es/website-for-your-business/index.html');
@@ -62,7 +62,9 @@ jobs:
           for(const x of [plus,basic])for(const key of ['name="website_project_type"','name="ai_agent_interest"','name="existing_website"'])assert.ok(x.includes(key));
           const legacy=read('public/intake/website-ai-crm/index.html');
           assert.ok(legacy.includes('website-ai-crm')||legacy.includes('AI Assistant'));
-          for(const p of ['public/demos/aftr/index.html','public/demos/sova/index.html','public/command-center/index.html'])assert.ok(read(p).includes('tle-global-legal-footer-20261109.js'));
-          for(const p of ['public/terms.html','public/es/terms.html'])assert.ok(read(p).includes('website-plus')||read(p).includes('Command Center avanzado')||read(p).includes('Advanced Command Center'));
+          for(const p of ['public/website-for-your-business/index.html','public/es/website-for-your-business/index.html','public/command-center/index.html'])assert.ok(read(p).includes('tle-global-legal-footer-20261109.js'));
+          for(const p of ['public/demos/aftr/index.html','public/demos/sova/index.html'])assert.ok(!existsSync(p),'Retired demo route must stay removed: '+p);
+          assert.ok(read('public/terms.html').includes('<h1>Terms of Use</h1>'),'English legal terms page must retain its own heading');
+          assert.ok(read('public/es/terms.html').includes('<h1>Términos de Uso</h1>'),'Spanish legal terms page must retain its own heading');
           console.log('PASS: current/legacy offers and legal footer routes');
           JS

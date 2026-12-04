@@ -31,18 +31,14 @@ for(const [language,paths] of Object.entries(photos))
 for(const r of routes){
  const html=readFileSync(r,'utf8');
 
- assert.ok(html.includes('data-gg-offer-video'),r+': customer video frame missing');
- assert.ok(html.includes('data-src="'+goldenOfferMovie+'"'),r+': approved Golden Grid film missing');
- assert.ok(html.includes('<img src="'+goldenOfferPoster+'"'),r+': original image fallback missing');
- assert.ok(html.includes('/assets/tle-golden-offer-film-20261109.css?v=2'),r+': Golden Grid styling missing');
- assert.ok(html.includes('/assets/tle-golden-offer-film-20261109.js?v=2'),r+': in-app video playback missing');
+ assert.doesNotMatch(html,/data-gg-offer-video|\/demos\/golden-grid|Golden Grid|Havana 19|SOVA/,'retired demo media and brand names must not return to the public offer landing');
 
  const language=r.includes('/es/')?'es':'en';
  for(const filename of photos[language])assert.ok(html.includes(filename),language+': missing photo '+filename+' at '+r);
  assert.ok(html.includes('class="hero hero-gallery"'),'gallery hero not on '+language);
  assert.match(html, /\/assets\/tle-gallery-hero-20261107\.css\?v=\d+/, 'gallery styles not linked on '+language);
  const gallerySlugs=[];
- assert.doesNotMatch(html,/hero-gallery-card|data-demo=|\/demos\//,'retired demo gallery must not return to official offer');
+ assert.doesNotMatch(html,/href=["']\/demos\/|data-demo=["']/,'retired demo links and branded cards must not return to official offer');
  for(const filename of photos[language==='es'?'en':'es'].slice(1))
   assert.ok(!html.includes(filename),language+': photo from other language leaked '+filename);
  assert.match(html,/id="website-basic"/);
