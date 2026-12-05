@@ -70,8 +70,8 @@ function check(s){
  test("paid paper backgrounds stage normalized settings, restore from private draft, and render in video",s.extras.includes("back:window.PopPeelBack.normalize(s.back)")&&s.extras.includes("back=window.PopPeelBack.normalize(s.back)")&&!s.extras.includes("||window.PopPeelBack.normalize(back).paper")&&!s.cards.includes("if(ex.get()?.back?.paper)")&&s.renderer.includes("personalBack.paperZoom")&&s.renderer.includes("personalBack.paperX")&&s.renderer.includes("Saved background unavailable"));
  test("curtain selector includes seven textured colors and ornate lavender",s.curtains.includes("['lavender','Lavender Fairytale'")&&s.curtains.includes("['burgundy','Wine Velvet'")&&s.curtains.includes("['emerald','Emerald Velvet'")&&s.curtains.includes("function texture(id)"));
  test("velvet reveal adds falling flowers and sparkles outside the message",s.receive.includes("data-flower")&&s.receive.includes("@keyframes ppOrnateFall")&&s.receive.includes(".pp-valance:before"));
- test("mini planner has consent-aware freebie gate",s.mini.includes("mini-planner")&&s.mini.includes("signupConsent")&&s.mini.includes("planner_ready"));
- test("mini planner has local access and no required marketing consent",s.mini.includes("pop-peel-mini-access-v2")&&s.mini.includes("verification_pending")&&s.mini.includes("action:'confirm'")&&s.mini.includes("action:'validate'")&&!/id="signupConsent"[^>]*required/.test(s.mini));
+ test("mini planner requires name and email for local onboarding",/id="signupName"[^>]*required/.test(s.mini)&&/id="signupEmail"[^>]*required/.test(s.mini)&&s.mini.includes("unlocked=true;draw()"));
+ test("mini planner saves profile locally without activation or marketing enrollment",s.mini.includes("pop-peel-mini-local-profile-v1")&&s.mini.includes("localStorage.setItem(profileKey,JSON.stringify({name,email}))")&&!/verification_pending|action:'confirm'|action:'validate'|action:'request'|id="signupConsent"/.test(s.mini));
  for(const [page,source] of Object.entries(s))test(page+" has no unresolved merge markers",!/^<{7} |^={7}$|^>{7} /m.test(source));
  return out;
 }
