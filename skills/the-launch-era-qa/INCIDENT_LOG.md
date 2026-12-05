@@ -1,3 +1,7 @@
+## 2026-12-05 — Pop & Peel freebie image and family tile decorations (review)
+- Owner iPhone screenshot shows broken Mini Planner image and crowded seasonal artwork on the Greeting Cards and Digital Planners tiles. The freebie modal clones the landing starter image; it used the dynamic mascot URL. Replaced this one source with the existing Pop & Peel Mini Planner JPEG already used by the Mini Planner signup, with its GitHub blob verified. Removed only the two overlay decorations and their extra copy padding; adjusted product-art scale and tilt on mobile. Existing product imagery, navigation, bilingual behavior and checkout remain unchanged.
+- Source commit 38da2bbc6a19e87c33add68ad20391266a11ecda. Static source review complete; required route-integrity, browser and deployment checks pending. No live customer actions performed.
+
 ## 2026-12-04 — Mini Planner signup image (fix in review)
 - Owner screenshot shows broken signup artwork. Current signup HTML references a dynamic mascot endpoint; HTTP failure reason not independently verified. Replaced only signup artwork with existing Pop & Peel Mini Planner product preview already present in dedicated Gym repository (JPEG blob verified). No auth, consent, email or checkout changes. CI and live browser verification pending.
 
