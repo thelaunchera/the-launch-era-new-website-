@@ -1,3 +1,4 @@
+import { CreativeStarterKit } from '@/components/creative-starter-kit';
 import { StarfieldAccent } from '@/components/starfield-accent';
 import { HeroConnectionBackdrop } from '@/components/connected-booking-flow';
 import { ServiceFlipCard } from '@/components/service-flip-card';
@@ -120,7 +121,7 @@ function SpanishHome(){const [active,setActive]=useState(0);const [heroLoaded,se
   <div className="homepage-contact-panel"><SpanishContact/></div>
  </div>
  </div></section>
-<section className="final-section"><div className="eyebrow">¿LISTA PARA HACERLO TUYO?</div><h2 className="editorial">Tu negocio. Tus servicios.<br/><em>Tu enlace de reservas.</em></h2><p>Empieza con Booking por $15 una sola vez. Añade IA solo si la necesitas.</p><div className="final-actions"><MarketingCTA className="cta-button" href="/booking-bundle/?lang=es">Quiero mi sistema — {bookingSale?"$15":"$49.99"} <ArrowRight/></MarketingCTA></div></section>
+<CreativeStarterKit lang="es"/><section className="final-section"><div className="eyebrow">¿LISTA PARA HACERLO TUYO?</div><h2 className="editorial">Tu negocio. Tus servicios.<br/><em>Tu enlace de reservas.</em></h2><p>Empieza con Booking por $15 una sola vez. Añade IA solo si la necesitas.</p><div className="final-actions"><MarketingCTA className="cta-button" href="/booking-bundle/?lang=es">Quiero mi sistema — {bookingSale?"$15":"$49.99"} <ArrowRight/></MarketingCTA></div></section>
 
 <ServiceFAQ topic="general" lang="es"/>
 <ContentLabReferral lang="es"/>
