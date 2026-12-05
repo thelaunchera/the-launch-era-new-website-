@@ -23,10 +23,11 @@ assert.match(home, /FREEBIE READY/, "Fitness sticker freebie success opens confi
 assert.match(home, /MESSAGE RECEIVED/, "Pop & Peel inquiry success opens confirmation");
 assert.match(home, /Your five stickers are ready below/, "Freebie confirmation explains where downloads appear");
 assert.match(home, /We received your message\. We’ll review it and reply by email\./, "Inquiry copy confirms receipt without claiming delivery or payment");
-assert.match(mini, /confirmation-modal\.js\?v=/, "Mini Planner loads the shared confirmation modal");
-assert.match(mini, /REQUEST RECEIVED/, "Mini Planner email request opens confirmation");
-assert.match(mini, /Your request has been received\. Check your inbox and spam folder/, "Mini Planner copy explains the activation email");
-assert.doesNotMatch(mini, /Check your inbox \(and spam\)\. Open your activation link/, "Mini Planner no longer duplicates the success text below the form");
+assert.match(mini, /id="signupName"[^>]*required/, "Mini Planner requires local name");
+assert.match(mini, /id="signupEmail"[^>]*required/, "Mini Planner requires email");
+assert.match(mini, /localStorage\.setItem\(profileKey,JSON\.stringify\(\{name,email\}\)\)/, "Mini Planner saves profile locally");
+assert.match(mini, /unlocked=true;draw\(\)/, "Mini Planner opens immediately");
+assert.doesNotMatch(mini, /verification_pending|action:'request'|action:'confirm'/, "Mini Planner does not require email activation");
 assert.match(bonus, /id="successModal"/, "Bonus Vault retains its previously added success popup");
 
 const targets = [
