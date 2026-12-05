@@ -14,7 +14,7 @@ on:
       - 'scripts/qa-pop-peel-shared-commerce.mjs'
       - 'scripts/qa-pop-peel-print-layouts.mjs'
       - 'scripts/qa-private-christmas-games.mjs'
-      - '.github/workflows/pop-peel-commerce-qa.yml'
+      - '.github/workflows/**'
   pull_request:
     branches: [main]
     paths:
@@ -29,7 +29,7 @@ on:
       - 'scripts/qa-pop-peel-shared-commerce.mjs'
       - 'scripts/qa-pop-peel-print-layouts.mjs'
       - 'scripts/qa-private-christmas-games.mjs'
-      - '.github/workflows/pop-peel-commerce-qa.yml'
+      - '.github/workflows/**'
   workflow_dispatch:
 permissions:
   contents: read
