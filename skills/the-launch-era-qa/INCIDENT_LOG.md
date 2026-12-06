@@ -2250,3 +2250,11 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - **Resolution:** committed each approved original to its brand repository, changed email HTML to versioned permanent public PNG URLs, preserved template IDs/aliases/variables and automation delivery logic, and removed the embedded Gym WebP reference.
 - **Protected behavior:** Pink Sticker Collection delivery/popup, prices, Stripe, consent, unsubscribe, access control and customer data were not changed.
 - **Required verification:** PNG signature/content type on both public domains; GitHub Actions and Pages; published Resend template readback; Supabase Edge Function version/source readback; Make scenario configuration, connections, schedules and recent execution status.
+
+## 2026-12-06 — Pop & Peel Studio Metricool content visibility (read-only snapshot)
+
+- **Symptom:** Instagram calendar in Studio used Notion editorial drafts and demanded a creative asset URL for approval even when the actual image/caption already existed in Metricool.
+- **Verified cause:** Studio calendar rendered only `pop_peel_instagram_calendar` and `pop_peel_content_progress`; it had no read path for Metricool's existing scheduled/published content. Make's approval scenario updates Notion only and does not create or schedule Metricool posts.
+- **Resolution in progress:** Added a private `pp_metricool_post_snapshot` table scoped to `pop_and_peel`, with unique Metricool post IDs and Notion page IDs, RLS allowing authenticated Studio reads only, and a first snapshot of 12 existing Metricool posts (9 published, 3 scheduled). Studio now has a Metricool view that renders the original media URLs, captions, dates, IDs-backed links and read-only statuses.
+- **Safety:** This is a read-only snapshot. It does not write to Metricool, change schedules/media/captions, publish, or copy media files. Self Love Gym / legacy TLE posts are not included.
+- **Verification required:** Read back all 12 rows, run repository static route QA and the relevant workflow, then verify the deployed Studio on iPhone and desktop. Snapshot refresh is currently a controlled sync operation, not a live Metricool API connection from the browser.
