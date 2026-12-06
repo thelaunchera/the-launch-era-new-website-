@@ -67,3 +67,14 @@ assert.equal(result.paid.length,5);
 assert.equal(result.visitor[0].id,'o0');
 assert.ok(tools.includes('studioCommercialOrders(orders,attempts)'));
 assert.ok(html.includes('studioCommercialOrders(rows,attempts)')&&html.includes('studioCommercialOrders(orders,checkoutAttempts)'));
+
+for(const module of [games,freebies]){
+ assert.ok(module.includes("feedback=()=>{}"),'Optional shared feedback callback');
+ assert.ok(module.includes("if(isCurrent())feedback(text,kind)"),'Only current module may display feedback');
+ assert.ok(module.includes("node.setAttribute('role','status')"),'Accessible inline fallback');
+}
+assert.ok(html.includes("tab==='games',feedback:studioFeedback")&&html.includes("tab==='marketing',feedback:studioFeedback"));
+assert.ok(games.includes("notify(notice,'Catálogo y precios guardados y verificados en el servidor.','ok')"));
+assert.ok(freebies.includes('notify(status,"Guardado y verificado en el servidor.","ok")'));
+assert.ok(tools.includes("if(run===epoch&&tab==='planners')studioFeedback(status.textContent,'ok')"));
+assert.ok(games.includes("window.ppGamesAdmin({sb,view,isCurrent,feedback})"));
