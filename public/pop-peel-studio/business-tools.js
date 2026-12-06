@@ -32,13 +32,24 @@ const p=section('Consulta al asistente'),quick=el('div','bar'),chat=el('div'),ba
 }
 
 
+const validPeelMarketingImage=u=>/^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png$/.test(u||'');
+async function uploadPeelMarketingImage(file){
+ if(file.size>20*1024*1024)throw Error('Imagen demasiado grande');
+ const bitmap=await createImageBitmap(file);const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('No se pudo preparar la imagen');
+ const {data:sessionData}=await sb.auth.getSession();const token=sessionData?.session?.access_token;if(!token)throw Error('Inicia sesión nuevamente');
+ const response=await fetch('https://pop-peel-previews.thelaunchera.workers.dev/marketing/upload',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'image/png'},body:blob});const data=await response.json();
+ if(!response.ok||!data?.r2_verified||!validPeelMarketingImage(data.image_url))throw Error('No se confirmó la subida a R2');
+ return data.image_url;
+}
+
 async function renderStickerDropEditor(panel,run){
  const key='pop_peel_sticker_drop_campaign';
  const initial=await studioSetting(key)||{};
  if(run!==epoch||tab!=='discounts')return;
  const defaults={en:{subject:'New stickers just dropped!',body:'Discover the newest additions to Pop & Peel Studio and find a little something to brighten your digital planners.',cta:'Explore New Arrivals'},es:{subject:'¡Llegaron nuevos stickers!',body:'Descubre las novedades de Pop & Peel Studio y dale un toque especial a tus planners digitales.',cta:'Explorar novedades'}};
  panel.append(el('p','muted','Una campaña reutilizable para anunciar nuevos stickers. No aplica descuentos ni modifica el catálogo.'));
- const status=el('p','studio-note','Borrador · Envío automático pendiente de certificación del servidor');status.setAttribute('role','status');panel.append(status);
+ const status=el('p','studio-note',initial.send_enabled?'Activa · Máximo un envío cada siete días':'Pausada · Sin envíos automáticos');status.setAttribute('role','status');panel.append(status);
  const fields={};
  for(const lang of ['en','es']){
   const group=el('details','item');group.open=lang==='en';group.append(el('summary','',lang==='en'?'English':'Español'));fields[lang]={};
@@ -46,20 +57,14 @@ async function renderStickerDropEditor(panel,run){
    const l=el('label','',label),f=el(k==='body'?'textarea':'input');f.value=initial[lang]?.[k]||defaults[lang][k];f.maxLength=k==='body'?6000:200;if(k==='body')f.rows=5;l.append(f);group.append(l);fields[lang][k]=f;
   }panel.append(group);
  }
- const validUrl=u=>/^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png$/.test(u||'');
+ const validUrl=validPeelMarketingImage;
  let imageUrl=validUrl(initial.image_url)?initial.image_url:'';
  const preview=el('img');preview.alt='Imagen de New Sticker Drops';preview.style.cssText='width:100%;max-width:560px;height:auto;border-radius:12px;';preview.referrerPolicy='no-referrer';
  const refresh=()=>{preview.hidden=!imageUrl;if(imageUrl)preview.src=imageUrl;else preview.removeAttribute('src')};refresh();panel.append(preview);
  const file=el('input');file.type='file';file.accept='image/png,image/jpeg,image/webp';file.hidden=true;panel.append(file);
  const upload=button('Subir o reemplazar imagen',()=>file.click());panel.append(upload);
  file.onchange=async()=>{const f=file.files?.[0];if(!f)return;upload.disabled=true;save.disabled=true;try{
- if(f.size>20*1024*1024)throw Error('Imagen demasiado grande');
- const bitmap=await createImageBitmap(f);const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
- const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('No se pudo preparar la imagen');
- const {data:sessionData}=await sb.auth.getSession();const token=sessionData?.session?.access_token;if(!token)throw Error('Inicia sesión nuevamente');
- const response=await fetch('https://pop-peel-previews.thelaunchera.workers.dev/marketing/upload',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'image/png'},body:blob});const data=await response.json();
- if(!response.ok||!data?.r2_verified||!validUrl(data.image_url))throw Error('No se confirmó la subida a R2');
- imageUrl=data.image_url;refresh();status.textContent='Imagen verificada en R2. Guarda los cambios.';
+ imageUrl=await uploadPeelMarketingImage(f);refresh();status.textContent='Imagen verificada en R2. Guarda los cambios.';
  }catch(e){status.textContent=e.message}finally{upload.disabled=false;save.disabled=false;file.value=''}};
  const save=button('Guardar campaña',async()=>{save.disabled=true;upload.disabled=true;try{
  const next={};for(const lang of ['en','es']){next[lang]={};for(const k of Object.keys(fields[lang])){next[lang][k]=fields[lang][k].value.trim();if(!next[lang][k])throw Error('Completa todos los campos.');}}
@@ -70,7 +75,14 @@ async function renderStickerDropEditor(panel,run){
  if(verified?.updated_at!==value.updated_at||verified.image_url!==imageUrl||['en','es'].some(l=>Object.keys(next[l]).some(k=>verified[l]?.[k]!==next[l][k])))throw Error('No se confirmó el guardado.');
  status.textContent='Campaña guardada y verificada · '+(verified.send_enabled?'Envío habilitado':'Sin envío automático');
  }catch(e){status.textContent=e.message}finally{save.disabled=false;upload.disabled=false}},true);panel.append(save);
- panel.append(el('p','muted','El envío automático requiere detección de publicaciones, consentimiento y control semanal en el servidor. Guardar la plantilla no envía correos.'));
+
+ const savedMatches=async()=>{const stored=await studioSetting(key);if(!stored||stored.image_url!==imageUrl||!validUrl(imageUrl)||['en','es'].some(l=>Object.keys(fields[l]).some(k=>stored[l]?.[k]!==fields[l][k].value.trim())))throw Error('Guarda primero la imagen y los cambios.');return stored};
+ const call=async body=>{const {data,error}=await sb.functions.invoke('pop-peel-email',{body});if(error||!data?.ok&&!data?.accepted)throw Error('El servidor no confirmó la operación.');return data};
+ const lang=peelSelect(panel,'Idioma de prueba',['en','es']);
+ const test=button('Enviar prueba a mi Gmail',async()=>{test.disabled=true;try{await savedMatches();await call({action:'sticker_drop_owner_preview',language:lang.value,batch:crypto.randomUUID()});status.textContent='Resend aceptó la prueba. Comprueba tu Gmail.'}catch(e){status.textContent=e.message}finally{test.disabled=false}});
+ const toggle=button(initial.send_enabled?'Pausar campaña':'Activar campaña',async()=>{toggle.disabled=true;try{const latest=await studioSetting(key)||{};const enable=!latest.send_enabled;if(enable){await savedMatches();if(!confirm('¿Activar los envíos automáticos de nuevas publicaciones a suscriptores autorizados?'))return}await call({action:'sticker_drop_toggle',enabled:enable});await load()}catch(e){status.textContent=e.message}finally{toggle.disabled=false}});
+ panel.append(test,toggle,el('p','muted','Actualiza y guarda la imagen después de publicar los stickers. El servidor programa como máximo una edición cada siete días. Pausar detiene los envíos pendientes.'));
+
 }
 
 async function renderPromotionDesk(run){
