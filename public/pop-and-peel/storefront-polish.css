@@ -47,3 +47,24 @@ body>header{border-bottom:1px solid var(--pp-shop-line);box-shadow:0 3px 14px #3
   .shopping-tile .tile-view .pp-sticker-meta>span{flex:none;white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){#shop-product-families .pp-shop-family:hover{transform:none}}
+
+
+/* Product families: compact touch layouts; preserve approved holiday corner art. */
+@media (max-width:1024px){
+  #shop-product-families .pp-shop-family{display:flex;flex-direction:column;align-items:stretch;min-height:0;gap:10px;padding:clamp(12px,2vw,22px)}
+  #shop-product-families .pp-shop-family-visual{order:-1;width:100%;max-width:none;height:clamp(112px,32vw,245px);aspect-ratio:auto;flex:none}
+  #shop-product-families .pp-shop-family-copy{flex:1;padding-top:0;display:flex;flex-direction:column;align-items:flex-start}
+  #shop-product-families .pp-family-card-photo{width:auto;height:85%;top:7%;aspect-ratio:420/591}
+  #shop-product-families .pp-family-card-photo--rear{left:15%}
+  #shop-product-families .pp-family-card-photo--front{right:13%}
+  #shop-product-families .pp-family-tablet{width:auto;height:88%;aspect-ratio:4/5}
+  #shop-product-families .pp-shop-family-cta{width:100%;box-sizing:border-box;margin-top:auto;justify-content:center;text-align:center;min-height:44px}
+}
+@media (min-width:651px) and (max-width:1024px){
+  #shop-product-families .pp-shop-families-head{display:block}
+  #shop-product-families .pp-shop-families-head p{margin-top:6px;max-width:none}
+}
+@media (max-width:340px){
+  #shop-product-families .pp-shop-family-grid{grid-template-columns:1fr}
+  #shop-product-families .pp-shop-family-visual{height:160px}
+}
