@@ -553,6 +553,18 @@ async function renderStudioAnalytics(run){
  if(Date.now()-Date.parse(row.synced_at)>36*3600000)social.append(el('p','','Actualización atrasada: se muestran los últimos datos disponibles.'));
  }catch(e){if(run===epoch&&social.isConnected)social.replaceChildren(el('h2','','Instagram · @popandpeelstudio'),el('p','','Estadísticas no disponibles. Intenta actualizar más tarde.'));}})();
 
+ const emailStats=el('div','studio-note');emailStats.append(el('h2','','Estadísticas de correo · Histórico'),el('p','','Cargando datos guardados…'));view.append(emailStats);
+ void (async()=>{try{
+ const result=await sb.from('email_analytics_snapshot').select('synced_at,metrics').eq('id',1).maybeSingle();
+ if(run!==epoch||tab!=='analytics'||!emailStats.isConnected)return;
+ if(result.error||!result.data)throw new Error('Unavailable');
+ const row=result.data,m=row.metrics||{},cards=el('div','metrics');
+ emailStats.replaceChildren(el('h2','','Estadísticas de correo · Histórico'));
+ for(const [key,label] of [['external','Envíos externos'],['external_delivered','Entregados'],['external_opened','Aperturas registradas'],['external_clicked','Clics registrados'],['external_failed','Fallidos'],['internal','Internos excluidos'],['test','Pruebas excluidas'],['unknown','Sin clasificar']]){const d=el('div','metric'),v=m[key];d.append(el('strong','',typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('es-US'):'—'),el('small','',label));cards.append(d);}
+ emailStats.append(cards,el('p','','Última sincronización: '+new Date(row.synced_at).toLocaleString('es-US',{timeZone:'America/New_York'})+' ET'));
+ if(m.partial)emailStats.append(el('p','','Cobertura parcial: solo envíos vinculados a registros de la aplicación. Las aperturas y clics reflejan el estado observado.'));
+ if(Date.now()-Date.parse(row.synced_at)>36*3600000)emailStats.append(el('p','','Actualización atrasada: últimos datos disponibles.'));
+ }catch(e){if(run===epoch&&emailStats.isConnected)emailStats.replaceChildren(el('h2','','Estadísticas de correo · Histórico'),el('p','','Datos no disponibles.'));}})();
  const attemptMap=new Map(attempts.map(x=>[x.order_id,x]));
  const paid=orders.filter(o=>!o.is_test&&['paid','fulfilled'].includes(o.status)&&attemptMap.get(o.id)?.payment_confirmed_at&&attemptMap.get(o.id)?.stripe_session_id);
  
