@@ -18,7 +18,7 @@ console.log('Studio inline syntax and private pack/collection safeguards checked
 
 const tools=fs.readFileSync('public/pop-peel-studio/business-tools.js','utf8');
 new vm.Script(tools,{filename:'business-tools.js'});
-for(const phrase of ["clearStudioReads();selection.clear()","currentMembers","Pack publicado y habilitado para venta","pp_metricool_approval_queue","Aprobaciones y sincronización","confirmedIds.has(r.id)"])assert.ok(html.includes(phrase),phrase);
+for(const phrase of ["clearStudioReads();selection.clear()","currentMembers","Pack publicado y habilitado para venta","pp_metricool_approval_queue","Aprobaciones y sincronización","studioCommercialOrders(orders,checkoutAttempts)"])assert.ok(html.includes(phrase),phrase);
 for(const phrase of ["Estado operativo","pop_peel_sticker_drop_campaign","pop_peel_promo_email_campaign","pp_instagram_snapshot","email_analytics_snapshot","En cola","Notion y Make"]) {
  if(phrase==="En cola")continue;
  assert.ok(tools.includes(phrase),phrase);
@@ -38,7 +38,7 @@ for(const phrase of ["families=['welcome','buyer','creative']","templateKey(fami
 for(const phrase of ['Borrador creado y verificado','Guardado y verificado en el servidor'])assert.ok(freebies.includes(phrase),phrase);
 assert.ok(email.includes('family=d.family??"welcome"')&&email.includes('source=family==="buyer"?"buyer-opt-in":family==="creative"?"creative-freebie":"starter-freebie"'));
 
-for(const phrase of ['--pp-action:#79425c','--pp-soft:#f8d4e5','id="notificationbell"','id="pp-action-feedback"','Acción confirmada','Revisa esta acción','prefers-reduced-motion:reduce','customer-order-history','confirmed.has(r.id)','Notificación marcada como leída','Respuesta aceptada para procesamiento'])assert.ok(html.includes(phrase),phrase);
+for(const phrase of ['--pp-action:#79425c','--pp-soft:#f8d4e5','id="notificationbell"','id="pp-action-feedback"','Acción confirmada','Revisa esta acción','prefers-reduced-motion:reduce','customer-order-history','studioCommercialOrders(rows,attempts)','Notificación marcada como leída','Respuesta aceptada para procesamiento'])assert.ok(html.includes(phrase),phrase);
 assert.ok(html.includes("if(a?.payment_confirmed_at&&!a?.access_revoked_at&&(!j||j.status==='failed'))"),'Do not retry pending/sent orders');
 assert.ok(html.includes("select('read_at').single()"),'Verify read status before confirming');
 const reply=html.slice(html.indexOf("const sendReply=button('Send reply'"),html.indexOf("const sendFollowUp=button('Send follow-up'"));
@@ -51,3 +51,19 @@ for(const phrase of ["pop_peel_operations_snapshot","Programadores y transferenc
 for(const phrase of ["No se confirmó el guardado del borrador","Ya existe una aprobación con datos diferentes","Aprobación registrada y verificada","Publicado según Metricool"])assert.ok(html.includes(phrase),phrase);
 const metricoolPolicy=fs.readFileSync('supabase/migrations/20261206231117_pp_metricool_snapshot_admin_only.sql','utf8');
 assert.ok(metricoolPolicy.includes("public.studio_admins")&&metricoolPolicy.includes("select auth.uid()")&&metricoolPolicy.includes("brand_key = 'pop_and_peel'"));
+
+const commercialSource=html.match(/function studioCommercialOrders\(orders,attempts\)\{[\s\S]*?\n\}/)?.[0];
+assert.ok(commercialSource,'Shared classifier exists');
+const classify=vm.runInNewContext('('+commercialSource+')');
+const kinds=['visitor','internal','test','bot',null,'visitor','visitor','visitor','visitor'];
+const sample=kinds.map((kind,i)=>({id:'o'+i,status:i===6?'pending':i===7?'refunded':'paid',is_test:i===5,total_cents:89,currency:'USD'}));
+const attempts=kinds.map((kind,i)=>({order_id:'o'+i,payment_confirmed_at:i===8?null:'2026-12-06T12:00:00Z',stripe_session_id:'cs_'+i,analytics_traffic_class:kind}));
+attempts.push({order_id:'o0',payment_confirmed_at:'2026-12-05T12:00:00Z',stripe_session_id:'cs_old',analytics_traffic_class:'internal'});
+attempts.push({order_id:'o9',payment_confirmed_at:'2026-12-06T12:00:00Z',stripe_session_id:null,analytics_traffic_class:'visitor'});
+sample.push({id:'o9',status:'paid',is_test:false,total_cents:99});
+const result=classify(sample,attempts);
+for(const key of ['visitor','internal','test','bot','unclassified'])assert.equal(result[key].length,1,key);
+assert.equal(result.paid.length,5);
+assert.equal(result.visitor[0].id,'o0');
+assert.ok(tools.includes('studioCommercialOrders(orders,attempts)'));
+assert.ok(html.includes('studioCommercialOrders(rows,attempts)')&&html.includes('studioCommercialOrders(orders,checkoutAttempts)'));
