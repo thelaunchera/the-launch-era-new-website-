@@ -31,6 +31,48 @@ function answer(q){const x=q.toLowerCase().normalize('NFD').replace(/[\u0300-\u0
 const p=section('Consulta al asistente'),quick=el('div','bar'),chat=el('div'),bar=el('div','bar'),input=el('input');input.placeholder='¿Qué debo hacer hoy?';input.setAttribute('aria-label','Pregunta');p.append(quick,chat,bar);function say(q){if(!q.trim())return;const c=card(q);c.append(el('p','studio-copy',answer(q)));chat.append(c);input.value=''}for(const q of ['¿Qué debo hacer hoy?','¿Qué categorías necesitan diseños?','¿Qué contenido toca publicar?','¿Qué se vende más?','¿Cuánto estoy ganando?','¿Qué pasa con los carritos?','¿Qué productos crear?'])quick.append(button(q,()=>say(q)));bar.append(input,button('Consultar',()=>say(input.value),true));input.onkeydown=e=>{if(e.key==='Enter')say(input.value)};const ai=button('Consultar con IA',async()=>{const q=input.value.trim();if(!q)return;ai.disabled=true;const c=card(q);c.append(el('p','muted','Consultando IA…'));chat.append(c);try{const {data,error}=await sb.functions.invoke('pop-peel-assistant',{body:{question:q}});if(error)throw Error(await peelAIError(error));if(!data?.answer)throw Error(data?.error||'La IA no devolvió respuesta.');if(run!==epoch)return;c.replaceChildren(el('h3','',q),peelAnswerMarkdown(data.answer));const actions=el('div','bar');actions.append(studioCopy('Copiar respuesta',data.answer));if(data.truncated){const note=el('p','studio-note','La respuesta alcanzó el límite de longitud. Puedes continuar sin repetir la pregunta.');const more=button('Continuar respuesta',()=>{input.value='Continúa sin repetir. Pregunta: '+q.slice(0,220)+'\nÚltimo fragmento: '+data.answer.slice(-650);ai.click()},true);actions.append(more);c.append(note)}c.append(actions);input.value='';c.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){if(run===epoch)c.replaceChildren(el('h3','',q),el('p','muted',e.message))}finally{ai.disabled=false}},true);bar.append(ai);const first=card('Prioridades actuales');first.append(el('p','studio-copy',priority()));chat.append(first);studioQuick(section('Acciones rápidas'),[['Calendario','instagram'],['Calidad','quality'],['Ventas','analytics'],['Recuperación','recovery'],['Finanzas','finance'],['Roadmap','roadmap']]);
 }
 
+
+async function renderStickerDropEditor(panel,run){
+ const key='pop_peel_sticker_drop_campaign';
+ const initial=await studioSetting(key)||{};
+ if(run!==epoch||tab!=='discounts')return;
+ const defaults={en:{subject:'New stickers just dropped!',body:'Discover the newest additions to Pop & Peel Studio and find a little something to brighten your digital planners.',cta:'Explore New Arrivals'},es:{subject:'¡Llegaron nuevos stickers!',body:'Descubre las novedades de Pop & Peel Studio y dale un toque especial a tus planners digitales.',cta:'Explorar novedades'}};
+ panel.append(el('p','muted','Una campaña reutilizable para anunciar nuevos stickers. No aplica descuentos ni modifica el catálogo.'));
+ const status=el('p','studio-note','Borrador · Envío automático pendiente de certificación del servidor');status.setAttribute('role','status');panel.append(status);
+ const fields={};
+ for(const lang of ['en','es']){
+  const group=el('details','item');group.open=lang==='en';group.append(el('summary','',lang==='en'?'English':'Español'));fields[lang]={};
+  for(const [k,label] of [['subject','Asunto'],['body','Mensaje'],['cta','Texto del botón']]){
+   const l=el('label','',label),f=el(k==='body'?'textarea':'input');f.value=initial[lang]?.[k]||defaults[lang][k];f.maxLength=k==='body'?6000:200;if(k==='body')f.rows=5;l.append(f);group.append(l);fields[lang][k]=f;
+  }panel.append(group);
+ }
+ const validUrl=u=>/^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png$/.test(u||'');
+ let imageUrl=validUrl(initial.image_url)?initial.image_url:'';
+ const preview=el('img');preview.alt='Imagen de New Sticker Drops';preview.style.cssText='width:100%;max-width:560px;height:auto;border-radius:12px;';preview.referrerPolicy='no-referrer';
+ const refresh=()=>{preview.hidden=!imageUrl;if(imageUrl)preview.src=imageUrl;else preview.removeAttribute('src')};refresh();panel.append(preview);
+ const file=el('input');file.type='file';file.accept='image/png,image/jpeg,image/webp';file.hidden=true;panel.append(file);
+ const upload=button('Subir o reemplazar imagen',()=>file.click());panel.append(upload);
+ file.onchange=async()=>{const f=file.files?.[0];if(!f)return;upload.disabled=true;save.disabled=true;try{
+ if(f.size>20*1024*1024)throw Error('Imagen demasiado grande');
+ const bitmap=await createImageBitmap(f);const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('No se pudo preparar la imagen');
+ const {data:sessionData}=await sb.auth.getSession();const token=sessionData?.session?.access_token;if(!token)throw Error('Inicia sesión nuevamente');
+ const response=await fetch('https://pop-peel-previews.thelaunchera.workers.dev/marketing/upload',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'image/png'},body:blob});const data=await response.json();
+ if(!response.ok||!data?.r2_verified||!validUrl(data.image_url))throw Error('No se confirmó la subida a R2');
+ imageUrl=data.image_url;refresh();status.textContent='Imagen verificada en R2. Guarda los cambios.';
+ }catch(e){status.textContent=e.message}finally{upload.disabled=false;save.disabled=false;file.value=''}};
+ const save=button('Guardar campaña',async()=>{save.disabled=true;upload.disabled=true;try{
+ const next={};for(const lang of ['en','es']){next[lang]={};for(const k of Object.keys(fields[lang])){next[lang][k]=fields[lang][k].value.trim();if(!next[lang][k])throw Error('Completa todos los campos.');}}
+ if(!validUrl(imageUrl))throw Error('Sube una imagen verificada antes de guardar.');
+ const latest=await studioSetting(key)||{};const value={...latest,...next,image_url:imageUrl,updated_at:new Date().toISOString()};
+ if(!latest.status){value.status='draft';value.send_enabled=false}
+ await saveStudioSetting(key,value);const verified=await studioSetting(key);
+ if(verified?.updated_at!==value.updated_at||verified.image_url!==imageUrl||['en','es'].some(l=>Object.keys(next[l]).some(k=>verified[l]?.[k]!==next[l][k])))throw Error('No se confirmó el guardado.');
+ status.textContent='Campaña guardada y verificada · '+(verified.send_enabled?'Envío habilitado':'Sin envío automático');
+ }catch(e){status.textContent=e.message}finally{save.disabled=false;upload.disabled=false}},true);panel.append(save);
+ panel.append(el('p','muted','El envío automático requiere detección de publicaciones, consentimiento y control semanal en el servidor. Guardar la plantilla no envía correos.'));
+}
+
 async function renderPromotionDesk(run){
  const key='pop_peel_discount_plans';
  const [rows,catalog,packs,members,sizes]=await Promise.all([peelRows(key),catalogRows('shop_catalog','public_id'),catalogRows('shop_packs','slug'),catalogRows('shop_pack_members','pack_slug'),catalogRows('shop_size_prices','size')]);
@@ -42,6 +84,7 @@ async function renderPromotionDesk(run){
  view.replaceChildren();header('Promociones','Decide qué productos tendrán descuento y prepara el código.');
  studioMetrics([[rows.filter(x=>!x.voided).length,'Borradores'],[ready.length,'Packs disponibles'],[sellable.length,'Stickers disponibles']]);
  view.append(el('p','studio-note','Activa o pausa códigos desde aquí. El checkout valida cada código en Supabase y aplica el importe final antes de crear el pago en Stripe. Los precios originales permanecen intactos.'));
+ const dropPanel=section('New Sticker Drops');await renderStickerDropEditor(dropPanel,run);if(run!==epoch||tab!=='discounts')return;
  const p=section('Crear promoción'),form=el('div','grid');p.append(form);
  const name=peelInput(form,'Código promocional');name.placeholder='Ej. CAFECITO20';name.maxLength=30;name.autocapitalize='characters';
  const kind=peelSelect(form,'Tipo de descuento',['Porcentaje','USD fijo']),amount=peelInput(form,'Valor del descuento','number');amount.min='0.01';amount.step='0.01';amount.placeholder='Ej. 20';
