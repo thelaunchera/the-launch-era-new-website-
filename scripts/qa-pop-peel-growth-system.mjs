@@ -9,7 +9,8 @@ const storefront = readFileSync('public/pop-and-peel/index.html', 'utf8');
 for (const value of [
   'creative_email_draft_',
   's.source==="creative-freebie"',
-  '["starter-freebie","creative-freebie"]',
+  '["starter-freebie","creative-freebie","buyer-opt-in"].includes(s.source)',
+  'opted in to Pop & Peel Studio updates at checkout',
   'requested a free resource and opted in to Pop & Peel Studio updates',
   'UN DETALLE CREATIVO'
 ]) assert.ok(email.includes(value), 'Missing creative-freebie email support: ' + value);
