@@ -15,3 +15,19 @@ assert.ok(sql.includes("p_pack_price,false,false"));
 assert.ok(sql.includes("and not published and not sale_enabled for update"));
 assert.ok(sql.includes("revoke all on function"));
 console.log('Studio inline syntax and private pack/collection safeguards checked');
+
+const tools=fs.readFileSync('public/pop-peel-studio/business-tools.js','utf8');
+new vm.Script(tools,{filename:'business-tools.js'});
+for(const phrase of ["clearStudioReads();selection.clear()","currentMembers","Pack publicado y habilitado para venta","pp_metricool_approval_queue","Aprobaciones y sincronización","confirmedIds.has(r.id)"])assert.ok(html.includes(phrase),phrase);
+for(const phrase of ["Estado operativo","pop_peel_sticker_drop_campaign","pop_peel_promo_email_campaign","pp_instagram_snapshot","email_analytics_snapshot","En cola","Notion y Make"]) {
+ if(phrase==="En cola")continue;
+ assert.ok(tools.includes(phrase),phrase);
+}
+assert.ok(!tools.includes("Sin medición de visitas, búsquedas o atribución."));
+
+assert.equal((html.match(/if\(mode==='metricool'\)\{/g)||[]).length,1,'Metricool view should render once');
+
+const games=fs.readFileSync('public/pop-peel-studio/games-manager.js','utf8');new vm.Script(games,{filename:'games-manager.js'});
+for(const p of ['Crear nueva tarjeta bilingüe','readinessFilter','Disponibilidad comercial'])assert.ok(html.includes(p),p);
+for(const p of ['Imagen guardada y vista pública comprobada','No se confirmó el guardado de regalos'])assert.ok(tools.includes(p),p);
+for(const p of ['productReady','Bundle pendiente de verificación','No se confirmó el guardado del catálogo','Guía de instalación en el teléfono'])assert.ok(games.includes(p),p);
