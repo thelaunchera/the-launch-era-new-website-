@@ -1,5 +1,7 @@
-import { access } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import assert from "node:assert/strict";
+import { runInNewContext } from "node:vm";
 const roots=[resolve(process.cwd(),"dist"),resolve(process.cwd(),"dist/client"),resolve(process.cwd(),".output/public")];
 const required=["shared/slg-free-app-auth.js","email-preferences/index.html","eating/index.html","command-center/vendor/supabase-js-v2.57.0.umd.js","_routes.json"];
 for(const root of roots){
@@ -9,3 +11,23 @@ for(const root of roots){
  if(legacyRouteExists)throw new Error(`Retired Coach Desk route must not be published in ${root}.`);
  console.log(`Verified ${required.length} shared compatibility assets in ${root}`);
 }
+const sample="12345678-1234-1234-1234-123456789abc";
+for(const root of roots){
+ const html=await readFile(resolve(root,"email-preferences/index.html"),"utf8");
+ assert.match(html, /name="referrer" content="no-referrer"/);
+ const code=html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+ assert.ok(code);
+ for(const [search,expected] of [
+  ["?token="+sample+"&next=https://example.invalid", "?token="+sample],
+  ["?token=invalid", ""],
+  ["?token="+sample+"&token="+sample, ""],
+  ["?access_token=synthetic", ""],
+  ["", ""]
+ ]){
+  let destination;const anchor={};
+  runInNewContext(code,{URL,URLSearchParams,location:{search,hash:"#access_token=synthetic",replace:value=>{destination=value;}},document:{getElementById:()=>anchor}});
+  assert.equal(destination,"https://gym.thelaunchera.com/email-preferences/"+expected);
+  assert.equal(anchor.href,destination);
+ }
+}
+console.log("Verified legacy Gym preference redirects with synthetic tokens only.");
