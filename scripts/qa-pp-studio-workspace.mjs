@@ -31,3 +31,9 @@ const games=fs.readFileSync('public/pop-peel-studio/games-manager.js','utf8');ne
 for(const p of ['Crear nueva tarjeta bilingüe','readinessFilter','Disponibilidad comercial'])assert.ok(html.includes(p),p);
 for(const p of ['Imagen guardada y vista pública comprobada','No se confirmó el guardado de regalos'])assert.ok(tools.includes(p),p);
 for(const p of ['productReady','Bundle pendiente de verificación','No se confirmó el guardado del catálogo','Guía de instalación en el teléfono'])assert.ok(games.includes(p),p);
+
+const freebies=fs.readFileSync('public/pop-peel-studio/creative-freebies.js','utf8');new vm.Script(freebies,{filename:'creative-freebies.js'});
+const email=fs.readFileSync('supabase/functions/pop-peel-email/index.ts','utf8');
+for(const phrase of ["families=['welcome','buyer','creative']","templateKey(family,initial.day,initial.language)","familyFilter.onchange=draw","No se confirmó el cambio del Bonus Vault","Pausa las promociones antes de modificar una plantilla activa."])assert.ok(html.includes(phrase),phrase);
+for(const phrase of ['Borrador creado y verificado','Guardado y verificado en el servidor'])assert.ok(freebies.includes(phrase),phrase);
+assert.ok(email.includes('family=d.family??"welcome"')&&email.includes('source=family==="buyer"?"buyer-opt-in":family==="creative"?"creative-freebie":"starter-freebie"'));
