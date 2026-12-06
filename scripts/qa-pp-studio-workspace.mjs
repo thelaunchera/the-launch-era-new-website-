@@ -26,3 +26,8 @@ for(const phrase of ["Estado operativo","pop_peel_sticker_drop_campaign","pop_pe
 assert.ok(!tools.includes("Sin medición de visitas, búsquedas o atribución."));
 
 assert.equal((html.match(/if\(mode==='metricool'\)\{/g)||[]).length,1,'Metricool view should render once');
+
+const games=fs.readFileSync('public/pop-peel-studio/games-manager.js','utf8');new vm.Script(games,{filename:'games-manager.js'});
+for(const p of ['Crear nueva tarjeta bilingüe','readinessFilter','Disponibilidad comercial'])assert.ok(html.includes(p),p);
+for(const p of ['Imagen guardada y vista pública comprobada','No se confirmó el guardado de regalos'])assert.ok(tools.includes(p),p);
+for(const p of ['productReady','Bundle pendiente de verificación','No se confirmó el guardado del catálogo','Guía de instalación en el teléfono'])assert.ok(games.includes(p),p);
