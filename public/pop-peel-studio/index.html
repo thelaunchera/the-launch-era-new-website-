@@ -539,19 +539,22 @@ async function renderStudioAnalytics(run){
  view.replaceChildren();header('Estadísticas y ventas','Visitas, comportamiento y ventas verificadas · Pop & Peel Studio');
  const attemptMap=new Map(attempts.map(x=>[x.order_id,x]));
  const paid=orders.filter(o=>!o.is_test&&['paid','fulfilled'].includes(o.status)&&attemptMap.get(o.id)?.payment_confirmed_at&&attemptMap.get(o.id)?.stripe_session_id);
- const paidIds=new Set(paid.map(o=>o.id));
+ 
  const paidCustomer=paid.filter(o=>attemptMap.get(o.id)?.analytics_traffic_class==='visitor');
+ const paidIds=new Set(paidCustomer.map(o=>o.id));
  const paidInternal=paid.filter(o=>attemptMap.get(o.id)?.analytics_traffic_class==='internal');
  const paidTest=paid.filter(o=>attemptMap.get(o.id)?.analytics_traffic_class==='test');
  const paidBots=paid.filter(o=>attemptMap.get(o.id)?.analytics_traffic_class==='bot');
  const paidUnclassified=paid.filter(o=>!['visitor','internal','test','bot'].includes(attemptMap.get(o.id)?.analytics_traffic_class));
  const paid30=paidCustomer.filter(o=>Date.parse(attemptMap.get(o.id).payment_confirmed_at)>=Date.now()-30*86400000);
  const todayKey=easternDay(Date.now());
- const today=paid.filter(o=>easternDay(attemptMap.get(o.id).payment_confirmed_at)===todayKey);
- const total=paid.reduce((n,o)=>n+Number(o.total_cents||0),0);
+ const today=paidCustomer.filter(o=>easternDay(attemptMap.get(o.id).payment_confirmed_at)===todayKey);
+ const total=paidCustomer.reduce((n,o)=>n+Number(o.total_cents||0),0);
  const todayTotal=today.reduce((n,o)=>n+Number(o.total_cents||0),0);
- studioMetrics([[money(todayTotal),'Cobros verificados hoy · ET'],[money(total),'Ingresos brutos verificados'],[paid.length,'Pedidos pagados verificados'],[paidCustomer.length,'Compras de visitantes'],[paidInternal.length,'Compras internas'],[paidTest.length,'Compras de prueba'],[paidBots.length,'Compras de bots detectados'],[paidUnclassified.length,'Compras sin origen clasificado'],[paid.length?money(total/paid.length):'—','Ticket medio · todos los cobros']]);
- const allEvents=eventResult.error?[]:(eventResult.data||[]);
+ studioMetrics([[money(todayTotal),'Cobros verificados hoy · ET'],[money(total),'Ingresos brutos de visitantes'],[paidCustomer.length,'Pedidos de visitantes verificados'],[paidCustomer.length,'Compras de visitantes'],[paidInternal.length,'Compras internas'],[paidTest.length,'Compras de prueba'],[paidBots.length,'Compras de bots detectados'],[paidUnclassified.length,'Compras sin origen clasificado'],[paidCustomer.length?money(total/paidCustomer.length):'—','Ticket medio · visitantes']]);
+ if(eventResult.error){view.append(el('p','error','No se pudieron cargar las estadísticas de tráfico. Los datos no están disponibles; no equivalen a cero.'));return;}
+ const allEvents=eventResult.data||[];
+ if(allEvents.length>=10000)view.append(el('p','studio-note','El tráfico mostrado puede estar incompleto: se alcanzó el límite de 10.000 eventos.'));
  const events=allEvents.filter(e=>e.traffic_class==='visitor');
  const trafficCounts={internal:allEvents.filter(e=>e.traffic_class==='internal').length,test:allEvents.filter(e=>e.traffic_class==='test').length,bots:allEvents.filter(e=>e.traffic_class==='bot').length,unclassified:allEvents.filter(e=>e.traffic_class==='unclassified'||!e.traffic_class).length};
  const gameEvents=events.filter(e=>e.entity_type==='game'&&['missing-christmas-star','great-christmas-game','wedding-guest-quest','sticker-studio-challenge'].includes(e.entity_id));
