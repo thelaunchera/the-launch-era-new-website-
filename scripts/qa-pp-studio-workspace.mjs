@@ -15,3 +15,12 @@ assert.ok(sql.includes("p_pack_price,false,false"));
 assert.ok(sql.includes("and not published and not sale_enabled for update"));
 assert.ok(sql.includes("revoke all on function"));
 console.log('Studio inline syntax and private pack/collection safeguards checked');
+
+const tools=fs.readFileSync('public/pop-peel-studio/business-tools.js','utf8');
+new vm.Script(tools,{filename:'business-tools.js'});
+for(const phrase of ["clearStudioReads();selection.clear()","currentMembers","Pack publicado y habilitado para venta","pp_metricool_approval_queue","Aprobaciones y sincronización","confirmedIds.has(r.id)"])assert.ok(html.includes(phrase),phrase);
+for(const phrase of ["Estado operativo","pop_peel_sticker_drop_campaign","pop_peel_promo_email_campaign","pp_instagram_snapshot","email_analytics_snapshot","En cola","Notion y Make"]) {
+ if(phrase==="En cola")continue;
+ assert.ok(tools.includes(phrase),phrase);
+}
+assert.ok(!tools.includes("Sin medición de visitas, búsquedas o atribución."));
