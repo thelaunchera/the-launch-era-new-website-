@@ -37,3 +37,12 @@ const email=fs.readFileSync('supabase/functions/pop-peel-email/index.ts','utf8')
 for(const phrase of ["families=['welcome','buyer','creative']","templateKey(family,initial.day,initial.language)","familyFilter.onchange=draw","No se confirmó el cambio del Bonus Vault","Pausa las promociones antes de modificar una plantilla activa."])assert.ok(html.includes(phrase),phrase);
 for(const phrase of ['Borrador creado y verificado','Guardado y verificado en el servidor'])assert.ok(freebies.includes(phrase),phrase);
 assert.ok(email.includes('family=d.family??"welcome"')&&email.includes('source=family==="buyer"?"buyer-opt-in":family==="creative"?"creative-freebie":"starter-freebie"'));
+
+for(const phrase of ['--pp-action:#79425c','--pp-soft:#f8d4e5','id="notificationbell"','id="pp-action-feedback"','Acción confirmada','Revisa esta acción','prefers-reduced-motion:reduce','customer-order-history','confirmed.has(r.id)','Notificación marcada como leída','Respuesta aceptada para procesamiento'])assert.ok(html.includes(phrase),phrase);
+assert.ok(html.includes("if(a?.payment_confirmed_at&&!a?.access_revoked_at&&(!j||j.status==='failed'))"),'Do not retry pending/sent orders');
+assert.ok(html.includes("select('read_at').single()"),'Verify read status before confirming');
+const reply=html.slice(html.indexOf("const sendReply=button('Send reply'"),html.indexOf("const sendFollowUp=button('Send follow-up'"));
+const follow=html.slice(html.indexOf("const sendFollowUp=button('Send follow-up'"),html.indexOf("replyPanel.append(el('h3','','Reply from Studio')"));
+assert.equal((reply.match(/confirm\(/g)||[]).length,1,'Exactly one reply confirmation');
+assert.equal((follow.match(/confirm\(/g)||[]).length,1,'Exactly one follow-up confirmation');
+assert.ok(reply.includes("mode:'reply'")&&follow.includes("mode:'follow_up'")&&reply.includes("sendFollowUp.disabled=true")&&follow.includes("sendReply.disabled=true"));
