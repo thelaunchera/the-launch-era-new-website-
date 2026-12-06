@@ -118,6 +118,31 @@ async function renderIntegrations(run){
    finally{check.disabled=false}
   });
   a.append(check);
+  const nataliaImport=button('Transferir audios de Natalia a R2',async()=>{
+   if(syncActive||auditActive||check.disabled)return;
+   nataliaImport.disabled=true;status.textContent='Recuperando los cuatro audios originales de Natalia…';
+   progress.textContent='Descargando y verificando cada MP3. No cierres esta pestaña durante la transferencia.';
+   try{
+    const {data:sessionData,error:sessionError}=await sb.auth.getSession();
+    if(sessionError||!sessionData.session)throw Error('Sesión vencida. Inicia sesión nuevamente.');
+    const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-assets/migration',{
+     method:'POST',
+     headers:{Authorization:'Bearer '+sessionData.session.access_token,'Content-Type':'application/json'},
+     body:JSON.stringify({action:'import_natalia_audio'}),
+     cache:'no-store'
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok||!result.ok)throw Error(result.error||'Transferencia no confirmada (HTTP '+response.status+').');
+    const rows=Array.isArray(result.results)?result.results:[];
+    if(rows.length!==4)throw Error('Se recibieron '+rows.length+' resultados; se requieren cuatro.');
+    status.textContent='Natalia · '+rows.length+'/4 audios guardados y verificados en R2.';
+    progress.textContent=rows.map(x=>x.name+' · '+x.status+' · '+x.bytes+' bytes · SHA-256 '+x.sha256).join(' | ');
+   }catch(e){
+    status.textContent='Transferencia detenida · '+(e.message||'error desconocido');
+    progress.textContent='No se modificaron los audios originales de ElevenLabs. Corrige el error y vuelve a intentar.';
+   }finally{nataliaImport.disabled=false}
+  });
+  a.append(nataliaImport);
   const retry=button('Sincronizar / reintentar stickers pendientes',async()=>{
    if(syncActive||auditActive||check.disabled)return;
    syncActive=true;syncFinished=false;retry.disabled=true;check.disabled=true;
