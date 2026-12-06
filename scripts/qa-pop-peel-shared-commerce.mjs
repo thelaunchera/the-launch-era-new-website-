@@ -25,8 +25,19 @@ function check(s){
  test("Christmas games are linked in the shop drawer and placed below Freebies",s.shop.includes('data-menu-target="games"')&&s.shop.indexOf('id="games"')>s.shop.indexOf('id="pp-freebies"'));
  test("studio lists both freebies",s.studio.includes("Freebie · Fitness Sticker Pack")&&s.studio.includes("Freebie · Mini Planner"));
  test("private purchase activity excludes test orders",s.studio.includes("if(!o||o.is_test||!a.stripe_session_id"));
- test("dashboard paid totals and pending checkouts exclude test orders",s.studio.includes("orders.filter(r=>!r.is_test&&['paid','fulfilled'].includes(r.status))")&&s.studio.includes("orders.filter(o=>!o.is_test&&o.status==='pending')"));
- test("today sales and marketing buyer exclusion ignore test orders",s.studio.includes("orders.filter(o=>!o.is_test&&paidToday.has(o.id)")&&s.studio.includes("orders.filter(o=>!o.is_test&&['paid','fulfilled'].includes(o.status)).map(o=>o.customer_id)"));
+ // Exercise the actual shared classifier instead of requiring the retired inline filter.
+ const classifierSource=s.studio.match(/function studioCommercialOrders\(orders,attempts\)\{[\s\S]*?\n\}/)?.[0];
+ let safeClassification=false;
+ try{
+  const classify=new Script('('+classifierSource+')').runInNewContext();
+  const fixture=[['visitor','paid',false,true,true],['internal','paid',false,true,true],['test','paid',false,true,true],['bot','paid',false,true,true],[null,'paid',false,true,true],['visitor','paid',true,true,true],['visitor','pending',false,true,true],['visitor','refunded',false,true,true],['visitor','paid',false,false,true],['visitor','paid',false,true,false],['visitor','fulfilled',false,true,true]];
+  const orders=fixture.map((v,i)=>({id:'order'+i,status:v[1],is_test:v[2],total_cents:89}));
+  const attempts=fixture.map((v,i)=>({order_id:'order'+i,analytics_traffic_class:v[0],payment_confirmed_at:v[3]?'2026-12-06T12:00:00Z':null,stripe_session_id:v[4]?'cs_'+i:null}));
+  const result=classify(orders,attempts);
+  safeClassification=result.paid.length===6&&result.visitor.map(o=>o.id).join(',')==='order0,order10'&&['internal','test','bot','unclassified'].every(k=>result[k].length===1);
+ }catch{}
+ test("dashboard paid totals and pending checkouts exclude test orders",safeClassification&&s.studio.includes("studioCommercialOrders(orders,checkoutAttempts),paid=commercial.visitor")&&s.studio.includes("orders.filter(o=>!o.is_test&&o.status==='pending')"));
+ test("today sales and marketing buyer exclusion ignore test orders",safeClassification&&s.studio.includes("commercial=studioCommercialOrders(orders,attempts);const sales=commercial.visitor.filter(o=>easternDay(commercial.confirmed.get(o.id).payment_confirmed_at)===today)")&&s.studio.includes("orders.filter(o=>!o.is_test&&['paid','fulfilled'].includes(o.status)).map(o=>o.customer_id)"));
  // Preserve the ten approved designs, but allow unique additional preview-only entries.
  let catalog=[];try{catalog=JSON.parse(s.cards.match(/\bconst D=(\[[^\n]*?\]);/)?.[1]||'[]')}catch{}
  const approved=['birthday','love','coffee','thanks','bloom','celebration','merci','mindful','swans','sweet'].map(id=>'vintage-'+id);
