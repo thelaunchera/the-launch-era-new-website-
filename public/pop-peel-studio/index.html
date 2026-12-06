@@ -581,7 +581,7 @@ function studioMetrics(values,parent=view){const m=el('div','metrics');for(const
 function studioCopy(label,value){return button(label,async()=>{try{await navigator.clipboard.writeText(value);message('#notice','Copiado.','ok')}catch{message('#notice','Selecciona el texto y cópialo manualmente.')}})}
 function studioQuick(parent,links){const g=el('div','studio-quick');for(const [label,key] of links)g.append(button(label,()=>goStudio(key)));parent.append(g)}
 async function renderInstagramCalendar(run){
-const [plan,local]=await Promise.all([studioSetting('pop_peel_instagram_calendar'),studioSetting('pop_peel_content_progress')]);if(run!==epoch||!user||tab!=='instagram')return;view.replaceChildren();header('Content Studio','Calendario, guiones, captions, stories y producción de Instagram.');
+const [plan,local,metricoolResult]=await Promise.all([studioSetting('pop_peel_instagram_calendar'),studioSetting('pop_peel_content_progress'),sb.from('pp_metricool_post_snapshot').select('*').eq('brand_key','pop_and_peel').order('scheduled_at',{ascending:true})]);if(run!==epoch||!user||tab!=='instagram')return;const metricoolPosts=metricoolResult.error?[]:(metricoolResult.data||[]);view.replaceChildren();header('Content Studio','Calendario, guiones, captions, stories y producción de Instagram.');
 if(!plan?.calendar_url){view.append(empty('El calendario aún no está configurado.'));return}
 const posts=(Array.isArray(plan.posts)?plan.posts:[]).slice().sort((a,b)=>a.date.localeCompare(b.date));let changes=local&&typeof local==='object'?local:{};let mode='calendar',filter='',selected=posts[0]?.url,monthCursor=new Date();
 const h=el('div','hero'),intro=el('div');intro.append(el('div','eyebrow','Pop & Peel · Content launch'),el('h2','','Calendario editorial'),el('p','','Publicaciones importadas de Notion.'));const a=link('Abrir calendario en Notion ↗',plan.calendar_url);a.className='pill';h.append(intro,a);view.append(h);
@@ -589,7 +589,50 @@ studioMetrics([[posts.length,'Publicaciones'],[posts.filter(p=>p.format==='Reel'
 view.append(el('p','studio-note','Notion conserva el plan original. Los cambios de producción y borradores del Studio se guardan aquí de forma privada; no se sincronizan con Notion ni publican en Instagram.'));
 const toolbar=el('div','studio-toolbar'),filters=el('div','bar'),holder=el('div'),detail=el('section','panel studio-content-detail');const filterSelect=el('select');filterSelect.setAttribute('aria-label','Filtrar formato');for(const [v,t] of [['','Todos los formatos'],['Reel','Reels'],['Single post','Single posts']]){const o=el('option','',t);o.value=v;filterSelect.append(o)}filters.append(filterSelect);filterSelect.onchange=()=>{filter=filterSelect.value;draw()};view.append(toolbar,filters,holder,detail);
 function pick(p){selected=p.url;drawDetail();detail.scrollIntoView({behavior:'smooth',block:'start'})}
-function draw(){toolbar.replaceChildren();for(const [key,title] of [['calendar','Calendario'],['approvals','Aprobaciones'],['feed','Feed preview'],['scripts','Guiones'],['assets','Assets'],['brand','Brand kit']]){const b=button(title,()=>{mode=key;draw()});b.setAttribute('aria-pressed',String(mode===key));toolbar.append(b)}holder.replaceChildren();const filtered=posts.filter(p=>!filter||p.format===filter);detail.hidden=mode==='brand';
+function draw(){toolbar.replaceChildren();for(const [key,title] of [['calendar','Calendario'],['metricool','Metricool'],['approvals','Aprobaciones'],['feed','Feed preview'],['scripts','Guiones'],['assets','Assets'],['brand','Brand kit']]){const b=button(title,()=>{mode=key;draw()});b.setAttribute('aria-pressed',String(mode===key));toolbar.append(b)}holder.replaceChildren();const filtered=posts.filter(p=>!filter||p.format===filter);detail.hidden=mode==='brand';
+if(mode==='metricool'){
+ const intro=el('div','studio-note');intro.append(el('strong','','Publicaciones originales de Metricool'),el('p','', 'Vista sincronizada de las publicaciones existentes. Las fotos y captions se leen del snapshot de Metricool; esta pantalla no crea, edita ni programa publicaciones.'));
+ const updatedAt=metricoolPosts.reduce((latest,p)=>Math.max(latest,Date.parse(p.synced_at||0)||0),0);
+ if(updatedAt)intro.append(el('small','muted','Última captura: '+new Date(updatedAt).toLocaleString('es-US',{timeZone:'America/New_York'})));
+ holder.append(intro,studioMetrics([[metricoolPosts.length,'Vinculadas'],[metricoolPosts.filter(p=>p.status==='Published').length,'Publicadas'],[metricoolPosts.filter(p=>p.status==='Scheduled').length,'Programadas']]));
+ if(metricoolResult.error){holder.append(empty('No se pudo cargar la captura de Metricool. Vuelve a entrar al Studio o contacta soporte si continúa.'));return}
+ if(!metricoolPosts.length){holder.append(empty('Todavía no hay publicaciones vinculadas.'));return}
+ const grid=el('div','studio-feed');
+ for(const post of metricoolPosts){
+  const c=el('article','panel');c.style.cssText='padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0';
+  const media=Array.isArray(post.media_urls)?post.media_urls:[];
+  if(media[0]){const image=el('img');image.src=media[0];image.alt='Fotografía original de Metricool para '+post.title;image.loading='lazy';image.style.cssText='width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;background:#f4f0e9';c.append(image)}
+  c.append(el('strong','',post.title),el('small','muted',new Date(post.scheduled_at).toLocaleString('en-US',{timeZone:'America/New_York',dateStyle:'medium',timeStyle:'short'})+' ET'));
+  const status=el('span','studio-mini',post.status==='Published'?'Published in Instagram':post.status==='Scheduled'?'Scheduled in Metricool':'Metricool status: '+post.status);c.append(status);
+  const caption=el('p','',post.caption||'');caption.style.cssText='font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:auto';c.append(caption);
+  if(post.instagram_url){const open=link('Open Instagram post ↗',post.instagram_url);open.className='pill';c.append(open)}
+  const source=link('Open Notion calendar item ↗','https://www.notion.so/'+String(post.notion_page_id||'').replace(/-/g,''));source.className='pill';c.append(source);
+  grid.append(c);
+ }
+ holder.append(grid);
+}
+if(mode==='metricool'){
+ const intro=el('div','studio-note');intro.append(el('strong','','Publicaciones originales de Metricool'),el('p','', 'Vista de solo lectura de publicaciones ya existentes. Las fotografías, captions, fechas e identificadores proceden de la captura de Metricool. No se crean, editan ni programan publicaciones desde esta vista.'));
+ const updatedAt=metricoolPosts.reduce((latest,p)=>Math.max(latest,Date.parse(p.synced_at||0)||0),0);
+ if(updatedAt)intro.append(el('small','muted','Última captura: '+new Date(updatedAt).toLocaleString('es-US',{timeZone:'America/New_York'})));
+ holder.append(intro);
+ const summary=el('div','studio-metrics');for(const [value,label] of [[metricoolPosts.length,'Vinculadas'],[metricoolPosts.filter(p=>p.status==='Published').length,'Publicadas'],[metricoolPosts.filter(p=>p.status==='Scheduled').length,'Programadas']]){const item=el('div','studio-metric');item.append(el('strong','',String(value)),el('span','',label));summary.append(item)}holder.append(summary);
+ if(metricoolResult.error){holder.append(empty('No se pudo cargar la captura de Metricool. Vuelve a entrar al Studio para intentarlo de nuevo.'));return}
+ if(!metricoolPosts.length){holder.append(empty('Todavía no hay publicaciones vinculadas.'));return}
+ const grid=el('div','studio-feed');
+ for(const post of metricoolPosts){
+  const c=el('article','panel');c.style.cssText='padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0';
+  const media=Array.isArray(post.media_urls)?post.media_urls:[];
+  if(media[0]){const image=el('img');image.src=media[0];image.alt='Fotografía original de Metricool para '+post.title;image.loading='lazy';image.style.cssText='width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;background:#f4f0e9';c.append(image)}
+  c.append(el('strong','',post.title),el('small','muted',new Date(post.scheduled_at).toLocaleString('en-US',{timeZone:'America/New_York',dateStyle:'medium',timeStyle:'short'})+' ET'));
+  c.append(el('span','studio-mini',post.status==='Published'?'Published in Instagram':post.status==='Scheduled'?'Scheduled in Metricool':'Metricool status: '+post.status));
+  const caption=el('p','',post.caption||'');caption.style.cssText='font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:auto';c.append(caption);
+  if(post.instagram_url){const open=link('Open Instagram post ↗',post.instagram_url);open.className='pill';c.append(open)}
+  const notion=link('Open Notion item ↗','https://app.notion.com/p/'+String(post.notion_page_id||'').replace(/-/g,''));notion.className='pill';c.append(notion);
+  grid.append(c);
+ }
+ holder.append(grid);
+}
 if(mode==='calendar'){const controls=el('div','bar');const year=monthCursor.getFullYear(),month=monthCursor.getMonth();controls.append(button('‹',()=>{monthCursor=new Date(year,month-1,1);draw()}),el('strong','',monthCursor.toLocaleDateString('es-US',{month:'long',year:'numeric'})),button('›',()=>{monthCursor=new Date(year,month+1,1);draw()}),button('Hoy',()=>{monthCursor=new Date();draw()}));holder.append(controls);const g=el('div','studio-calendar');for(const d of ['L','M','X','J','V','S','D'])g.append(el('div','studio-day-head',d));const offset=(new Date(year,month,1).getDay()+6)%7;for(let i=0;i<offset;i++)g.append(el('div','studio-day'));for(let day=1;day<=new Date(year,month+1,0).getDate();day++){const date=year+'-'+String(month+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');const cell=el('div','studio-day');cell.append(el('strong','',String(day)));for(const p of filtered.filter(p=>String(p.date).slice(0,10)===date)){const b=button(p.title,()=>pick(p));b.style.cssText='width:100%;white-space:normal;overflow-wrap:anywhere;font-size:11px;padding:4px';b.setAttribute('aria-label',date+' '+p.title);cell.append(b,el('span','studio-mini',changes[p.url]?.state==='Publicado'?'Publicado (manual)':changes[p.url]?.state||p.status||p.state||'Planificado'))}g.append(cell)}holder.append(g)}
 if(mode==='approvals'){const queue=filtered.filter(p=>['Listo','Aprobado para Metricool','Enviado a Metricool'].includes(changes[p.url]?.state||p.status||p.state));holder.append(el('p','studio-note','Solo los contenidos marcados como Listo pueden entrar en aprobación. Aprobar aquí no publica ni programa automáticamente; habilita la revisión previa antes de enviarlos a Metricool.'));list(queue,p=>{const state=changes[p.url]?.state||p.status||p.state||'Planificado';const c=card(p.title,studioDate(p.date)+' · '+p.format,state);actions(c,button('Revisar publicación',()=>pick(p)));return c},holder);if(!queue.length)holder.append(empty('No hay publicaciones listas para revisar. Marca una publicación como Listo en su ficha.'))}
 if(mode==='feed'){holder.append(el('p','muted','Vista de planificación, no es el feed real. Los cuadros son placeholders hasta cargar los diseños.'));const g=el('div','studio-feed');for(const p of filtered.slice().reverse()){const b=button('',()=>pick(p));b.className='studio-tile';b.style.background=p.format==='Reel'?'#f7d4e5':'#f9e8aa';b.append(el('small','',p.format),el('strong','',p.title));g.append(b)}holder.append(g)}
