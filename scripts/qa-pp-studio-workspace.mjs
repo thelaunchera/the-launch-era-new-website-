@@ -51,3 +51,28 @@ for(const phrase of ["pop_peel_operations_snapshot","Programadores y transferenc
 for(const phrase of ["No se confirmó el guardado del borrador","Ya existe una aprobación con datos diferentes","Aprobación registrada y verificada","Publicado según Metricool"])assert.ok(html.includes(phrase),phrase);
 const metricoolPolicy=fs.readFileSync('supabase/migrations/20261206231117_pp_metricool_snapshot_admin_only.sql','utf8');
 assert.ok(metricoolPolicy.includes("public.studio_admins")&&metricoolPolicy.includes("select auth.uid()")&&metricoolPolicy.includes("brand_key = 'pop_and_peel'"));
+
+for(const phrase of [
+ 'async function globalSearchRead()',
+ "studioCachedRead('global:customers'",
+ "studioCachedRead('global:orders'",
+ "studioCachedRead('global:products'",
+ "studioCachedRead('global:card-designs'",
+ "studioCachedRead('global:email-templates'",
+ "studioCachedRead('global:games'",
+ "studioCachedRead('global:library'",
+ "studioCachedRead('global:collections'",
+ "studioCachedRead('global:packs'",
+ "goStudio('customers'",
+ "goStudio('orders'",
+ "goStudio('email-marketing'",
+ "goStudio('games'",
+ "goStudio('card-catalog'",
+ "goStudio('planners'",
+ "globalSearchPrefill",
+ 'if(run!==globalSearchRun||!user)return',
+ "globalSearchPrefill?.tab===tab"
+])assert.ok(html.includes(phrase),'Global search coverage: '+phrase);
+assert.ok(html.includes("if(q.length<3)return"),'Avoid broad per-keystroke customer queries');
+assert.ok(html.includes("run+1!==globalSearchRun"),'Ignore stale global search failures');
+console.log('Studio global-search navigation, private content and cached index assertions checked');
