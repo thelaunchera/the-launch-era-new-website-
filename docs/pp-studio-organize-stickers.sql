@@ -36,4 +36,23 @@ end;
 $fn$;
 revoke all on function public.pp_studio_organize_stickers(text,text,text,text,text,jsonb,integer) from public,anon,authenticated;
 grant execute on function public.pp_studio_organize_stickers(text,text,text,text,text,jsonb,integer) to authenticated;
+
+create or replace function public.pp_studio_update_pack_members(p_slug text,p_ids text[])
+returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare n integer; locked text;
+begin
+ if auth.uid() is null or not exists(select 1 from public.studio_admins where user_id=auth.uid()) then raise exception 'Not authorized' using errcode='42501'; end if;
+ n:=cardinality(p_ids);
+ if n is null or n not between 2 and 100 or (select count(distinct x) from unnest(p_ids) x)<>n then raise exception 'Invalid selection'; end if;
+ select slug into locked from public.shop_packs where slug=p_slug and not published and not sale_enabled for update;
+ if locked is null then raise exception 'Pack is not private'; end if;
+ if (select count(*) from public.shop_catalog where public_id=any(p_ids))<>n then raise exception 'Missing sticker'; end if;
+ delete from public.shop_pack_members where pack_slug=p_slug;
+ insert into public.shop_pack_members(pack_slug,public_id) select p_slug,x from unnest(p_ids) x;
+ return jsonb_build_object('ok',true,'count',n);
+end;
+$fn$;
+revoke all on function public.pp_studio_update_pack_members(text,text[]) from public,anon,authenticated;
+grant execute on function public.pp_studio_update_pack_members(text,text[]) to authenticated;
+
 commit;
