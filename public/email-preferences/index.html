@@ -2,41 +2,27 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f8f5ef">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://gym.thelaunchera.com/email-preferences/">
 <title>Email preferences | Self Love Gym</title>
-<style>
-:root{color-scheme:light;--ink:#242321;--paper:#f8f5ef;--white:#fffefa;--line:#e5dfd6;--rose:#a85e70;--muted:#77716a}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif}
-main{width:min(100%,480px);padding:clamp(24px,6vw,38px);background:var(--white);border:1px solid var(--line);border-radius:22px;box-shadow:0 16px 50px #29241a0c}
-.kicker{font-size:10px;letter-spacing:2px;font-weight:800;color:var(--rose)}h1{font:500 clamp(30px,8vw,38px)/1.12 Georgia,serif;margin:12px 0}p{color:var(--muted)}button{width:100%;min-height:48px;border:0;border-radius:999px;background:var(--ink);color:white;font-weight:700;margin-top:16px;cursor:pointer}#message{min-height:24px;font-size:13px}a{color:var(--rose)}
-</style>
 </head>
 <body>
 <main>
-<p class="kicker">SELF LOVE GYM</p>
-<h1 id="title">Manage your email preferences.</h1>
-<p id="description">You can stop follow-up emails for this free app at any time. Your account and app access will remain available.</p>
-<button id="unsubscribe">Unsubscribe from follow-up emails</button>
-<p id="message" role="status" aria-live="polite"></p>
-<p><a href="https://thelaunchera.com/">The Launch Era</a></p>
+<h1>Self Love Gym</h1>
+<p>Email preferences / Preferencias de correo</p>
+<p>Continue to the official Self Love Gym page to manage your preferences. / Continúa a la página oficial de Self Love Gym para administrar tus preferencias.</p>
+<p><a id="continue" href="https://gym.thelaunchera.com/email-preferences/" rel="noreferrer">Continue / Continuar</a></p>
+<noscript><p>Enable JavaScript to preserve the preference link. / Activa JavaScript para conservar el enlace de preferencias.</p></noscript>
 </main>
 <script>
 (function(){
- const es=/^(es|es-)/i.test(navigator.language||"");
- if(es){document.documentElement.lang="es";document.title="Preferencias de correo | Self Love Gym";document.getElementById("title").textContent="Administra tus preferencias de correo.";document.getElementById("description").textContent="Puedes dejar de recibir los correos de seguimiento de esta aplicación gratuita cuando quieras. Tu cuenta y el acceso a la aplicación seguirán disponibles.";document.getElementById("unsubscribe").textContent="Cancelar los correos de seguimiento";}
- const token=new URLSearchParams(location.search).get("token")||"",button=document.getElementById("unsubscribe"),message=document.getElementById("message");
- if(!token){button.disabled=true;message.textContent=es?"Este enlace no es válido.":"This preference link is not valid.";return;}
- button.addEventListener("click",async()=>{
-  button.disabled=true;button.textContent=es?"Actualizando…":"Updating…";
-  try{
-   const r=await fetch("https://atrkarecooxkzmpkxrdu.supabase.co/functions/v1/slg-app-email-unsubscribe",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_1gFrwfVfMlw1JkA1DRGb6g_eSLokc7H"},body:JSON.stringify({token})});
-   const result=await r.json().catch(()=>({}));
-   if(!r.ok)throw new Error(result.error||"Could not update preferences.");
-   button.hidden=true;message.textContent=es?"Listo. Ya no recibirás correos de seguimiento de esta aplicación.":"You're all set. You won't receive follow-up emails from this app anymore.";
-  }catch(e){button.disabled=false;button.textContent=es?"Cancelar los correos de seguimiento":"Unsubscribe from follow-up emails";message.textContent=e.message||"Please try again.";}
- });
+ const dest=new URL("https://gym.thelaunchera.com/email-preferences/");
+ const values=new URLSearchParams(location.search).getAll("token");
+ if(values.length===1 && /^[0-9a-f-]{36}$/i.test(values[0])) dest.searchParams.set("token",values[0]);
+ document.getElementById("continue").href=dest.href;
+ location.replace(dest.href);
 })();
 </script>
 </body>
