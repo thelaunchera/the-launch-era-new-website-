@@ -68,3 +68,6 @@ body>header{border-bottom:1px solid var(--pp-shop-line);box-shadow:0 3px 14px #3
   #shop-product-families .pp-shop-family-grid{grid-template-columns:1fr}
   #shop-product-families .pp-shop-family-visual{height:160px}
 }
+
+/* Subtle new-pack label; keep publication logic unchanged. */
+.book-cover-button .pp-new-pack-tag{top:8px;right:8px;gap:2px;background:#fff0bc;border:1px solid #b8a36a;padding:3px 6px;font-size:9px;line-height:1.2;letter-spacing:.025em;box-shadow:none}
