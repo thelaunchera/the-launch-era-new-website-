@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "public/pop-and-peel/**"
+      - "public/self-love-gym/**"
+      - "public/eating/**"
       - "public/sitemap.xml"
       - "scripts/prepare-pop-peel-seo.mjs"
       - "scripts/qa-route-integrity.mjs"
@@ -26,6 +28,8 @@ on:
       - main
     paths:
       - "public/pop-and-peel/**"
+      - "public/self-love-gym/**"
+      - "public/eating/**"
       - "public/sitemap.xml"
       - "scripts/qa-route-integrity.mjs"
 
@@ -88,11 +92,19 @@ jobs:
           cp -a public/shared/. .output/public/shared/
           cp -a public/email-preferences/. .output/public/email-preferences/
           cp public/command-center/vendor/supabase-js-v2.57.0.umd.js .output/public/command-center/vendor/supabase-js-v2.57.0.umd.js
-          # Preserve old bookmarks without depending on Gym source or builds.
-          for route in self-love-gym self-love-gym/free-app self-love-gym/studio apps/self-love-gym demos/self-love-gym-coach-desk eating; do
-            mkdir -p ".output/public/$route"
-            printf '<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex,follow"><script>location.replace("https://gym.thelaunchera.com/%s/"+location.search+location.hash)</script></head><body><a href="https://gym.thelaunchera.com/%s/">Continue</a></body></html>' "$route" "$route" > ".output/public/$route/index.html"
-          done
+          # Legacy Gym bookmarks: fixed destinations, no Gym runtime copied.
+          write_gym_redirect() {
+            local source="$1" destination="$2"
+            mkdir -p "$(dirname ".output/public/$source")"
+            printf '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,follow"><meta name="referrer" content="no-referrer"><link rel="canonical" href="https://gym.thelaunchera.com/%s"><script>location.replace("https://gym.thelaunchera.com/%s"+location.search+location.hash)</script></head><body><a rel="noreferrer" href="https://gym.thelaunchera.com/%s">Continue to Self Love Gym</a></body></html>' "$destination" "$destination" "$destination" > ".output/public/$source"
+          }
+          write_gym_redirect self-love-gym/index.html self-love-gym/
+          write_gym_redirect self-love-gym/free-app/index.html workout/
+          write_gym_redirect self-love-gym/studio/index.html self-love-gym/studio/
+          write_gym_redirect self-love-gym/thanks.html self-love-gym/thanks.html
+          write_gym_redirect apps/self-love-gym/index.html apps/self-love-gym/
+          write_gym_redirect demos/self-love-gym-coach-desk/index.html demos/self-love-gym-coach-desk/
+          write_gym_redirect eating/index.html eating/
           if [ -d public/digital-stickers ]; then
             cp -a public/digital-stickers .output/public/digital-stickers
           fi
@@ -148,6 +160,11 @@ jobs:
           ! find .output/public -iname '*cleaning*' | grep -q .
 
 
+          grep -Fq 'location.replace("https://gym.thelaunchera.com/workout/"+location.search+location.hash)' .output/public/self-love-gym/free-app/index.html
+          grep -Fq 'location.replace("https://gym.thelaunchera.com/eating/"+location.search+location.hash)' .output/public/eating/index.html
+          grep -Fq 'location.replace("https://gym.thelaunchera.com/self-love-gym/thanks.html"+location.search+location.hash)' .output/public/self-love-gym/thanks.html
+          grep -Fq 'content="no-referrer"' .output/public/self-love-gym/free-app/index.html
+          node scripts/qa-route-integrity.mjs --static
           echo "Pop & Peel routes verified."
 
       - name: Preserve custom domain
