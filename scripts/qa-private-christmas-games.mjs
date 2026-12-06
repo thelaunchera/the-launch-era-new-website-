@@ -2,6 +2,7 @@
 // Run: node scripts/qa-private-christmas-games.mjs
 // No network, checkout, email, token, or customer data is used.
 import assert from 'node:assert/strict';
+import {Script} from 'node:vm';
 import {existsSync, readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 const root=new URL('../',import.meta.url);
@@ -22,6 +23,18 @@ const feedback=read('public/pop-and-peel/assets/game-feedback.js');
 const weddingPreview=read('public/play/wedding-guest-quest-preview/index.html');
 const weddingRoute=read('public/play/wedding-guest-quest/index.html');
 const commerce=read('supabase/functions/pop-peel-commerce/index.ts');
+// Execute the classifier used by Studio analytics, then verify conversion uses only visitor orders.
+let commercialConversionSafe=false;
+try{
+ const source=studio.match(/function studioCommercialOrders\(orders,attempts\)\{[\s\S]*?\n\}/)?.[0];
+ assert.ok(source);
+ const classify=new Script('('+source+')').runInNewContext();
+ const classes=['visitor','internal','test','bot',null,'visitor','visitor','visitor'];
+ const orders=classes.map((kind,i)=>({id:'order'+i,status:i===7?'refunded':'paid',is_test:i===5,total_cents:89}));
+ const attempts=classes.map((kind,i)=>({order_id:'order'+i,analytics_traffic_class:kind,payment_confirmed_at:i===6?null:'2026-12-06T12:00:00Z',stripe_session_id:'cs_'+i}));
+ const result=classify(orders,attempts);
+ commercialConversionSafe=result.visitor.length===1&&result.visitor[0].id==='order0'&&result.paid.length===5&&['internal','test','bot','unclassified'].every(k=>result[k].length===1);
+}catch{}
 const checks=[
   ['Wedding & Party bundle is listed in the unified planner collection',planners.includes("tr('The Wedding & Party Collection','La colección Wedding & Party')")&&planners.includes("$('products').append(wedding)")],
   ['Wedding bundle uses real planner artwork in the same cover layout as the other planners',planners.includes("wimage.src='/pop-and-peel/planners/previews/wedding-preview-approved.jpg'")&&existsSync(fileURLToPath(new URL('public/pop-and-peel/planners/previews/wedding-preview-approved.jpg',root)))&&planners.includes("wedding-bundle-card .cover img{width:66%;height:67%;object-fit:contain")&&planners.includes("wimage.alt=tr('Wedding planner cover artwork','Imagen de portada del planner de boda')")&&!planners.includes("wedding-art-monogram")],
@@ -59,7 +72,7 @@ const checks=[
   ['Analytics endpoint stores traffic class and anonymous visitor IDs',analyticsEndpoint.includes('trafficClass')&&analyticsEndpoint.includes('visitor_id: visitorId')&&analyticsEndpoint.includes('detectedBot')],
   ['Checkout persists anonymous visitor/session attribution on the attempt',commerce.includes('checkoutAnalytics(d.analytics_context)')&&commerce.includes('analytics_visitor_id')&&commerce.includes('analytics_session_id')],
   ['Only signed Stripe webhook writes deduplicated purchase events',commerce.includes('if(route==="stripe-webhook")')&&commerce.includes('shop_confirm_payment')&&commerce.includes('source_event_id')&&commerce.includes('resolution=ignore-duplicates,return=minimal')],
-  ['Studio customer conversion excludes internal, test, bot and unclassified orders',studio.includes("paidCustomer=paid.filter")&&studio.includes("paidTest=paid.filter")&&studio.includes("paidBots=paid.filter")&&studio.includes("paidUnclassified=paid.filter")],
+  ['Studio customer conversion excludes internal, test, bot and unclassified orders',commercialConversionSafe&&studio.includes("paidCustomer=commercial.visitor")&&studio.includes("paidInternal=commercial.internal")&&studio.includes("paidTest=commercial.test")&&studio.includes("paidBots=commercial.bot")&&studio.includes("paidUnclassified=commercial.unclassified")&&studio.includes("const paid30=paidCustomer.filter")&&studio.includes("100*paid30.length/sessions")],
   ['Studio loads the updated iPhone direct-launch Games Manager script',managerScriptLoaded],
   ['both game players have compact controls and a device-help guide',read('public/play/missing-christmas-star/index.html').includes('help-panel')&&read('public/play/great-christmas-game/index.html').includes('help-panel')&&read('public/play/missing-christmas-star/index.html').includes('fullscreen')&&read('public/play/great-christmas-game/index.html').includes('fullscreen')],
   ['Studio integrates dedicated artwork for both Christmas games',manager.includes("game-missing-christmas-star&v=20261201-3")&&manager.includes("great-christmas-game-cover.svg?v=20261201-3")&&manager.includes("img.src=product.cover")&&manager.includes("img.alt=(product.name_en||'Game')+' cover'")],
