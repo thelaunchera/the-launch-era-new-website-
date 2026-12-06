@@ -11,6 +11,8 @@ const delivery=read('public/pop-and-peel/download/index.html');
 const planners=read('public/pop-and-peel/planners/index.html');
 const studio=read('public/pop-peel-studio/index.html');
 const manager=read('public/pop-peel-studio/games-manager.js');
+// Cache busting may advance; require the current same-origin script and independently test its behavior.
+const managerScriptLoaded=/<script\b[^>]*\bsrc=["']\/pop-peel-studio\/games-manager\.js\?v=[0-9]{8}[-a-zA-Z0-9]+["'][^>]*>/.test(studio);
 const analytics=read('public/pop-and-peel/analytics.js');
 const analyticsEndpoint=read('supabase/functions/pop-peel-analytics/index.ts');
 const stickerChallenge=read('private-games/sticker-quest/index.html');
@@ -58,7 +60,7 @@ const checks=[
   ['Checkout persists anonymous visitor/session attribution on the attempt',commerce.includes('checkoutAnalytics(d.analytics_context)')&&commerce.includes('analytics_visitor_id')&&commerce.includes('analytics_session_id')],
   ['Only signed Stripe webhook writes deduplicated purchase events',commerce.includes('if(route==="stripe-webhook")')&&commerce.includes('shop_confirm_payment')&&commerce.includes('source_event_id')&&commerce.includes('resolution=ignore-duplicates,return=minimal')],
   ['Studio customer conversion excludes internal, test, bot and unclassified orders',studio.includes("paidCustomer=paid.filter")&&studio.includes("paidTest=paid.filter")&&studio.includes("paidBots=paid.filter")&&studio.includes("paidUnclassified=paid.filter")],
-  ['Studio loads the updated iPhone direct-launch Games Manager script',studio.includes('games-manager.js?v=20261201-games-cleanup4')],
+  ['Studio loads the updated iPhone direct-launch Games Manager script',managerScriptLoaded],
   ['both game players have compact controls and a device-help guide',read('public/play/missing-christmas-star/index.html').includes('help-panel')&&read('public/play/great-christmas-game/index.html').includes('help-panel')&&read('public/play/missing-christmas-star/index.html').includes('fullscreen')&&read('public/play/great-christmas-game/index.html').includes('fullscreen')],
   ['Studio integrates dedicated artwork for both Christmas games',manager.includes("game-missing-christmas-star&v=20261201-3")&&manager.includes("great-christmas-game-cover.svg?v=20261201-3")&&manager.includes("img.src=product.cover")&&manager.includes("img.alt=(product.name_en||'Game')+' cover'")],
   ['both Christmas players keep the inline bootstrap intact while injecting shared feedback', ['public/play/missing-christmas-star/index.html','public/play/great-christmas-game/index.html'].every(path=>read(path).split('\n').some(line=>line.includes('game-feedback.js')&&line.includes('></scr"+"ipt>')&&!line.includes('></script>')))],
@@ -103,7 +105,7 @@ const checks=[
   ['Private order library identifies Wedding bundle entitlements and exposes both protected PDFs',commerce.includes('wedding_bundle:ent.some')&&delivery.includes('weddingBundle=d.wedding_bundle===true')&&delivery.includes('renderWeddingBundle')],
   ['Wedding verification and no-charge test remain inside the collapsible bundle card with no oversized live-status panel',manager.includes('action:\'verify-and-copy\'')&&manager.includes('create-test-order')&&manager.includes("el('details','item pp-game-tile')")&&!manager.includes('WEDDING & PARTY BUNDLE · LIVE STATUS')&&!manager.includes('VENTAS BLOQUEADAS · REVISAR CONFIGURACIÓN')&&!manager.includes('LISTOS PARA VENTA · CHECKOUT ACTIVO')],
   ['Sticker Quest preview errors render in their own notice and Wedding cover uses the live Supabase cover endpoint',manager.includes('creativePreviewNotice')&&manager.includes("cover:'https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug=game-wedding-guest-quest'")],
-  ['Studio Games Manager refreshes from Supabase Realtime when the catalog or Wedding verification changes',manager.includes('pp-games-catalog-live-sync')&&manager.includes('postgres_changes')&&studio.includes('games-manager.js?v=20261201-games-cleanup4')],
+  ['Studio Games Manager refreshes from Supabase Realtime when the catalog or Wedding verification changes',manager.includes('pp-games-catalog-live-sync')&&manager.includes('postgres_changes')&&managerScriptLoaded],
   ['Studio settings are published for authenticated-admin realtime updates',read('supabase/migrations/20261201130000_wedding_bundle_delivery_and_studio_realtime.sql').includes('alter publication supabase_realtime add table public.studio_settings')],
   ['Authenticated no-charge Wedding test records success and enables sales only after the complete test email and library delivery pass',read('supabase/functions/pop-peel-wedding-bundle-admin/index.ts').includes('edition: \"wedding-party-planner\"')&&read('supabase/functions/pop-peel-wedding-bundle-admin/index.ts').includes('test_order_passed: true')&&read('supabase/functions/pop-peel-wedding-bundle-admin/index.ts').includes('sales_enabled: true')&&read('supabase/functions/pop-peel-wedding-bundle-admin/index.ts').includes('email_message_id')],
 
