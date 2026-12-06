@@ -1,0 +1,17 @@
+{
+  "id": "/pop-and-peel/planners/creative/",
+  "name": "The Creative Planner",
+  "short_name": "The Creative Planner",
+  "start_url": "/pop-and-peel/planners/creative/",
+  "scope": "/pop-and-peel/planners/creative/",
+  "display": "standalone",
+  "background_color": "#faf8f3",
+  "theme_color": "#e7ddf3",
+  "icons": [
+    {
+      "src": "/pop-and-peel/assets/pop-peel-icon.png",
+      "sizes": "any",
+      "type": "image/png"
+    }
+  ]
+}

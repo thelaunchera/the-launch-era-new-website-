@@ -1,0 +1,17 @@
+{
+  "id": "/pop-and-peel/planners/money/",
+  "name": "Money & Goals",
+  "short_name": "Money & Goals",
+  "start_url": "/pop-and-peel/planners/money/",
+  "scope": "/pop-and-peel/planners/money/",
+  "display": "standalone",
+  "background_color": "#faf8f3",
+  "theme_color": "#f7e6ae",
+  "icons": [
+    {
+      "src": "/pop-and-peel/assets/pop-peel-icon.png",
+      "sizes": "any",
+      "type": "image/png"
+    }
+  ]
+}

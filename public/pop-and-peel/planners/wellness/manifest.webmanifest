@@ -1,0 +1,17 @@
+{
+  "id": "/pop-and-peel/planners/wellness/",
+  "name": "The Wellness Club",
+  "short_name": "The Wellness Club",
+  "start_url": "/pop-and-peel/planners/wellness/",
+  "scope": "/pop-and-peel/planners/wellness/",
+  "display": "standalone",
+  "background_color": "#faf8f3",
+  "theme_color": "#dcebdc",
+  "icons": [
+    {
+      "src": "/pop-and-peel/assets/pop-peel-icon.png",
+      "sizes": "any",
+      "type": "image/png"
+    }
+  ]
+}

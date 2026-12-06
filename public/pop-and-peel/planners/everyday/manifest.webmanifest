@@ -1,0 +1,17 @@
+{
+  "id": "/pop-and-peel/planners/everyday/",
+  "name": "My Everyday Planner",
+  "short_name": "My Everyday Planner",
+  "start_url": "/pop-and-peel/planners/everyday/",
+  "scope": "/pop-and-peel/planners/everyday/",
+  "display": "standalone",
+  "background_color": "#faf8f3",
+  "theme_color": "#f6d7e4",
+  "icons": [
+    {
+      "src": "/pop-and-peel/assets/pop-peel-icon.png",
+      "sizes": "any",
+      "type": "image/png"
+    }
+  ]
+}
