@@ -68,7 +68,7 @@ for(const phrase of [
  "goStudio('email-marketing'",
  "goStudio('games'",
  "goStudio('card-catalog'",
- "goStudio('planners'",
+ "?'planners':'packs'",
  "globalSearchPrefill",
  'if(run!==globalSearchRun||!user)return',
  "globalSearchPrefill?.tab===tab"
