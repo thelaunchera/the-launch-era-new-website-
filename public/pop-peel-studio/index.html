@@ -529,11 +529,12 @@ draw()
 async function renderRoadmap(run){const rows=await studioSetting('pop_peel_product_roadmap');if(run!==epoch||tab!=='roadmap')return;view.replaceChildren();header('Product Roadmap','Planifica nuevas colecciones sin activar productos ni cobros.');if(!Array.isArray(rows)){view.append(empty('No hay planificación todavía.'));return}for(const kind of ['Digital','Físico']){const p=section(kind==='Digital'?'Catálogo digital y expansión':'Expansión física · futura');const g=el('div','studio-roadmap');for(const item of rows.filter(x=>x.kind===kind)){const c=card(item.name,kind,item.status),sel=el('select'),notes=el('textarea');sel.setAttribute('aria-label','Estado de '+item.name);for(const st of ['Idea','En diseño','En revisión','En catálogo','Futuro']){const o=el('option','',st);o.value=st;sel.append(o)}sel.value=item.status;notes.placeholder='Notas de producto, formatos, prioridades';notes.value=item.notes||'';notes.setAttribute('aria-label','Notas de '+item.name);const save=button('Guardar avance',async()=>{save.disabled=true;try{const current=await studioSetting('pop_peel_product_roadmap');await saveStudioSetting('pop_peel_product_roadmap',current.map(x=>x.id===item.id?{...x,status:sel.value,notes:notes.value}:x));message('#notice','Roadmap actualizado.','ok');await load()}catch(e){message('#notice',e.message)}finally{save.disabled=false}});c.append(sel,notes,save);g.append(c)}p.append(g)}}
 async function renderStudioAnalytics(run){
  const since=new Date(Date.now()-30*86400000).toISOString();
- const [orders,attempts,assets,catalog,eventResult,dailyArchiveResult]=await Promise.all([
+ const [orders,attempts,assets,catalog,eventResult,dailyArchiveResult,excludedResult]=await Promise.all([
   read('orders'),orderRead('shop_checkout_attempts','order_id,payment_confirmed_at,stripe_session_id,analytics_traffic_class','order_id'),
   orderRead('shop_order_assets','order_id,public_id,title,quantity','public_id'),catalogRows('shop_catalog','public_id'),
   sb.from('pp_analytics_events').select('event_name,session_id,visitor_id,traffic_class,order_id,event_value_cents,page_path,referrer_host,utm_source,utm_medium,utm_campaign,device_category,entity_type,entity_id,created_at').eq('is_archived',false).gte('created_at',since).order('created_at',{ascending:false}).limit(10000),
-  sb.from('pp_analytics_daily_archive').select('day,page_views,sessions,product_views,add_to_cart,checkouts,freebies').order('day',{ascending:false}).limit(3650)
+  sb.from('pp_analytics_daily_archive').select('day,page_views,sessions,product_views,add_to_cart,checkouts,freebies').order('day',{ascending:false}).limit(3650),
+  sb.from('analytics_excluded_devices').select('visitor_id')
  ]);
  if(run!==epoch||tab!=='analytics')return;
  view.replaceChildren();header('Estadísticas y ventas','Visitas, comportamiento y ventas verificadas · Pop & Peel Studio');
@@ -552,10 +553,11 @@ async function renderStudioAnalytics(run){
  const total=paidCustomer.reduce((n,o)=>n+Number(o.total_cents||0),0);
  const todayTotal=today.reduce((n,o)=>n+Number(o.total_cents||0),0);
  studioMetrics([[money(todayTotal),'Cobros verificados hoy · ET'],[money(total),'Ingresos brutos de visitantes'],[paidCustomer.length,'Pedidos de visitantes verificados'],[paidCustomer.length,'Compras de visitantes'],[paidInternal.length,'Compras internas'],[paidTest.length,'Compras de prueba'],[paidBots.length,'Compras de bots detectados'],[paidUnclassified.length,'Compras sin origen clasificado'],[paidCustomer.length?money(total/paidCustomer.length):'—','Ticket medio · visitantes']]);
- if(eventResult.error){view.append(el('p','error','No se pudieron cargar las estadísticas de tráfico. Los datos no están disponibles; no equivalen a cero.'));return;}
+ if(eventResult.error||excludedResult.error){view.append(el('p','error','No se pudieron cargar las estadísticas de tráfico. Los datos no están disponibles; no equivalen a cero.'));return;}
  const allEvents=eventResult.data||[];
  if(allEvents.length>=10000)view.append(el('p','studio-note','El tráfico mostrado puede estar incompleto: se alcanzó el límite de 10.000 eventos.'));
- const events=allEvents.filter(e=>e.traffic_class==='visitor');
+ const excludedIds=new Set((excludedResult.data||[]).map(x=>x.visitor_id));
+ const events=allEvents.filter(e=>e.traffic_class==='visitor'&&!excludedIds.has(e.visitor_id));
  const trafficCounts={internal:allEvents.filter(e=>e.traffic_class==='internal').length,test:allEvents.filter(e=>e.traffic_class==='test').length,bots:allEvents.filter(e=>e.traffic_class==='bot').length,unclassified:allEvents.filter(e=>e.traffic_class==='unclassified'||!e.traffic_class).length};
  const gameEvents=events.filter(e=>e.entity_type==='game'&&['missing-christmas-star','great-christmas-game','wedding-guest-quest','sticker-studio-challenge'].includes(e.entity_id));
  const gameStats=[['missing-christmas-star','The Missing Christmas Star'],['great-christmas-game','The Great Christmas Game'],['wedding-guest-quest','Wedding Guest Quest'],['sticker-studio-challenge','The Sticker Quest']].map(([id,name])=>{const rows=gameEvents.filter(e=>e.entity_id===id);return {id,name,views:rows.filter(e=>e.event_name==='page_view').length,opens:rows.filter(e=>e.event_name==='game_opened').length,clues:rows.filter(e=>e.event_name==='game_clue_found').length,completions:rows.filter(e=>e.event_name==='game_completed').length,sessions:new Set(rows.filter(e=>e.event_name==='page_view').map(e=>e.session_id)).size}});
@@ -577,6 +579,24 @@ async function renderStudioAnalytics(run){
  const ownerNotice=el('p','muted',ownerIsInternal?'Este dispositivo está clasificado como tráfico interno. Sus visitas se conservan separadas y no cuentan como compradores.':'Este dispositivo está clasificado como tráfico de visitantes.');
  const ownerToggle=button(ownerIsInternal?'Incluir este dispositivo como visitante':'Marcar este dispositivo como interno',()=>{const internal=localStorage.getItem('ppAnalyticsOptOut')==='1';if(internal){localStorage.removeItem('ppAnalyticsOptOut');localStorage.removeItem('ppAnalyticsTrafficClass')}else{localStorage.setItem('ppAnalyticsOptOut','1');localStorage.setItem('ppAnalyticsTrafficClass','internal')}ownerNotice.textContent=internal?'Este dispositivo volvió a clasificarse como visitante.':'Este dispositivo quedó clasificado como tráfico interno.';ownerToggle.textContent=internal?'Marcar este dispositivo como interno':'Incluir este dispositivo como visitante';});
  traffic.append(ownerNotice,ownerToggle);
+ const deviceId=localStorage.getItem('ppAnalyticsVisitorV1');
+ const excludedViews=allEvents.filter(e=>e.event_name==='page_view'&&e.traffic_class==='visitor'&&excludedIds.has(e.visitor_id)).length;
+ const exclusionStatus=el('p','muted',excludedViews+' vistas de visitantes excluidas por dispositivo · últimos 30 días.');
+ traffic.append(exclusionStatus);
+ if(deviceId&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(deviceId)){
+ const already=excludedIds.has(deviceId);
+ const exclusionButton=button(already?'Restaurar historial de este dispositivo':'Excluir historial de este dispositivo',async()=>{
+ if(!confirm(already?'¿Restaurar las visitas históricas de este navegador?':'¿Excluir las visitas históricas de este navegador? No se borrarán registros.'))return;
+ exclusionButton.disabled=true;
+ try{
+ const result=already?await sb.from('analytics_excluded_devices').delete().eq('visitor_id',deviceId):await sb.from('analytics_excluded_devices').insert({visitor_id:deviceId});
+ if(result.error)throw result.error;
+ if(!already){localStorage.setItem('ppAnalyticsOptOut','1');localStorage.setItem('ppAnalyticsTrafficClass','internal');}
+ goStudio('analytics');
+ }catch(e){exclusionStatus.textContent='No se pudo guardar la exclusión: '+(e.message||'Error');exclusionButton.disabled=false;}
+ });
+ traffic.append(exclusionButton);
+ }else traffic.append(el('p','muted','Este navegador todavía no tiene un identificador de visitas.'));
  traffic.append(el('p','studio-note','El historial previo al reinicio se conserva por fecha; esas cifras pueden incluir pruebas y visitas de administración realizadas antes del filtro.'));
  const archive=section('Historial anterior · sin clasificación fiable');
  const dailyRows=dailyArchiveResult.error?[]:(dailyArchiveResult.data||[]);
