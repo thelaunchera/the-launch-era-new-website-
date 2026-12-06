@@ -47,41 +47,42 @@ function localWelcome(edition){const key='pp-planner-local-profile:'+edition;try
 function welcomeHTML(html){return html.replace('</body>','<script>('+localWelcome.toString()+')('+JSON.stringify(edition)+');<\\/script></body>'.replace('<\\/script>','</script>'))}
 function nataliaAudioHTML(html){
  const script = `(()=>{"use strict";
- const edition=${JSON.stringify(edition)};
- const tokenKey="pop-peel-verified-planner:"+edition;
- const blocks=Array.from(document.querySelectorAll(".pp-listen"));
- if(!blocks.length)return;
- const status=document.querySelector("#content [role=status]")||document.querySelector(".pp-listen")?.parentElement?.querySelector("[role=status]");
+ const edition=${JSON.stringify(edition)},tokenKey="pop-peel-verified-planner:"+edition;
  function language(){const b=document.getElementById("lang");return b&&b.textContent.trim()==="EN"?"es":"en"}
- for(const block of blocks){
-  const heading=(block.querySelector("h3")?.textContent||"").toLowerCase();
-  const track=/softer|suave/.test(heading)?"soft":"close";
-  const buttons=Array.from(block.querySelectorAll("button"));
-  if(buttons.length<2)continue;
-  const listen=buttons[0].cloneNode(true),stop=buttons[1].cloneNode(true);
-  buttons[0].replaceWith(listen);buttons[1].replaceWith(stop);
-  const player=document.createElement("audio");player.controls=true;player.preload="none";player.playsInline=true;player.style.cssText="display:block;width:100%;margin-top:10px";
-  const message=document.createElement("p");message.className="muted";message.setAttribute("role","status");message.style.minHeight="18px";
-  block.append(player,message);
-  listen.addEventListener("click",async()=>{
-   listen.disabled=true;message.textContent=language()==="es"?"Preparando audio de Natalia…":"Preparing Natalia audio…";
-   try{
-    let token="";try{token=sessionStorage.getItem(tokenKey)||""}catch{}
-    if(!/^[A-Za-z0-9_-]{43}$/.test(token))throw Error(language()==="es"?"Abre el enlace privado original de compra para escuchar el audio.":"Reopen your original private purchase link to listen.");
-    const res=await fetch("https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-assets/planner-audio",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({purchase_token:token,edition,lang:language(),track}),cache:"no-store",referrerPolicy:"no-referrer"});
-    const data=await res.json().catch(()=>({}));
-    if(!res.ok||typeof data.url!=="string"||!data.url.startsWith("https://"))throw Error(language()==="es"?"No se pudo autorizar el audio. Vuelve a abrir tu planner desde el correo de compra.":"Audio authorization failed. Reopen your planner from the purchase email.");
-    player.pause();player.src=data.url;player.load();await player.play();message.textContent=language()==="es"?"Reproduciendo la voz de Natalia":"Playing Natalia’s voice";
-   }catch(e){message.textContent=e?.message||"Audio unavailable."}
-   finally{listen.disabled=false}
-  });
-  stop.addEventListener("click",()=>{player.pause();try{player.currentTime=0}catch{}message.textContent=language()==="es"?"Audio detenido":"Audio stopped"});
-  player.addEventListener("error",()=>{message.textContent=language()==="es"?"No se pudo reproducir. Pulsa Escuchar para intentarlo otra vez.":"Playback failed. Press Listen to try again."});
+ function scan(){
+  for(const block of document.querySelectorAll(".pp-listen")){
+   if(block.dataset.nataliaReady==="1")continue;
+   const heading=(block.querySelector("h3")?.textContent||"").toLowerCase();
+   const track=/softer|suave/.test(heading)?"soft":"close";
+   const buttons=Array.from(block.querySelectorAll("button"));if(buttons.length<2)continue;
+   block.dataset.nataliaReady="1";
+   const listen=buttons[0].cloneNode(true),stop=buttons[1].cloneNode(true);
+   buttons[0].replaceWith(listen);buttons[1].replaceWith(stop);
+   const player=document.createElement("audio");player.controls=true;player.preload="none";player.playsInline=true;player.style.cssText="display:block;width:100%;margin-top:10px";
+   const message=document.createElement("p");message.className="muted";message.setAttribute("role","status");message.style.minHeight="18px";
+   block.append(player,message);
+   listen.addEventListener("click",async()=>{
+    listen.disabled=true;message.textContent=language()==="es"?"Preparando audio de Natalia…":"Preparing Natalia audio…";
+    try{
+     let token="";try{token=sessionStorage.getItem(tokenKey)||""}catch{}
+     if(!/^[A-Za-z0-9_-]{43}$/.test(token))throw Error(language()==="es"?"Abre el enlace privado original de compra para escuchar el audio.":"Reopen your original private purchase link to listen.");
+     const res=await fetch("https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-assets/planner-audio",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({purchase_token:token,edition,lang:language(),track}),cache:"no-store",referrerPolicy:"no-referrer"});
+     const data=await res.json().catch(()=>({}));
+     if(!res.ok||typeof data.url!=="string"||!data.url.startsWith("https://"))throw Error(language()==="es"?"No se pudo autorizar el audio. Vuelve a abrir tu planner desde el correo de compra.":"Audio authorization failed. Reopen your planner from the purchase email.");
+     player.pause();player.src=data.url;player.load();await player.play();message.textContent=language()==="es"?"Reproduciendo la voz de Natalia":"Playing Natalia’s voice";
+    }catch(e){message.textContent=e?.message||"Audio unavailable."}
+    finally{listen.disabled=false}
+   });
+   stop.addEventListener("click",()=>{player.pause();try{player.currentTime=0}catch{}message.textContent=language()==="es"?"Audio detenido":"Audio stopped"});
+   player.addEventListener("error",()=>{message.textContent=language()==="es"?"No se pudo reproducir. Pulsa Escuchar para intentarlo otra vez.":"Playback failed. Press Listen to try again."});
+  }
  }
- const lang=document.getElementById("lang");if(lang)new MutationObserver(()=>{for(const block of blocks){const player=block.querySelector("audio");if(player&&!player.paused){player.pause();try{player.currentTime=0}catch{}}}}).observe(lang,{childList:true,subtree:true,characterData:true});
+ scan();const observer=new MutationObserver(scan);observer.observe(document.body,{childList:true,subtree:true});
+ const lang=document.getElementById("lang");if(lang)new MutationObserver(()=>{document.querySelectorAll(".pp-listen audio").forEach(p=>{if(!p.paused){p.pause();try{p.currentTime=0}catch{}}})}).observe(lang,{childList:true,subtree:true,characterData:true});
 })();`;
- return html.replace("</body>","<script>"+script.replace(/<\\/script/gi,"<\\\\/script")+"</script></body>");
+ return html.replace("</body>","<script>"+script+"</script></body>");
 }
+
 function mount(html){html=personalizeHTML(html);if(buyer){html=nataliaAudioHTML(html);html=welcomeHTML(html);}const copy=buyer?personalCopy(html):html;const view=buyer?copy.replace('<div class="toolbar">','<div class="toolbar"><button id="saveOwnPlanner" type="button">Save HTML / Guardar HTML</button>'):copy;document.open();document.write(view);document.close();if(['everyday','wellness','creative','money'].includes(edition)){for(const [rel,href] of [['manifest','/pop-and-peel/planners/'+edition+'/manifest.webmanifest'],['apple-touch-icon','/pop-and-peel/assets/pop-peel-icon.png']]){if(!document.querySelector('link[rel="'+rel+'"]')){const link=document.createElement('link');link.rel=rel;link.href=href;document.head.append(link)}}}if(buyer){preserveAccess();installPrivateDeviceControl();const b=document.getElementById('saveOwnPlanner');if(b)b.addEventListener('click',()=>{const u=URL.createObjectURL(new Blob([copy],{type:'text/html;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='pop-peel-'+edition+'-planner.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)})}}
 async function load(body,access){const headers={'Content-Type':'application/json'};if(access)headers.Authorization='Bearer '+access;const r=await fetch(root+'/functions/v1/pop-peel-planner-app',{method:'POST',headers,body:JSON.stringify({edition,...body}),cache:'no-store',referrerPolicy:'no-referrer'});const d=await r.json();if(r.ok&&typeof d.html==='string'&&d.edition===edition){preserveAccess();mount(d.html);return true}if(buyer&&[401,403,404].includes(r.status))forgetAccess();if(r.status>=500)throw Error(tr('Your purchase has not been changed. Connection temporarily unavailable; please retry.','Tu compra no ha cambiado. Conexión temporalmente no disponible; inténtalo otra vez.'));if(r.status===401&&!buyer)return false;throw Error(buyer?tr('This order link is unavailable. Open the original purchase email or contact support. No account is required.','Este enlace no está disponible. Abre el correo original de compra o contacta soporte. No necesitas una cuenta.'):tr('Unable to open the planner. Return to Studio and sign in again.','No se pudo abrir el planner. Vuelve al Studio e inicia sesión de nuevo.'))}
 async function openPlanner(){if(busy)return;busy=true;retry.disabled=true;const gate=$('gate');const loading=$('ppLoading');if(loading)loading.hidden=false;gate?.classList.add('pp-opening');gate?.setAttribute('aria-busy','true');try{status.textContent=tr('Opening your planner…','Abriendo tu planner…');if(buyer){if(!tokenPattern.test(purchase))throw Error(tr('Open the private link from your order email. No password is required.','Abre el enlace privado del correo de compra. No necesitas contraseña.'));await load({purchase_token:purchase});return}const sb=sdk(),{data,error}=await sb.auth.getSession();if(error||!data?.session){status.textContent=tr('Open your original order link below to access your planner.','Abre tu enlace original de compra aquí abajo para acceder a tu planner.');return}let ok=await load({},data.session.access_token);if(!ok){const refreshed=await sb.auth.refreshSession();if(!refreshed.error&&refreshed.data.session)ok=await load({},refreshed.data.session.access_token)}if(!ok)throw Error(tr('Your Studio session has expired. Sign in again in Studio.','Tu sesión de Studio venció. Inicia sesión de nuevo en Studio.'))}catch(e){status.textContent=e.message||tr('Connection unavailable.','Conexión no disponible.')}finally{busy=false;retry.disabled=false;gate?.classList.remove('pp-opening');gate?.setAttribute('aria-busy','false');const loading=$('ppLoading');if(loading)loading.hidden=true}}
