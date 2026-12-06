@@ -1,3 +1,7 @@
+## 2026-12-06 — Pop & Peel Studio pack status and operational cards (candidate)
+- Happy Mornings was private despite 12 approved, sellable members. Owner-requested activation verified in database at $4.99. The UI reused cached catalog state; candidate clears it after QA and validates fresh pack rows at publication, confirming persisted flags.
+- Reconcile calendar with the Notion approval queue, live campaign flags and saved analytics status. Do not equate webhook queued with an actual Notion write or publishing. No changes to customer data, campaign activation, payment or existing assets. See `docs/pp-studio-reconciliation-20261206.md`. Browser QA and production deployment pending.
+
 ## 2026-12-04 — Mini Planner signup image (fix in review)
 - Owner screenshot shows broken signup artwork. Current signup HTML references a dynamic mascot endpoint; HTTP failure reason not independently verified. Replaced only signup artwork with existing Pop & Peel Mini Planner product preview already present in dedicated Gym repository (JPEG blob verified). No auth, consent, email or checkout changes. CI and live browser verification pending.
 
