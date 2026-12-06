@@ -1,3 +1,12 @@
+## 2026-12-06 — Pop & Peel packs ordered alphabetically instead of by live publication (BLOCK 1; PR QA pending)
+- Symptom: the public `/pop-and-peel/#books` pack shelf used `shop_packs` ordered by `slug.asc`, so a newly launched pack might appear on a later page. The private Studio `/pop-peel-studio/` → Packs also sorted alphabetically.
+- Verified root cause: `shop_packs` originally had no date columns, and the public catalog replaced its pack order with `Object.keys(PACKS)` rather than the fetched row order.
+- Fix: additive migrations `20261206225245` and `20261206225523` introduce `published_at` and stamp it only when a pack becomes both published and sale-enabled; editing names/prices/content does not move it. Existing packs retain NULL dates and a stable alphabetical order; no historical dates were invented.
+- Public pack API now sorts `published_at.desc.nullslast,slug.asc`, and the rendered pack shelf follows that exact row order. Studio packs list recent live publications first, while private drafts remain visible for management.
+- Scope: no pack membership, price, checkout, customer data, email, branding or other routes changed. No real purchase or promotional email sent.
+- Verification: Supabase migration result succeeded; publication trigger enabled; read-only date-order sample passed; code regression assertions passed. Full static route integrity, PR CI, deployment and iPhone Safari browsing are still required. Do not claim the store is live until verified.
+
+
 ## 2026-12-06 — Pop & Peel Studio pack status and operational cards (candidate)
 - Happy Mornings was private despite 12 approved, sellable members. Owner-requested activation verified in database at $4.99. The UI reused cached catalog state; candidate clears it after QA and validates fresh pack rows at publication, confirming persisted flags.
 - Reconcile calendar with the Notion approval queue, live campaign flags and saved analytics status. Do not equate webhook queued with an actual Notion write or publishing. No changes to customer data, campaign activation, payment or existing assets. See `docs/pp-studio-reconciliation-20261206.md`. Browser QA and production deployment pending.
