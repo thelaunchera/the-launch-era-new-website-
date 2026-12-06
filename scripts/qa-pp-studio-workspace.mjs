@@ -67,3 +67,28 @@ assert.equal(result.paid.length,5);
 assert.equal(result.visitor[0].id,'o0');
 assert.ok(tools.includes('studioCommercialOrders(orders,attempts)'));
 assert.ok(html.includes('studioCommercialOrders(rows,attempts)')&&html.includes('studioCommercialOrders(orders,checkoutAttempts)'));
+
+for(const phrase of [
+ 'async function globalSearchRead()',
+ "studioCachedRead('global:customers'",
+ "studioCachedRead('global:orders'",
+ "studioCachedRead('global:products'",
+ "studioCachedRead('global:card-designs'",
+ "studioCachedRead('global:email-templates'",
+ "studioCachedRead('global:games'",
+ "studioCachedRead('global:library'",
+ "studioCachedRead('global:collections'",
+ "studioCachedRead('global:packs'",
+ "goStudio('customers'",
+ "goStudio('orders'",
+ "goStudio('email-marketing'",
+ "goStudio('games'",
+ "goStudio('card-catalog'",
+ "?'planners':'packs'",
+ "globalSearchPrefill",
+ 'if(run!==globalSearchRun||!user)return',
+ "globalSearchPrefill?.tab===tab"
+])assert.ok(html.includes(phrase),'Global search coverage: '+phrase);
+assert.ok(html.includes("if(q.length<3)return"),'Avoid broad per-keystroke customer queries');
+assert.ok(html.includes("run+1!==globalSearchRun"),'Ignore stale global search failures');
+console.log('Studio global-search navigation, private content and cached index assertions checked');
