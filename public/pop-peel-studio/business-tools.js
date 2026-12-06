@@ -107,7 +107,7 @@ async function renderIntegrations(run){
   a.append(auto);
   let syncActive=false,syncFinished=false;
   const check=button('Verificar lectura y escritura R2',async()=>{
-   if(syncActive)return;
+   if(syncActive||auditActive)return;
    check.disabled=true;status.textContent='Probando un archivo temporal…';
    try{
     const {data,error}=await sb.functions.invoke('pop-peel-r2-check',{body:{action:'test'}});
@@ -119,7 +119,7 @@ async function renderIntegrations(run){
   });
   a.append(check);
   const retry=button('Sincronizar / reintentar stickers pendientes',async()=>{
-   if(syncActive)return;
+   if(syncActive||auditActive||check.disabled)return;
    syncActive=true;syncFinished=false;retry.disabled=true;check.disabled=true;
    let copied=0,failed=0,totalRequested=0,batches=0,lastBucket='Preparando';
    status.textContent='Sincronización iniciada · no cierres esta pestaña mientras se ejecuta.';
@@ -152,8 +152,8 @@ async function renderIntegrations(run){
   });
   a.append(retry);
   let auditActive=false;
-  const auditR2=button('Auditar físicamente los 89 stickers con preview_chunk',async()=>{
-   if(auditActive)return;
+  const auditR2=button('Auditar stickers con previews pendientes de migración',async()=>{
+   if(auditActive||syncActive||check.disabled)return;
    auditActive=true;auditR2.disabled=true;retry.disabled=true;check.disabled=true;
    status.textContent='Preparando auditoría física de Cloudflare R2…';
    progress.textContent='Se comprobarán originales y previews por SHA-256. Esta auditoría no copia, elimina ni modifica archivos.';
@@ -162,7 +162,8 @@ async function renderIntegrations(run){
    try{
     const {data:catalog,error:catalogError}=await sb.from('shop_catalog').select('public_id,storage_path').eq('published',true).eq('sale_enabled',true).is('preview_path',null).not('preview_chunk','is',null).order('public_id');
     if(catalogError)throw catalogError;
-    if(!Array.isArray(catalog)||catalog.length!==89)throw Error('El catálogo devolvió '+(catalog?.length??0)+' stickers; se esperaba 89. No se inició la auditoría.');
+    if(!Array.isArray(catalog))throw Error('El catálogo no devolvió una lista válida.');
+    if(!catalog.length){status.textContent='No hay stickers que coincidan con este filtro.';progress.textContent='No se modificó ningún archivo.';return;}
     const tasks=[
      {bucket:'pop-peel-originals',paths:catalog.map(x=>x.storage_path).filter(Boolean)},
      {bucket:'pop-peel-previews',paths:catalog.map(x=>'v5/thumb/'+x.public_id+'.jpg')}
@@ -252,7 +253,7 @@ async function renderIntegrations(run){
   studioMetrics([[storageAudit.original_mib.toFixed(2)+' MiB','Originales'],[storageAudit.preview_mib.toFixed(2)+' MiB','Previews'],[storageAudit.other_project_mib.toFixed(2)+' MiB','Otro proyecto activo'],[storageAudit.originals_without_reference,'Originales sin referencia']],a);
   a.append(el('p','',storageAudit.sellable+' diseños autorizados; '+storageAudit.missing_sellable_original_rows+' rutas de originales faltantes según registros. No se eliminaron archivos. La sincronización automática de nuevas cargas manuales está activa; la migración histórica pendiente se ejecuta por separado.'),link('Consultar uso y cuota de Supabase ↗','https://supabase.com/dashboard/org/sagigqnlyuhswslzysnm/usage'));
  }
- for(const [name,desc,url] of [['Notion','Plan importado: '+(plan?.posts?.length||0)+' publicaciones. Sincronización diaria Notion → Studio; los borradores locales se conservan.',plan?.calendar_url],['Metricool','Pop & Peel no está conectado en la cuenta consultada. No usar Self Love Gym.','https://app.metricool.com/'],['Stripe','Checkout existente. Los códigos promocionales se validan en Supabase y el total final llega a Stripe. Las comisiones se revisan por separado.','https://dashboard.stripe.com/'],['Tráfico y búsquedas','Sin medición de visitas, búsquedas o atribución.',''],['Peel Assistant','Motor por reglas y backend privado compatible con Groq y OpenAI.','https://supabase.com/dashboard/project/ulmjngflopipcradglno/functions/secrets']]){
+ for(const [name,desc,url] of [['Notion','Plan importado: '+(plan?.posts?.length||0)+' publicaciones. Calendario guardado en Studio; la ejecución de la sincronización externa no se comprueba desde este panel.',plan?.calendar_url],['Metricool','Estado de conexión no comprobado en tiempo real. Abre Metricool y selecciona exclusivamente Pop & Peel.','https://app.metricool.com/'],['Stripe','Checkout existente. Los códigos promocionales se validan en Supabase y el total final llega a Stripe. Las comisiones se revisan por separado.','https://dashboard.stripe.com/'],['Tráfico y búsquedas','Sin medición de visitas, búsquedas o atribución.',''],['Peel Assistant','Motor por reglas y backend privado compatible con Groq y OpenAI.','https://supabase.com/dashboard/project/ulmjngflopipcradglno/functions/secrets']]){
   const p=section(name);p.append(el('p','',desc));if(url)p.append(link('Abrir '+name,url));
   if(name==='Peel Assistant'){
    const status=el('p','muted','Comprobando configuración…');p.append(status);
