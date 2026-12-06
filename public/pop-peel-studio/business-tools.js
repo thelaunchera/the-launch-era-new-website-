@@ -149,7 +149,7 @@ async function renderRecovery(run){
  const rules=section('Reglas de recuperación');rules.append(el('p','','30 minutos: actividad reciente. 24 horas: registro sin actividad o pago registrado. Solo se permite preparar borradores con correo y consentimiento verificados.'),el('p','muted','No se capturan correos de carritos anónimos. No hay envíos automáticos ni enlace individual de recuperación. Una sesión abierta o pendiente en la base no prueba que el cliente no haya pagado.'));studioQuick(rules,[['Ver actividad completa','activity'],['Pedidos y entregas','orders'],['Email marketing','email-marketing']]);
 }
 async function renderIntegrations(run){
- const [plan,storageAudit,welcome,promo,drop,queue,ig,email]=await Promise.all([studioSettingFresh('pop_peel_instagram_calendar'),studioSetting('pop_peel_storage_audit'),studioSetting('pop_peel_email_campaign'),studioSetting('pop_peel_promo_email_campaign'),studioSetting('pop_peel_sticker_drop_campaign'),sb.from('pp_metricool_approval_queue').select('status,notion_sync_status,metricool_post_id').eq('brand_key','pop_and_peel'),sb.from('pp_instagram_snapshot').select('account,synced_at').eq('account','popandpeelstudio').maybeSingle(),sb.from('email_analytics_snapshot').select('synced_at').eq('id',1).maybeSingle()]);
+ const [plan,storageAudit,welcome,promo,drop,queue,ig,email,postSnapshot,ops]=await Promise.all([studioSettingFresh('pop_peel_instagram_calendar'),studioSetting('pop_peel_storage_audit'),studioSetting('pop_peel_email_campaign'),studioSetting('pop_peel_promo_email_campaign'),studioSetting('pop_peel_sticker_drop_campaign'),sb.from('pp_metricool_approval_queue').select('status,notion_sync_status,metricool_post_id').eq('brand_key','pop_and_peel'),sb.from('pp_instagram_snapshot').select('account,synced_at').eq('account','popandpeelstudio').maybeSingle(),sb.from('email_analytics_snapshot').select('synced_at').eq('id',1).maybeSingle(),sb.from('pp_metricool_post_snapshot').select('status,synced_at').eq('brand_key','pop_and_peel'),studioSettingFresh('pop_peel_operations_snapshot')]);
  if(run!==epoch||tab!=='integrations')return;
  view.replaceChildren();header('Integraciones','Conexiones y estado de funciones.');
  const summary=section('Estado operativo');const summaryGrid=el('div','grid');summary.append(summaryGrid);
@@ -160,6 +160,17 @@ async function renderIntegrations(run){
  tile('Ventas y Stripe','Consulta el estado comercial en el panel de ventas.',[['Pedidos',()=>goStudio('orders')],['Finanzas',()=>goStudio('finance')]]);
  tile('Google Drive y R2','Originales, imágenes y transferencias privadas. Verifica cada operación antes de retirar archivos.',[['Biblioteca',()=>goStudio('stickers')],['Colecciones',()=>goStudio('collections')]]);
  tile('Correo · métricas',email.error||!email.data?'Sin caché disponible':'Última caché: '+date(email.data.synced_at),[['Estadísticas',()=>goStudio('analytics')]]);
+ const posts=postSnapshot.data||[],snapshotAt=posts.reduce((latest,p)=>Math.max(latest,Date.parse(p.synced_at)||0),0);
+ tile('Metricool · publicaciones',postSnapshot.error?'Captura no disponible':posts.length+' publicaciones vinculadas · '+posts.filter(p=>p.status==='Scheduled').length+' programadas · '+posts.filter(p=>p.status==='Published').length+' publicadas'+(snapshotAt?' · Captura: '+date(new Date(snapshotAt).toISOString()):''),[['Ver publicaciones',()=>goStudio('instagram')]]);
+ const operational=section('Programadores y transferencias');
+ operational.append(el('p','muted',ops?.checked_at?'Última comprobación externa: '+date(ops.checked_at)+' · Captura puntual, no conexión en directo.':'Todavía no hay comprobación externa guardada.'));
+ if(ops?.checked_at&&Date.now()-Date.parse(ops.checked_at)>86400000)operational.append(el('p','studio-note','Comprobación anterior a 24 horas; consulta el proveedor para el estado actual.'));
+ const jobGrid=el('div','grid');operational.append(jobGrid);
+ for(const job of Array.isArray(ops?.scenarios)?ops.scenarios:[]){const item=card(job.name,job.trigger==='instant'?'Por evento':job.trigger==='on-demand'?'Bajo demanda':'Programado',job.active?'Activo en última revisión':'Inactivo en última revisión');item.append(el('p','muted','Incidencias pendientes: '+job.incomplete));if(Number.isInteger(job.id))item.append(link('Abrir escenario en Make','https://us2.make.com/2964061/scenarios/'+job.id+'/edit'));jobGrid.append(item)}
+ for(const job of Array.isArray(ops?.cron)?ops.cron:[]){const item=card(job.name,job.interval,job.active?'Activo en última revisión':'Pausado en última revisión');jobGrid.append(item)}
+ const scope=section('Publicación en redes');
+ scope.append(el('p','studio-note','La aprobación de Notion no programa automáticamente en Metricool. La cuenta verificada de Instagram es @popandpeelstudio. No se utilizan las demás redes de la marca de Metricool sin comprobar su identidad.'),el('p','muted','Crowdfire y PinPilot: no se confirmó un escenario de Make para estas conexiones; no se presentan como activos.'),link('Abrir Metricool','https://app.metricool.com/'),button('Ver calendario y aprobaciones',()=>goStudio('instagram')));
+
 
  {
   const a=section('Cloudflare R2 · Almacenamiento privado');
@@ -177,7 +188,7 @@ async function renderIntegrations(run){
     const {data,error}=await sb.functions.invoke('pop-peel-r2-check',{body:{action:'test'}});
     if(error)throw Error(await peelAIError(error));
     if(!data?.verified)throw Error('Prueba incompleta.');
-    status.textContent='R2 conectado · lectura y escritura verificadas. Archivo temporal eliminado. Esta prueba no migra diseños.';
+    status.textContent='R2 conectado · lectura y escritura verificadas. Archivo temporal eliminado. Esta prueba no migra diseños.';message('#notice',status.textContent,'ok');
    }catch(e){status.textContent=e.message||'No se pudo verificar R2.'}
    finally{check.disabled=false}
   });
@@ -230,7 +241,7 @@ async function renderIntegrations(run){
      }
     }
     syncFinished=true;
-    status.textContent='Proceso terminado · '+copied+' archivos verificados en esta ejecución · '+failed+' con error.';
+    status.textContent='Proceso terminado · '+copied+' archivos verificados en esta ejecución · '+failed+' con error.';message('#notice',status.textContent,failed?'error':'ok');
     progress.textContent='Lotes completados: '+batches+' · Solicitudes procesadas: '+totalRequested+' · Último bucket: '+lastBucket+'. Los originales y previews de Supabase se conservaron.';
    }catch(e){
     status.textContent='Sincronización detenida · '+(e.message||'error desconocido');
@@ -271,7 +282,7 @@ async function renderIntegrations(run){
      }
     }
     const issues=checked-totals.verified_physical;
-    status.textContent='Auditoría física terminada · '+totals.verified_physical+' objetos confirmados · '+issues+' incidencias que requieren revisión.';
+    status.textContent='Auditoría física terminada · '+totals.verified_physical+' objetos confirmados · '+issues+' incidencias que requieren revisión.';message('#notice',status.textContent,issues?'pending':'ok');
     progress.textContent='Objetos revisados: '+checked+' · SHA-256 correcto: '+totals.verified_physical+' · Sin ledger: '+totals.missing_ledger+' · Objeto ausente: '+totals.missing_object+' · Diferencia de integridad: '+totals.integrity_mismatch+' · Errores de lectura: '+(totals.audit_error+totals.r2_http_error)+'. No se modificó ningún archivo ni estado del catálogo.';
     auditDetails.replaceChildren();
     if(issueRows.length){const details=el('details','studio-audit-issues');details.open=true;details.append(el('summary','','Ver detalle de '+issueRows.length+' incidencias'));const list=el('div','studio-list');const labels={missing_ledger:'Sin ledger · no existe un registro verificado',missing_object:'Objeto ausente en R2',integrity_mismatch:'SHA-256 o tamaño no coincide',invalid_ledger:'Registro de ledger inconsistente',r2_http_error:'Error HTTP al leer R2',audit_error:'Error durante la comprobación'};for(const item of issueRows){const row=el('div','studio-row');row.append(el('strong','',item.path),el('p','muted',(item.bucket==='pop-peel-originals'?'Original':'Preview')+' · '+(labels[item.status]||item.status)+(item.http_status?' · HTTP '+item.http_status:'')));list.append(row)}details.append(list);auditDetails.append(details,studioCopy('Copiar las '+issueRows.length+' rutas',issueRows.map(x=>x.bucket+' / '+x.path+' · '+x.status).join('\\n')))}else auditDetails.append(el('p','ok','No hay incidencias en esta auditoría.'));
