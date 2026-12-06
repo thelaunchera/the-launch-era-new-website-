@@ -115,9 +115,11 @@ Deno.serve(async(req)=>{try{if(req.method==="OPTIONS")return new Response(null,{
  if(d.action==="welcome_owner_preview"){
   if(!["es","en"].includes(d.language)||!["confirm",...Object.keys(days)].includes(d.step)||!uuid.test(d.batch||""))return reply({error:"invalid_preview"},400);
   if(!resend||!address||(await signingSecret()).length<32)return reply({error:"configuration_incomplete"},409);
-  const draft=await setting("pop_peel_email_draft_"+(d.step==="confirm"?0:days[d.step])+"_"+d.language);
+  const family=d.family??"welcome";if(!["welcome","buyer","creative"].includes(family))return reply({error:"invalid_preview"},400);
+  const draft=await setting("pop_peel_"+(family==="welcome"?"":family+"_")+"email_draft_"+(d.step==="confirm"?0:days[d.step])+"_"+d.language);
   if(draft?.image_url&&!await stickerDropImage(draft.image_url))return reply({error:"image_not_verified"},409);
-  const id=await mail({id:d.batch,email:"dailinsegura17@gmail.com",language:d.language,source:"starter-freebie"},d.step,"welcome-preview-"+d.batch+"-"+d.language+"-"+d.step,true);
+  const source=family==="buyer"?"buyer-opt-in":family==="creative"?"creative-freebie":"starter-freebie";
+  const id=await mail({id:d.batch,email:"dailinsegura17@gmail.com",language:d.language,source},d.step,"welcome-preview-"+family+"-"+d.batch+"-"+d.language+"-"+d.step,true);
   return reply({accepted:true,id});
  }
  if(d.action==="sticker_drop_toggle"){
