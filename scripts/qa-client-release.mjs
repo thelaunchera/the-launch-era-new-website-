@@ -76,10 +76,15 @@ check('Client-specific and agency app icons remain distinct', () => {
   assert.match(read('public/assets/cb-depot-experience.js'), /approved-favicon/);
   assert(crm.includes('the-launch-era-crm'));
 });
-check('Reusable launch checklist exists', () => {
+check('Current release and retirement QA remain available', () => {
+  // PR #925 retired the old Booking automation; retain its reference script and
+  // enforce the current retirement and responsive gates instead of resurrecting it.
   assert(existsSync('scripts/qa-booking-base.mjs'));
-  assert(existsSync('.github/workflows/booking-base-qa.yml'));
-  assert(existsSync('.github/workflows/website-responsive-qa.yml'));
+  assert(!existsSync('.github/workflows/booking-base-qa.yml'), 'Retired Booking workflow must not return');
+  assert.match(read('.github/workflows/cleaning-app-landing-qa.yml'), /node scripts\/qa-cleaning-app-landing\.mjs/);
+  assert.match(read('.github/workflows/website-responsive-qa.yml'), /node scripts\/qa-responsive-current\.mjs/);
+  assert.match(read('.github/workflows/website-responsive-qa.yml'), /node scripts\/qa-mobile-first-375\.mjs/);
+  assert.match(read('.github/workflows/pp-studio-workspace-qa.yml'), /node scripts\/qa-pp-studio-workspace\.mjs/);
 });
 check('WhatsApp AI launch stays Coming Soon without public prices or checkout', () => {
   const offer = read('src/components/whatsapp-offer.tsx');
