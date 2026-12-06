@@ -46,3 +46,8 @@ const follow=html.slice(html.indexOf("const sendFollowUp=button('Send follow-up'
 assert.equal((reply.match(/confirm\(/g)||[]).length,1,'Exactly one reply confirmation');
 assert.equal((follow.match(/confirm\(/g)||[]).length,1,'Exactly one follow-up confirmation');
 assert.ok(reply.includes("mode:'reply'")&&follow.includes("mode:'follow_up'")&&reply.includes("sendFollowUp.disabled=true")&&follow.includes("sendReply.disabled=true"));
+
+for(const phrase of ["pop_peel_operations_snapshot","Programadores y transferencias","Captura puntual, no conexión en directo","Crowdfire y PinPilot","pp_metricool_post_snapshot"])assert.ok(tools.includes(phrase),phrase);
+for(const phrase of ["No se confirmó el guardado del borrador","Ya existe una aprobación con datos diferentes","Aprobación registrada y verificada","Publicado según Metricool"])assert.ok(html.includes(phrase),phrase);
+const metricoolPolicy=fs.readFileSync('supabase/migrations/20261206231117_pp_metricool_snapshot_admin_only.sql','utf8');
+assert.ok(metricoolPolicy.includes("public.studio_admins")&&metricoolPolicy.includes("select auth.uid()")&&metricoolPolicy.includes("brand_key = 'pop_and_peel'"));
