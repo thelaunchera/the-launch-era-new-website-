@@ -538,6 +538,21 @@ async function renderStudioAnalytics(run){
  ]);
  if(run!==epoch||tab!=='analytics')return;
  view.replaceChildren();header('Estadísticas y ventas','Visitas, comportamiento y ventas verificadas · Pop & Peel Studio');
+ const social=el('div','studio-note');social.append(el('h2','','Instagram · @popandpeelstudio'),el('p','','Consultando estadísticas guardadas…'));view.append(social);
+ void (async()=>{try{
+ const result=await sb.from('pp_instagram_snapshot').select('account,period_start,period_end,synced_at,metrics').eq('account','popandpeelstudio').maybeSingle();
+ if(run!==epoch||tab!=='analytics'||!social.isConnected)return;
+ if(result.error)throw result.error;
+ social.replaceChildren(el('h2','','Instagram · @popandpeelstudio'));
+ const row=result.data;if(!row){social.append(el('p','','Estadísticas todavía no disponibles.'));return;}
+ const m=row.metrics||{},cards=el('div','metrics');
+ for(const [key,label] of [['followers','Seguidores'],['views','Visualizaciones registradas'],['content','Publicaciones y reels'],['interactions','Interacciones registradas']]){const d=el('div','metric'),v=m[key];d.append(el('strong','',typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('es-US'):'—'),el('small','',label));cards.append(d);}
+ social.append(cards,el('p','','Período: '+row.period_start+' a '+row.period_end+' · Última sincronización: '+new Date(row.synced_at).toLocaleString('es-US',{timeZone:'America/New_York'})+' ET'));
+ if(m.followers_date)social.append(el('p','','Último registro de seguidores: '+m.followers_date));
+ if(m.partial)social.append(el('p','','Datos parciales: Metricool no informó todos los días o métricas.'));
+ if(Date.now()-Date.parse(row.synced_at)>36*3600000)social.append(el('p','','Actualización atrasada: se muestran los últimos datos disponibles.'));
+ }catch(e){if(run===epoch&&social.isConnected)social.replaceChildren(el('h2','','Instagram · @popandpeelstudio'),el('p','','Estadísticas no disponibles. Intenta actualizar más tarde.'));}})();
+
  const attemptMap=new Map(attempts.map(x=>[x.order_id,x]));
  const paid=orders.filter(o=>!o.is_test&&['paid','fulfilled'].includes(o.status)&&attemptMap.get(o.id)?.payment_confirmed_at&&attemptMap.get(o.id)?.stripe_session_id);
  
