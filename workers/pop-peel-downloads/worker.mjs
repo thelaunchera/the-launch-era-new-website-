@@ -7,7 +7,71 @@ function responseHeaders(request){
  return h;
 }
 const decode=s=>{const b=s.replace(/-/g,"+").replace(/_/g,"/");return Uint8Array.from(atob(b.padEnd(Math.ceil(b.length/4)*4,"=")),c=>c.charCodeAt(0));};
-export default {async fetch(request,env){
+
+const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
+async function verifyImport(request,env,json){
+ const token=request.headers.get("Authorization")?.replace(/^Bearer /,"")||"";
+ if(!env.DOWNLOAD_SIGNING_SECRET||env.DOWNLOAD_SIGNING_SECRET.length<32)return json({error:"unavailable"},503);
+ let claims;
+ try{
+  if(token.length>4096||! /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))throw Error();
+  const [payload,sig]=token.split(".");
+  const key=await crypto.subtle.importKey("raw",enc.encode(env.DOWNLOAD_SIGNING_SECRET),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
+  if(!await crypto.subtle.verify("HMAC",key,decode(sig),enc.encode("pp-import-v1:"+payload)))throw Error();
+  claims=JSON.parse(new TextDecoder().decode(decode(payload)));
+  const now=Math.floor(Date.now()/1000);
+  if(claims.aud!=="pp-import-v1"||!Number.isSafeInteger(claims.exp)||claims.exp<=now||claims.exp>now+300||! /^[0-9a-f-]{36}$/.test(claims.uid)||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(claims.slug)||! /^[0-9a-f]{64}$/.test(claims.sha256)||!Number.isSafeInteger(claims.size)||claims.size<33||claims.size>40*1024*1024)throw Error();
+ }catch{return json({error:"invalid_import_authorization"},403);}
+ const staging="_incoming/"+claims.uid+"/"+claims.sha256+".png";
+ const destination="originals/catalog/"+claims.slug+".png";
+ try{
+  const obj=await env.ASSETS.get(staging);
+  if(!obj)return json({error:"upload_not_found"},404);
+  if(obj.size!==claims.size){await obj.body?.cancel();return json({error:"size_mismatch"},422);}
+  const bytes=await obj.arrayBuffer();
+  if(bytes.byteLength!==claims.size||hex(await crypto.subtle.digest("SHA-256",bytes))!==claims.sha256)return json({error:"checksum_mismatch"},422);
+  const v=new DataView(bytes);
+  if(v.getUint32(0)!==0x89504e47||v.getUint32(4)!==0x0d0a1a0a||v.getUint32(8)!==13||v.getUint32(12)!==0x49484452)return json({error:"invalid_png"},422);
+  const width=v.getUint32(16),height=v.getUint32(20);
+  if(!width||!height)return json({error:"invalid_dimensions"},422);
+  const saved=await env.ASSETS.put(destination,bytes,{onlyIf:{etagDoesNotMatch:"*"},sha256:claims.sha256,httpMetadata:{contentType:"image/png"}});
+  if(!saved){
+   const existing=await env.ASSETS.get(destination);
+   if(!existing||existing.size!==claims.size){await existing?.body?.cancel();return json({error:"destination_conflict"},409);}
+   if(hex(await crypto.subtle.digest("SHA-256",await existing.arrayBuffer()))!==claims.sha256)return json({error:"destination_conflict"},409);
+  }
+  let previewQa="pending",previewKey=null;
+  try{
+   const {renderPreview}=await import("./preview.mjs");
+   const jpg=renderPreview(new Uint8Array(bytes),width,height);
+   const key="previews/catalog-r2/v5/thumb/"+claims.slug+".jpg";
+   await env.ASSETS.put(key,jpg,{httpMetadata:{contentType:"image/jpeg",cacheControl:"private, no-store"}});
+   const verified=await env.ASSETS.head(key);
+   if(verified?.size===jpg.byteLength&&verified.httpMetadata?.contentType==="image/jpeg"){previewQa="passed";previewKey=key;}
+  }catch(e){if(e?.message==="Transparent PNG required")previewQa="rejected";}
+  return json({ok:true,r2_key:destination,sha256:claims.sha256,size:claims.size,width,height,preview_qa:previewQa,preview_key:previewKey});
+ }catch{return json({error:"import_storage_unavailable"},503);}
+}
+
+
+// Retain staging for retries; only the exact import namespace is eligible.
+// Signed upload URLs expire in five minutes, well before this retention window.
+export async function cleanupIncoming(bucket, now=Date.now()){
+ const cutoff=now-48*60*60*1000;
+ const pattern=/^_incoming\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{64}\.png$/;
+ let cursor,deleted=0;
+ // Bound each invocation; later daily runs continue draining the prefix.
+ for(let page=0;page<20;page++){
+  const result=await bucket.list({prefix:"_incoming/",limit:500,...(cursor?{cursor}:{})});
+  const expired=result.objects.filter(o=>pattern.test(o.key)&&Number.isFinite(new Date(o.uploaded).getTime())&&new Date(o.uploaded).getTime()<cutoff).map(o=>o.key);
+  if(expired.length){await bucket.delete(expired);deleted+=expired.length;}
+  if(!result.truncated||!result.cursor)break;
+  cursor=result.cursor;
+ }
+ return deleted;
+}
+
+export default {async scheduled(_event,env,ctx){ctx.waitUntil(cleanupIncoming(env.ASSETS));},async fetch(request,env){
  const url=new URL(request.url);
  const headers=responseHeaders(request);
  const json=(data,status=200)=>Response.json(data,{status,headers});
@@ -16,6 +80,7 @@ export default {async fetch(request,env){
   headers.set("Access-Control-Max-Age","600");
   return new Response(null,{status:204,headers});
  }
+ if(url.pathname==="/internal/verify-import"&&request.method==="POST")return verifyImport(request,env,json);
  if(!["GET","HEAD"].includes(request.method)) return json({error:"method_not_allowed"},405);
  if(url.pathname==="/health"){
   try{await env.ASSETS.list({limit:1});return json({service:"Pop & Peel Studio",status:"online",storage:"connected"});}
