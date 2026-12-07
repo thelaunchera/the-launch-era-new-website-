@@ -110,3 +110,11 @@ assert.ok(html.includes("sb.rpc('pp_studio_freebie_counts')")&&html.includes("fr
 for(const field of ['fitness_members','mini_requests','mini_confirmed','creative_products','creative_variants','creative_requests'])assert.ok(html.includes('freebieResult.data?.'+field));
 assert.ok(!html.includes("[2,'Freebies disponibles']")&&!html.includes("[5,'Diseños del Fitness Sticker Pack']"));
 assert.ok(html.includes("Instagram & Pinterest · Archivo de ideas")&&html.includes("Abrir calendario vigente"));
+
+const emailEditor=html.slice(html.indexOf('async function renderEmailMarketing'),html.indexOf('async function renderCardEnvelopes'));
+for(const phrase of ['Restaurar imagen predeterminada','Restaurar última imagen guardada','Foto personalizada · R2','Imagen predeterminada','Sin imagen válida · Obligatoria para publicar','pp-mail-image-editor',"uploadPeelMarketingImage(f)","uploadPeelMarketingImage(file)","imageUrl='';refreshImage()", "Object.assign(initial,verified);refreshImage()", "Object.assign(initial,saved);refreshPromoImage()", "lockPromoImage(true)", "action:'welcome_owner_preview'", "action:'promo_owner_preview'", "Guarda primero una plantilla completa con su imagen."])assert.ok(emailEditor.includes(phrase),'Email artwork editor: '+phrase);
+assert.ok(emailEditor.includes("if(campaign?.send_enabled===true)throw Error('Pausa las promociones")&&emailEditor.includes("if(campaign?.send_enabled)throw Error('Pausa las promociones"));
+assert.ok(emailEditor.includes("String(verified.image_url||'')!==imageUrl")&&emailEditor.includes("String(stored.image_url||'')!==imageUrl"));
+assert.ok(emailEditor.includes("if(validPeelMarketingImage(url))")&&emailEditor.includes("validPeelMarketingImage(stored.image_url)"));
+assert.ok(tools.includes("r2_verified")&&tools.includes("/marketing/upload"));
+console.log('Email artwork editor, R2 verification, saved state and active campaign protections checked');
