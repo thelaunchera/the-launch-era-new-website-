@@ -1,3 +1,6 @@
+## 2026-12-07 — Retain private planner synchronization (candidate)
+- Owner wants to keep the migration control as permanent admin tooling. Active planner function v37 supports current-content synchronization, immutable content-addressed keys and readback SHA-256. Reuse verified identical objects and retain older versions; no buyer changes, no public HTML. UI reports new/reused counts. PR CI and authenticated owner test pending.
+
 ## 2026-12-06 — Private planner HTML R2 migration (owner execution pending)
 - Production planner app v35 preserves v34 HTML and adds an administrator-only idempotent migration action with content-addressed private object keys and readback size/hash verification. Studio control invokes existing action, reports success only on four verified distinct editions. No private HTML or credentials committed. Actual R2 write and browser test pending owner click; no delivery switch yet.
 
