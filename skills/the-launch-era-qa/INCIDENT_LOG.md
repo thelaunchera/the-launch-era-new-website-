@@ -2330,3 +2330,6 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - **Change:** Reuse the existing 60-second `studioCachedRead` for the general `studio_settings` listing in Collections / Settings panels. Keep campaign templates, operational settings and post-save validation on fresh reads. Explicitly invalidate existing per-user cached reads after a successful `saveStudioSetting` write (the existing global fetch wrapper also invalidates on all non-GET/HEAD calls).
 - **Safety:** No credentials, database schema, prices, orders, delivery, customer data, or R2 assets changed. The cache remains in-memory, per authorized user, is cleared on sign-out and on writes, and has the existing 60-second expiry. Do not cache admin authorization.
 - **Verification:** Static diff/CI pending; do not claim live Studio verification until a logged-in browser test confirms fresh values after saving.
+
+## 2026-12-07 — Back control placed on storefront instead of interior pages
+- Owner iPhone screenshots confirmed incorrect placement. Removed main landing control and added bilingual neutral links to cards and planners. No commerce/backend changes. CI and live click-through pending.

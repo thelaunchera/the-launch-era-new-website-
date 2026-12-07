@@ -2055,3 +2055,6 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 - The Edge Function preserves the published/review/QA/archive checks and preview generation, but for normal public requests now returns a short-lived signed Cloudflare R2 redirect (302) to the verified JPEG preview object. The browser fetches the image bytes from R2 instead of receiving the full image body through the Supabase Edge Function.
 - The `?check=1` readiness probe still returns JSON; admin review and temporary fallback behavior remain available. Signed image URLs expire after five minutes; the redirect is cacheable privately for four minutes.
 - If R2 cache read/signing is unavailable, the existing verified preview fallback remains in place; do not remove the fallback without separate QA.
+
+## 2026-12-07 — Interior storefront Back navigation
+- Main storefront and generated language aliases have no Back control. Cards and planners have a neutral Back link to `/pop-and-peel/?lang=en|es`; private Studio navigation is unchanged. Browser QA pending.
