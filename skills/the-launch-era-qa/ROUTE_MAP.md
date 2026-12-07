@@ -2033,3 +2033,10 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 - Private Studio icon: `/pop-and-peel/assets/studio-icon.png` (approved original converted from the supplied JPEG to PNG).
 - Email generators and automation templates must use `https://thelaunchera.com/pop-and-peel/assets/checkout-logo.png?v=20261204`.
 - This release changes only brand images and email HTML. Storefront routes, freebie delivery, consent, unsubscribe, paid delivery and security contracts are unchanged.
+
+
+### Pop & Peel storefront catalog previews — direct R2 image delivery (2026-12-07)
+- Public sticker previews continue to use the existing image URL `/functions/v1/pop-peel-preview/{public_id}?size=thumb&v=5` from `/pop-and-peel/`.
+- The Edge Function preserves the published/review/QA/archive checks and preview generation, but for normal public requests now returns a short-lived signed Cloudflare R2 redirect (302) to the verified JPEG preview object. The browser fetches the image bytes from R2 instead of receiving the full image body through the Supabase Edge Function.
+- The `?check=1` readiness probe still returns JSON; admin review and temporary fallback behavior remain available. Signed image URLs expire after five minutes; the redirect is cacheable privately for four minutes.
+- If R2 cache read/signing is unavailable, the existing verified preview fallback remains in place; do not remove the fallback without separate QA.

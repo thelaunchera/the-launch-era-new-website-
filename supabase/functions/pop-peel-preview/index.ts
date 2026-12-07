@@ -13,7 +13,7 @@ const r2Client=()=>{const accessKeyId=(Deno.env.get("R2_ACCESS_KEY_ID")||"").tri
 async function verifiedR2Read(bucket:string,path:string){const rows=await api("pop_peel_r2_objects?bucket_id=eq."+bucket+"&object_path=eq."+encodeURIComponent(path)+"&status=eq.verified&select=r2_key");const expected=(bucket==="pop-peel-originals"?"originals/":"previews/")+path;if(!rows.some((x:any)=>x.r2_key===expected))return null;const cfg=r2Client();if(!cfg)return null;const r=await cfg.aws.fetch(cfg.base+"/"+expected.split("/").map(encodeURIComponent).join("/"),{signal:AbortSignal.timeout(12000)});if(!r.ok){await r.body?.cancel();return null}return new Uint8Array(await r.arrayBuffer())}
 
 const api=async(path:string,method="GET",body?:unknown)=>{const r=await fetch(project+"/rest/v1/"+path,{method,headers:{...auth,"Content-Type":"application/json","Prefer":"return=representation"},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw Error("database "+r.status);return r.json()};
-const audit=async(trace:string,path:string,source:string,input:string,outcome:string,bytes:number)=>{try{await api("pop_peel_asset_delivery_audit","POST",{trace_id:trace,consumer:"catalog-preview",asset_path:path,source,input_source:input,outcome,bytes,status_code:200})}catch(e){console.error("asset-audit-write-failed",trace)}};
+const audit=async(trace:string,path:string,source:string,input:string,outcome:string,bytes:number,statusCode=200)=>{try{await api("pop_peel_asset_delivery_audit","POST",{trace_id:trace,consumer:"catalog-preview",asset_path:path,source,input_source:input,outcome,bytes,status_code:statusCode})}catch(e){console.error("asset-audit-write-failed",trace)}};
 const glyph:Record<string,string[]>={P:["1110","1001","1110","1000","1000"],O:["0110","1001","1001","1001","0110"],E:["1111","1000","1110","1000","1111"],L:["1000","1000","1000","1000","1111"],S:["0111","1000","0110","0001","1110"],T:["111","010","010","010","010"],U:["1001","1001","1001","1001","0110"],D:["1110","1001","1001","1001","1110"],I:["111","010","010","010","111"],V:["1001","1001","1001","1001","0110"],R:["1110","1001","1110","1010","1001"],W:["10001","10001","10101","10101","01010"]};
 function watermark(out:Uint8Array,n:number){
  const label="POP PEEL STUDIO",s=Math.max(2,Math.round(n/320)),angle=-Math.PI/9,co=Math.cos(angle),si=Math.sin(angle);
@@ -53,46 +53,63 @@ Deno.serve(async req=>{try{
   await saved?.body?.cancel();
   return saved?.ok===true;
  };
+ const r2Redirect=async(objectKey:string,trace:string,assetSource:string,inputSource:string)=>{
+  if(!cfg)return null;
+  const objectUrl=cfg.base+"/"+objectKey.split("/").map(encodeURIComponent).join("/");
+  const head=await cfg.aws.fetch(objectUrl,{method:"HEAD",signal:AbortSignal.timeout(5000),redirect:"error"}).catch(()=>null);
+  if(!head?.ok){await head?.body?.cancel();return null;}
+  const contentType=head.headers.get("content-type")||"";
+  await head.body?.cancel();
+  if(!contentType.startsWith("image/jpeg"))return null;
+  const signed=await cfg.aws.sign(new Request(objectUrl+"?X-Amz-Expires=300"),{aws:{signQuery:true}});
+  await audit(trace,id,assetSource,inputSource,"delivered",0,302);
+  return new Response(null,{status:302,headers:{...cors,Location:signed.url,"Cache-Control":"private, max-age=240","Referrer-Policy":"no-referrer","X-Asset-Source":assetSource,"X-Asset-Input-Source":inputSource,"X-Asset-Trace":trace}});
+ };
  if(cfg&&!adminCheck){
-  const cached=await cfg.aws.fetch(cacheUrl,{signal:AbortSignal.timeout(5000),redirect:"error"}).catch(()=>null);
+  const cached=await cfg.aws.fetch(cacheUrl,{method:"HEAD",signal:AbortSignal.timeout(5000),redirect:"error"}).catch(()=>null);
   if(cached?.ok&&cached.headers.get("content-type")?.startsWith("image/jpeg")){
+   await cached.body?.cancel();
    const trace=crypto.randomUUID();
    if(url.searchParams.get("check")==="1"){
-    await cached.body?.cancel();
     await audit(trace,id,"cloudflare-r2-preview-cache","none","delivered",0);
-    return reply({ready:true,format:"jpeg",cached:true,source:"cloudflare-r2-preview-cache",input_source:"none",trace,width:n,height:n,original_width:row.preview_width,original_height:row.preview_height,version:4});
+    return reply({ready:true,format:"jpeg",cached:true,source:"cloudflare-r2-preview-cache",input_source:"none",trace,width:n,height:n,original_width:row.preview_width,original_height:row.preview_height,version:5});
    }
-   const data=await cached.arrayBuffer();
-   await audit(trace,id,"cloudflare-r2-preview-cache","none","delivered",data.byteLength);
-   return new Response(data,{headers:{...cors,"Content-Type":"image/jpeg","Cache-Control":"public,max-age=3600","X-Asset-Source":"cloudflare-r2-preview-cache","X-Asset-Input-Source":"none","X-Asset-Trace":trace}});
-  }
-  await cached?.body?.cancel();
+   const redirect=await r2Redirect(r2CacheKey,trace,"cloudflare-r2-preview-cache","none");
+   if(redirect)return redirect;
+  }else await cached?.body?.cancel();
  }
  const cached=await fetch(dst,{headers:auth});
  if(cached.ok&&!adminCheck){
   const trace=crypto.randomUUID(),data=await cached.arrayBuffer(),bytes=new Uint8Array(data);
   const copied=bytes.length>4&&bytes[0]===255&&bytes[1]===216&&bytes.at(-2)===255&&bytes.at(-1)===217&&await saveR2Cache(bytes);
-  const cacheSource=copied?"supabase-preview-cache-copied-to-r2":"supabase-preview-cache";
   if(url.searchParams.get("check")==="1"){
-   await audit(trace,id,cacheSource,"none","delivered",0);
-   return reply({ready:true,format:"jpeg",cached:true,source:cacheSource,input_source:"none",trace,width:n,height:n,original_width:row.preview_width,original_height:row.preview_height,version:4});
+   await audit(trace,id,copied?"supabase-preview-cache-copied-to-r2":"supabase-preview-cache","none","delivered",0);
+   return reply({ready:true,format:"jpeg",cached:true,source:copied?"supabase-preview-cache-copied-to-r2":"supabase-preview-cache",input_source:"none",trace,width:n,height:n,original_width:row.preview_width,original_height:row.preview_height,version:5});
   }
-  await audit(trace,id,cacheSource,"none","delivered",data.byteLength);
-  return new Response(data,{headers:{...cors,"Content-Type":"image/jpeg","Cache-Control":"public,max-age=3600","X-Asset-Source":cacheSource,"X-Asset-Input-Source":"none","X-Asset-Trace":trace}});
+  if(copied){
+   const redirect=await r2Redirect(r2CacheKey,trace,"supabase-preview-cache-copied-to-r2","none");
+   if(redirect)return redirect;
+  }
+  await audit(trace,id,"supabase-preview-cache","none","delivered",data.byteLength,200);
+  return new Response(data,{headers:{...cors,"Content-Type":"image/jpeg","Cache-Control":"public,max-age=3600","X-Asset-Source":"supabase-preview-cache","X-Asset-Input-Source":"none","X-Asset-Trace":trace}});
  }
  await cached.body?.cancel();
  const legacyPath="v4/thumb/"+id+".jpg";
  const legacyRows=await api("pop_peel_r2_objects?bucket_id=eq.pop-peel-previews&object_path=eq."+encodeURIComponent(legacyPath)+"&status=eq.verified&select=r2_key");
  const legacyKey="previews/"+legacyPath;
  if(legacyRows.some((x:any)=>x.r2_key===legacyKey)){
-  const legacyBytes=await verifiedR2Read("pop-peel-previews",legacyPath);
-  if(!legacyBytes)return reply({error:"Verified legacy preview temporarily unavailable"},503);
   const trace=crypto.randomUUID();
   if(adminCheck||url.searchParams.get("check")==="1"){
+   const legacyBytes=await verifiedR2Read("pop-peel-previews",legacyPath);
+   if(!legacyBytes)return reply({error:"Verified legacy preview temporarily unavailable"},503);
    await audit(trace,id,"cloudflare-r2-legacy-preview","none","delivered",0);
-   return reply({ready:true,format:"jpeg",cached:true,source:"cloudflare-r2-legacy-preview",input_source:"none",trace,width:n,height:n,original_width:row.preview_width,original_height:row.preview_height,version:4});
+   return reply({ready:true,format:"jpeg",cached:true,source:"cloudflare-r2-legacy-preview",input_source:"none",trace,width:n,height:n,original_width:row.preview_width,original_height:row.preview_height,version:5});
   }
-  await audit(trace,id,"cloudflare-r2-legacy-preview","none","delivered",legacyBytes.length);
+  const redirect=await r2Redirect(legacyKey,trace,"cloudflare-r2-legacy-preview","none");
+  if(redirect)return redirect;
+  const legacyBytes=await verifiedR2Read("pop-peel-previews",legacyPath);
+  if(!legacyBytes)return reply({error:"Verified legacy preview temporarily unavailable"},503);
+  await audit(trace,id,"cloudflare-r2-legacy-preview","none","delivered",legacyBytes.length,200);
   return new Response(legacyBytes,{headers:{...cors,"Content-Type":"image/jpeg","Cache-Control":"public, max-age=3600","X-Asset-Source":"cloudflare-r2-legacy-preview","X-Asset-Input-Source":"none","X-Asset-Trace":trace}});
  }
  let originalBytes=await verifiedR2Read("pop-peel-originals",source);let inputSource=originalBytes?"cloudflare-r2":"supabase-storage";if(!originalBytes){const fallback=await fetch(privatePath("pop-peel-originals",source),{headers:auth});if(!fallback.ok)return reply({error:"Original unavailable"},404);originalBytes=new Uint8Array(await fallback.arrayBuffer())}
@@ -119,6 +136,15 @@ Deno.serve(async req=>{try{
   await save.body?.cancel();
  }
  await api("shop_catalog?public_id=eq."+encodeURIComponent(id)+scope,"PATCH",{preview_qa:"passed",preview_width:w,preview_height:h});
- const trace=crypto.randomUUID();await audit(trace,id,cacheSource,inputSource,"delivered",jpg.length);if(adminCheck||url.searchParams.get("check")==="1")return reply({ready:true,format:"jpeg",width:n,height:n,original_width:w,original_height:h,alpha_verified:true,source:cacheSource,input_source:inputSource,trace});
+ const trace=crypto.randomUUID();
+ if(adminCheck||url.searchParams.get("check")==="1"){
+  await audit(trace,id,cacheSource,inputSource,"delivered",0);
+  return reply({ready:true,format:"jpeg",width:n,height:n,original_width:w,original_height:h,alpha_verified:true,source:cacheSource,input_source:inputSource,trace,version:5});
+ }
+ if(cacheSource==="cloudflare-r2-preview-cache"){
+  const redirect=await r2Redirect(r2CacheKey,trace,cacheSource,inputSource);
+  if(redirect)return redirect;
+ }
+ await audit(trace,id,cacheSource,inputSource,"delivered",jpg.length,200);
  return new Response(jpg,{headers:{...cors,"Content-Type":"image/jpeg","Cache-Control":"public,max-age=3600","X-Asset-Source":cacheSource,"X-Asset-Input-Source":inputSource,"X-Asset-Trace":trace}});
  }catch(e){console.error("Preview generation failed",e instanceof Error?e.message:"unknown");return reply({error:"Preview unavailable"},503)}});
