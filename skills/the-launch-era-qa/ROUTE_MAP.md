@@ -1,3 +1,6 @@
+## 2026-12-07 — Studio Back control (PR #988)
+- `/pop-peel-studio/` authenticated header Back button uses in-memory section history and dashboard fallback. No URL or backend changes. Browser QA pending.
+
 ## 2026-12-07 — R2-only catalog and hero previews
 - Public catalog `pop-peel-preview` v44 and allowlisted `pop-peel-hero-preview` v22 use R2 originals/cache exclusively; no Supabase Storage fallback. Catalog signed redirects retained; hero still returns JPEG through Edge. Existing catalog eligibility and watermark rules preserved.
 
