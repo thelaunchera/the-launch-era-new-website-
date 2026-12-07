@@ -1,3 +1,6 @@
+## 2026-12-07 — Studio missing Back control (PR #988)
+- Added accessible 44px internal Back control below header; clears history on logout and avoids navigating while the editor is open. History is not persisted across reloads; native browser history integration is not included. Static and browser QA pending.
+
 ## 2026-12-07 — Checkout availability request deduplication (PR #987)
 - Audit observed 124 public status requests in 24 hours. Existing five-minute price caches remain unchanged.
 - Reuse enabled status for 60 seconds and coalesce concurrent calls; disabled/error responses remain uncached. Checkout POST and server validation unchanged.
