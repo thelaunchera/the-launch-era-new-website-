@@ -382,7 +382,7 @@
           form.append('slug', baseName);
           form.append('category', categorySelect.value);
           form.append('collection_id', collectionSelect.value);
-          const response = await fetch(apiUrl + '/functions/v1/pop-peel-sticker-import', { method:'POST', headers:{ apikey:apiKey, Authorization:'Bearer '+session.access_token }, body:form });
+          const response = await window.ppImportSticker(apiUrl, apiKey, session.access_token, form);
           const result = await response.json().catch(() => ({}));
           if (response.ok && result.ok) imported++;
           else if (response.status === 409 && /already exists/i.test(result.error || '')) skipped++;

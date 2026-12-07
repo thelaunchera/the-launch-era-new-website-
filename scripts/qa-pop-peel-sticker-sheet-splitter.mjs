@@ -4,14 +4,14 @@ import assert from 'node:assert/strict';
 const studio = await readFile(new URL('../public/pop-peel-studio/index.html', import.meta.url), 'utf8');
 const splitter = await readFile(new URL('../public/pop-peel-studio/sticker-sheet-splitter.js', import.meta.url), 'utf8');
 for (const value of [
-  'sticker-sheet-splitter.js?v=20261201e',
+  'sticker-sheet-splitter.js?v=20261207-r2',
   'window.ppStickerSheetSplitter.mount'
 ]) assert.ok(studio.includes(value), 'Missing Studio integration: ' + value);
 for (const value of [
   'getImageData',
   'pixels[start * 4 + 3]',
   'Importar stickers aprobados',
-  'pop-peel-sticker-import',
+  'window.ppImportSticker(apiUrl, apiKey, session.access_token, form)',
   "canvas.toBlob(resolve, 'image/png')",
   'collection_id',
   'category',
@@ -33,3 +33,10 @@ for (const value of ['w > 4096', 'w * h > 12000000', 'MAX_OUTPUT_BYTES', 'file.s
 const importer = await readFile(new URL('../supabase/functions/pop-peel-sticker-import/index.ts', import.meta.url), 'utf8');
 for (const value of ['file.size > 6_000_000', 'width < 1024', 'width > 4096', '12_000_000']) assert.ok(!importer.includes(value), 'Unexpected server import restriction: ' + value);
 console.log('Pop & Peel unrestricted sticker import and library visibility checks passed.');
+
+const helper = await readFile(new URL('../public/pop-peel-studio/sticker-r2-import.js', import.meta.url), 'utf8');
+assert.ok(studio.indexOf('sticker-r2-import.js?v=20261207a') >= 0 && studio.indexOf('sticker-r2-import.js?v=20261207a') < studio.indexOf('sticker-sheet-splitter.js?v=20261207-r2'), 'Shared uploader must load before splitter');
+assert.equal((studio.match(/window\.ppImportSticker\(/g)||[]).length,2,'PNG and ZIP must both use shared uploader');
+for(const source of [studio,splitter]) assert.ok(!source.includes('/functions/v1/pop-peel-sticker-import'),'No direct multipart import from Studio');
+for(const value of ['crypto.subtle.digest("SHA-256"', 'call("prepare")', 'call("confirm")', 'method:"PUT"', 'r2_verified!==true', 'If-None-Match']) assert.ok(helper.includes(value),'Missing direct R2 behavior: '+value);
+console.log('Shared R2 import wiring checks passed.');
