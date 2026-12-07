@@ -1,0 +1,14 @@
+{
+  // Cloudflare Workers preview configuration for the TanStack Start/Nitro output.
+  // Keep server entry, client assets, and compatibility settings at top level.
+  "name": "the-launch-era-new-website",
+  "main": "./.output/server/index.mjs",
+  "compatibility_date": "2026-12-07",
+  "assets": {
+    "directory": "./.output/public",
+    "binding": "ASSETS"
+  },
+  // Required by `wrangler preview` in Cloudflare Workers Builds.
+  // No production data bindings are exposed to preview deployments.
+  "previews": {}
+}

@@ -1,3 +1,6 @@
+## 2026-12-07 — R2-only catalog and hero previews
+- Public catalog `pop-peel-preview` v44 and allowlisted `pop-peel-hero-preview` v22 use R2 originals/cache exclusively; no Supabase Storage fallback. Catalog signed redirects retained; hero still returns JPEG through Edge. Existing catalog eligibility and watermark rules preserved.
+
 ## 2026-12-07 — Permanent private planner synchronization
 - Digital Planners → Almacenamiento privado · R2 → Sincronizar planners con R2 uses authenticated `sync_private_html` on active planner app v37. Keeps the legacy action compatible. Content-addressed keys retain the existing v34 namespace for deduplication; the content hash is calculated from the current deployed HTML, not a fixed edition snapshot. Reports newly uploaded vs reused verified objects. No buyer delivery changes.
 
