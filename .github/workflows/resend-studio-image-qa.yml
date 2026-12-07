@@ -1,0 +1,36 @@
+name: Pop & Peel Resend Studio image QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'public/pop-peel-studio/index.html'
+      - 'public/pop-peel-studio/business-tools.js'
+      - 'supabase/functions/pop-peel-email/index.ts'
+      - 'scripts/qa-resend-studio-image-sync.mjs'
+      - '.github/workflows/resend-studio-image-qa.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/pop-peel-studio/index.html'
+      - 'public/pop-peel-studio/business-tools.js'
+      - 'supabase/functions/pop-peel-email/index.ts'
+      - 'scripts/qa-resend-studio-image-sync.mjs'
+      - '.github/workflows/resend-studio-image-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Studio helper syntax
+        run: node --check public/pop-peel-studio/business-tools.js
+      - name: Check image, permission, idempotency and template mapping
+        run: node scripts/qa-resend-studio-image-sync.mjs
+      - name: QA scope
+        run: echo 'No sends, no payments, no writes to Supabase, Neon, Cloudflare or Resend.' >> "$GITHUB_STEP_SUMMARY"
