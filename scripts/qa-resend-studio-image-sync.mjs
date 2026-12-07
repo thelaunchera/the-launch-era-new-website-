@@ -20,4 +20,12 @@ assert.doesNotMatch(studio,/fallbackArt='https:\/\/ulmjngflopipcradglno\.supabas
 assert.match(sender,/List-Unsubscribe/,'Unsubscribe functionality must stay present');
 assert.match(sender,/Idempotency-Key/,'Resend idempotency must stay present');
 assert.match(tools,/pop_peel_sticker_drop_campaign/,'Existing sticker drop remains separate');
+const freebieEditor=readFileSync('public/pop-peel-studio/creative-freebies.js','utf8');
+const freebieSender=readFileSync('supabase/functions/pop-peel-creative-freebie/index.ts','utf8');
+assert.match(freebieEditor,/uploadPeelMarketingImage\(file\)/,'Creative freebie covers must upload to R2');
+assert.match(freebieEditor,/pop-peel-previews\\.thelaunchera\\.workers\\.dev/,'Creative editor must accept R2-only email art URLs');
+assert.match(freebieSender,/pop-peel-previews\\.thelaunchera\\.workers\\.dev/,'Creative sender must accept R2-only email art URLs');
+assert.match(freebieSender,/COVER_URL:r\.cover_url/,'Published freebie template must use the saved cover variable');
+assert.match(freebieSender,/Idempotency-Key/,'Freebie deliveries must stay idempotent');
+assert.match(studio,/creative-freebies\.js\?v=20261207-r2-cover/,'Studio must load fresh R2 uploader asset');
 console.log('Pop & Peel email Studio R2/Resend contract QA passed; zero real provider calls.');
