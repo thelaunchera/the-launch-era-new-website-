@@ -7,7 +7,6 @@ const auth={apikey:key,Authorization:"Bearer "+key};
 const slug=/^[a-z0-9][a-z0-9_-]{0,160}$/;
 const cors={"Access-Control-Allow-Origin":"*","X-Content-Type-Options":"nosniff","Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"GET, OPTIONS"};
 const reply=(v:unknown,status=200)=>new Response(JSON.stringify(v),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
-const privatePath=(bucket:string,path:string)=>project+"/storage/v1/object/"+bucket+"/"+path.split("/").map(encodeURIComponent).join("/");
 const api=async(path:string,method="GET",body?:unknown)=>{const r=await fetch(project+"/rest/v1/"+path,{method,headers:{...auth,"Content-Type":"application/json","Prefer":"return=representation"},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw Error("database "+r.status);return r.json()};
 
 const heroIds=new Set(["creator-podcast-microphone","cuban-caramel-flan-sticker","pet-cat-loaf-sunbeam","studio-a8a1f17e-3a2d-482d-a573-ebbeb60c6088","lab-recovered-1d93c8421adbfd139d21706c0582e2e2f01467a3beb99434be9866f83323883e","lab-recovered-8ac85f03d35a0327a1f74a9aa272e7621c712b5011c2657687ee479719d56e52","lab-recovered-85f7390e20e65046ddf76ddd3a7d94a61120fcda441d62b69efc6823bbd48aee"]);
@@ -43,6 +42,7 @@ function r2Config() {
   };
 }
 
+const encodePath=(key:string)=>key.split('/').map(encodeURIComponent).join('/');
 function r2Url(base: string, key = "", query = "") {
   return `${base}${key ? `/${encodePath(key)}` : ""}${query}`;
 }
@@ -83,24 +83,12 @@ Deno.serve(async req=>{try{
  const rows=await api("shop_catalog?public_id=eq."+encodeURIComponent(id)+"&published=eq.true&sale_enabled=eq.true&original_verified=eq.true&review_state=eq.qualified&preview_qa=eq.passed&select=storage_path,stickers!shop_catalog_sticker_id_fkey(status)");
  const row=rows?.[0],source=row?.storage_path;
  if(!row||row.stickers?.status==="archived"||! /^(?:catalog\/[a-zA-Z0-9_-]+|recovered-lab\/[0-9a-f]{64})\.png$/.test(source||""))return reply({error:"Not found"},404);
- const dst=privatePath("pop-peel-previews","hero-v1/180/"+id+".jpg");
  const key="previews/hero-v1/180/"+id+".jpg";
  const r2Cached=await r2Get(key).catch(()=>null);
  if(r2Cached?.ok)return new Response(r2Cached.body,{headers:{...imageHeaders,"X-Asset-Source":"R2"}});
  await r2Cached?.body?.cancel();
- const cached=await fetch(dst,{headers:auth});
- if(cached.ok){
-  const bytes=new Uint8Array(await cached.arrayBuffer());
-  if(bytes.length>4&&bytes[0]===255&&bytes[1]===216&&bytes.at(-2)===255&&bytes.at(-1)===217){
-   await r2Put(key,bytes,"image/jpeg",{}).catch(()=>{});
-  }
-  return new Response(bytes,{headers:imageHeaders});
- }
- await cached.body?.cancel();
- const original=await r2Get("originals/"+source).catch(()=>null);
- if(original&&!original.ok)await original.body?.cancel();
- const r=original?.ok?original:await fetch(privatePath("pop-peel-originals",source),{headers:auth});
- if(!r.ok)return reply({error:"Original unavailable"},404);
+ const r=await r2Get("originals/"+source).catch(()=>null);
+ if(!r?.ok){await r?.body?.cancel();return reply({error:"Verified original unavailable"},503);}
  const len=Number(r.headers.get("content-length")||0);if(len>6000000){await r.body?.cancel();return reply({error:"Image too large"},422)}
  const bytes=new Uint8Array(await r.arrayBuffer());if(bytes.length<33||bytes.length>6000000||bytes[0]!==137||bytes[1]!==80||bytes[2]!==78||bytes[3]!==71)return reply({error:"Invalid PNG"},422);
  const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),w=dv.getUint32(16),h=dv.getUint32(20);if(w<64||h<64||w>4096||h>4096||w*h>12000000)return reply({error:"Invalid dimensions"},422);
