@@ -32,7 +32,10 @@
   const file=form.get("file");
   if(!(file instanceof Blob)||file.size<33||file.size>40*1024*1024)throw Error("PNG inválido o mayor de 40 MB.");
   const sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await file.arrayBuffer())),b=>b.toString(16).padStart(2,"0")).join("");
-  const metadata={title:String(form.get("title")||""),slug:String(form.get("slug")||""),category:String(form.get("category")||""),collection_id:String(form.get("collection_id")||""),size:file.size,sha256};
+  const draft=await root.ppRenderStickerDraft(file);
+  if(draft.blob.size>1024*1024)throw Error("Preview mayor de 1 MB.");
+  const draftHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await draft.blob.arrayBuffer())),b=>b.toString(16).padStart(2,"0")).join("");
+  const metadata={draft_sha256:draftHash,draft_size:draft.blob.size,title:String(form.get("title")||""),slug:String(form.get("slug")||""),category:String(form.get("category")||""),collection_id:String(form.get("collection_id")||""),size:file.size,sha256};
   const call=action=>fetch(apiUrl+"/functions/v1/pop-peel-sticker-import",{method:"POST",headers:{apikey:apiKey,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({...metadata,action}),cache:"no-store",redirect:"error"});
   const prepared=await call("prepare");
   if(!prepared.ok)return prepared;
@@ -43,10 +46,17 @@
   const uploaded=await fetch(url.href,{method:"PUT",headers:{"Content-Type":"image/png","If-None-Match":"*"},body:file,credentials:"omit",redirect:"error",referrerPolicy:"no-referrer"});
   // A previous successful PUT may be retried; Worker must verify its exact hash.
   if(!uploaded.ok&&uploaded.status!==412)throw Error("Cloudflare rechazó la subida ("+uploaded.status+").");
+  if(typeof p.draft_upload_url!=="string")throw Error("Cloudflare no autorizó el preview privado.");
+  const draftUrl=new URL(p.draft_upload_url);
+  const slug=metadata.slug.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,140);
+  if(draftUrl.origin!==url.origin||draftUrl.username||draftUrl.password||draftUrl.pathname!=="/pop-peel-assets/drafts/catalog/"+slug+"/"+sha256+"/"+draftHash+".jpg")throw Error("Destino privado del preview no válido.");
+  const draftUpload=await fetch(draftUrl.href,{method:"PUT",headers:{"Content-Type":"image/jpeg","If-None-Match":"*"},body:draft.blob,credentials:"omit",redirect:"error",referrerPolicy:"no-referrer"});
+  if(!draftUpload.ok&&draftUpload.status!==412)throw Error("Cloudflare rechazó el preview privado ("+draftUpload.status+").");
   const response=await call("confirm");
   if(!response.ok)return response;
   const result=await response.clone().json();
   if(result.ok!==true||result.r2_verified!==true)throw Error("Cloudflare no confirmó la integridad del sticker.");
+  if(result.draft_verified!==true)console.warn("Original guardado; preview privado pendiente de verificación.");
   return response;
  };
 })(globalThis);
