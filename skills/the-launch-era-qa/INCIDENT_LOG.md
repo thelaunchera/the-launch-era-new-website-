@@ -1,3 +1,6 @@
+## 2026-12-07 — Preview Storage fallback removal (PR #983)
+- Verified zero Storage objects, 1186/1186 published catalog originals and 7/7 hero originals in verified R2 ledger. Deployed v44/v22; removed obsolete Storage reads/writes, fixed hero encodePath helper and catalog audit source mapping. No files deleted. Cloudflare Workers Builds failure also present on main before this PR; provider logs unavailable via current connection, root cause unverified. Cloudflare Pages passed. Static route QA and live image smoke verification pending.
+
 ## 2026-12-07 — Retain private planner synchronization (candidate)
 - Owner wants to keep the migration control as permanent admin tooling. Active planner function v37 supports current-content synchronization, immutable content-addressed keys and readback SHA-256. Reuse verified identical objects and retain older versions; no buyer changes, no public HTML. UI reports new/reused counts. PR CI and authenticated owner test pending.
 
