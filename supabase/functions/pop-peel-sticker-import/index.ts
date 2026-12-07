@@ -69,12 +69,16 @@ Deno.serve(async (req) => {
       const c = await fetch(project + "/rest/v1/collections?select=id&id=eq." + encodeURIComponent(collectionId), { headers: auth });
       if (!c.ok || !(await c.json()).length) return reply({ error: "Collection not found" }, 400);
     }
+    // Private browser draft: only an authenticated Studio admin, bound to the original hash.
+    const draft = direct && input.draft_sha256!==undefined;
+    if(draft&&(!/^[a-f0-9]{64}$/.test(input.draft_sha256)||!Number.isSafeInteger(input.draft_size)||input.draft_size<4||input.draft_size>1024*1024))return reply({error:"Invalid draft preview metadata"},400);
     const duplicate = await fetch(project + "/rest/v1/stickers?select=id&slug=eq." + encodeURIComponent(id), { headers: auth });
     if (!duplicate.ok) return reply({ error: "Could not check duplicate stickers" }, 503);
     if ((await duplicate.json()).length) return reply({ error: "A sticker with this filename already exists" }, 409);
 
     const path = "catalog/" + id + ".png";
     let width:number,height:number,byteCount:number;
+    let draftVerified=false;
     let workerPreview:"passed"|"pending"|"rejected"="pending";
     let r2Copy:{status:string;verified:boolean};
     if(direct){
@@ -83,20 +87,23 @@ Deno.serve(async (req) => {
       const staging=base+"_incoming/"+encodeURIComponent(user.id)+"/"+input.sha256+".png";
       if(input.action==="prepare"){
         const signed=await aws.sign(new Request(staging+"?X-Amz-Expires=300",{method:"PUT",headers:{"Content-Type":"image/png","If-None-Match":"*"}}),{aws:{signQuery:true,allHeaders:true}});
-        return reply({ok:true,upload_url:signed.url,expires_in:300});
+        const draftKey="drafts/catalog/"+id+"/"+input.sha256+"/"+input.draft_sha256+".jpg";
+        const draftSigned=draft?await aws.sign(new Request(base+draftKey+"?X-Amz-Expires=300",{method:"PUT",headers:{"Content-Type":"image/jpeg","If-None-Match":"*"}}),{aws:{signQuery:true,allHeaders:true}}):null;
+        return reply({ok:true,upload_url:signed.url,expires_in:300,...(draftSigned?{draft_upload_url:draftSigned.url}: {})});
       }
 
       const secret=Deno.env.get("DOWNLOAD_SIGNING_SECRET")||"";
       if(secret.length<32)return reply({error:"Worker authorization unavailable"},503);
       const enc=new TextEncoder();
       const b64=(value:Uint8Array)=>btoa(String.fromCharCode(...value)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-      const payload=b64(enc.encode(JSON.stringify({aud:"pp-import-v1",uid:user.id,slug:id,size,sha256:input.sha256,exp:Math.floor(Date.now()/1000)+180})));
+      const payload=b64(enc.encode(JSON.stringify({aud:"pp-import-v1",uid:user.id,slug:id,size,sha256:input.sha256,...(draft?{draft_sha256:input.draft_sha256,draft_size:input.draft_size}:{}),exp:Math.floor(Date.now()/1000)+180})));
       const signingKey=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
       const sig=b64(new Uint8Array(await crypto.subtle.sign("HMAC",signingKey,enc.encode("pp-import-v1:"+payload))));
       const verified=await fetch("https://downloads.thelaunchera.com/internal/verify-import",{method:"POST",headers:{Authorization:"Bearer "+payload+"."+sig},redirect:"error",signal:AbortSignal.timeout(45000)});
       const receipt=await verified.json().catch(()=>null);
       if(!verified.ok||receipt?.ok!==true||receipt.r2_key!=="originals/"+path||receipt.sha256!==input.sha256||receipt.size!==size||!Number.isSafeInteger(receipt.width)||receipt.width<1||!Number.isSafeInteger(receipt.height)||receipt.height<1||!["passed","pending","rejected"].includes(receipt.preview_qa)||(receipt.preview_qa==="passed"&&receipt.preview_key!=="previews/catalog-r2/v5/thumb/"+id+".jpg"))return reply({error:"Worker verification incomplete"},verified.status===409?409:503);
       width=receipt.width;height=receipt.height;byteCount=size;workerPreview=receipt.preview_qa;
+      draftVerified=draft&&receipt.draft_verified===true;
       const now=new Date().toISOString();
       const ledger=await fetch(project+"/rest/v1/pop_peel_r2_objects?on_conflict=bucket_id,object_path",{method:"POST",headers:{...auth,Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({bucket_id:"pop-peel-originals",object_path:path,r2_key:receipt.r2_key,source_bytes:size,mime_type:"image/png",sha256:input.sha256,status:"verified",attempts:1,copied_at:now,verified_at:now,updated_at:now,consumers:["shop_catalog"]})});
       if(!ledger.ok)return reply({error:"R2 ledger update failed"},503);
@@ -163,6 +170,7 @@ Deno.serve(async (req) => {
       preview_qa: previewQa,
       r2_status:r2Copy.status,
       r2_verified:r2Copy.verified,
+      draft_verified:draftVerified,
 
       ...(previewError ? { preview_message: previewError } : {}),
     });
