@@ -1,3 +1,8 @@
+## 2026-12-07 — Cloudflare Worker preview deployment configuration (PR #983)
+- Owner-provided Cloudflare Workers Builds log (2026-12-07 11:30 UTC): Bun install, Vite/Nitro build, static route checks all succeeded. Deploy command `npx wrangler preview` failed with `Your Wrangler configuration is missing a previews block` (Wrangler 4.171.1). This is independent of R2/Supabase Storage migration and was present before PR #983.
+- Added repository root `wrangler.jsonc` with explicit Nitro Cloudflare module entry `.output/server/index.mjs`, static public directory `.output/public`, compatibility date and empty `previews` block, no production data bindings. No Cloudflare dashboard configuration, customer data, R2, Supabase, or checkout modified.
+- Provider preview deployment and full browser QA remain pending until Cloudflare reports the new commit status. Do not claim production verification or merge before required CI and preview pass.
+
 ## 2026-12-07 — Preview Storage fallback removal (PR #983)
 - Verified zero Storage objects, 1186/1186 published catalog originals and 7/7 hero originals in verified R2 ledger. Deployed v44/v22; removed obsolete Storage reads/writes, fixed hero encodePath helper and catalog audit source mapping. No files deleted. Cloudflare Workers Builds failure also present on main before this PR; provider logs unavailable via current connection, root cause unverified. Cloudflare Pages passed. Static route QA and live image smoke verification pending.
 
