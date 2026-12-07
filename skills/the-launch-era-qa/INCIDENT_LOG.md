@@ -2307,3 +2307,10 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 - **Audit semantics:** Redirect rows record 0 image-body bytes and status 302 because the Edge Function did not transfer the JPEG body. They count redirect events, not actual R2 browser downloads. The R2 origin transfer must be measured separately from Cloudflare/R2 analytics if exact end-user image bytes are required.
 - **Verification:** Supabase reports ACTIVE v43. Four affected 640x640 previews all passed `?check=1` with verified R2 sources. A normal `fitness-freebie-yoga` image request returned GET 302 in Supabase function logs, and the audit row records status 302 / 0 response-body bytes. GitHub Pages storefront HTML already points to this same Edge Function route, so no public URL change was required. PR CI and merge remain pending.
 - **Safety:** No original files, catalog listing flags, prices, purchases, customer data, consent, or download authorization changed. No asset was deleted.
+
+
+## 2026-12-07 — Pop & Peel Studio settings panel read-cache optimization (PR QA pending)
+- **Observed:** In a 24-hour Supabase gateway log sample, `studio_settings` had 3,441 requests (2,740 GET) and `shop_catalog` had 2,487 requests (2,111 GET). These are request counts, not measured image egress or proof of savings.
+- **Change:** Reuse the existing 60-second `studioCachedRead` for the general `studio_settings` listing in Collections / Settings panels. Keep campaign templates, operational settings and post-save validation on fresh reads. Explicitly invalidate existing per-user cached reads after a successful `saveStudioSetting` write (the existing global fetch wrapper also invalidates on all non-GET/HEAD calls).
+- **Safety:** No credentials, database schema, prices, orders, delivery, customer data, or R2 assets changed. The cache remains in-memory, per authorized user, is cleared on sign-out and on writes, and has the existing 60-second expiry. Do not cache admin authorization.
+- **Verification:** Static diff/CI pending; do not claim live Studio verification until a logged-in browser test confirms fresh values after saving.
