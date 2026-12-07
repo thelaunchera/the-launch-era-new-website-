@@ -1,0 +1,25 @@
+name: Pop & Peel direct R2 Worker QA
+on:
+  pull_request:
+    paths:
+      - 'workers/pop-peel-downloads/**'
+      - 'public/pop-peel-studio/**'
+      - 'supabase/functions/pop-peel-sticker-import/**'
+      - '.github/workflows/pop-peel-r2-import-qa.yml'
+permissions:
+  contents: read
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+        working-directory: workers/pop-peel-downloads
+      - run: node --test workers/pop-peel-downloads/test.mjs
+      - run: node --check public/pop-peel-studio/sticker-r2-import.js
+      - run: node scripts/qa-pop-peel-sticker-sheet-splitter.mjs
+      - run: node scripts/qa-route-integrity.mjs --static
