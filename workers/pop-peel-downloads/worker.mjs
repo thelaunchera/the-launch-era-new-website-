@@ -25,7 +25,8 @@ async function verifyImport(request,env,json){
  const staging="_incoming/"+claims.uid+"/"+claims.sha256+".png";
  const destination="originals/catalog/"+claims.slug+".png";
  try{
-  const obj=await env.ASSETS.get(staging);
+  const retry=claims.retry===true;
+  const obj=await env.ASSETS.get(retry?destination:staging);
   if(!obj)return json({error:"upload_not_found"},404);
   if(obj.size!==claims.size){await obj.body?.cancel();return json({error:"size_mismatch"},422);}
   const bytes=await obj.arrayBuffer();
@@ -34,7 +35,7 @@ async function verifyImport(request,env,json){
   if(v.getUint32(0)!==0x89504e47||v.getUint32(4)!==0x0d0a1a0a||v.getUint32(8)!==13||v.getUint32(12)!==0x49484452)return json({error:"invalid_png"},422);
   const width=v.getUint32(16),height=v.getUint32(20);
   if(!width||!height)return json({error:"invalid_dimensions"},422);
-  const saved=await env.ASSETS.put(destination,bytes,{onlyIf:{etagDoesNotMatch:"*"},sha256:claims.sha256,httpMetadata:{contentType:"image/png"}});
+  const saved=retry?true:await env.ASSETS.put(destination,bytes,{onlyIf:{etagDoesNotMatch:"*"},sha256:claims.sha256,httpMetadata:{contentType:"image/png"}});
   if(!saved){
    const existing=await env.ASSETS.get(destination);
    if(!existing||existing.size!==claims.size){await existing?.body?.cancel();return json({error:"destination_conflict"},409);}
@@ -48,7 +49,7 @@ async function verifyImport(request,env,json){
    await env.ASSETS.put(key,jpg,{httpMetadata:{contentType:"image/jpeg",cacheControl:"private, no-store"}});
    const verified=await env.ASSETS.head(key);
    if(verified?.size===jpg.byteLength&&verified.httpMetadata?.contentType==="image/jpeg"){previewQa="passed";previewKey=key;}
-  }catch(e){if(e?.message==="Transparent PNG required")previewQa="rejected";}
+  }catch(e){if(e?.message==="Transparent PNG required")previewQa="rejected";else console.error("preview_render_pending",e?.message||"unknown");}
   return json({ok:true,r2_key:destination,sha256:claims.sha256,size:claims.size,width,height,preview_qa:previewQa,preview_key:previewKey});
  }catch{return json({error:"import_storage_unavailable"},503);}
 }
