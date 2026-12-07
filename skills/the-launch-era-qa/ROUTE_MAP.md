@@ -1,3 +1,6 @@
+## 2026-12-07 — Public storefront Back link (PR #989)
+- `/pop-and-peel/` adds a bilingual text-only Back link below the header; same-brand previous route when known, otherwise scroll to top. No checkout or backend changes. QA pending.
+
 ## 2026-12-07 — Studio Back control (PR #988)
 - `/pop-peel-studio/` authenticated header Back button uses in-memory section history and dashboard fallback. No URL or backend changes. Browser QA pending.
 
