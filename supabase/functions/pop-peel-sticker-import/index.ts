@@ -74,7 +74,9 @@ Deno.serve(async (req) => {
     if ((await duplicate.json()).length) return reply({ error: "A sticker with this filename already exists" }, 409);
 
     const path = "catalog/" + id + ".png";
-    let bytes:Uint8Array;
+    let width:number,height:number,byteCount:number;
+    let workerPreview:"passed"|"pending"|"rejected"="pending";
+    let r2Copy:{status:string;verified:boolean};
     if(direct){
       // A create-only signed PUT targets a content-addressed staging key, never a published original.
       const {aws,base}=r2Config();
@@ -83,24 +85,30 @@ Deno.serve(async (req) => {
         const signed=await aws.sign(new Request(staging+"?X-Amz-Expires=300",{method:"PUT",headers:{"Content-Type":"image/png","If-None-Match":"*"}}),{aws:{signQuery:true,allHeaders:true}});
         return reply({ok:true,upload_url:signed.url,expires_in:300});
       }
-      const head=await aws.fetch(staging,{method:"HEAD",signal:AbortSignal.timeout(10000)});
-      if(!head.ok||Number(head.headers.get("content-length"))!==size)return reply({error:"Upload not found or size differs"},422);
-      const obj=await aws.fetch(staging,{signal:AbortSignal.timeout(30000)});
-      if(!obj.ok)return reply({error:"Uploaded file unavailable"},422);
-      const stream=obj.body?.getReader();if(!stream)return reply({error:"Missing upload"},422);
-      bytes=new Uint8Array(size);let offset=0;
-      while(true){const {done,value}=await stream.read();if(done)break;if(offset+value.length>size){await stream.cancel();return reply({error:"Upload exceeds declared size"},422);}bytes.set(value,offset);offset+=value.length;}
-      if(offset!==size||await digest(bytes)!==input.sha256)return reply({error:"Upload checksum mismatch"},422);
-    }else bytes=new Uint8Array(await (file as File).arrayBuffer());
-    if (bytes.length !== size || bytes[0] !== 137 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71) return reply({ error: "File is not a valid PNG" }, 422);
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const width = view.getUint32(16), height = view.getUint32(20);
-    if (!width || !height) return reply({ error: "PNG dimensions are invalid" }, 422);
 
-    // Bucket limits are managed by the project administrator, not during user uploads.
-    // The private bucket was configured to the current plan's 50 MB per-file maximum.
-
-    const r2Copy=await copyOriginalToR2(path,bytes);
+      const secret=Deno.env.get("DOWNLOAD_SIGNING_SECRET")||"";
+      if(secret.length<32)return reply({error:"Worker authorization unavailable"},503);
+      const enc=new TextEncoder();
+      const b64=(value:Uint8Array)=>btoa(String.fromCharCode(...value)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+      const payload=b64(enc.encode(JSON.stringify({aud:"pp-import-v1",uid:user.id,slug:id,size,sha256:input.sha256,exp:Math.floor(Date.now()/1000)+180})));
+      const signingKey=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+      const sig=b64(new Uint8Array(await crypto.subtle.sign("HMAC",signingKey,enc.encode("pp-import-v1:"+payload))));
+      const verified=await fetch("https://downloads.thelaunchera.com/internal/verify-import",{method:"POST",headers:{Authorization:"Bearer "+payload+"."+sig},redirect:"error",signal:AbortSignal.timeout(45000)});
+      const receipt=await verified.json().catch(()=>null);
+      if(!verified.ok||receipt?.ok!==true||receipt.r2_key!=="originals/"+path||receipt.sha256!==input.sha256||receipt.size!==size||!Number.isSafeInteger(receipt.width)||receipt.width<1||!Number.isSafeInteger(receipt.height)||receipt.height<1||!["passed","pending","rejected"].includes(receipt.preview_qa)||(receipt.preview_qa==="passed"&&receipt.preview_key!=="previews/catalog-r2/v5/thumb/"+id+".jpg"))return reply({error:"Worker verification incomplete"},verified.status===409?409:503);
+      width=receipt.width;height=receipt.height;byteCount=size;workerPreview=receipt.preview_qa;
+      const now=new Date().toISOString();
+      const ledger=await fetch(project+"/rest/v1/pop_peel_r2_objects?on_conflict=bucket_id,object_path",{method:"POST",headers:{...auth,Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({bucket_id:"pop-peel-originals",object_path:path,r2_key:receipt.r2_key,source_bytes:size,mime_type:"image/png",sha256:input.sha256,status:"verified",attempts:1,copied_at:now,verified_at:now,updated_at:now,consumers:["shop_catalog"]})});
+      if(!ledger.ok)return reply({error:"R2 ledger update failed"},503);
+      r2Copy={status:"verified",verified:true};
+    }else{
+      const bytes=new Uint8Array(await (file as File).arrayBuffer());
+      if(bytes.length!==size||bytes[0]!==137||bytes[1]!==80||bytes[2]!==78||bytes[3]!==71)return reply({error:"File is not a valid PNG"},422);
+      const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+      width=view.getUint32(16);height=view.getUint32(20);byteCount=bytes.length;
+      if(!width||!height)return reply({error:"PNG dimensions are invalid"},422);
+      r2Copy=await copyOriginalToR2(path,bytes);
+    }
 
     const stickerRes = await fetch(project + "/rest/v1/stickers", { method: "POST", headers: { ...auth, Prefer: "return=representation" }, body: JSON.stringify({ slug: id, title, collection_id: collectionId, storage_path: path, status: "ready" }) });
     if (!stickerRes.ok) {
@@ -112,7 +120,7 @@ Deno.serve(async (req) => {
     const catalogRes = await fetch(project + "/rest/v1/shop_catalog", { method: "POST", headers: { ...auth, Prefer: "return=representation" }, body: JSON.stringify({
       public_id: id, title, category, sticker_id: sticker.id, storage_path: path,
       original_verified: true, sale_enabled: false, published: false,
-      preview_path: id + ".jpg", preview_qa: "pending", review_state: "pending"
+      preview_path: id + ".jpg", preview_qa: direct ? workerPreview : "pending", ...(direct&&workerPreview==="passed"?{preview_width:width,preview_height:height}:{}), review_state: "pending"
     }) });
     if (!catalogRes.ok) {
       await fetch(project + "/rest/v1/stickers?id=eq." + encodeURIComponent(sticker.id), { method: "DELETE", headers: auth });
@@ -125,10 +133,10 @@ Deno.serve(async (req) => {
     // Build the protected, watermarked preview immediately while the catalog row
     // is still private and pending review. The preview endpoint re-checks this
     // user's Studio admin status before reading the private original.
-    let previewReady = false;
-    let previewQa = "pending";
+    let previewReady = direct && workerPreview==="passed";
+    let previewQa = direct ? workerPreview : "pending";
     let previewError = "";
-    try {
+    if(!direct) try {
       const previewRes = await fetch(
         project + "/functions/v1/pop-peel-preview/" + encodeURIComponent(publicId) + "?review=1&check=1",
         { method: "GET", headers: { apikey: service, Authorization: bearer }, signal: AbortSignal.timeout(45000) }
@@ -150,7 +158,7 @@ Deno.serve(async (req) => {
       storage_path: path,
       width,
       height,
-      bytes: bytes.length,
+      bytes: byteCount,
       preview_ready: previewReady,
       preview_qa: previewQa,
       r2_status:r2Copy.status,
