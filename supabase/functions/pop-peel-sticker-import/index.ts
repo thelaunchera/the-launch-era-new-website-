@@ -50,16 +50,21 @@ Deno.serve(async (req) => {
     const adminsRes = await fetch(project + "/rest/v1/studio_admins?select=user_id&user_id=eq." + encodeURIComponent(user.id), { headers: auth });
     if (!adminsRes.ok || !(await adminsRes.json()).length) return reply({ error: "Studio admin access required" }, 403);
 
-    const form = await req.formData();
+    const direct = (req.headers.get("content-type")||"").startsWith("application/json");
+    const input = direct ? await req.json() : null;
+    if(direct && !["prepare","confirm"].includes(input?.action)) return reply({error:"Invalid action"},400);
+    const form = direct ? new Map(Object.entries(input)) : await req.formData();
     const file = form.get("file");
     const title = String(form.get("title") || "").trim().slice(0, 180);
     const rawSlug = String(form.get("slug") || "");
     const id = safeSlug(rawSlug);
     const category = safeSlug(String(form.get("category") || ""));
     const collectionId = String(form.get("collection_id") || "").trim() || null;
-    if (!(file instanceof File) || !title || !id || !category || !/^[a-z0-9][a-z0-9_-]{0,140}$/.test(id)) return reply({ error: "Invalid sticker details" }, 400);
-    if (file.size < 33 || !/\.png$/i.test(file.name)) return reply({ error: "PNG file is empty or invalid" }, 422);
-    if (file.size > 40 * 1024 * 1024) return reply({ error: "PNG must be 40 MB or smaller for automatic R2 sync." }, 413);
+    if ((!direct && !(file instanceof File)) || !title || !id || !category || !/^[a-z0-9][a-z0-9_-]{0,140}$/.test(id)) return reply({ error: "Invalid sticker details" }, 400);
+    const size = direct ? input.size : (file as File).size;
+    if (!Number.isSafeInteger(size)||size<33||(!direct&&!/\.png$/i.test((file as File).name))) return reply({error:"Invalid PNG size or name"},422);
+    if(size>40*1024*1024)return reply({error:"PNG must be 40 MB or smaller"},413);
+    if(direct && (typeof input.sha256!=="string"||!/^[a-f0-9]{64}$/.test(input.sha256)))return reply({error:"Invalid checksum"},400);
     if (collectionId) {
       const c = await fetch(project + "/rest/v1/collections?select=id&id=eq." + encodeURIComponent(collectionId), { headers: auth });
       if (!c.ok || !(await c.json()).length) return reply({ error: "Collection not found" }, 400);
@@ -68,8 +73,26 @@ Deno.serve(async (req) => {
     if (!duplicate.ok) return reply({ error: "Could not check duplicate stickers" }, 503);
     if ((await duplicate.json()).length) return reply({ error: "A sticker with this filename already exists" }, 409);
 
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    if (bytes.length !== file.size || bytes[0] !== 137 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71) return reply({ error: "File is not a valid PNG" }, 422);
+    const path = "catalog/" + id + ".png";
+    let bytes:Uint8Array;
+    if(direct){
+      // A create-only signed PUT targets a content-addressed staging key, never a published original.
+      const {aws,base}=r2Config();
+      const staging=base+"_incoming/"+encodeURIComponent(user.id)+"/"+input.sha256+".png";
+      if(input.action==="prepare"){
+        const signed=await aws.sign(new Request(staging+"?X-Amz-Expires=300",{method:"PUT",headers:{"Content-Type":"image/png","If-None-Match":"*"}}),{aws:{signQuery:true,allHeaders:true}});
+        return reply({ok:true,upload_url:signed.url,expires_in:300});
+      }
+      const head=await aws.fetch(staging,{method:"HEAD",signal:AbortSignal.timeout(10000)});
+      if(!head.ok||Number(head.headers.get("content-length"))!==size)return reply({error:"Upload not found or size differs"},422);
+      const obj=await aws.fetch(staging,{signal:AbortSignal.timeout(30000)});
+      if(!obj.ok)return reply({error:"Uploaded file unavailable"},422);
+      const stream=obj.body?.getReader();if(!stream)return reply({error:"Missing upload"},422);
+      bytes=new Uint8Array(size);let offset=0;
+      while(true){const {done,value}=await stream.read();if(done)break;if(offset+value.length>size){await stream.cancel();return reply({error:"Upload exceeds declared size"},422);}bytes.set(value,offset);offset+=value.length;}
+      if(offset!==size||await digest(bytes)!==input.sha256)return reply({error:"Upload checksum mismatch"},422);
+    }else bytes=new Uint8Array(await (file as File).arrayBuffer());
+    if (bytes.length !== size || bytes[0] !== 137 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71) return reply({ error: "File is not a valid PNG" }, 422);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const width = view.getUint32(16), height = view.getUint32(20);
     if (!width || !height) return reply({ error: "PNG dimensions are invalid" }, 422);
@@ -77,7 +100,6 @@ Deno.serve(async (req) => {
     // Bucket limits are managed by the project administrator, not during user uploads.
     // The private bucket was configured to the current plan's 50 MB per-file maximum.
 
-    const path = "catalog/" + id + ".png";
     const r2Copy=await copyOriginalToR2(path,bytes);
 
     const stickerRes = await fetch(project + "/rest/v1/stickers", { method: "POST", headers: { ...auth, Prefer: "return=representation" }, body: JSON.stringify({ slug: id, title, collection_id: collectionId, storage_path: path, status: "ready" }) });
@@ -133,7 +155,7 @@ Deno.serve(async (req) => {
       preview_qa: previewQa,
       r2_status:r2Copy.status,
       r2_verified:r2Copy.verified,
-      ...(r2Copy.error?{r2_message:r2Copy.error}:{}),
+
       ...(previewError ? { preview_message: previewError } : {}),
     });
   } catch (error) {
