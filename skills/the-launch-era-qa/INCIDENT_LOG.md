@@ -1,3 +1,6 @@
+## 2026-12-07 — Public storefront navigation (PR #989)
+- Added neutral, square, transparent 44px Back link; no new data requests. Browser verification pending.
+
 ## 2026-12-07 — Studio missing Back control (PR #988)
 - Added accessible 44px internal Back control below header; clears history on logout and avoids navigating while the editor is open. History is not persisted across reloads; native browser history integration is not included. Static and browser QA pending.
 
