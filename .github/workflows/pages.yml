@@ -89,7 +89,7 @@ jobs:
           cp -a public/pop-peel-studio .output/public/pop-peel-studio
           cp -a public/play .output/public/play
           mkdir -p .output/public/shared .output/public/email-preferences .output/public/command-center/vendor
-          cp -a public/shared/. .output/public/shared/
+          if [ -d public/shared ]; then cp -a public/shared/. .output/public/shared/; fi
           rm -f .output/public/shared/slg-free-app-auth.js
           test ! -e .output/public/shared/slg-free-app-auth.js
           cp -a public/email-preferences/. .output/public/email-preferences/
