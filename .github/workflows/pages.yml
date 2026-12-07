@@ -90,6 +90,8 @@ jobs:
           cp -a public/play .output/public/play
           mkdir -p .output/public/shared .output/public/email-preferences .output/public/command-center/vendor
           cp -a public/shared/. .output/public/shared/
+          rm -f .output/public/shared/slg-free-app-auth.js
+          test ! -e .output/public/shared/slg-free-app-auth.js
           cp -a public/email-preferences/. .output/public/email-preferences/
           cp public/command-center/vendor/supabase-js-v2.57.0.umd.js .output/public/command-center/vendor/supabase-js-v2.57.0.umd.js
           # Legacy Gym bookmarks: fixed destinations, no Gym runtime copied.
