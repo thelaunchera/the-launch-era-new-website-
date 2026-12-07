@@ -53,7 +53,25 @@ async function verifyImport(request,env,json){
  }catch{return json({error:"import_storage_unavailable"},503);}
 }
 
-export default {async fetch(request,env){
+
+// Retain staging for retries; only the exact import namespace is eligible.
+// Signed upload URLs expire in five minutes, well before this retention window.
+export async function cleanupIncoming(bucket, now=Date.now()){
+ const cutoff=now-48*60*60*1000;
+ const pattern=/^_incoming\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{64}\.png$/;
+ let cursor,deleted=0;
+ // Bound each invocation; later daily runs continue draining the prefix.
+ for(let page=0;page<20;page++){
+  const result=await bucket.list({prefix:"_incoming/",limit:500,...(cursor?{cursor}:{})});
+  const expired=result.objects.filter(o=>pattern.test(o.key)&&Number.isFinite(new Date(o.uploaded).getTime())&&new Date(o.uploaded).getTime()<cutoff).map(o=>o.key);
+  if(expired.length){await bucket.delete(expired);deleted+=expired.length;}
+  if(!result.truncated||!result.cursor)break;
+  cursor=result.cursor;
+ }
+ return deleted;
+}
+
+export default {async scheduled(_event,env,ctx){ctx.waitUntil(cleanupIncoming(env.ASSETS));},async fetch(request,env){
  const url=new URL(request.url);
  const headers=responseHeaders(request);
  const json=(data,status=200)=>Response.json(data,{status,headers});
