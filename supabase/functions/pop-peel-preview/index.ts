@@ -27,6 +27,7 @@ Deno.serve(async req=>{try{
  const url=new URL(req.url),id=url.pathname.split("/").filter(Boolean).at(-1)||"";
  if(!slug.test(id))return reply({error:"Not found"},404);
  const adminCheck=url.searchParams.get("review")==="1";
+ let adminUid="";
  if(adminCheck){
   const bearer=req.headers.get("Authorization")||"";
   if(!bearer.startsWith("Bearer "))return reply({error:"Unauthorized"},401);
@@ -36,6 +37,7 @@ Deno.serve(async req=>{try{
   if(typeof user.id!=="string"||!/^[0-9a-f-]{36}$/i.test(user.id))return reply({error:"Unauthorized"},401);
   const admins=await api("studio_admins?select=user_id&user_id=eq."+encodeURIComponent(user.id));
   if(!admins.length)return reply({error:"Forbidden"},403);
+  adminUid=user.id;
  }
  const scope=adminCheck?"&review_state=eq.pending":"&published=eq.true";
  const rows=await api("shop_catalog?public_id=eq."+encodeURIComponent(id)+scope+"&select=public_id,preview_path,preview_chunk,storage_path,category,preview_qa,preview_width,preview_height,stickers!shop_catalog_sticker_id_fkey(storage_path,status)");
@@ -63,17 +65,37 @@ Deno.serve(async req=>{try{
   await audit(trace,id,assetSource,inputSource,"delivered",0,302);
   return new Response(null,{status:302,headers:{...cors,Location:signed.url,"Cache-Control":"private, max-age=240","Referrer-Policy":"no-referrer","X-Asset-Source":assetSource,"X-Asset-Input-Source":inputSource,"X-Asset-Trace":trace}});
  };
- if(cfg&&!adminCheck){
+ if(cfg&&(!adminCheck||row.preview_qa==="passed")){
   const cached=await cfg.aws.fetch(cacheUrl,{method:"HEAD",signal:AbortSignal.timeout(5000),redirect:"error"}).catch(()=>null);
   if(cached?.ok&&cached.headers.get("content-type")?.startsWith("image/jpeg")){
    await cached.body?.cancel();
    const trace=crypto.randomUUID();
-   if(url.searchParams.get("check")==="1"){
+   if(adminCheck||url.searchParams.get("check")==="1"){
     return reply({ready:true,format:"jpeg",cached:true,source:"cloudflare-r2-preview-cache",input_source:"none",trace,width:n,height:n,original_width:row.preview_width,original_height:row.preview_height,version:5});
    }
    const redirect=await r2Redirect(r2CacheKey,trace,"cloudflare-r2-preview-cache","none");
    if(redirect)return redirect;
   }else await cached?.body?.cancel();
+ }
+
+ if(adminCheck&&source==="catalog/"+id+".png"){
+  const entries=await api("pop_peel_r2_objects?bucket_id=eq.pop-peel-originals&object_path=eq."+encodeURIComponent(source)+"&status=eq.verified&select=r2_key,sha256,source_bytes");
+  const entry=entries.find((x:any)=>x.r2_key==="originals/"+source&&/^[0-9a-f]{64}$/.test(x.sha256||"")&&Number.isSafeInteger(Number(x.source_bytes))&&Number(x.source_bytes)>=33&&Number(x.source_bytes)<=40*1024*1024);
+  const secret=Deno.env.get("DOWNLOAD_SIGNING_SECRET")||"";
+  if(!entry||secret.length<32)return reply({error:"Verified original or Worker authorization unavailable"},503);
+  const enc=new TextEncoder();
+  const b64=(v:Uint8Array)=>btoa(String.fromCharCode(...v)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  const size=Number(entry.source_bytes);
+  const payload=b64(enc.encode(JSON.stringify({aud:"pp-import-v1",uid:adminUid,slug:id,size,sha256:entry.sha256,retry:true,exp:Math.floor(Date.now()/1000)+180})));
+  const signingKey=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const sig=b64(new Uint8Array(await crypto.subtle.sign("HMAC",signingKey,enc.encode("pp-import-v1:"+payload))));
+  const res=await fetch("https://downloads.thelaunchera.com/internal/verify-import",{method:"POST",headers:{Authorization:"Bearer "+payload+"."+sig},redirect:"error",signal:AbortSignal.timeout(45000)});
+  const receipt=await res.json().catch(()=>null);
+  if(!res.ok||receipt?.ok!==true||receipt.r2_key!==entry.r2_key||receipt.sha256!==entry.sha256||receipt.size!==size)return reply({error:"Cloudflare verification unavailable"},503);
+  if(receipt.preview_qa==="rejected"){await api("shop_catalog?public_id=eq."+encodeURIComponent(id)+scope,"PATCH",{published:false,sale_enabled:false,preview_qa:"rejected"});return reply({error:"Transparent PNG required"},422);}
+  if(receipt.preview_qa!=="passed"||receipt.preview_key!==r2CacheKey||!Number.isSafeInteger(receipt.width)||receipt.width<1||!Number.isSafeInteger(receipt.height)||receipt.height<1)return reply({error:"Cloudflare preview pending"},503);
+  await api("shop_catalog?public_id=eq."+encodeURIComponent(id)+scope,"PATCH",{preview_qa:"passed",preview_width:receipt.width,preview_height:receipt.height});
+  return reply({ready:true,format:"jpeg",width:n,height:n,original_width:receipt.width,original_height:receipt.height,alpha_verified:true,source:"cloudflare-r2-preview-cache",input_source:"none",trace:crypto.randomUUID(),version:5});
  }
  const legacyPath="v4/thumb/"+id+".jpg";
  const legacyRows=await api("pop_peel_r2_objects?bucket_id=eq.pop-peel-previews&object_path=eq."+encodeURIComponent(legacyPath)+"&status=eq.verified&select=r2_key");
