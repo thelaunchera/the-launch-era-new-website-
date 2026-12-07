@@ -1363,7 +1363,14 @@ header .cart-trigger svg{width:18px;height:18px}
   async function openBag(){document.dispatchEvent(new Event('pp-cart-open'));if(bag.cards.length)refreshCardPrices();if(bag.planners.length||bag.packs.length)refreshPlannerPrices();if(bag.games.length)refreshGamePrices();refreshCheckout();if($('#reader').open)closeReader();if(!$('#cartDialog').open)$('#cartDialog').showModal();document.body.style.overflow='hidden';renderBag();try{await ensureItems(bag.singles.map(id=>items.find(i=>i.id===id)));if($('#cartDialog').open)renderBag()}catch(e){}}
   function closeBag(){if($('#cartDialog').open)$('#cartDialog').close();document.body.style.overflow=''}
   $('#cartOpen').addEventListener('click',openBag);$('#builderBag').addEventListener('click',openBag);$('#cartClose').addEventListener('click',closeBag);$('#continueShopping').addEventListener('click',closeBag);$('#cartDialog').addEventListener('cancel',e=>{e.preventDefault();closeBag()});$('#cartDialog').addEventListener('click',e=>{if(e.target===$('#cartDialog'))closeBag()});$('#readerAdd').addEventListener('click',()=>{const item=readerItems[readerIndex];if(item)toggleSticker(item.id,$('#readerAdd'))});
-  async function refreshCheckout(){try{const {r,d}=await checkoutFetch(COMMERCE+'/status',{cache:'no-store'});checkoutEnabled=r.ok&&d.checkout_enabled===true}catch{checkoutEnabled=false}updateCheckoutCopy();if($('#cartDialog').open)renderBag()}
+  let checkoutStatusPending=null,checkoutStatusFreshUntil=0;
+  async function refreshCheckout(){
+    if(checkoutStatusPending)return checkoutStatusPending;
+    if(Date.now()<checkoutStatusFreshUntil)return;
+    const pending=(async()=>{try{const {r,d}=await checkoutFetch(COMMERCE+'/status',{cache:'no-store'});checkoutEnabled=r.ok&&d.checkout_enabled===true;checkoutStatusFreshUntil=checkoutEnabled?Date.now()+60000:0}catch{checkoutEnabled=false;checkoutStatusFreshUntil=0}updateCheckoutCopy();if($('#cartDialog').open)renderBag()})();
+    checkoutStatusPending=pending;
+    try{await pending}finally{if(checkoutStatusPending===pending)checkoutStatusPending=null}
+  }
   function updateCheckoutCopy(){const el=document.querySelector('[data-i18n="checkoutNote"]');if(el)el.textContent=checkoutEnabled===false?t('checkoutNote'):tr('Secure checkout · Digital downloads · No shipping','Compra segura · Descargas digitales · Sin envíos físicos')}
   $('#checkoutLanguage').addEventListener('change',e=>{checkoutLanguageOverride=e.target.value==='es'?'es':'en'});
   $('#promoCode').addEventListener('input',()=>{if($('#promoCode').value.trim().toUpperCase()!==activePromoCode){promoQuote=null;$('#promoStatus').textContent='';$('#clearPromo').hidden=true;renderBag()}});

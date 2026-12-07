@@ -1,3 +1,8 @@
+## 2026-12-07 — Checkout availability request deduplication (PR #987)
+- Audit observed 124 public status requests in 24 hours. Existing five-minute price caches remain unchanged.
+- Reuse enabled status for 60 seconds and coalesce concurrent calls; disabled/error responses remain uncached. Checkout POST and server validation unchanged.
+- Initial head passed six workflows. Global static route QA and live verification remain pending.
+
 ## 2026-12-07 — Reduce routine internal analytics (PR #985)
 - Database audit: 116 of 118 events in the sampled 24 hours were classified internal. Browser track() previously posted internal events even in owner mode.
 - Candidate: skip internal telemetry in shared analytics.js while retaining checkout attribution and explicit pp_test=1 diagnostics. No historical records, payment logic or backend changes.
