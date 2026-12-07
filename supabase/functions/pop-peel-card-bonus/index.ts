@@ -16,7 +16,6 @@ async function cleanSticker(row:any){
  const head=await aws.fetch(url,{method:"HEAD"});if(head.ok)return await redirect();if(head.status!==404)throw Error("Decor unavailable");
  const trace=crypto.randomUUID(),path=row.storage_path.split("/").map(enc).join("/");
  const r2=await verifiedStickerBytes(row.storage_path);if(!r2)throw Error("Verified R2 sticker temporarily unavailable");const bytes=r2.bytes,source=r2.source;
- try{await db("pop_peel_asset_delivery_audit","POST",{trace_id:trace,consumer:"card-club-bonus-preview",asset_path:row.public_id,source,input_source:source,outcome:r2?"delivered":"fallback",bytes:bytes.length,status_code:200})}catch(e){console.error("asset-audit-write-failed",trace)}
  if(bytes.length<33||bytes.length>5242880||bytes[0]!==137||bytes[1]!==80||bytes[2]!==78||bytes[3]!==71)throw Error("Invalid PNG");
  const h=new DataView(bytes.buffer);const w=h.getUint32(16),height=h.getUint32(20);if(!w||!height||w*height>12000000)throw Error("Invalid dimensions");
  const src=PNG.sync.read(Buffer.from(bytes));let transparent=false;for(let i=3;i<src.data.length;i+=4)if(src.data[i]<255){transparent=true;break}if(!transparent)throw Error("Sticker lacks transparency");
@@ -25,6 +24,7 @@ async function cleanSticker(row:any){
  const reduced=PNG.sync.write(dst);
  const put=await aws.fetch(url,{method:"PUT",headers:{"Content-Type":"image/png","If-None-Match":"*"},body:reduced});if(!put.ok&&put.status!==412)throw Error("Decor upload failed");await put.body?.cancel();
  const check=await aws.fetch(url);if(!check.ok)throw Error("Decor verification failed");const actual=new Uint8Array(await check.arrayBuffer());if(actual.length!==reduced.length||actual.some((b,i)=>b!==reduced[i]))throw Error("Decor mismatch");
+ try{await db("pop_peel_asset_delivery_audit","POST",{trace_id:trace,consumer:"card-club-bonus-preview-cache-generation",asset_path:row.public_id,source:"cloudflare-r2-generated-preview",input_source:"cloudflare-r2",outcome:"miss",bytes:actual.length,status_code:302})}catch(e){console.error("asset-audit-write-failed",trace)}
  return await redirect();
 }
 const project=Deno.env.get("SUPABASE_URL")!,key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,origin="https://thelaunchera.com";
