@@ -40,7 +40,16 @@ async function verifyImport(request,env,json){
    if(!existing||existing.size!==claims.size){await existing?.body?.cancel();return json({error:"destination_conflict"},409);}
    if(hex(await crypto.subtle.digest("SHA-256",await existing.arrayBuffer()))!==claims.sha256)return json({error:"destination_conflict"},409);
   }
-  return json({ok:true,r2_key:destination,sha256:claims.sha256,size:claims.size,width,height});
+  let previewQa="pending",previewKey=null;
+  try{
+   const {renderPreview}=await import("./preview.mjs");
+   const jpg=renderPreview(new Uint8Array(bytes),width,height);
+   const key="previews/catalog-r2/v5/thumb/"+claims.slug+".jpg";
+   await env.ASSETS.put(key,jpg,{httpMetadata:{contentType:"image/jpeg",cacheControl:"private, no-store"}});
+   const verified=await env.ASSETS.head(key);
+   if(verified?.size===jpg.byteLength&&verified.httpMetadata?.contentType==="image/jpeg"){previewQa="passed";previewKey=key;}
+  }catch(e){if(e?.message==="Transparent PNG required")previewQa="rejected";}
+  return json({ok:true,r2_key:destination,sha256:claims.sha256,size:claims.size,width,height,preview_qa:previewQa,preview_key:previewKey});
  }catch{return json({error:"import_storage_unavailable"},503);}
 }
 
