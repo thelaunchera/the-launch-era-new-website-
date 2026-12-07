@@ -410,6 +410,11 @@ async function studioCachedRead(key,reader){
  try{return structuredClone(await entry.promise)}catch(e){if(studioReadCache.get(cacheKey)===entry)studioReadCache.delete(cacheKey);throw e}
 }
 async function catalogRows(table,key){
+ if(table==='shop_catalog'&&['public_id','display_number'].includes(key)){
+  const rows=await studioCachedRead('shop_catalog:public_id',()=>catalogRowsFresh('shop_catalog','public_id'));
+  if(key==='display_number')rows.sort((a,b)=>a.display_number==null?(b.display_number==null?0:1):b.display_number==null?-1:Number(a.display_number)-Number(b.display_number));
+  return rows;
+ }
  if(!['shop_catalog','shop_categories'].includes(table))return catalogRowsFresh(table,key);
  return studioCachedRead(table+':'+key,()=>catalogRowsFresh(table,key));
 }
