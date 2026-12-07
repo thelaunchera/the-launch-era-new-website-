@@ -1,6 +1,33 @@
 /* Shared direct R2 upload for individual PNG, ZIP and sheet splitter. No binary Edge fallback. */
 (function(root){
  "use strict";
+ // Local preview is a draft, not a trusted technical approval.
+ root.ppRenderStickerDraft=async function(file){
+  if(!(file instanceof Blob)||file.size<33||file.size>40*1024*1024)throw Error("PNG inválido.");
+  const header=new DataView(await file.slice(0,33).arrayBuffer());
+  if(header.getUint32(0)!==0x89504e47||header.getUint32(4)!==0x0d0a1a0a||header.getUint32(8)!==13||header.getUint32(12)!==0x49484452)throw Error("PNG inválido.");
+  const w=header.getUint32(16),h=header.getUint32(20);
+  if(!w||!h||w>8192||h>8192||w*h>16000000)throw Error("Dimensiones fuera del límite de procesamiento local.");
+  const url=URL.createObjectURL(file),img=new Image();
+  try{
+   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error("No se pudo abrir PNG."));img.src=url;});
+   if(img.naturalWidth!==w||img.naturalHeight!==h)throw Error("Dimensiones inconsistentes.");
+   const src=document.createElement("canvas");src.width=w;src.height=h;
+   const ctx=src.getContext("2d",{willReadFrequently:true});if(!ctx)throw Error("Canvas no disponible.");
+   ctx.drawImage(img,0,0);let transparent=0,visible=0,minX=w,minY=h,maxX=-1,maxY=-1;
+   // Scan small strips instead of allocating another full-resolution pixel buffer.
+   for(let y=0;y<h;y+=64){const rows=Math.min(64,h-y),data=ctx.getImageData(0,y,w,rows).data;for(let i=3;i<data.length;i+=4){const a=data[i],p=(i-3)/4;if(a<16)transparent++;if(a>20){visible++;const x=p%w,yy=y+Math.floor(p/w);minX=Math.min(minX,x);minY=Math.min(minY,yy);maxX=Math.max(maxX,x);maxY=Math.max(maxY,yy);}}}
+   if(transparent<w*h*.005||visible<64)throw Error("Se requiere PNG transparente con contenido visible.");
+   const n=640,out=document.createElement("canvas");out.width=n;out.height=n;const o=out.getContext("2d");if(!o)throw Error("Canvas no disponible.");
+   o.fillStyle="#FAF7F3";o.fillRect(0,0,n,n);
+   const bw=maxX-minX+1,bh=maxY-minY+1,s=Math.min(568/bw,568/bh),tw=Math.max(1,Math.round(bw*s)),th=Math.max(1,Math.round(bh*s));
+   o.drawImage(src,minX,minY,bw,bh,Math.floor((n-tw)/2),Math.floor((n-th)/2),tw,th);
+   src.width=src.height=1;
+   o.save();o.translate(320,320);o.rotate(-Math.PI/9);o.font="bold 13px sans-serif";o.fillStyle="rgba(92,45,75,.49)";for(let y=-640;y<640;y+=128)for(let x=-640;x<640;x+=220)o.fillText("POP PEEL STUDIO",x+(Math.round(y/128)%2?110:0),y);o.restore();
+   const blob=await new Promise(resolve=>out.toBlob(resolve,"image/jpeg",.88));if(!blob)throw Error("No se pudo crear preview.");
+   return {blob,width:w,height:h,previewWidth:n,previewHeight:n,technicalApproval:false};
+  }finally{URL.revokeObjectURL(url);}
+ };
  root.ppImportSticker=async function(apiUrl,apiKey,accessToken,form){
   const file=form.get("file");
   if(!(file instanceof Blob)||file.size<33||file.size>40*1024*1024)throw Error("PNG inválido o mayor de 40 MB.");
