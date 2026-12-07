@@ -2,10 +2,13 @@
   "schema": "tle.product-showcase.v1",
   "brand": "Self Love Gym",
   "updated_at": "2026-12-02",
-  "public_landing": "https://thelaunchera.com/self-love-gym/",
-  "public_demo": "https://thelaunchera.com/apps/self-love-gym/?demo=1",
+  "public_landing": "https://gym.thelaunchera.com/self-love-gym/",
+  "public_demo": "https://gym.thelaunchera.com/apps/self-love-gym/?demo=1",
   "contact_email": "hello@thelaunchera.com",
-  "language_options": ["en", "es"],
+  "language_options": [
+    "en",
+    "es"
+  ],
   "products": [
     {
       "id": "self-love-gym-free",
@@ -13,8 +16,8 @@
       "type": "free_web_app",
       "price_usd": 0,
       "billing_period": null,
-      "public_app": "https://app.thelaunchera.com/self-love-gym/",
-      "demo": "https://thelaunchera.com/self-love-gym/#preview",
+      "public_app": "https://gym.thelaunchera.com/workout/",
+      "demo": "https://gym.thelaunchera.com/self-love-gym/#preview",
       "access": "email_required",
       "status": "published",
       "access_requires_auth": true
@@ -25,7 +28,7 @@
       "type": "free_web_app",
       "price_usd": 0,
       "billing_period": null,
-      "public_app": "https://thelaunchera.com/eating/",
+      "public_app": "https://gym.thelaunchera.com/eating/",
       "access": "email_required",
       "status": "published",
       "brand": "Self Love Gym",
@@ -38,8 +41,8 @@
       "type": "monthly_subscription",
       "price_usd": 4.99,
       "billing_period": "month",
-      "public_app": "https://thelaunchera.com/apps/self-love-gym/",
-      "demo": "https://thelaunchera.com/apps/self-love-gym/?demo=1",
+      "public_app": "https://gym.thelaunchera.com/apps/self-love-gym/",
+      "demo": "https://gym.thelaunchera.com/apps/self-love-gym/?demo=1",
       "billing_status": "stripe_live_dynamic_checkout_configured",
       "checkout_mode": "server_created_stripe_checkout_session",
       "purchase_email_matching": "enforced_by_supabase_auth_email_and_subscription",
@@ -57,11 +60,11 @@
     "campaign": "Fitness Editorial",
     "source_folder": "https://drive.google.com/drive/folders/1wui7lyJM3Ax3ASrlJswJgl_NWjD-Cq21",
     "public_assets": {
-      "hero": "https://thelaunchera.com/self-love-gym/photos/hero.webp",
-      "workouts": "https://thelaunchera.com/self-love-gym/photos/workouts.webp",
-      "coach": "https://thelaunchera.com/self-love-gym/photos/coach.webp",
-      "how": "https://thelaunchera.com/self-love-gym/photos/how.webp",
-      "contact": "https://thelaunchera.com/self-love-gym/photos/contact.webp"
+      "hero": "https://gym.thelaunchera.com/self-love-gym/photos/hero.png",
+      "workouts": "https://gym.thelaunchera.com/self-love-gym/photos/workouts.png",
+      "coach": "https://gym.thelaunchera.com/self-love-gym/photos/coach.png",
+      "how": "https://gym.thelaunchera.com/self-love-gym/photos/how.png",
+      "contact": "https://gym.thelaunchera.com/self-love-gym/photos/contact.png"
     },
     "images_generated": true
   }
