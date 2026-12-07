@@ -21,6 +21,7 @@ async function verifyImport(request,env,json){
   claims=JSON.parse(new TextDecoder().decode(decode(payload)));
   const now=Math.floor(Date.now()/1000);
   if(claims.aud!=="pp-import-v1"||!Number.isSafeInteger(claims.exp)||claims.exp<=now||claims.exp>now+300||! /^[0-9a-f-]{36}$/.test(claims.uid)||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(claims.slug)||! /^[0-9a-f]{64}$/.test(claims.sha256)||!Number.isSafeInteger(claims.size)||claims.size<33||claims.size>40*1024*1024)throw Error();
+  if(claims.draft_sha256!==undefined&&(!/^[0-9a-f]{64}$/.test(claims.draft_sha256)||!Number.isSafeInteger(claims.draft_size)||claims.draft_size<4||claims.draft_size>1048576))throw Error();
  }catch{return json({error:"invalid_import_authorization"},403);}
  const staging="_incoming/"+claims.uid+"/"+claims.sha256+".png";
  const destination="originals/catalog/"+claims.slug+".png";
@@ -43,7 +44,16 @@ async function verifyImport(request,env,json){
   }
   // Free Workers must not decode/resize/encode full-resolution PNGs.
   // A browser-produced image is not independent proof of transparency or watermark.
-  return json({ok:true,r2_key:destination,sha256:claims.sha256,size:claims.size,width,height,preview_qa:"pending",preview_key:null});
+  let draftVerified=false;
+  if(claims.draft_sha256){
+   const draftKey="drafts/catalog/"+claims.slug+"/"+claims.sha256+"/"+claims.draft_sha256+".jpg";
+   const draft=await env.ASSETS.get(draftKey);
+   if(draft&&draft.size===claims.draft_size&&draft.httpMetadata?.contentType==="image/jpeg"){
+    const data=new Uint8Array(await draft.arrayBuffer());
+    draftVerified=data.length===claims.draft_size&&data[0]===255&&data[1]===216&&data[data.length-2]===255&&data[data.length-1]===217&&hex(await crypto.subtle.digest("SHA-256",data))===claims.draft_sha256;
+   }else await draft?.body?.cancel();
+  }
+  return json({ok:true,r2_key:destination,sha256:claims.sha256,size:claims.size,width,height,preview_qa:"pending",preview_key:null,draft_verified:draftVerified});
  }catch{return json({error:"import_storage_unavailable"},503);}
 }
 
