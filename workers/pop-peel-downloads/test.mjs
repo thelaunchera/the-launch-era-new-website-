@@ -31,3 +31,30 @@ test("cleanup removes only expired exact staging paths, including later pages",a
  assert.ok(calls.every(c=>c.prefix==="_incoming/"));
  assert.equal(calls[1].cursor,"next");
 });
+
+test("import authorization rejects download signatures and expired or malformed claims without reading R2",async()=>{
+ const before=reads;
+ const c={aud:"pp-import-v1",uid:"12345678-1234-1234-1234-123456789abc",slug:"fixture",size:33,sha256:"a".repeat(64),exp:Math.floor(Date.now()/1000)+120};
+ const sign=async claims=>{const p=Buffer.from(JSON.stringify(claims)).toString("base64url");const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return p+"."+Buffer.from(await crypto.subtle.sign("HMAC",k,new TextEncoder().encode("pp-import-v1:"+p))).toString("base64url");};
+ const invoke=t=>worker.fetch(new Request("https://downloads.thelaunchera.com/internal/verify-import",{method:"POST",headers:{Authorization:"Bearer "+t}}),env);
+ for(const t of [await token(c),await sign({...c,exp:1}),await sign({...c,slug:"../fixture"}),await sign({...c,size:41943041}),await sign({...c,sha256:"bad"})])assert.equal((await invoke(t)).status,403);
+ assert.equal(reads,before);
+ assert.equal((await invoke(await sign(c))).status,404);
+});
+test("Worker verifies valid transparent PNG, rejects checksum mismatch and preserves conflicting original",async()=>{
+ const {PNG}=await import("pngjs");
+ const png=new PNG({width:32,height:32});
+ for(let y=8;y<24;y++)for(let x=8;x<24;x++){const p=(y*32+x)*4;png.data[p]=200;png.data[p+3]=255;}
+ const bytes=PNG.sync.write(png),sha=Buffer.from(await crypto.subtle.digest("SHA-256",bytes)).toString("hex");
+ const uid="12345678-1234-1234-1234-123456789abc",slug="fixture",original="originals/catalog/fixture.png",preview="previews/catalog-r2/v5/thumb/fixture.jpg",stage="_incoming/"+uid+"/"+sha+".png";
+ const entries=new Map([[stage,{bytes,httpMetadata:{contentType:"image/png"}}]]);
+ const object=k=>{const x=entries.get(k);return x?{size:x.bytes.length,httpMetadata:x.httpMetadata,arrayBuffer:async()=>Uint8Array.from(x.bytes).buffer}:null;};
+ const bucket={get:async k=>object(k),head:async k=>object(k),put:async(k,b,o)=>{if(o.onlyIf&&entries.has(k))return null;entries.set(k,{bytes:Buffer.from(b),httpMetadata:o.httpMetadata});return object(k);}};
+ const c={aud:"pp-import-v1",uid,slug,size:bytes.length,sha256:sha,exp:Math.floor(Date.now()/1000)+120};
+ const invoke=async claims=>{const p=Buffer.from(JSON.stringify(claims)).toString("base64url");const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const s=Buffer.from(await crypto.subtle.sign("HMAC",k,new TextEncoder().encode("pp-import-v1:"+p))).toString("base64url");return worker.fetch(new Request("https://downloads.thelaunchera.com/internal/verify-import",{method:"POST",headers:{Authorization:"Bearer "+p+"."+s}}),{DOWNLOAD_SIGNING_SECRET:secret,ASSETS:bucket});};
+ const corrupt=Buffer.from(bytes);corrupt[corrupt.length-1]^=1;
+ entries.set(stage,{bytes:corrupt});assert.equal((await invoke(c)).status,422);assert.equal(entries.has(original),false);
+ entries.set(stage,{bytes});entries.set(original,{bytes:corrupt});assert.equal((await invoke(c)).status,409);assert.deepEqual(entries.get(original).bytes,corrupt);
+ entries.delete(original);const r=await invoke(c);assert.equal(r.status,200);const result=await r.json();assert.equal(result.preview_qa,"passed");assert.equal(result.sha256,sha);assert.deepEqual(entries.get(original).bytes,bytes);assert.equal(entries.get(preview).bytes.readUInt16BE(0),0xffd8);
+ const jpeg=(await import("jpeg-js")).default.decode(entries.get(preview).bytes);assert.equal(jpeg.width,640);assert.equal(jpeg.height,640);
+});
