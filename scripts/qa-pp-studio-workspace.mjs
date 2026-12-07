@@ -92,3 +92,14 @@ for(const phrase of [
 assert.ok(html.includes("if(q.length<3)return"),'Avoid broad per-keystroke customer queries');
 assert.ok(html.includes("run+1!==globalSearchRun"),'Ignore stale global search failures');
 console.log('Studio global-search navigation, private content and cached index assertions checked');
+
+for(const module of [games,freebies]){
+ assert.ok(module.includes("feedback=()=>{}"),'Optional shared feedback callback');
+ assert.ok(module.includes("if(isCurrent())feedback(text,kind)"),'Only current module may display feedback');
+ assert.ok(module.includes("node.setAttribute('role','status')"),'Accessible inline fallback');
+}
+assert.ok(html.includes("tab==='games',feedback:studioFeedback")&&html.includes("tab==='marketing',feedback:studioFeedback"));
+assert.ok(games.includes("notify(notice,'Catálogo y precios guardados y verificados en el servidor.','ok')"));
+assert.ok(freebies.includes('notify(status,"Guardado y verificado en el servidor.","ok")'));
+assert.ok(tools.includes("if(run===epoch&&tab==='planners')studioFeedback(status.textContent,'ok')"));
+assert.ok(games.includes("window.ppGamesAdmin({sb,view,isCurrent,feedback})"));
