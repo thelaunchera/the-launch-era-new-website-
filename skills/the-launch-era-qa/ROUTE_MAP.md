@@ -1,3 +1,6 @@
+## 2026-12-06 — Private planner R2 migration control
+- Private Studio `/pop-peel-studio/` → Digital Planners → Almacenamiento privado · R2 → Migrar planners a R2. Authenticated POST to existing `pop-peel-planner-app` v35 with `edition: everyday`, `action: migrate_private_html_v34`. Server validates Studio administrator; UI requires confirmation and verifies all four returned SHA-256 results. No buyer-facing route or delivery behavior changes. Pending CI, deployment and owner execution.
+
 ## 2026-12-04 — Gym legacy redirects (PR #912; verification pending)
 - Old /self-love-gym/, /self-love-gym/free-app/, /self-love-gym/studio/ and /self-love-gym/thanks.html redirect to identical paths on https://gym.thelaunchera.com, preserving query and fragment. All four destination source files confirmed in dedicated Gym main. Live verification pending.
 
