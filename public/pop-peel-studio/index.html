@@ -480,6 +480,37 @@ for(const e of [q,cat,state])e.addEventListener(e===q?'input':'change',()=>{page
 
 function packAvailability(p,members,rows){const ids=members.filter(x=>x.pack_slug===p.slug).map(x=>x.public_id),byId=new Map(rows.map(x=>[x.public_id,x])),eligible=ids.filter(id=>{const r=byId.get(id);return r&&studioSellable(r)}).length;return {total:ids.length,eligible,ready:!!(p.published&&p.sale_enabled&&p.price_cents>0&&ids.length&&eligible===ids.length)}}
 
+async function renderStickerCampaignHistory(panel,run){
+ const body=el('div'),status=el('p','muted','Consultando historial…');status.setAttribute('role','status');panel.append(status,body);
+ const refresh=button('Actualizar historial',loadHistory);panel.append(refresh);
+ const date=v=>v&&Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('es-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/New_York'}).format(new Date(v)):'—';
+ async function loadHistory(){
+  refresh.disabled=true;status.textContent='Consultando historial…';
+  try{
+   const {data,error}=await sb.rpc('pp_studio_sticker_drop_history');
+   if(run!==epoch||tab!=='launches')return;
+   if(error)throw error;
+   if(!data||!Array.isArray(data.editions))throw Error('Respuesta no válida');
+   body.replaceChildren();
+   status.textContent=data.next_eligible_at?'Próxima fecha elegible: '+date(data.next_eligible_at)+' (hora del Este). No garantiza un envío: requiere novedades y campaña activa.':'Aún no hay una fecha mínima de próxima edición.';
+   if(!data.editions.length){body.append(el('p','muted','Todavía no hay campañas registradas.'));return}
+   for(const [i,e] of data.editions.entries()){
+    const card=el('article','studio-note');card.style.cssText='margin:12px 0;overflow-wrap:anywhere';
+    const top=el('div');top.style.cssText='display:flex;flex-wrap:wrap;gap:12px;align-items:center';
+    if(typeof e.image_url==='string'&&/^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png$/.test(e.image_url)){const img=el('img');img.src=e.image_url;img.alt='Imagen de la campaña';img.loading='lazy';img.referrerPolicy='no-referrer';img.style.cssText='width:96px;max-width:100%;height:auto;border-radius:12px;object-fit:contain';top.append(img)}
+    const details=el('div');details.style.cssText='flex:1;min-width:150px';
+    details.append(el('strong','',e.pack_name||e.pack_slug||'New Arrivals'),el('p','muted',(i===0?'Última edición · ':'Edición · ')+date(e.created_at)),el('p','muted','Último envío: '+date(e.last_sent_at)));
+    if(typeof e.pack_slug==='string'&&/^[a-z0-9][a-z0-9_-]{0,160}$/.test(e.pack_slug))details.append(link('Ver pack','https://thelaunchera.com/pop-and-peel/?featured_pack='+encodeURIComponent(e.pack_slug)+'#books'));
+    top.append(details);card.append(top);
+    studioMetrics([[e.recipients,'Destinatarios'],[e.sent,'Enviados (aceptados)'],[e.pending,'Pendientes'],[e.review,'Requieren revisión'],[e.skipped,'Omitidos'],[e.sticker_count,'Stickers nuevos']],card);
+    body.append(card);
+   }
+  }catch(e){if(run===epoch&&tab==='launches')status.textContent='No se pudo consultar el historial. Intenta actualizar.'}
+  finally{refresh.disabled=false}
+ }
+ await loadHistory();
+}
+
 async function renderStickerLaunches(run){
  const [packs,catalog,campaign]=await Promise.all([catalogRows('shop_packs','slug'),catalogRows('shop_catalog','public_id'),studioSetting('pop_peel_sticker_drop_campaign')]);if(run!==epoch||tab!=='launches')return;
  view.replaceChildren();header('Sticker Launches','Gestiona tus lanzamientos semanales desde un solo lugar.');
@@ -491,6 +522,7 @@ async function renderStickerLaunches(run){
  ['3 · Promocionar','Abre el editor existente de novedades y promociones.',[['Campaña New Sticker Drops','discounts'],['Email Marketing','email-marketing']]],
  ['4 · Medir','Consulta las estadísticas existentes de la tienda.',[['Estadísticas','analytics']]]
  ]){const p=section(title);p.append(el('p','muted',desc));studioQuick(p,links);}
+ const history=section('Campaign History · Historial de campañas');history.append(el('p','muted','Registro de ediciones reales. Enviado significa aceptado por Resend; no confirma entrega en bandeja.'));await renderStickerCampaignHistory(history,run);if(run!==epoch||tab!=='launches')return;
  const live=section('Ver tienda');live.append(link('Ver packs publicados ↗','https://thelaunchera.com/pop-and-peel/#books'));
 }
 async function renderPacks(run){
