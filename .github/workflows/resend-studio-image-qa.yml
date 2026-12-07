@@ -5,7 +5,9 @@ on:
     paths:
       - 'public/pop-peel-studio/index.html'
       - 'public/pop-peel-studio/business-tools.js'
+      - 'public/pop-peel-studio/creative-freebies.js'
       - 'supabase/functions/pop-peel-email/index.ts'
+      - 'supabase/functions/pop-peel-creative-freebie/index.ts'
       - 'scripts/qa-resend-studio-image-sync.mjs'
       - '.github/workflows/resend-studio-image-qa.yml'
   pull_request:
@@ -13,7 +15,9 @@ on:
     paths:
       - 'public/pop-peel-studio/index.html'
       - 'public/pop-peel-studio/business-tools.js'
+      - 'public/pop-peel-studio/creative-freebies.js'
       - 'supabase/functions/pop-peel-email/index.ts'
+      - 'supabase/functions/pop-peel-creative-freebie/index.ts'
       - 'scripts/qa-resend-studio-image-sync.mjs'
       - '.github/workflows/resend-studio-image-qa.yml'
   workflow_dispatch:
@@ -29,7 +33,9 @@ jobs:
         with:
           node-version: 22
       - name: Check Studio helper syntax
-        run: node --check public/pop-peel-studio/business-tools.js
+        run: |
+          node --check public/pop-peel-studio/business-tools.js
+          node --check public/pop-peel-studio/creative-freebies.js
       - name: Check image, permission, idempotency and template mapping
         run: node scripts/qa-resend-studio-image-sync.mjs
       - name: QA scope
