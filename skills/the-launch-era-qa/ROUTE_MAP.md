@@ -1,3 +1,6 @@
+## 2026-12-07 — Permanent private planner synchronization
+- Digital Planners → Almacenamiento privado · R2 → Sincronizar planners con R2 uses authenticated `sync_private_html` on active planner app v37. Keeps the legacy action compatible. Content-addressed keys retain the existing v34 namespace for deduplication; the content hash is calculated from the current deployed HTML, not a fixed edition snapshot. Reports newly uploaded vs reused verified objects. No buyer delivery changes.
+
 ## 2026-12-06 — Private planner R2 migration control
 - Private Studio `/pop-peel-studio/` → Digital Planners → Almacenamiento privado · R2 → Migrar planners a R2. Authenticated POST to existing `pop-peel-planner-app` v35 with `edition: everyday`, `action: migrate_private_html_v34`. Server validates Studio administrator; UI requires confirmation and verifies all four returned SHA-256 results. No buyer-facing route or delivery behavior changes. Pending CI, deployment and owner execution.
 
