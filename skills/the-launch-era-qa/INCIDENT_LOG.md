@@ -1,3 +1,8 @@
+## 2026-12-07 — Reduce routine internal analytics (PR #985)
+- Database audit: 116 of 118 events in the sampled 24 hours were classified internal. Browser track() previously posted internal events even in owner mode.
+- Candidate: skip internal telemetry in shared analytics.js while retaining checkout attribution and explicit pp_test=1 diagnostics. No historical records, payment logic or backend changes.
+- Initial PR head passed Commerce QA, protected game QA and Pages build. Global static route check and live browser verification remain pending. Do not claim production savings before deployment and measurement.
+
 ## 2026-12-07 — Cloudflare Worker preview deployment configuration (PR #983)
 - Owner-provided Cloudflare Workers Builds log (2026-12-07 11:30 UTC): Bun install, Vite/Nitro build, static route checks all succeeded. Deploy command `npx wrangler preview` failed with `Your Wrangler configuration is missing a previews block` (Wrangler 4.171.1). This is independent of R2/Supabase Storage migration and was present before PR #983.
 - Added repository root `wrangler.jsonc` with explicit Nitro Cloudflare module entry `.output/server/index.mjs`, static public directory `.output/public`, compatibility date and empty `previews` block, no production data bindings. No Cloudflare dashboard configuration, customer data, R2, Supabase, or checkout modified.

@@ -36,6 +36,8 @@ try{const host=document.referrer?new URL(document.referrer).hostname.toLowerCase
 const device=(()=>{const ua=navigator.userAgent||"";if(/ipad|tablet|playbook|silk/i.test(ua))return"tablet";if(/mobi|iphone|ipod|android/i.test(ua))return"mobile";return"desktop"})();
 const language=(document.documentElement.lang||"").toLowerCase().startsWith("es")?"es":"en";
 function track(eventName,entityType=null,entityId=null){
+ // Keep checkout attribution, but skip routine owner telemetry; pp_test=1 remains diagnostic.
+ if(trafficClass==="internal")return;
  try{fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"omit",keepalive:true,body:JSON.stringify({
  event_id:crypto.randomUUID(),session_id:sessionId,visitor_id:visitorId,traffic_class:trafficClass,event_name:eventName,page_path:location.pathname,
  referrer_host:referrerHost,utm_source:attribution.source||null,utm_medium:attribution.medium||null,
