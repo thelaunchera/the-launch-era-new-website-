@@ -68,7 +68,7 @@ async function renderExistingResendTemplateArt(run){
   show();
   const file=el('input');file.type='file';file.accept='image/png,image/jpeg,image/webp';file.hidden=true;
   const upload=button('Subir foto y conectar con Resend',()=>file.click(),true);
-  const retry=button('Reintentar conexión con Resend',()=>sync(),false);retry.hidden=true;
+  const retry=button('Reintentar conexión con Resend',async()=>{setBusy(true);try{await sync()}catch(e){state.textContent='No se sincronizó: '+(e?.message||'error');studioFeedback(state.textContent,'error')}finally{setBusy(false)}},false);retry.hidden=true;
   const setBusy=v=>{upload.disabled=retry.disabled=v};
   const sync=async()=>{
    if(!validPeelMarketingImage(imageUrl))throw Error('Sube primero una imagen a R2');
@@ -79,7 +79,6 @@ async function renderExistingResendTemplateArt(run){
    retry.hidden=true;studioFeedback(state.textContent,'ok');
   };
   file.onchange=async()=>{const selected=file.files?.[0];if(!selected)return;setBusy(true);try{state.textContent='Subiendo fotografía a R2…';imageUrl=await uploadPeelMarketingImage(selected);show();await sync()}catch(e){state.textContent='No se sincronizó: '+(e?.message||'error');retry.hidden=!imageUrl;studioFeedback(state.textContent,'error')}finally{file.value='';setBusy(false)}};
-  retry.onclick=async()=>{setBusy(true);try{await sync()}catch(e){state.textContent='No se sincronizó: '+(e?.message||'error');studioFeedback(state.textContent,'error')}finally{setBusy(false)}};
   const open=link('Ver plantilla en Resend','https://resend.com/templates');
   item.append(state,preview,file,upload,retry,open);panel.append(item);
  }
