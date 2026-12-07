@@ -1,4 +1,4 @@
-import { copyFile, cp, mkdir, readFile, rm } from "node:fs/promises";
+import { copyFile, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 const root = process.cwd();
 const gameSource = resolve(root, "public/play/sticker-studio-challenge/index.html");
@@ -9,7 +9,6 @@ const outputRoots = [resolve(root, "dist"), resolve(root, "dist/client"), resolv
 const staticAppAssets = [
   { source: resolve(root, "public/shared"), target: "shared" },
   { source: resolve(root, "public/email-preferences"), target: "email-preferences" },
-  { source: resolve(root, "public/eating"), target: "eating" },
   { source: resolve(root, "public/command-center/vendor/supabase-js-v2.57.0.umd.js"), target: "command-center/vendor/supabase-js-v2.57.0.umd.js" },
 ];
 for (const outputRoot of outputRoots) {
@@ -20,6 +19,9 @@ for (const outputRoot of outputRoots) {
     await mkdir(dirname(target), { recursive: true });
     await cp(asset.source, target, { recursive: true, force: true });
   }
+  // Replace only the legacy entry point; retain compatibility assets until live QA.
+  await mkdir(resolve(outputRoot, "eating"), { recursive: true });
+  await writeFile(resolve(outputRoot, "eating/index.html"), "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"referrer\" content=\"no-referrer\"><meta name=\"robots\" content=\"noindex,follow\"><link rel=\"canonical\" href=\"https://gym.thelaunchera.com/eating/\"><script>location.replace(\"https://gym.thelaunchera.com/eating/\"+location.search+location.hash)</script></head><body><a rel=\"noreferrer\" href=\"https://gym.thelaunchera.com/eating/\">Continue to Better Eating</a></body></html>");
   const gameTarget = resolve(outputRoot, "play/sticker-studio-challenge/index.html");
   const routesTarget = resolve(outputRoot, "_routes.json");
   await mkdir(dirname(gameTarget), { recursive: true });

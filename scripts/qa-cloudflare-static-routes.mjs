@@ -31,3 +31,13 @@ for(const root of roots){
  }
 }
 console.log("Verified legacy Gym preference redirects with synthetic tokens only.");
+
+for (const root of roots) {
+ const html = await readFile(resolve(root,"eating/index.html"),"utf8");
+ assert.match(html,/name="referrer" content="no-referrer"/);
+ const code=html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+ assert.ok(code);
+ let destination;
+ runInNewContext(code,{location:{search:"?source=legacy",hash:"#synthetic",replace:value=>{destination=value;}}});
+ assert.equal(destination,"https://gym.thelaunchera.com/eating/?source=legacy#synthetic");
+}
