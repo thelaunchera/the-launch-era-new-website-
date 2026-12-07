@@ -55,6 +55,6 @@ test("Worker verifies valid transparent PNG, rejects checksum mismatch and prese
  const corrupt=Buffer.from(bytes);corrupt[corrupt.length-1]^=1;
  entries.set(stage,{bytes:corrupt});assert.equal((await invoke(c)).status,422);assert.equal(entries.has(original),false);
  entries.set(stage,{bytes});entries.set(original,{bytes:corrupt});assert.equal((await invoke(c)).status,409);assert.deepEqual(entries.get(original).bytes,corrupt);
- entries.delete(original);const r=await invoke(c);assert.equal(r.status,200);const result=await r.json();assert.equal(result.preview_qa,"passed");assert.equal(result.sha256,sha);assert.deepEqual(entries.get(original).bytes,bytes);assert.equal(entries.get(preview).bytes.readUInt16BE(0),0xffd8);
- const jpeg=(await import("jpeg-js")).default.decode(entries.get(preview).bytes);assert.equal(jpeg.width,640);assert.equal(jpeg.height,640);
+ entries.delete(original);const r=await invoke(c);assert.equal(r.status,200);const result=await r.json();assert.equal(result.preview_qa,"pending");assert.equal(result.sha256,sha);assert.deepEqual(entries.get(original).bytes,bytes);assert.equal(entries.has(preview),false);
+ entries.delete(stage);const retry=await invoke({...c,retry:true});assert.equal(retry.status,200);assert.equal((await retry.json()).preview_qa,"pending");assert.deepEqual(entries.get(original).bytes,bytes);assert.equal(entries.has(preview),false);
 });
