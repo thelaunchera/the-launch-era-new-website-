@@ -7,6 +7,43 @@ function responseHeaders(request){
  return h;
 }
 const decode=s=>{const b=s.replace(/-/g,"+").replace(/_/g,"/");return Uint8Array.from(atob(b.padEnd(Math.ceil(b.length/4)*4,"=")),c=>c.charCodeAt(0));};
+
+const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
+async function verifyImport(request,env,json){
+ const token=request.headers.get("Authorization")?.replace(/^Bearer /,"")||"";
+ if(!env.DOWNLOAD_SIGNING_SECRET||env.DOWNLOAD_SIGNING_SECRET.length<32)return json({error:"unavailable"},503);
+ let claims;
+ try{
+  if(token.length>4096||! /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))throw Error();
+  const [payload,sig]=token.split(".");
+  const key=await crypto.subtle.importKey("raw",enc.encode(env.DOWNLOAD_SIGNING_SECRET),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
+  if(!await crypto.subtle.verify("HMAC",key,decode(sig),enc.encode("pp-import-v1:"+payload)))throw Error();
+  claims=JSON.parse(new TextDecoder().decode(decode(payload)));
+  const now=Math.floor(Date.now()/1000);
+  if(claims.aud!=="pp-import-v1"||!Number.isSafeInteger(claims.exp)||claims.exp<=now||claims.exp>now+300||! /^[0-9a-f-]{36}$/.test(claims.uid)||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(claims.slug)||! /^[0-9a-f]{64}$/.test(claims.sha256)||!Number.isSafeInteger(claims.size)||claims.size<33||claims.size>40*1024*1024)throw Error();
+ }catch{return json({error:"invalid_import_authorization"},403);}
+ const staging="_incoming/"+claims.uid+"/"+claims.sha256+".png";
+ const destination="originals/catalog/"+claims.slug+".png";
+ try{
+  const obj=await env.ASSETS.get(staging);
+  if(!obj)return json({error:"upload_not_found"},404);
+  if(obj.size!==claims.size){await obj.body?.cancel();return json({error:"size_mismatch"},422);}
+  const bytes=await obj.arrayBuffer();
+  if(bytes.byteLength!==claims.size||hex(await crypto.subtle.digest("SHA-256",bytes))!==claims.sha256)return json({error:"checksum_mismatch"},422);
+  const v=new DataView(bytes);
+  if(v.getUint32(0)!==0x89504e47||v.getUint32(4)!==0x0d0a1a0a||v.getUint32(8)!==13||v.getUint32(12)!==0x49484452)return json({error:"invalid_png"},422);
+  const width=v.getUint32(16),height=v.getUint32(20);
+  if(!width||!height)return json({error:"invalid_dimensions"},422);
+  const saved=await env.ASSETS.put(destination,bytes,{onlyIf:{etagDoesNotMatch:"*"},sha256:claims.sha256,httpMetadata:{contentType:"image/png"}});
+  if(!saved){
+   const existing=await env.ASSETS.get(destination);
+   if(!existing||existing.size!==claims.size){await existing?.body?.cancel();return json({error:"destination_conflict"},409);}
+   if(hex(await crypto.subtle.digest("SHA-256",await existing.arrayBuffer()))!==claims.sha256)return json({error:"destination_conflict"},409);
+  }
+  return json({ok:true,r2_key:destination,sha256:claims.sha256,size:claims.size,width,height});
+ }catch{return json({error:"import_storage_unavailable"},503);}
+}
+
 export default {async fetch(request,env){
  const url=new URL(request.url);
  const headers=responseHeaders(request);
@@ -16,6 +53,7 @@ export default {async fetch(request,env){
   headers.set("Access-Control-Max-Age","600");
   return new Response(null,{status:204,headers});
  }
+ if(url.pathname==="/internal/verify-import"&&request.method==="POST")return verifyImport(request,env,json);
  if(!["GET","HEAD"].includes(request.method)) return json({error:"method_not_allowed"},405);
  if(url.pathname==="/health"){
   try{await env.ASSETS.list({limit:1});return json({service:"Pop & Peel Studio",status:"online",storage:"connected"});}
