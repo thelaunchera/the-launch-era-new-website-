@@ -43,6 +43,48 @@ async function uploadPeelMarketingImage(file){
  return data.image_url;
 }
 
+async function renderExistingResendTemplateArt(run){
+ const panel=section('Resend · imágenes de plantillas publicadas');
+ panel.append(el('p','muted','Usa las cuatro plantillas originales de seguimiento de compra. Sube una foto, se verifica en R2 y se actualiza la plantilla publicada en Resend. No se envía ningún correo al sincronizar.'));
+ const aliases=[
+  ['pop-peel-postpurchase-day1-en','Compra · Día 1 · EN'],
+  ['pop-peel-postpurchase-day1-es','Compra · Día 1 · ES'],
+  ['pop-peel-postpurchase-day7-en','Compra · Día 7 · EN'],
+  ['pop-peel-postpurchase-day7-es','Compra · Día 7 · ES']
+ ];
+ const stored=await Promise.all(aliases.map(([alias])=>studioSetting('pop_peel_resend_template_art_'+alias).catch(()=>null)));
+ if(run!==epoch||tab!=='email-marketing')return;
+ for(let i=0;i<aliases.length;i++){
+  const [alias,label]=aliases[i],last=stored[i];
+  let imageUrl=validPeelMarketingImage(last?.image_url)?last.image_url:'';
+  const item=el('details','item');
+  item.append(el('summary','',label));
+  const state=el('p','studio-note',imageUrl?'Imagen R2 sincronizada con Resend':'Falta vincular una foto R2 a esta plantilla');
+  state.setAttribute('role','status');state.setAttribute('aria-live','polite');
+  const preview=el('img');
+  preview.alt='Imagen para '+label;preview.loading='lazy';preview.referrerPolicy='no-referrer';
+  preview.style.cssText='max-width:100%;width:320px;height:auto;border-radius:12px';
+  const show=()=>{preview.hidden=!imageUrl;if(imageUrl)preview.src=imageUrl;else preview.removeAttribute('src')};
+  show();
+  const file=el('input');file.type='file';file.accept='image/png,image/jpeg,image/webp';file.hidden=true;
+  const upload=button('Subir foto y conectar con Resend',()=>file.click(),true);
+  const retry=button('Reintentar conexión con Resend',()=>sync(),false);retry.hidden=true;
+  const setBusy=v=>{upload.disabled=retry.disabled=v};
+  const sync=async()=>{
+   if(!validPeelMarketingImage(imageUrl))throw Error('Sube primero una imagen a R2');
+   state.textContent='Verificando foto y actualizando la plantilla existente…';
+   const {data,error}=await sb.functions.invoke('pop-peel-email',{body:{action:'sync_resend_template_image',alias,image_url:imageUrl}});
+   if(error||!data?.ok||data?.published!==true||data?.image_url!==imageUrl)throw Error(data?.error||error?.message||'Resend no confirmó la publicación');
+   state.textContent='Imagen R2 verificada · Plantilla publicada y conectada en Resend';
+   retry.hidden=true;studioFeedback(state.textContent,'ok');
+  };
+  file.onchange=async()=>{const selected=file.files?.[0];if(!selected)return;setBusy(true);try{state.textContent='Subiendo fotografía a R2…';imageUrl=await uploadPeelMarketingImage(selected);show();await sync()}catch(e){state.textContent='No se sincronizó: '+(e?.message||'error');retry.hidden=!imageUrl;studioFeedback(state.textContent,'error')}finally{file.value='';setBusy(false)}};
+  retry.onclick=async()=>{setBusy(true);try{await sync()}catch(e){state.textContent='No se sincronizó: '+(e?.message||'error');studioFeedback(state.textContent,'error')}finally{setBusy(false)}};
+  const open=link('Ver plantilla en Resend','https://resend.com/templates');
+  item.append(state,preview,file,upload,retry,open);panel.append(item);
+ }
+ panel.append(el('p','muted','Las cinco plantillas de freebies en Resend conservan su imagen dinámica COVER_URL; no se reemplazan las portadas de cada producto. Las campañas de descuentos y nuevas colecciones conservan sus imágenes propias R2 desde el editor existente.'));
+}
 async function renderStickerDropEditor(panel,run){
  const key='pop_peel_sticker_drop_campaign';
  const initial=await studioSetting(key)||{};
