@@ -1,4 +1,4 @@
-import { copyFile, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { stat, copyFile, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 const root = process.cwd();
 const gameSource = resolve(root, "public/play/sticker-studio-challenge/index.html");
@@ -17,6 +17,7 @@ for (const outputRoot of outputRoots) {
   for (const asset of staticAppAssets) {
     const target = resolve(outputRoot, asset.target);
     await mkdir(dirname(target), { recursive: true });
+    if (asset.target === "shared" && !(await stat(asset.source).catch(error => { if (error.code === "ENOENT") return null; throw error; }))) continue;
     await cp(asset.source, target, { recursive: true, force: true });
   }
   await rm(resolve(outputRoot, "shared/slg-free-app-auth.js"), { force: true });
