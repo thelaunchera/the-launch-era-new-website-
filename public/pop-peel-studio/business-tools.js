@@ -57,6 +57,21 @@ async function renderStickerDropEditor(panel,run){
    const l=el('label','',label),f=el(k==='body'?'textarea':'input');f.value=initial[lang]?.[k]||defaults[lang][k];f.maxLength=k==='body'?6000:200;if(k==='body')f.rows=5;l.append(f);group.append(l);fields[lang][k]=f;
   }panel.append(group);
  }
+ const allPacks=await catalogRows('shop_packs','slug');
+ if(run!==epoch||tab!=='discounts')return;
+ const livePacks=allPacks.filter(p=>p.published===true&&p.sale_enabled===true).sort((a,b)=>(Date.parse(b.published_at||'')||0)-(Date.parse(a.published_at||'')||0)||a.slug.localeCompare(b.slug));
+ const recentPack=livePacks.find(p=>{const age=Date.now()-Date.parse(p.published_at||'');return age>=0&&age<7*86400000;});
+ const featureField=el('label','field'),featureSelect=el('select');
+ featureField.append(el('span','','Destino del botón del correo'));
+ featureSelect.append(new Option('Automático: pack nuevo de esta semana (si existe)','auto'),new Option('New Arrivals · stickers individuales','new-arrivals'));
+ for(const p of livePacks)featureSelect.append(new Option((p.name_en||p.name_es||p.slug)+' · '+p.slug,'slug:'+p.slug));
+ featureSelect.value=initial.featured_pack_mode==='specific'&&livePacks.some(p=>p.slug===initial.featured_pack)?'slug:'+initial.featured_pack:initial.featured_pack_mode==='new-arrivals'?'new-arrivals':'auto';
+ featureField.append(featureSelect);panel.append(featureField);
+ const destination=el('a','', 'Ver destino real del botón');
+ destination.target='_blank';destination.rel='noopener noreferrer';
+ const resolvedFeaturedPack=()=>featureSelect.value==='auto'?(recentPack?.slug||''):featureSelect.value==='new-arrivals'?'':featureSelect.value.startsWith('slug:')?featureSelect.value.slice(5):'';
+ const refreshDestination=()=>{const slug=resolvedFeaturedPack();destination.href=slug?'https://thelaunchera.com/pop-and-peel/?featured_pack='+encodeURIComponent(slug)+'#books':'https://thelaunchera.com/pop-and-peel/?view=new#all';destination.textContent=slug?'Ver pack: '+(livePacks.find(p=>p.slug===slug)?.name_en||slug):'Ver New Arrivals'};
+ featureSelect.onchange=refreshDestination;refreshDestination();panel.append(destination,el('p','muted','El modo automático elige el pack publicado más recientemente durante los últimos siete días. Si no hay uno, abre New Arrivals. El destino se fija para cada edición del correo.'));
  const validUrl=validPeelMarketingImage;
  let imageUrl=validUrl(initial.image_url)?initial.image_url:'';
  const preview=el('img');preview.alt='Imagen de New Sticker Drops';preview.style.cssText='width:100%;max-width:560px;height:auto;border-radius:12px;';preview.referrerPolicy='no-referrer';
@@ -69,14 +84,14 @@ async function renderStickerDropEditor(panel,run){
  const save=button('Guardar campaña',async()=>{save.disabled=true;upload.disabled=true;try{
  const next={};for(const lang of ['en','es']){next[lang]={};for(const k of Object.keys(fields[lang])){next[lang][k]=fields[lang][k].value.trim();if(!next[lang][k])throw Error('Completa todos los campos.');}}
  if(!validUrl(imageUrl))throw Error('Sube una imagen verificada antes de guardar.');
- const latest=await studioSetting(key)||{};const value={...latest,...next,image_url:imageUrl,updated_at:new Date().toISOString()};
+ const latest=await studioSetting(key)||{};const featureMode=featureSelect.value==='auto'?'auto':featureSelect.value==='new-arrivals'?'new-arrivals':'specific',featuredPack=featureMode==='specific'?featureSelect.value.slice(5):'';const value={...latest,...next,image_url:imageUrl,featured_pack_mode:featureMode,featured_pack:featuredPack,updated_at:new Date().toISOString()};
  if(!latest.status){value.status='draft';value.send_enabled=false}
  await saveStudioSetting(key,value);const verified=await studioSetting(key);
- if(verified?.updated_at!==value.updated_at||verified.image_url!==imageUrl||['en','es'].some(l=>Object.keys(next[l]).some(k=>verified[l]?.[k]!==next[l][k])))throw Error('No se confirmó el guardado.');
+ if(verified?.updated_at!==value.updated_at||verified.image_url!==imageUrl||verified.featured_pack_mode!==featureMode||String(verified.featured_pack||'')!==featuredPack||['en','es'].some(l=>Object.keys(next[l]).some(k=>verified[l]?.[k]!==next[l][k])))throw Error('No se confirmó el guardado.');
  status.textContent='Campaña guardada y verificada · '+(verified.send_enabled?'Envío habilitado':'Sin envío automático');
  }catch(e){status.textContent=e.message}finally{save.disabled=false;upload.disabled=false}},true);panel.append(save);
 
- const savedMatches=async()=>{const stored=await studioSetting(key);if(!stored||stored.image_url!==imageUrl||!validUrl(imageUrl)||['en','es'].some(l=>Object.keys(fields[l]).some(k=>stored[l]?.[k]!==fields[l][k].value.trim())))throw Error('Guarda primero la imagen y los cambios.');return stored};
+ const savedMatches=async()=>{const stored=await studioSetting(key);if(!stored||stored.image_url!==imageUrl||!validUrl(imageUrl)||stored.featured_pack_mode!==(featureSelect.value==='auto'?'auto':featureSelect.value==='new-arrivals'?'new-arrivals':'specific')||String(stored.featured_pack||'')!==(featureSelect.value.startsWith('slug:')?featureSelect.value.slice(5):'')||['en','es'].some(l=>Object.keys(fields[l]).some(k=>stored[l]?.[k]!==fields[l][k].value.trim())))throw Error('Guarda primero la imagen y los cambios.');return stored};
  const call=async body=>{const {data,error}=await sb.functions.invoke('pop-peel-email',{body});if(error||!data?.ok&&!data?.accepted)throw Error('El servidor no confirmó la operación.');return data};
  const lang=peelSelect(panel,'Idioma de prueba',['en','es']);
  const test=button('Enviar prueba a mi Gmail',async()=>{test.disabled=true;try{await savedMatches();await call({action:'sticker_drop_owner_preview',language:lang.value,batch:crypto.randomUUID()});status.textContent='Resend aceptó la prueba. Comprueba tu Gmail.'}catch(e){status.textContent=e.message}finally{test.disabled=false}});
