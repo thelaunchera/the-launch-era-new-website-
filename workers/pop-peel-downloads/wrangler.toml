@@ -17,3 +17,6 @@ persist = true
 
 [observability.traces]
 enabled = false
+
+[triggers]
+crons = ["17 8 * * *"]
