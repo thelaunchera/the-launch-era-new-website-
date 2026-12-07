@@ -1,3 +1,6 @@
+## 2026-12-06 — Private planner HTML R2 migration (owner execution pending)
+- Production planner app v35 preserves v34 HTML and adds an administrator-only idempotent migration action with content-addressed private object keys and readback size/hash verification. Studio control invokes existing action, reports success only on four verified distinct editions. No private HTML or credentials committed. Actual R2 write and browser test pending owner click; no delivery switch yet.
+
 ## 2026-12-06 — Pop & Peel packs ordered alphabetically instead of by live publication (BLOCK 1; PR QA pending)
 - Symptom: the public `/pop-and-peel/#books` pack shelf used `shop_packs` ordered by `slug.asc`, so a newly launched pack might appear on a later page. The private Studio `/pop-peel-studio/` → Packs also sorted alphabetically.
 - Verified root cause: `shop_packs` originally had no date columns, and the public catalog replaced its pack order with `Object.keys(PACKS)` rather than the fetched row order.
