@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 const roots=[resolve(process.cwd(),"dist"),resolve(process.cwd(),"dist/client"),resolve(process.cwd(),".output/public")];
-const required=["shared/slg-free-app-auth.js","email-preferences/index.html","eating/index.html","command-center/vendor/supabase-js-v2.57.0.umd.js","_routes.json"];
+const required=["email-preferences/index.html","eating/index.html","command-center/vendor/supabase-js-v2.57.0.umd.js","_routes.json"];
 for(const root of roots){
  for(const path of required){try{await access(resolve(root,path));}catch{throw new Error(`Cloudflare canonical static asset missing from ${root}: ${path}`);}}
  let legacyRouteExists=true;

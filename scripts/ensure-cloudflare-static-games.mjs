@@ -19,6 +19,7 @@ for (const outputRoot of outputRoots) {
     await mkdir(dirname(target), { recursive: true });
     await cp(asset.source, target, { recursive: true, force: true });
   }
+  await rm(resolve(outputRoot, "shared/slg-free-app-auth.js"), { force: true });
   // Replace only the legacy entry point; retain compatibility assets until live QA.
   await mkdir(resolve(outputRoot, "eating"), { recursive: true });
   await writeFile(resolve(outputRoot, "eating/index.html"), "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"referrer\" content=\"no-referrer\"><meta name=\"robots\" content=\"noindex,follow\"><link rel=\"canonical\" href=\"https://gym.thelaunchera.com/eating/\"><script>location.replace(\"https://gym.thelaunchera.com/eating/\"+location.search+location.hash)</script></head><body><a rel=\"noreferrer\" href=\"https://gym.thelaunchera.com/eating/\">Continue to Better Eating</a></body></html>");
@@ -28,7 +29,7 @@ for (const outputRoot of outputRoots) {
   await mkdir(dirname(routesTarget), { recursive: true });
   await Promise.all([copyFile(gameSource, gameTarget), copyFile(routesSource, routesTarget)]);
   const [deployedHtml, deployedRoutes] = await Promise.all([readFile(gameTarget, "utf8"), readFile(routesTarget, "utf8")]);
-  for (const relativePath of ["shared/slg-free-app-auth.js","email-preferences/index.html","eating/index.html","command-center/vendor/supabase-js-v2.57.0.umd.js"]) await readFile(resolve(outputRoot, relativePath));
+  for (const relativePath of ["email-preferences/index.html","eating/index.html","command-center/vendor/supabase-js-v2.57.0.umd.js"]) await readFile(resolve(outputRoot, relativePath));
   if (!deployedHtml.includes("<title>The Sticker Quest")) throw new Error(`Sticker Quest HTML verification failed in ${outputRoot}.`);
   const routes = JSON.parse(deployedRoutes);
   if (!routes.exclude?.includes("/play/*")) throw new Error(`Cloudflare static route exclusion is missing in ${outputRoot}.`);
