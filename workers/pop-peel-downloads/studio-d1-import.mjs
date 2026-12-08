@@ -84,3 +84,39 @@ export async function importAdministrativeBatch(db,body){
  return {ok:true,collection:body.collection,imported:rows.length};
 }
 export const administrativeImportCollections=Object.freeze(Object.keys(config));
+
+export async function importNeonAdministrativeExport(db,query,subject){
+ const result=await query("SELECT collection,payload FROM public.pp_export_studio_admin_data($1)",[subject]);
+ const groups=new Map();
+ for(const item of result.rows||[]){
+  if(!administrativeImportCollections.includes(item.collection))throw Error("unexpected_collection");
+  const row=typeof item.payload==="string"?JSON.parse(item.payload):item.payload;
+  if(item.collection==="creatives"){
+   const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode([row.product,row.language,row.title].join("|")));
+   row.id="creative-"+Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join("").slice(0,32);
+  }
+  if(!groups.has(item.collection))groups.set(item.collection,[]);
+  groups.get(item.collection).push(row);
+ }
+ if(groups.size!==administrativeImportCollections.length)throw Error("incomplete_export");
+ // Validate every row before any write.
+ for(const [collection,rows] of groups){
+  const seen=new Set();
+  for(const input of rows){
+   const row=cleanRow(collection,input),key=JSON.stringify(config[collection].conflict.map(k=>row[k]));
+   if(seen.has(key))throw Error("duplicate_source_key");seen.add(key);
+  }
+ }
+ const counts={};
+ for(const [collection,rows] of groups){
+  const cfg=config[collection];
+  for(let i=0;i<rows.length;i+=20)await importAdministrativeBatch(db,{collection,rows:rows.slice(i,i+20)});
+  for(const input of rows){
+   const expected=cleanRow(collection,input);
+   const actual=await db.prepare("SELECT "+cfg.fields.join(",")+" FROM "+cfg.table+" WHERE "+cfg.conflict.map(k=>k+"=?").join(" AND ")).bind(...cfg.conflict.map(k=>expected[k])).first();
+   if(!actual||cfg.fields.some(k=>actual[k]!==expected[k]))throw Error("import_reconciliation_failed");
+  }
+  counts[collection]=rows.length;
+ }
+ return {ok:true,verified:counts,total:Object.values(counts).reduce((a,b)=>a+b,0)};
+}
