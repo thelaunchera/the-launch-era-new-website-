@@ -6,6 +6,18 @@ export function createNeonAdapter(query) {
       const v=r.rows[0]?.page;
       return typeof v==="string"?JSON.parse(v):v;
     },
+    async privateLibrary(token) {
+      if(typeof token!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(token))return null;
+      const r=await query("select public.pp_private_order_sticker_library($1::text) as library",[token]);
+      const v=r.rows[0]?.library;
+      return typeof v==="string"?JSON.parse(v):v;
+    },
+    async authorizeAsset(token,asset) {
+      if(typeof token!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(token)||
+         typeof asset!=="string"||!/^[a-z0-9][a-z0-9_-]{0,159}$/.test(asset))return null;
+      const r=await query("select public.pp_authorize_paid_r2_asset($1::text,$2::text) as r2_key",[token,asset]);
+      return r.rows[0]?.r2_key||null;
+    },
     async catalog() {
       const r=await query("select public.pp_public_checkout_catalog() as snapshot",[]);
       const v=r.rows[0]?.snapshot;
