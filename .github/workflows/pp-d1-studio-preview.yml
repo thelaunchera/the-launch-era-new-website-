@@ -37,7 +37,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs
+          node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs workers/pop-peel-downloads/test.mjs
           node --check workers/pop-peel-downloads/studio-d1-api.mjs
           node --check workers/pop-peel-downloads/studio-d1-import.mjs
           node --check public/pop-peel-studio/pp-studio-api.js
@@ -58,6 +58,7 @@ jobs:
           set -euo pipefail
           node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs
           node --check workers/pop-peel-downloads/studio-d1-entry.mjs
+          node --check workers/pop-peel-downloads/worker.mjs
           node --check public/pop-peel-studio/pp-studio-api.js
           node scripts/qa-route-integrity.mjs --static
           node - <<'JS'
@@ -66,6 +67,8 @@ jobs:
           if(c.name!=='pop-peel-downloads'||c.main!=='studio-d1-entry.mjs'||c.workers_dev!==false||c.routes||c.triggers||c.r2_buckets)process.exit(1);
           const p=c.previews;
           if(p?.r2_buckets?.length!==0||p?.d1_databases?.length!==1||p.d1_databases[0].binding!=='STUDIO_DB'||p.d1_databases[0].database_name!=='pp-studio'||p.d1_databases[0].database_id!=='122690ab-c5c1-4c2e-8838-2898979ccbc5'||p.vars.PP_STUDIO_D1_PREVIEW_ENABLED!=='true'||p.vars.PP_NEON_TARGET!=='preproduction')process.exit(1);
+          const toml=fs.readFileSync('workers/pop-peel-downloads/wrangler.toml','utf8');
+          if(!toml.includes('[[previews.d1_databases]]')||!toml.includes('binding = "STUDIO_DB"')||!toml.includes('database_name = "pp-studio"')||!toml.includes('database_id = "122690ab-c5c1-4c2e-8838-2898979ccbc5"')||!toml.includes('PP_STUDIO_D1_PREVIEW_ENABLED = "true"')||!toml.includes('r2_buckets = []'))process.exit(1);
           JS
       - name: Confirm existing D1 administrative schema, never initialize another database
         shell: bash
