@@ -1,3 +1,11 @@
+## 2026-12-08 — Vintage card delivery readiness now reads Cloudflare R2 inventory
+
+- Replaced the stale readiness dependency on Supabase `storage.objects` with the authoritative `pop_peel_r2_objects` registry.
+- The readiness check requires exactly 20 assets across the 10 configured bilingual card designs, with EN and ES entries, matching R2 bucket/key, MIME type, byte count, SHA-256 and verified status.
+- Production Neon verified: card assets=true, card delivery=true, planner delivery=true. No asset bytes or order records were modified.
+- Migration: `workers/pop-peel-downloads/migrations/20261208_pp_r2_card_readiness.sql`.
+- Checkout remains gated until authenticated R2 delivery is implemented and runtime-tested for card, planner and game entitlements.
+
 ## 2026-12-08 — Pop & Peel existing-Worker commercial route integration (PR #1008, NOT LIVE)
 
 - Canonical storefront remains `https://thelaunchera.com/pop-and-peel/`. It probes `GET https://downloads.thelaunchera.com/commerce/status` with a 3.5-second timeout and switches **all** commerce/catalog requests to `https://downloads.thelaunchera.com/commerce` only when the Worker returns `catalog_enabled=true`. Otherwise it keeps the prior Supabase path; never mix providers within an active checkout.
