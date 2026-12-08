@@ -15,6 +15,8 @@ const bin=join(dir,"node_modules/wrangler",typeof pkg.bin==="string"?pkg.bin:pkg
 const check=process.argv.includes("--check");
 if(process.argv.slice(2).some(arg=>arg!=="--check"))throw Error("Unexpected argument");
 console.log("Existing Worker isolated D1 Preview; STUDIO_DB binding validated; Wrangler pinned "+pkg.version);
+const qa=spawnSync(process.execPath,["--test","studio-d1-api.test.mjs","studio-d1-import.test.mjs"],{cwd:dir,stdio:"inherit"});
+if(qa.error||qa.status!==0)throw Error("Administrative QA failed; preview blocked");
 const args=[bin,"preview","--config",config];
 if(check)args.push("--help");
 const result=spawnSync(process.execPath,args,{cwd:dir,stdio:"inherit"});
