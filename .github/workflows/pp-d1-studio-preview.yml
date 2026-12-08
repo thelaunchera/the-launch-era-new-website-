@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/pp-d1-studio-preview.yml'
       - 'workers/pop-peel-downloads/studio-d1-*.mjs'
+      - 'workers/pop-peel-downloads/studio-d1/migrations/*.sql'
+      - 'public/pop-peel-studio/creative-freebies.js'
+      - 'public/pop-peel-studio/pp-studio-api.js'
       - 'workers/pop-peel-downloads/wrangler.preview.json'
   workflow_dispatch:
 permissions: {}
@@ -28,6 +31,7 @@ jobs:
           node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs
           node --check workers/pop-peel-downloads/studio-d1-entry.mjs
           node --check public/pop-peel-studio/pp-studio-api.js
+          node --check public/pop-peel-studio/creative-freebies.js
           node scripts/qa-route-integrity.mjs --static
           node - <<'JS'
           const fs=require('node:fs');
@@ -57,7 +61,19 @@ jobs:
             echo "::error::Required D1 tables missing: $missing"
             exit 1
           fi
-          echo "D1 schema verified: all eleven required administrative tables present"
+          # Apply the additive Creative Freebies metadata column exactly once.
+          curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"PRAGMA table_info(studio_creative_resources)"}' "$api/query" -o "$response"
+          jq -e '.success == true and all(.result[]; .success == true)' "$response" >/dev/null
+          has_template_column=$(jq -r '[.result[]?.results[]?.name] | any(. == "email_template_id")' "$response")
+          if [[ "$has_template_column" != "true" ]]; then
+            curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"ALTER TABLE studio_creative_resources ADD COLUMN email_template_id TEXT"}' "$api/query" -o "$response"
+            jq -e '.success == true and all(.result[]; .success == true)' "$response" >/dev/null
+            curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"INSERT OR IGNORE INTO studio_schema_migrations VALUES (''003'',datetime(''now''))"}' "$api/query" -o "$response"
+            jq -e '.success == true and all(.result[]; .success == true)' "$response" >/dev/null
+          fi
+          curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"PRAGMA table_info(studio_creative_resources)"}' "$api/query" -o "$response"
+          jq -e '.success == true and ([.result[]?.results[]?.name] | any(. == "email_template_id"))' "$response" >/dev/null
+          echo "D1 schema verified: eleven tables and Creative Freebies template metadata column"
       - name: Publish isolated preview on existing Worker using preview-only deployment
         working-directory: workers/pop-peel-downloads
         env:
