@@ -10,7 +10,10 @@
     "r2_buckets": [],
     "vars": {
       "PP_NEON_TARGET": "preproduction",
-      "PP_NEON_READINESS_ENABLED": "true"
+      "PP_NEON_READINESS_ENABLED": "true",
+      "PP_COMMERCE_MODE": "TEST",
+      "PP_DATABASE_IS_STAGING": "true",
+      "PP_STAGING_WEBHOOK": "true"
     }
   }
 }
