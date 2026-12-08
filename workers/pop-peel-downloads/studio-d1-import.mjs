@@ -114,7 +114,8 @@ export async function importNeonAdministrativeExport(db,query,subject,collection
  const counts={};
  const selected=groups.get(collection).sort((a,b)=>JSON.stringify(config[collection].conflict.map(k=>a[k])).localeCompare(JSON.stringify(config[collection].conflict.map(k=>b[k]))));
  if(offset>=selected.length)throw Error("invalid_import_batch");
- for(const [collection,rows] of [[collection,selected.slice(offset,offset+20)]]){
+ {
+  const rows=selected.slice(offset,offset+20);
   const cfg=config[collection];
   for(let i=0;i<rows.length;i+=20)await importAdministrativeBatch(db,{collection,rows:rows.slice(i,i+20)});
   for(const input of rows){
