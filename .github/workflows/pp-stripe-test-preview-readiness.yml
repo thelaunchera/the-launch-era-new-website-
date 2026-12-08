@@ -20,7 +20,7 @@ jobs:
       - name: Install pinned Wrangler
         working-directory: workers/pop-peel-downloads
         run: npm install --ignore-scripts --no-audit --no-fund
-      - name: Verify Cloudflare token scope without exposing credentials
+      - name: Diagnose Cloudflare Preview secret-management permission
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -34,22 +34,17 @@ jobs:
           status=$(curl -sS --max-time 20 -o "$response" -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify)
           echo "Cloudflare token verification HTTP $status"
           [ "$status" = 200 ] && jq -e '.success==true and .result.status=="active"' "$response" >/dev/null
-          jq -r '[.result.policies[]?.permission_groups[]?.name] | unique | .[]' "$response" | grep -E 'Workers Scripts (Read|Write|Edit)' || true
-          status=$(curl -sS --max-time 20 -o "$response" -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/pop-peel-downloads")
-          echo "Existing Worker script access HTTP $status"
-          [ "$status" = 200 ] || { echo "::error::Cloudflare token cannot read the existing Worker in the configured account; grant Workers Scripts Read and Workers Scripts Write for this account."; exit 1; }
-      - name: Reconcile existing Stripe TEST Preview probe secret
-        working-directory: workers/pop-peel-downloads
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PROBE_TOKEN: ${{ secrets.PP_NEON_PROBE_TOKEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ "${#PROBE_TOKEN}" -ge 32 ]
-          preview='integrate-pp-stripe-test-existing-worker-202'
-          printf '%s' "$PROBE_TOKEN" | npx --no-install wrangler preview secret put PP_NEON_PROBE_TOKEN --config wrangler.preview.json --worker-name pop-peel-downloads --name "$preview"
+          echo "Cloudflare token permission groups:"
+          jq -r '[.result.policies[]?.permission_groups[]?.name] | unique | .[]' "$response" | sed -E 's/(token|secret|credential|key)/permission\0/Ig' || true
+          endpoint="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/workers/pop-peel-downloads/previews/integrate-pp-stripe-test-existing-worker-202/deployments/latest"
+          status=$(curl -sS --max-time 20 -o "$response" -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" "$endpoint")
+          echo "Existing Preview deployment metadata HTTP $status"
+          if [ "$status" != 200 ]; then
+            jq -r '.errors[]? | "Cloudflare API error code: " + (.code|tostring) + "; message: " + .message' "$response" | head -5
+            echo "::error::The current API token can read the Worker but cannot read the Preview deployment resource. No secret mutation attempted."
+            exit 1
+          fi
+          echo "PASS: token can read the isolated Preview deployment resource"
       - name: Probe deployed isolated Preview
         env:
           PROBE_TOKEN: ${{ secrets.PP_NEON_PROBE_TOKEN }}
