@@ -2069,3 +2069,6 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 ## 2026-12-07 — Interior storefront Back navigation
 - Main storefront and generated language aliases have no Back control. Cards and planners have a neutral Back link to `/pop-and-peel/?lang=en|es`; private Studio navigation is unchanged. Browser QA pending.
+
+## 2026-12-08 — Pop & Peel Studio static route (QA pending)
+- `/pop-peel-studio/` and its assets must be served from the original static Studio directory, not storefront SSR. Explicit Pages route exclusions and build output checks cover both slash variants and Studio assets. Existing authentication stays intact. Preview and browser verification required.
