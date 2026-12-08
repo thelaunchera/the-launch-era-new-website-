@@ -1,3 +1,9 @@
+## 2026-12-07 — Pop & Peel Cloudflare Worker lacks Neon runtime binding (PR #999 — CODE QA PASSED; RUNTIME UNVERIFIED)
+- **Observed:** Existing `pop-peel-downloads` Cloudflare Worker configuration contains its private R2 bucket binding and daily cleanup cron, but no Neon database secret or query adapter. Neon Pop & Peel production exists in project `polished-heart-23570698`, branch `br-bitter-union-be2i11jv`, database `neondb`. No live Worker-to-Neon connection was demonstrated.
+- **Isolated patch:** Added a parameterized Neon HTTP query adapter and optional authenticated `GET /internal/neon-readiness` to the existing Worker; probe is disabled by default and pinned to Pop & Peel's Neon compute host to prevent cross-brand misrouting. The endpoint returns no customer records or credentials. Existing download, import and cleanup routes are unchanged.
+- **Verification:** GitHub PR #999 Worker CI, new mock-based Neon security tests and static route QA passed. These tests do **not** demonstrate Cloudflare runtime connectivity, any Stripe payment, customer fulfillment, email delivery, or public iPhone behavior.
+- **Blockers:** A least-privilege Neon connection URL and token must be installed as private Cloudflare Worker secrets; deploy the existing Worker in a controlled environment; enable and exercise the authenticated probe; retest R2 and checkout/delivery before production cutover. Do not disconnect Supabase or reactivate Make on the basis of this code-only change.
+
 ## 2026-12-07 — Public storefront navigation (PR #989)
 - Added neutral, square, transparent 44px Back link; no new data requests. Browser verification pending.
 
