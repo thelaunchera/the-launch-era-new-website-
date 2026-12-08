@@ -63,7 +63,7 @@ jobs:
           node - <<'JS'
           const fs=require('node:fs');
           const c=JSON.parse(fs.readFileSync('workers/pop-peel-downloads/wrangler.preview.json','utf8'));
-          if(c.name!=='pop-peel-downloads'||c.main!=='studio-d1-entry.mjs'||c.workers_dev!==false||c.routes||c.triggers||c.r2_buckets)process.exit(1);
+          if(c.name!=='pop-peel-downloads'||c.main!=='studio-d1-entry.mjs'||c.workers_dev!==false||c.preview_urls!==true||c.routes||c.triggers||c.r2_buckets)process.exit(1);
           const p=c.previews;
           if(p?.r2_buckets?.length!==0||p?.d1_databases?.length!==1||p.d1_databases[0].binding!=='STUDIO_DB'||p.d1_databases[0].database_name!=='pp-studio'||p.d1_databases[0].database_id!=='122690ab-c5c1-4c2e-8838-2898979ccbc5'||p.vars.PP_STUDIO_D1_PREVIEW_ENABLED!=='true'||p.vars.PP_NEON_TARGET!=='preproduction')process.exit(1);
           JS
