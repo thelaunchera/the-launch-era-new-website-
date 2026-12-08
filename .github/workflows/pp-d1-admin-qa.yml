@@ -1,7 +1,7 @@
 name: Pop Peel Studio D1 administrative integration QA
 on:
   push:
-    branches: [qa/pp-d1-inventory-20261208]
+    branches: [qa/pp-d1-inventory-20261208, feat/pp-studio-d1-supabase-auth-bridge]
     paths:
       - '.github/workflows/pp-d1-admin-qa.yml'
       - 'workers/pop-peel-downloads/studio-d1-*.mjs'
