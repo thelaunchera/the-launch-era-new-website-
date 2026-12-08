@@ -77,15 +77,22 @@ export async function neonReadiness(request, env, json, options = {}) {
 /** Internal scheduled diagnostic; never exposed through a public route. */
 export async function logNeonConnectivity(env, options = {}) {
   const log = options.log ?? console.log;
-  if (!env?.PP_NEON_DATABASE_URL) return false;
+  const fail = reason => { log("pp_neon_connectivity: " + reason); return false; };
+  if (!env?.PP_NEON_DATABASE_URL) return fail("missing_binding");
+  let query;
+  try { query = createPopPeelNeonQuery(env, options.neonFactory); }
+  catch { return fail("configuration_error"); }
   try {
-    const query = createPopPeelNeonQuery(env, options.neonFactory);
     const result = await query("select current_database() as name, current_user as role");
-    if (result.rows?.length !== 1 || result.rows[0]?.name !== "neondb" || result.rows[0]?.role !== "pp_worker") throw Error("Unexpected identity");
+    if (result.rows?.length !== 1 || result.rows[0]?.name !== "neondb" || result.rows[0]?.role !== "pp_worker") return fail("identity_mismatch");
     log("pp_neon_connectivity: connected");
     return true;
-  } catch {
-    log("pp_neon_connectivity: unavailable");
-    return false;
+  } catch (error) {
+    const code = error?.code;
+    if (code === "28P01" || code === "28000") return fail("authentication_error");
+    if (code === "42501") return fail("permission_error");
+    if (code === "3D000") return fail("database_not_found");
+    if (typeof code === "string" && code.startsWith("08")) return fail("connection_error");
+    return fail("connection_or_driver_error");
   }
 }
