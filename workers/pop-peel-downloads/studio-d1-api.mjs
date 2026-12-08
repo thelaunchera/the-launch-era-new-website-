@@ -121,6 +121,29 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
     const route=url.pathname.slice("/studio/api/v1/".length);
     const db=env.STUDIO_DB;
     try{
+      if(route==="game-catalog"&&request.method==="GET"){
+        try{
+          const query=neonQueryFactory(env);
+          const settings=await readNeonGameSettings(query);
+          return response(settings,200,cors);
+        }catch{return fail(503,"game_catalog_unavailable",cors);}
+      }
+      if(route==="game-catalog"&&request.method==="POST"){
+        let body;
+        try{body=await limitedJson(request);}catch(error){if(error?.message==="body_too_large")return fail(413,"body_too_large",cors);return fail(400,"invalid_json",cors);}
+        if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==1||!Object.hasOwn(body,"catalog"))return fail(400,"invalid_game_catalog",cors);
+        try{
+          const query=neonQueryFactory(env);
+          const settings=await readNeonGameSettings(query);
+          let next;
+          try{next=validateGameCatalogUpdate(body.catalog,settings.catalog);}catch(error){return fail(400,error?.message||"invalid_game_catalog",cors);}
+          const saved=await query("UPDATE public.studio_settings SET value=$1::jsonb WHERE key=$2 AND value->>'updated_at'=$3 RETURNING value",[JSON.stringify(next),GAME_CATALOG_KEY,settings.catalog.updated_at]);
+          if(saved.rows?.length!==1)return fail(409,"game_catalog_changed_refresh_and_retry",cors);
+          const verified=asJson(saved.rows[0].value);
+          if(!verified||verified.updated_at!==next.updated_at||verified.checkout_enabled!==next.checkout_enabled||verified.sales_locked!==next.sales_locked||!next.products.every(product=>verified.products?.some(row=>row.id===product.id&&row.price_cents===product.price_cents&&row.bundle_price_cents===product.bundle_price_cents&&row.published===product.published&&row.sale_enabled===product.sale_enabled&&row.name_en===product.name_en&&row.name_es===product.name_es)))return fail(503,"game_catalog_write_unverified",cors);
+          return response({ok:true,catalog:verified,weddingVerification:settings.weddingVerification,weddingSalesEnabled:settings.weddingSalesEnabled},200,cors);
+        }catch{return fail(503,"game_catalog_unavailable",cors);}
+      }
       if(route==="import-status"&&request.method==="GET"){
         const tables=["studio_settings","pp_analytics_daily_archive","pp_instagram_snapshot","email_analytics_snapshot","studio_metricool_approvals","studio_metricool_posts","studio_creative_resources"];
         const results=await db.batch(tables.map(table=>db.prepare("SELECT COUNT(*) AS total FROM "+table)));
