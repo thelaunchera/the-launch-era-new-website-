@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
 import {createPopPeelNeonQuery, neonReadiness, validatePopPeelNeonUrl} from "./neon.mjs";
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
-const url = "postgresql://pp_worker_reader:fixture-password@ep-mute-hall-be5h4hlz-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require";
+const url = "postgresql://pp_worker:fixture-password@ep-mute-hall-be5h4hlz-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require";
+const previewUrl = "postgresql://pp_worker:fixture-password@ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require";
 const token = "fixture-token-stronger-than-thirty-two-characters";
 const reply=(body,status)=>Response.json(body,{status});
 const req=(t="")=>new Request("https://downloads.thelaunchera.com/internal/neon-readiness",{headers:t?{Authorization:"Bearer "+t}:{}});
 const env={PP_NEON_DATABASE_URL:url, PP_NEON_PROBE_TOKEN:token, PP_NEON_READINESS_ENABLED:"true"};
 
-test("Neon URL is pinned to Pop & Peel production only",()=>{
+test("Neon production URL is pinned to Pop & Peel production only",()=>{
   assert.equal(validatePopPeelNeonUrl(url),url);
   for (const malformed of [
     "", "https://example.com/", "postgresql://test:pass@other.neon.tech/neondb?sslmode=require",
@@ -17,6 +18,32 @@ test("Neon URL is pinned to Pop & Peel production only",()=>{
     url.replace("/neondb","/gym"), url.replace("sslmode=require","sslmode=disable"),
     url.replace("fixture-password",""),url+"#anything"
   ]) assert.throws(()=>validatePopPeelNeonUrl(malformed));
+});
+
+
+test("preview Neon target is opt-in, role-restricted and cannot reach production",async()=>{
+  assert.equal(validatePopPeelNeonUrl(previewUrl,"preproduction"),previewUrl);
+  assert.throws(()=>validatePopPeelNeonUrl(previewUrl));
+  assert.throws(()=>validatePopPeelNeonUrl(url,"preproduction"));
+  assert.throws(()=>validatePopPeelNeonUrl(previewUrl,"preview"));
+  assert.throws(()=>validatePopPeelNeonUrl(previewUrl.replace("pp_worker:","neondb_owner:"),"preproduction"));
+  assert.throws(()=>validatePopPeelNeonUrl(url.replace("pp_worker:","neondb_owner:")));
+  const previewEnv={...env,PP_NEON_DATABASE_URL:previewUrl,PP_NEON_TARGET:"preproduction"};
+  let connected = false;
+  const probe=await neonReadiness(req(token),previewEnv,reply,{neonFactory:connection=>{
+    assert.equal(connection,previewUrl);
+    connected=true;
+    return {query:async()=>[{name:"neondb",role:"pp_worker"}]};
+  }});
+  assert.equal(probe.status,200);
+  assert.equal(connected,true);
+  const blocked=await neonReadiness(req(token),{...previewEnv,PP_NEON_TARGET:"production"},reply,{neonFactory:()=>{throw Error("Must not connect");}});
+  assert.equal(blocked.status,503);
+});
+
+test("readiness refuses an administrator account even if database name matches",async()=>{
+  const response=await neonReadiness(req(token),env,reply,{neonFactory:()=>({query:async()=>[{name:"neondb",role:"neondb_owner"}]})});
+  assert.equal(response.status,503);
 });
 
 test("HTTP parameterized query wrapper returns normalized rows",async()=>{
@@ -43,7 +70,7 @@ test("readiness probe refuses unauthenticated and disabled access without databa
 test("readiness reports only status, never customer data or connection details",async()=>{
   const result=await neonReadiness(req(token),env,reply,{neonFactory:()=>({query:async statement=>{
     assert.match(statement,/current_database/);
-    return [{name:"neondb",role:"pp_worker_reader",secret:"must-not-expose"}];
+    return [{name:"neondb",role:"pp_worker",secret:"must-not-expose"}];
   }})});
   assert.equal(result.status,200);
   assert.deepEqual(await result.json(),{service:"pop-peel",database:"connected"});
