@@ -1,0 +1,32 @@
+name: Pop & Peel authenticated Preview readiness
+on:
+  push:
+    branches: [fix/pp-wrangler-preview-pin-20261208]
+    paths:
+      - '.github/workflows/pp-preview-authenticated-readiness.yml'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  readiness:
+    if: github.ref == 'refs/heads/fix/pp-wrangler-preview-pin-20261208' && github.repository == 'thelaunchera/the-launch-era-new-website-'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Probe existing isolated Worker
+        env:
+          PROBE_TOKEN: ${{ secrets.PP_NEON_PROBE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$PROBE_TOKEN" ]; then
+            echo "::error::Existing PP_NEON_PROBE_TOKEN is not available to this GitHub workflow"
+            exit 1
+          fi
+          umask 077
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          status=$(curl --silent --show-error --max-time 25 --proto '=https' --output "$response" --write-out '%{http_code}' --header "Authorization: Bearer $PROBE_TOKEN" 'https://fix-pp-wrangler-preview-pin-20261208-pop-peel-downloads.thelaunchera.workers.dev/internal/neon-readiness')
+          echo "Preview readiness HTTP $status"
+          if [ "$status" != 200 ]; then exit 1; fi
+          jq -e '. == {"service":"pop-peel","database":"connected"}' "$response" >/dev/null
+          echo "PASS: authenticated Worker to Neon readiness"
