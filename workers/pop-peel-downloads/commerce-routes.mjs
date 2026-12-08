@@ -35,6 +35,8 @@ export function liveCheckoutReady(env){
     typeof env?.DOWNLOAD_SIGNING_SECRET==="string" &&
     env.DOWNLOAD_SIGNING_SECRET.length>=32 && !!env?.ASSETS;
 }
+// Never charge for cards, planners or games before their private library and entitlement migration is complete.
+function mixedDeliveryReady(env){return env?.PP_DELIVERY_MIXED_READY==="true";}
 function validatedQuery(env){
   if(!isProduction(env))throw Error("Cross-environment commerce disabled");
   return createPopPeelNeonQuery(env);
@@ -128,6 +130,14 @@ export async function handlePopPeelCommerce(request,env){
     if(path==="/commerce/library"||path==="/commerce/asset")
       return await paidLibrary(request,env,adapter,headers,url);
     if(path==="/commerce/checkout"){
+      if(!mixedDeliveryReady(env)){
+        let requestSelection;
+        try{requestSelection=await request.clone().json();}catch{return json({error:"invalid_selection"},400,headers);}
+        if(!requestSelection || typeof requestSelection!=="object" ||
+            ["cards","planners","games","auto_gifts"].some(k=>Array.isArray(requestSelection[k])&&requestSelection[k].length>0) ||
+            requestSelection.wedding_bundle===true)
+          return json({error:"mixed_product_delivery_unavailable"},503,headers);
+      }
       const checkout=createCheckoutHandler({query,env,
         authorize:async req=>ORIGINS.has(req.headers.get("Origin"))&&liveCheckoutReady(env),
         rateLimit:async req=>!env.PP_CHECKOUT_RATE_LIMIT||
@@ -155,6 +165,10 @@ export async function handlePopPeelCommerce(request,env){
       "/commerce/planner-prices":"planner_prices","/commerce/game-prices":"game_prices"};
     const result=snapshot[mapping[path]];
     if(!result||typeof result!=="object")return json({error:"not_found"},404,headers);
-    return json({...result,checkout_enabled:liveCheckoutReady(env)&&result.checkout_enabled===true},200,headers);
+    const isMixed=path==="/commerce/card-prices"||path==="/commerce/planner-prices"||path==="/commerce/game-prices";
+    return json({...result,
+      checkout_enabled:liveCheckoutReady(env)&&(!isMixed||mixedDeliveryReady(env))&&result.checkout_enabled===true,
+      ...(path==="/commerce/planner-prices"&&!mixedDeliveryReady(env)?{wedding_bundle_enabled:false}:{})
+    },200,headers);
   }catch{return json({error:"commerce_backend_unavailable"},503,headers);}
 }
