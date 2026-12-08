@@ -110,10 +110,19 @@ export default {
    }catch{return Response.json({error:"Checkout unavailable"},{status:503,headers});}
   }
   if(url.pathname==="/stripe/webhook"){
-   if(env.PP_COMMERCE_MODE!=="LIVE"||env.PP_LIVE_WEBHOOK_ENABLED!=="true")return Response.json({error:"Unavailable"},{status:503});
+   const test=env.PP_COMMERCE_MODE==="TEST"&&env.PP_DATABASE_IS_STAGING==="true"&&env.PP_STAGING_WEBHOOK==="true";
+   const live=env.PP_COMMERCE_MODE==="LIVE"&&env.PP_NEON_TARGET==="production"&&env.PP_LIVE_WEBHOOK_ENABLED==="true"&&env.PP_LIVE_CHECKOUT_ENABLED==="true";
+   if(!test&&!live)return Response.json({error:"Unavailable"},{status:503});
+   const webhookSecret=test?env.STRIPE_TEST_WEBHOOK_SECRET:env.STRIPE_WEBHOOK_SECRET;
+   if(!/^whsec_/.test(webhookSecret||""))return Response.json({error:"Webhook unavailable"},{status:503});
    try{
     const adapter=createNeonAdapter(createQuery(env));
-    return createStripeWebhook({confirm:adapter.confirm,finish:adapter.finish,sendEmail:p=>sendResend(env,p),secret:env.STRIPE_WEBHOOK_SECRET})(request);
+    // TEST confirmation is database-only: no R2 access grant, Resend or delivery finalization.
+    return createStripeWebhook({
+     live,confirm:adapter.confirm,secret:webhookSecret,
+     finish:live?adapter.finish:undefined,
+     sendEmail:live?p=>sendResend(env,p):undefined
+    })(request);
    }catch{return Response.json({error:"Webhook unavailable"},{status:503});}
   }
   return Response.json({error:"Not found"},{status:404,headers});
