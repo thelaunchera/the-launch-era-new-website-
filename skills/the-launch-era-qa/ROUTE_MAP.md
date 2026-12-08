@@ -1,3 +1,10 @@
+## 2026-12-08 — Signed full-refund access revocation (stacked PR, production migration pending)
+
+- Existing LIVE Stripe webhook now handles only verified `charge.refunded` events whose charge is fully refunded (`refunded=true`, `amount_refunded===amount`, USD, LIVE mode and valid payment-intent identifier). Partial refunds do not revoke the full order entitlement.
+- The Worker delegates to `pp_revoke_verified_refund` through `pp_worker`; the narrow SECURITY DEFINER wrapper validates Stripe identifiers and calls the existing atomic `shop_make_revoke_refund` function, which revokes the order access and records the Stripe event. No direct table grants are added.
+- Neon temporary-branch QA passed: the wrapper is SECURITY DEFINER, executable by `pp_worker`, not executable by PUBLIC, and returns a safe unmatched result without table permission errors. The temporary branch was discarded after testing.
+- **Production not yet changed:** apply the reviewed wrapper migration to production before enabling this webhook path. PR is stacked on #1008 and must be merged only after its parent.
+
 ## 2026-12-08 — Pop & Peel existing-Worker commercial route integration (PR #1008, NOT LIVE)
 
 - Canonical storefront remains `https://thelaunchera.com/pop-and-peel/`. It probes `GET https://downloads.thelaunchera.com/commerce/status` with a 3.5-second timeout and switches **all** commerce/catalog requests to `https://downloads.thelaunchera.com/commerce` only when the Worker returns `catalog_enabled=true`. Otherwise it keeps the prior Supabase path; never mix providers within an active checkout.
