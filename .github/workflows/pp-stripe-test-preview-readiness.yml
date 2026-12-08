@@ -49,8 +49,6 @@ jobs:
           echo "PASS: token can read the isolated Preview deployment resource"
       - name: Probe deployed isolated Preview
         env:
-          OIDC_REQUEST_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
-          OIDC_REQUEST_TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
@@ -62,7 +60,7 @@ jobs:
           echo "Preview health HTTP $status"
           [ "$status" = 200 ]
           jq -e '.environment=="preview" and .storage=="disabled" and .status=="online"' "$response" >/dev/null
-          [ -n "$OIDC_REQUEST_URL" ] && [ -n "$OIDC_REQUEST_TOKEN" ]
+          [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] && [ -n "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]
           oidc_response=$(mktemp)
           trap 'rm -f "$response" "$oidc_response"' EXIT
           oidc_status=$(curl -sS --max-time 20 -o "$oidc_response" -w '%{http_code}' -H "Authorization: Bearer $OIDC_REQUEST_TOKEN" "${OIDC_REQUEST_URL}&audience=pop-peel-preview-readiness")
