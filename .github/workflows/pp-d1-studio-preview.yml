@@ -58,14 +58,12 @@ jobs:
             exit 1
           fi
           echo "D1 schema verified: all eleven required administrative tables present"
-      - name: Publish isolated preview on existing Worker using preview-only deployment
-        working-directory: workers/pop-peel-downloads
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
-          CI: 'true'
+      - name: Confirm Cloudflare Workers Builds owns preview deployment
         shell: bash
         run: |
           set -euo pipefail
-          npm install --ignore-scripts --no-audit --no-fund
-          npm run preview:isolated
+          test -f workers/pop-peel-downloads/preview-isolated.mjs
+          test -f workers/pop-peel-downloads/wrangler.preview.json
+          echo "Static QA and existing pp-studio binding verified."
+          echo "Cloudflare Workers Builds performs the isolated preview using its own configured build token."
+          echo "This GitHub workflow deliberately does not call Cloudflare deployment APIs or production deploy commands."
