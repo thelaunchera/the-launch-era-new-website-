@@ -95,6 +95,15 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
         const rows=await db.prepare("SELECT key,value FROM studio_settings WHERE key LIKE 'pop_peel_%email_draft_%' OR key IN ('pop_peel_sticker_drop_campaign','pop_peel_promo_email_campaign') ORDER BY key ASC LIMIT 100").all();
         return response({items:(rows.results||[]).filter(row=>safeKey(row.key)).map(row=>({key:row.key,value:asJson(row.value)}))},200,cors);
       }
+      if(route==="creative-resources"&&request.method==="GET"){
+        const limit=clampLimit(url.searchParams.get("limit"));
+        const after=url.searchParams.get("after")||"";
+        if(after.length>140)return fail(400,"invalid_cursor",cors);
+        const rows=await db.prepare("SELECT id,product,language,title,description,category,source_url,cover_url,access_verified,rights_verified,published,archived,updated_at FROM studio_creative_resources WHERE id>? ORDER BY id ASC LIMIT ?")
+          .bind(after,limit+1).all();
+        const items=(rows.results||[]).slice(0,limit);
+        return response({items,next:(rows.results||[]).length>limit?items.at(-1)?.id:null},200,cors);
+      }
       if(route==="summaries"&&request.method==="GET"){
         const tables=["pp_instagram_snapshot","email_analytics_snapshot"];
         const results=await db.batch(tables.map(table=>db.prepare("SELECT * FROM "+table+" ORDER BY synced_at DESC LIMIT 1")));
