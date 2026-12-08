@@ -22,6 +22,8 @@
     listDrafts:(session,kind='calendar',before='')=>request('drafts?'+new URLSearchParams({kind,...(before?{before}:{})}),{session}),
     saveDraft:(session,kind,title,payload,id)=>request('drafts',{method:'POST',session,body:{kind,title,payload,...(id?{id}:{})}}),
     dailySummary:(session,after='1970-01-01')=>request('daily?after='+encodeURIComponent(after),{session}),
-    capacity:(session)=>request('capacity',{session})
+    capacity:(session)=>request('capacity',{session}),
+    importBatch:(session,collection,rows)=>request('import',{method:'POST',session,body:{collection,rows}}),
+    importStatus:(session)=>request('import-status',{session})
   });
 })(window);
