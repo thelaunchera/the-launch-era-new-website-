@@ -20,6 +20,9 @@ on:
       - '.github/workflows/pp-d1-studio-preview.yml'
       - 'workers/pop-peel-downloads/studio-d1-*.mjs'
       - 'workers/pop-peel-downloads/preview-isolated.mjs'
+      - 'workers/pop-peel-downloads/worker.mjs'
+      - 'workers/pop-peel-downloads/test.mjs'
+      - 'workers/pop-peel-downloads/wrangler.toml'
       - 'workers/pop-peel-downloads/studio-d1/migrations/*.sql'
       - 'public/pop-peel-studio/creative-freebies.js'
       - 'public/pop-peel-studio/pp-studio-api.js'
@@ -45,8 +48,8 @@ jobs:
           node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs workers/pop-peel-downloads/test.mjs
           node --check workers/pop-peel-downloads/studio-d1-api.mjs
           node --check workers/pop-peel-downloads/studio-d1-import.mjs
+          node --check workers/pop-peel-downloads/worker.mjs
           node --check public/pop-peel-studio/pp-studio-api.js
-          node --check public/pop-peel-studio/creative-freebies.js
           node --check public/pop-peel-studio/creative-freebies.js
   preview:
     if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/qa/pp-d1-inventory-20261208'
@@ -61,7 +64,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs
+          node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs workers/pop-peel-downloads/test.mjs
           node --check workers/pop-peel-downloads/studio-d1-entry.mjs
           node --check workers/pop-peel-downloads/worker.mjs
           node --check public/pop-peel-studio/pp-studio-api.js
