@@ -12,7 +12,7 @@ const db=()=>{
    calls.push(sql);
    const statement={
     bind(...args){calls.push(args);return statement;},
-    all:async()=>({results:sql.includes("studio_capacity_daily")?[{day:"2026-12-08",bytes:8192,alert_level:0}]:sql.includes("studio_settings")?[{key:"pp_calendar_demo",value:"{}"}]:[]}),
+    all:async()=>({results:sql.includes("studio_capacity_daily")?[{day:"2026-12-08",bytes:8192,alert_level:0}]:sql.includes("studio_settings")?[{key:"pp_calendar_demo",value:"{}"}]:[]}),\n    first:async()=>({value:"{}"}),
     run:async()=>({success:true})
    };
    return statement;
@@ -109,7 +109,7 @@ test("Instagram calendar settings are admin-only, bounded and persisted in D1",a
  assert.match(database.calls.at(-1),/ON CONFLICT\(key\) DO UPDATE/);
  const read=await handler(new Request("https://worker.example/studio/api/v1/setting?key=pop_peel_instagram_calendar",{headers:{Authorization:"Bearer valid",Origin:"https://thelaunchera.com"}}),{...env(database),PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
  assert.equal(read.status,200);
- assert.equal(database.calls.at(-1).sql,"SELECT value FROM studio_settings WHERE key=?");
+ assert.ok(database.calls.includes("SELECT value FROM studio_settings WHERE key=?"));
  const denied=await handler(new Request("https://worker.example/studio/api/v1/settings",{method:"POST",headers:{Authorization:"Bearer valid",Origin:"https://thelaunchera.com","Content-Type":"application/json"},body:JSON.stringify({key:"stripe_prices",value:{price:1}})}),{...env(database),PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
  assert.equal(denied.status,400);
 });
