@@ -52,6 +52,17 @@ export default {
   const url=new URL(request.url),origin=request.headers.get("Origin");
   const headers=cors(origin);
   if(url.pathname==="/health"&&request.method==="GET")return Response.json({service:"pop-peel-commerce",status:"online"},{headers});
+  if(url.pathname.startsWith("/catalog/")){
+    if(request.method!=="GET")return Response.json({error:"Method not allowed"},{status:405,headers});
+    const table=url.pathname.slice("/catalog/".length);
+    if(!["shop_catalog","shop_size_prices","shop_categories","shop_packs","shop_pack_members"].includes(table))return Response.json({error:"Not found"},{status:404,headers});
+    const limit=Number(url.searchParams.get("limit")||500),offset=Number(url.searchParams.get("offset")||0);
+    if(!Number.isSafeInteger(limit)||limit<1||limit>500||!Number.isSafeInteger(offset)||offset<0||offset>100000)return Response.json({error:"Invalid page"},{status:400,headers});
+    try{
+      const page=await createNeonAdapter(createQuery(env)).catalogPage(table,limit,offset);
+      return Response.json(Array.isArray(page)?page:[],{headers});
+    }catch{return Response.json({error:"Catalog unavailable"},{status:503,headers});}
+  }
   const enabled=env.PP_COMMERCE_MODE==="LIVE"&&env.PP_NEON_TARGET==="production"&&env.PP_LIVE_CHECKOUT_ENABLED==="true"&&env.PP_LIVE_WEBHOOK_ENABLED==="true"&&/^sk_live_/.test(env.STRIPE_LIVE_SECRET_KEY||"")&&/^whsec_/.test(env.STRIPE_WEBHOOK_SECRET||"")&&/^re_/.test(env.RESEND_API_KEY||"");
   const priceRoutes={"/status":"status","/card-prices":"card_prices","/planner-prices":"planner_prices","/game-prices":"game_prices"};
   if(Object.hasOwn(priceRoutes,url.pathname)){
