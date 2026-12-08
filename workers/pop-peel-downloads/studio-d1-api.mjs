@@ -1,5 +1,5 @@
 import {createPopPeelNeonQuery} from "./neon.mjs";
-import {permittedStudioSetting,importAdministrativeBatch} from "./studio-d1-import.mjs";
+import {permittedStudioSetting,importAdministrativeBatch,importNeonAdministrativeExport} from "./studio-d1-import.mjs";
 // Pop & Peel Studio administrative D1 API. No payments, customer records or delivery.
 const ALLOWED_ORIGINS = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -65,6 +65,12 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
         const counts={};
         tables.forEach((name,i)=>{counts[name]=Number(results[i].results?.[0]?.total??0);});
         return response({collections:counts,source:"d1_admin_only"},200,cors);
+      }
+      if(route==="import-neon"&&request.method==="POST"){
+        const body=await limitedJson(request);
+        const token=request.headers.get("Authorization")?.slice(7);
+        const subject=parse(token.split(".")[1]).sub;
+        return response(await importNeonAdministrativeExport(db,createPopPeelNeonQuery(env),subject,body.collection,body.offset??0),200,cors);
       }
       if(route==="import"&&request.method==="POST"){
         const body=await limitedJson(request);
