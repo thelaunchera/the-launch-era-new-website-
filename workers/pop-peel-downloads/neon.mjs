@@ -63,6 +63,19 @@ export async function neonReadiness(request, env, json, options = {}) {
   if (!env.PP_NEON_PROBE_TOKEN || env.PP_NEON_PROBE_TOKEN.length < 32) return json({error:"unavailable"},503);
   const supplied = request.headers.get("Authorization")?.replace(/^Bearer /, "") || "";
   if (!await sameToken(supplied, env.PP_NEON_PROBE_TOKEN)) return json({error:"forbidden"},403);
+  if (env.PP_NEON_TARGET === "preproduction") {
+    let diagnostic = "connection_or_driver_error";
+    const ok = await logNeonConnectivity(env, {
+      neonFactory: options.neonFactory,
+      log: line => {
+        diagnostic = line.slice("pp_neon_connectivity: ".length);
+        console.log(line);
+      },
+    });
+    return ok
+      ? json({service:"pop-peel",database:"connected"},200)
+      : json({service:"pop-peel",database:"unavailable",diagnostic},503);
+  }
   try {
     const query = createPopPeelNeonQuery(env, options.neonFactory);
     const result = await query("select current_database() as name, current_user as role");
