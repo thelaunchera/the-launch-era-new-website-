@@ -68,6 +68,7 @@ jobs:
           [ -n "$oidc" ] && [ "$oidc" != "null" ]
           status=$(curl -sS --max-time 25 --proto '=https' -o "$response" -w '%{http_code}' -H "Authorization: Bearer $oidc" "$base/internal/stripe-test-readiness")
           echo "Stripe readiness HTTP $status"
+          if [ "$status" = 403 ]; then jq -r '.reason // "reason_unavailable"' "$response"; fi
           jq -r '(.missing // [])[] | select(.=="commerce_mode" or .=="staging_database" or .=="staging_webhook" or .=="stripe_test_signing_secret")' "$response" 2>/dev/null || true
           jq -r '.diagnostic // empty | select(IN("missing_binding","configuration_error","config_target","config_format","config_protocol","config_host","config_user","config_port","config_database","config_password_missing","config_tls","config_fragment","authentication_error","permission_error","database_not_found","identity_mismatch","connection_error","connection_or_driver_error"))' "$response" 2>/dev/null || true
           [ "$status" = 200 ]
