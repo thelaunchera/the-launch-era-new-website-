@@ -1,7 +1,7 @@
 import {createPopPeelNeonQuery} from "./neon.mjs";
 import {permittedStudioSetting,importAdministrativeBatch,importNeonAdministrativeExport} from "./studio-d1-import.mjs";
 // Pop & Peel Studio administrative D1 API. No payments, customer records or delivery.
-// QA build trigger: email-template endpoint regression coverage c8d4b34.
+// QA build trigger: corrected email-template endpoint test fixture d4b5f18.
 const ALLOWED_ORIGINS = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const isoDay = /^\d{4}-\d{2}-\d{2}$/;
