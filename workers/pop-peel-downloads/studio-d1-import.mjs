@@ -13,7 +13,7 @@ const config={
  resend_summary:{table:"email_analytics_snapshot",fields:["id","synced_at","metrics"],json:["metrics"],conflict:["id"]},
  metricool_approvals:{table:"studio_metricool_approvals",fields:["id","brand_key","source_url","title","scheduled_date","format","language","caption","asset_url","status","metricool_post_id","notion_sync_status","created_at","updated_at"],conflict:["id"]},
  metricool_posts:{table:"studio_metricool_posts",fields:["id","brand_key","metricool_brand_id","metricool_post_id","metricool_post_uuid","notion_page_id","title","caption","scheduled_at","timezone","status","media_urls","instagram_url","is_draft","auto_publish","synced_at"],json:["media_urls"],conflict:["id"]},
- creatives:{table:"studio_creative_resources",fields:["id","product","language","title","description","category","source_url","cover_url","access_verified","rights_verified","published","archived","updated_at"],conflict:["id"]}
+ creatives:{table:"studio_creative_resources",fields:["id","product","language","title","description","category","source_url","cover_url","email_template_id","access_verified","rights_verified","published","archived","updated_at"],conflict:["id"]}
 };
 const SUMMARY_KEYS={
  resend_summary:new Set(["test","scope","total","source","partial","unknown","external","internal","external_failed","external_opened","external_clicked","external_delivered"]),
