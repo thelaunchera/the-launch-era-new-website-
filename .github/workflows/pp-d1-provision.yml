@@ -2,7 +2,9 @@ name: Pop Peel D1 administrative provisioning
 on:
   push:
     branches: [qa/pp-d1-inventory-20261208]
-    paths: ['.github/workflows/pp-d1-provision.yml']
+    paths:
+      - '.github/workflows/pp-d1-provision.yml'
+      - 'workers/pop-peel-downloads/studio-d1/migrations/**'
   workflow_dispatch:
 permissions: {}
 concurrency:
@@ -14,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
       - name: Reuse or create exactly pp-studio
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -41,3 +44,52 @@ jobs:
           [[ "$id" =~ ^[a-f0-9-]{36}$ ]]
           echo "Verified pp-studio database UUID: $id"
           jq -c '[.result[] | select(.name=="pp-studio") | {name,uuid,file_size,num_tables}]' "$tmp"
+      - name: Apply idempotent administrative schema and verify D1
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CF_TOKEN"
+          [[ "$CF_ACCOUNT" =~ ^[a-fA-F0-9]{32}$ ]]
+          db="122690ab-c5c1-4c2e-8838-2898979ccbc5"
+          base="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/d1/database"
+          umask 077
+          tmp=$(mktemp)
+          trap 'rm -f "$tmp"' EXIT
+          curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CF_TOKEN" "$base/$db" -o "$tmp"
+          jq -e --arg name 'pp-studio' '.success == true and .result.name == $name' "$tmp" >/dev/null
+          # Restrict to the published 001 schema; never run arbitrary SQL from input.
+          migration="workers/pop-peel-downloads/studio-d1/migrations/001.sql"
+          test -s "$migration"
+          python3 - "$migration" > /tmp/pp-d1-statements.json <<'PY'
+          import json, pathlib, sqlite3, sys
+          src=pathlib.Path(sys.argv[1]).read_text()
+          c=sqlite3.connect(':memory:')
+          statements=list(sqlite3.complete_statement(src[:n]) for n in [])
+          buf='';out=[]
+          for line in src.splitlines(keepends=True):
+              if line.lstrip().startswith('--'):continue
+              buf+=line
+              if sqlite3.complete_statement(buf):
+                  if buf.strip():out.append(buf.strip())
+                  buf=''
+          if buf.strip():raise SystemExit('Incomplete SQL migration')
+          for statement in out:c.execute(statement)
+          print(json.dumps(out))
+          PY
+          jq -e 'length > 8' /tmp/pp-d1-statements.json >/dev/null
+          jq -c '.[]' /tmp/pp-d1-statements.json | while IFS= read -r statement; do
+            jq -cn --argjson sql "$statement" '{sql:$sql}' > "$tmp"
+            status=$(curl -sS --max-time 25 --proto '=https' -o /tmp/pp-d1-reply.json -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data-binary @"$tmp" "$base/$db/query")
+            test "$status" = 200
+            jq -e '.success == true and ([.result[]?.success] | all)' /tmp/pp-d1-reply.json >/dev/null
+          done
+          jq -cn '{sql:"SELECT name FROM sqlite_master WHERE type=\u0027table\u0027 AND name NOT LIKE \u0027sqlite_%\u0027 ORDER BY name"}' > "$tmp"
+          curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data-binary @"$tmp" "$base/$db/query" -o /tmp/pp-d1-reply.json
+          jq -e '.success == true' /tmp/pp-d1-reply.json >/dev/null
+          jq -c '[.result[]?.results[]?.name]' /tmp/pp-d1-reply.json
+          test "$(jq '[.result[]?.results[]?.name] | length' /tmp/pp-d1-reply.json)" -eq 8
+          rm -f /tmp/pp-d1-statements.json /tmp/pp-d1-reply.json
+
