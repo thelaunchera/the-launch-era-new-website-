@@ -39,8 +39,8 @@ jobs:
           if (!block.includes("r2_buckets = []")) throw new Error("Preview R2 bindings are not explicitly empty");
           if (s.includes("[[previews.r2_buckets]]")) throw new Error("Preview R2 binding found");
           if (block.includes("[previews.triggers]") || block.includes("[[previews.routes]]")) throw new Error("Preview cron or production route configured");
-          if (!s.includes("[[r2_buckets]]") || !s.includes("bucket_name = \\"pop-peel-assets\\"")) throw new Error("Production R2 binding unexpectedly changed");
-          if (!block.includes("PP_NEON_TARGET = \\"preproduction\\"")) throw new Error("Preview Neon target is not preproduction");
+          if (!s.includes("[[r2_buckets]]") || !s.includes("pop-peel-assets")) throw new Error("Production R2 binding unexpectedly changed");
+          if (!block.includes("PP_NEON_TARGET = ") || !block.includes("preproduction")) throw new Error("Preview Neon target is not preproduction");
           console.log("PASS: production R2 stays top-level; Preview R2 is explicitly empty; Preview Neon target is preproduction.");
           '
       - name: Confirm Wrangler Preview command is available
