@@ -8,7 +8,7 @@ const config=join(dir,"wrangler.preview.json");
 const entry=join(dir,"studio-d1-entry.mjs");
 const pkg=JSON.parse(readFileSync(join(dir,"node_modules/wrangler/package.json"),"utf8"));
 const cfg=JSON.parse(readFileSync(config,"utf8"));
-const expected={name:"pop-peel-downloads",main:"studio-d1-entry.mjs",compatibility_date:"2026-11-30",compatibility_flags:["nodejs_compat"],workers_dev:false,previews:{r2_buckets:[],d1_databases:[{binding:"STUDIO_DB",database_name:"pp-studio",database_id:"122690ab-c5c1-4c2e-8838-2898979ccbc5"}],vars:{PP_NEON_TARGET:"preproduction",PP_STUDIO_D1_PREVIEW_ENABLED:"true"}}};
+const expected={name:"pop-peel-downloads",main:"studio-d1-entry.mjs",compatibility_date:"2026-11-30",compatibility_flags:["nodejs_compat"],workers_dev:false,preview_urls:true,previews:{r2_buckets:[],d1_databases:[{binding:"STUDIO_DB",database_name:"pp-studio",database_id:"122690ab-c5c1-4c2e-8838-2898979ccbc5"}],vars:{PP_NEON_TARGET:"preproduction",PP_STUDIO_D1_PREVIEW_ENABLED:"true"}}};
 if(JSON.stringify(cfg)!==JSON.stringify(expected))throw Error("Unexpected D1 preview binding; release blocked");
 if(pkg.version!=="4.135.0"||!existsSync(entry))throw Error("Wrong Wrangler version or missing D1 entry");
 const bin=join(dir,"node_modules/wrangler",typeof pkg.bin==="string"?pkg.bin:pkg.bin.wrangler);
