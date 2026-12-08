@@ -1,5 +1,9 @@
-name: Pop & Peel production authenticated readiness (manual only)
+name: Pop & Peel production authenticated readiness (controlled)
 on:
+  push:
+    branches: [qa/pp-neon-integration-20261208]
+    paths:
+      - '.github/workflows/pp-production-authenticated-readiness.yml'
   workflow_dispatch:
 permissions: {}
 jobs:
