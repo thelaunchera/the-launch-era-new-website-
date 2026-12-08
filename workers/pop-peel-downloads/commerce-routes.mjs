@@ -22,7 +22,7 @@ function cors(request){
   }
   return h;
 }
-function isProduction(env){return env?.PP_NEON_TARGET!=="preproduction" && env?.PP_NEON_TARGET!=="test" && env?.PP_NEON_TARGET!=="staging";}
+function isProduction(env){return env?.PP_NEON_TARGET==="production";}
 function catalogReady(env){return isProduction(env)&&env?.PP_PUBLIC_CATALOG_ENABLED==="true"&&!!env?.PP_NEON_DATABASE_URL;}
 export function liveCheckoutReady(env){
   return catalogReady(env) && env?.PP_COMMERCE_MODE==="LIVE" &&
