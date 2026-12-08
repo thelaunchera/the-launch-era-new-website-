@@ -52,6 +52,33 @@ export default {
   const url=new URL(request.url),origin=request.headers.get("Origin");
   const headers=cors(origin);
   if(url.pathname==="/health"&&request.method==="GET")return Response.json({service:"pop-peel-commerce",status:"online"},{headers});
+  const enabled=env.PP_COMMERCE_MODE==="LIVE"&&env.PP_NEON_TARGET==="production"&&env.PP_LIVE_CHECKOUT_ENABLED==="true"&&env.PP_LIVE_WEBHOOK_ENABLED==="true"&&/^sk_live_/.test(env.STRIPE_LIVE_SECRET_KEY||"")&&/^whsec_/.test(env.STRIPE_WEBHOOK_SECRET||"")&&/^re_/.test(env.RESEND_API_KEY||"");
+  const priceRoutes={"/status":"status","/card-prices":"card_prices","/planner-prices":"planner_prices","/game-prices":"game_prices"};
+  if(Object.hasOwn(priceRoutes,url.pathname)){
+   if(request.method!=="GET")return Response.json({error:"Method not allowed"},{status:405,headers});
+   try{
+    const data=await createNeonAdapter(createQuery(env)).catalog();
+    const result=data?.[priceRoutes[url.pathname]];
+    if(!result||typeof result!=="object")throw Error("Missing commerce settings");
+    return Response.json({...result,checkout_enabled:enabled&&result.checkout_enabled===true},{headers});
+   }catch{return Response.json({error:"Prices unavailable"},{status:503,headers});}
+  }
+  if(url.pathname==="/discount-quote"){
+   if(request.method==="OPTIONS"){
+    if(!ALLOWED.has(origin)||request.headers.get("Access-Control-Request-Method")!=="POST")return Response.json({error:"CORS denied"},{status:403,headers});
+    return new Response(null,{status:204,headers});
+   }
+   if(request.method!=="POST"||!ALLOWED.has(origin))return Response.json({error:"Not allowed"},{status:403,headers});
+   if(!enabled)return Response.json({error:"Checkout unavailable"},{status:503,headers});
+   try{
+    const raw=await request.text();
+    if(raw.length>8192)return Response.json({error:"Too large"},{status:413,headers});
+    const data=JSON.parse(raw);
+    if(!Array.isArray(data.singles)||!Array.isArray(data.packs))throw Error("Invalid selection");
+    const quote=await createNeonAdapter(createQuery(env)).quotePromotion(data);
+    return Response.json(quote||{valid:false},{headers});
+   }catch{return Response.json({valid:false,message:"Promotion unavailable"},{status:409,headers});}
+  }
   if(url.pathname==="/checkout"&&request.method==="OPTIONS"){
    if(!ALLOWED.has(origin)||request.headers.get("Access-Control-Request-Method")!=="POST")return Response.json({error:"CORS denied"},{status:403,headers});
    return new Response(null,{status:204,headers});
