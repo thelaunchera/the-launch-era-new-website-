@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createDirectCheckout} from './direct-checkout.mjs';
+const id='12345678-1234-4234-8234-123456789abc';
+const selection={request_id:id,expected_final_total:199};
+function fixture(live, overrides={}) {
+ let calls=0, saved;
+ const checkout=createDirectCheckout({live,enabled:true,secret:live?'sk_live_FAKE':'sk_test_FAKE',origin:'https://thelaunchera.com',prepare:async(s,m)=>{assert.equal(m.live,live);return {order_id:id,total:199}},persist:async v=>{saved=v;return true},stripeFetch:async(url,opts)=>{calls++;assert.equal(opts.headers['Idempotency-Key'],'pop-peel-'+(live?'live-':'test-')+id);return Response.json({id:live?'cs_live_FAKE':'cs_test_FAKE',livemode:live,amount_total:199,currency:'usd',url:'https://checkout.stripe.com/c/pay/fake'})},...overrides});
+ return {checkout,calls:()=>calls,saved:()=>saved};
+}
+for(const live of [false,true]) test('mock mode '+live,async()=>{const f=fixture(live);await f.checkout(selection);assert.equal(f.saved().live,live);assert.equal(f.saved().total_cents,199);assert.equal(f.saved().request_id,id);});
+test('wrong key rejected before Stripe',async()=>{const f=fixture(true,{secret:'sk_test_FAKE'});await assert.rejects(f.checkout(selection));assert.equal(f.calls(),0)});
+test('disabled live rejected',async()=>{const f=fixture(true,{enabled:false});await assert.rejects(f.checkout(selection));assert.equal(f.calls(),0)});
+test('price mismatch rejected',async()=>{const f=fixture(true);await assert.rejects(f.checkout({...selection,expected_final_total:200}));assert.equal(f.calls(),0)});
+test('wrong Stripe mode rejected',async()=>{const f=fixture(true,{stripeFetch:async()=>Response.json({id:'cs_test_FAKE',livemode:false,amount_total:199,currency:'usd',url:'https://checkout.stripe.com/c/pay/fake'})});await assert.rejects(f.checkout(selection));assert.equal(f.saved(),undefined)});
+test('unpersisted session never returned',async()=>{const f=fixture(true,{persist:async()=>false});await assert.rejects(f.checkout(selection))});
