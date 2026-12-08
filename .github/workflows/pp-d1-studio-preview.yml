@@ -59,20 +59,22 @@ jobs:
             exit 1
           fi
           echo "D1 schema verified: all eleven required administrative tables present"
-      - name: Require live isolated preview endpoint (no false-green handoff)
+      - name: Verify exact deployed preview revision (no stale preview accepted)
         shell: bash
         run: |
           set -euo pipefail
-          url='https://qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev/studio/api/v1/setting?key=pp_calendar_probe'
-          code=$(curl --silent --show-error --max-time 20 --output /tmp/pp-preview-body --write-out '%{http_code}' "$url")
-          if [[ "$code" != "401" && "$code" != "403" ]]; then
-            echo "::error::Isolated preview not serving the expected authenticated Studio API; HTTP $code"
-            cat /tmp/pp-preview-body
+          url='https://qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev/__pp_d1_preview_version'
+          body=$(mktemp)
+          trap 'rm -f "$body"' EXIT
+          code=$(curl --silent --show-error --max-time 20 --output "$body" --write-out '%{http_code}' "$url")
+          if [[ "$code" != "200" ]]; then
+            echo "::error::Isolated preview did not return HTTP 200 (got $code)"
+            cat "$body"
             exit 1
           fi
-          if ! grep -Eqi 'unauthorized|admin|authentication|session' /tmp/pp-preview-body; then
-            echo "::error::Preview response did not match the Studio API auth guard"
-            cat /tmp/pp-preview-body
+          jq -e '.service == "pop-peel-downloads-studio-d1-preview" and .revision == "pp-d1-preview-20261208-r2"' "$body" >/dev/null || {
+            echo "::error::Preview URL is stale or is not serving the current D1 entrypoint"
+            cat "$body"
             exit 1
-          fi
-          echo "Live isolated Worker responds with its expected unauthenticated admin guard (HTTP $code)."
+          }
+          echo "Exact isolated preview revision verified: pp-d1-preview-20261208-r2"
