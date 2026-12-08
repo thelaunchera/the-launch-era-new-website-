@@ -1,0 +1,57 @@
+name: Pop & Peel Stripe TEST Preview readiness
+on:
+  push:
+    branches: [integrate/pp-stripe-test-existing-worker-20261208]
+    paths: ['.github/workflows/pp-stripe-test-preview-readiness.yml']
+permissions:
+  contents: read
+jobs:
+  readiness:
+    if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/integrate/pp-stripe-test-existing-worker-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned Wrangler
+        working-directory: workers/pop-peel-downloads
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Reconcile only existing Stripe TEST Preview probe secret
+        working-directory: workers/pop-peel-downloads
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROBE_TOKEN: ${{ secrets.PP_NEON_PROBE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ "${#PROBE_TOKEN}" -ge 32 ]
+          preview='integrate/pp-stripe-test-existing-worker-20261208'
+          npx --no-install wrangler preview secret list --config wrangler.preview.json --worker-name pop-peel-downloads --name "$preview" --json >/dev/null
+          printf '%s' "$PROBE_TOKEN" | npx --no-install wrangler preview secret put PP_NEON_PROBE_TOKEN --config wrangler.preview.json --worker-name pop-peel-downloads --name "$preview"
+      - name: Probe deployed isolated Preview
+        env:
+          PROBE_TOKEN: ${{ secrets.PP_NEON_PROBE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base='https://integrate-pp-stripe-test-existing-worker-202-pop-peel-downloads.thelaunchera.workers.dev'
+          umask 077
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          status=$(curl -sS --max-time 25 --proto '=https' -o "$response" -w '%{http_code}' "$base/health")
+          echo "Preview health HTTP $status"
+          [ "$status" = 200 ]
+          jq -e '.environment=="preview" and .storage=="disabled" and .status=="online"' "$response" >/dev/null
+          [ -n "$PROBE_TOKEN" ] || { echo "::error::Existing probe token unavailable"; exit 1; }
+          status=$(curl -sS --max-time 25 --proto '=https' -o "$response" -w '%{http_code}' -H "Authorization: Bearer $PROBE_TOKEN" "$base/internal/stripe-test-readiness")
+          echo "Stripe readiness HTTP $status"
+          jq -r '(.missing // [])[] | select(.=="commerce_mode" or .=="staging_database" or .=="staging_webhook" or .=="stripe_test_signing_secret")' "$response" 2>/dev/null || true
+          jq -r '.diagnostic // empty | select(IN("missing_binding","configuration_error","config_target","config_format","config_protocol","config_host","config_user","config_port","config_database","config_password_missing","config_tls","config_fragment","authentication_error","permission_error","database_not_found","identity_mismatch","connection_error","connection_or_driver_error"))' "$response" 2>/dev/null || true
+          [ "$status" = 200 ]
+          jq -e '.database=="connected" and .configuration=="ready" and .missing==[]' "$response" >/dev/null
+          echo "PASS: authenticated configuration readiness; signed delivery not yet certified"
