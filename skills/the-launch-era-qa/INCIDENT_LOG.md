@@ -1,3 +1,9 @@
+## 2026-12-08 — Pop & Peel: actual production Neon delivery RPC and pgcrypto restoration (PR #1008)
+- **Executed on production:** Neon project `polished-heart-23570698`, branch `br-bitter-union-be2i11jv`, database `neondb`; created `extensions` schema and installed `pgcrypto` because existing signed receipt/payment functions require `extensions.hmac` and `extensions.digest`.
+- Installed `public.pp_private_order_sticker_library(text)` and `public.pp_authorize_paid_r2_asset(text,text)` in one production transaction from existing reviewed candidate SQL in #1000. Revoked PUBLIC EXECUTE and granted only `pp_worker`; verified ACLs and registered digest/hmac. No customer data, orders, payments or tokens modified or disclosed.
+- Verified ledger includes 1506 verified private original records; this count does not independently certify the actual R2 bytes or permissions.
+- **Remaining:** Validate existing Worker production secret/bindings and live webhook configuration; keep LIVE flags off. SQL applies directly to production but source PR #1000 must remain part of coordinated release history.
+
 ## 2026-12-08 — Pop & Peel public checkout depends on legacy Supabase/Make (PR #1008 implementation, release pending)
 
 - **Observed:** Public `/pop-and-peel/` still points to the old Supabase commerce function and PostgREST catalog; prior standalone Stripe/Neon adapters (#1000) and TEST webhook (#1007) were not wired into the actual storefront/Worker runtime.
