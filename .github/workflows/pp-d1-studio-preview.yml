@@ -9,12 +9,38 @@ on:
       - 'public/pop-peel-studio/creative-freebies.js'
       - 'public/pop-peel-studio/pp-studio-api.js'
       - 'workers/pop-peel-downloads/wrangler.preview.json'
+  pull_request:
+    branches: [qa/pp-d1-inventory-20261208]
+    paths:
+      - '.github/workflows/pp-d1-studio-preview.yml'
+      - 'workers/pop-peel-downloads/studio-d1-*.mjs'
+      - 'workers/pop-peel-downloads/studio-d1/migrations/*.sql'
+      - 'public/pop-peel-studio/creative-freebies.js'
+      - 'public/pop-peel-studio/pp-studio-api.js'
   workflow_dispatch:
 permissions: {}
 concurrency:
   group: pp-studio-d1-isolated-preview
   cancel-in-progress: false
 jobs:
+  creative-freebies-unit:
+    if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'qa/pp-d1-inventory-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test D1 admin API, Creative Freebies writes and import validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs
+          node --check workers/pop-peel-downloads/studio-d1-api.mjs
+          node --check workers/pop-peel-downloads/studio-d1-import.mjs
+          node --check public/pop-peel-studio/pp-studio-api.js
+          node --check public/pop-peel-studio/creative-freebies.js
   preview:
     if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/qa/pp-d1-inventory-20261208'
     runs-on: ubuntu-latest
