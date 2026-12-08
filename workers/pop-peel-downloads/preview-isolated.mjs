@@ -20,3 +20,5 @@ if (check) args.push("--help");
 const result = spawnSync(process.execPath, args, {cwd:dir,stdio:"inherit"});
 if (result.error) throw result.error;
 process.exitCode = result.status ?? 1;
+
+// Trigger a fresh Workers Build after the Preview command configuration change.
