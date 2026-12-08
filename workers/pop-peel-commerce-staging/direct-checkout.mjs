@@ -21,7 +21,7 @@ export function createDirectCheckout({prepare, persist, stripeFetch = fetch, sec
     const session = await response.json();
     const url = new URL(session.url);
     if (session.livemode !== false || !/^cs_test_/.test(session.id || "") || url.origin !== "https://checkout.stripe.com" || url.username || url.password || session.amount_total !== order.total_cents || session.currency !== "usd") throw Error("Invalid Stripe session");
-    if (await persist({order_id:order.order_id,stripe_session_id:session.id}) !== true) throw Error("Session not persisted");
+    if (await persist({order_id:order.order_id,request_id:selection.request_id,stripe_session_id:session.id,total_cents:session.amount_total,currency:session.currency,live:session.livemode}) !== true) throw Error("Session not persisted");
     return {url:url.href};
   };
 }
