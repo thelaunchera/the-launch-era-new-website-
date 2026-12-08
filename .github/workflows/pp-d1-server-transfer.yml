@@ -1,0 +1,30 @@
+name: Pop Peel D1 server transfer
+on:
+  push:
+    branches: [qa/pp-d1-inventory-20261208]
+    paths: ['.github/workflows/pp-d1-server-transfer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  transfer:
+    if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/qa/pp-d1-inventory-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check migration credentials without revealing values
+        env:
+          DATABASE_URL: ${{ secrets.PP_STUDIO_MIGRATION_DATABASE_URL }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$DATABASE_URL" || { echo "::error::PP_STUDIO_MIGRATION_DATABASE_URL missing"; exit 1; }
+          test -n "$CF_TOKEN"
+          test -n "$CF_ACCOUNT"
+          echo "Migration credentials available"
+      - name: Validate existing importer
+        run: node --test workers/pop-peel-downloads/studio-d1-import.test.mjs
