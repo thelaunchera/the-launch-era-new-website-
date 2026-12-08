@@ -6,6 +6,12 @@
 - **Verification:** Six PR workflows passed, including Worker compile, CORS/gating tests, static route QA and Pages build. Code QA is **not** real Stripe Checkout, Webhook delivery, database migration, R2 read, Resend acceptance or public Safari purchase.
 - **Blocking before merging/enabling LIVE:** Integrate and verify production Neon RPC migrations from #1000 with the verified `pp_worker` role; verify existing Cloudflare Worker production secrets and R2 binding; register Stripe LIVE webhook to the existing Worker with correct signing secret; certify Resend and all mixed-product entitlements; verify deployed HTTP and purchase without unauthorized customer charges. Legacy Supabase/Make must remain until commercial replacement is verified.
 
+## 2026-12-08 — Authenticated Stripe TEST readiness (PR #1007)
+- Preview-only GET `/internal/stripe-test-readiness` reuses existing bearer-authenticated Neon readiness and returns fixed missing configuration identifiers only after successful Neon identity verification. Production returns 404; no payment, email, R2 or database writes. Configuration readiness is not signed-event certification. Runtime pending.
+
+## 2026-12-08 — Stripe TEST Preview health isolation (PR #1007)
+- Preview GET/HEAD `/health` reports process availability without accessing R2; storage remains disabled. Production health and webhook signature gates unchanged. HTTP 200 is not proof of Neon or Stripe readiness. Runtime verification pending.
+
 ## 2026-12-08 — Commerce webhook isolated on existing Worker instead of second contingency Worker (stacked PR)
 - **Observed:** Commerce candidate PR #1000 contains `pop-peel-contingency` config and a TEST host for migration rehearsal (`ep-mute-frost`). The certified existing Worker Preview (#1003/#1005) uses preproduction (`ep-lucky-haze`), where `pp_confirm_verified_test_checkout` exists. Deploying contingency as a separate Worker would unnecessarily duplicate infrastructure and target the wrong test branch.
 - **Controlled change:** Stacked branch based on #1005 uses the original signature verifier from #1000 at the same repository path and plugs only TEST confirmation into the existing `pop-peel-downloads` Worker. Adds explicit Preview-only TEST flags and independent `whsec_` secret gate; no production changes, separate Worker or new Neon functions. Private Stripe signing secret is not stored in repository.
