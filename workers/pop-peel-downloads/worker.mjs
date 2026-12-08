@@ -2,16 +2,29 @@ import { neonReadiness, logNeonConnectivity } from './neon.mjs';
 import { handleStripeTestWebhook } from './stripe-test-webhook.mjs';
 const enc = new TextEncoder();
 async function verifyGitHubActionsIdentity(token){
- if(typeof token!=="string"||token.length>8192)return false;
- const parts=token.split(".");if(parts.length!==3)return false;
- let header,claims;try{header=JSON.parse(new TextDecoder().decode(decode(parts[0])));claims=JSON.parse(new TextDecoder().decode(decode(parts[1])));}catch{return false;}
- if(header.alg!=="RS256"||typeof header.kid!=="string"||claims.iss!=="https://token.actions.githubusercontent.com"||claims.aud!=="pop-peel-preview-readiness"||claims.repository!=="thelaunchera/the-launch-era-new-website-"||claims.ref!=="refs/heads/integrate/pp-stripe-test-existing-worker-20261208"||typeof claims.exp!=="number"||claims.exp<=Date.now()/1000||claims.exp>Date.now()/1000+600||typeof claims.workflow_ref!=="string"||!claims.workflow_ref.startsWith("thelaunchera/the-launch-era-new-website-/.github/workflows/pp-stripe-test-preview-readiness.yml@"))return false;
+ const reject=reason=>({ok:false,reason});
+ if(typeof token!=="string"||token.length>8192)return reject("token_format");
+ const parts=token.split(".");if(parts.length!==3)return reject("jwt_parts");
+ let header,claims;
+ try{header=JSON.parse(new TextDecoder().decode(decode(parts[0])));claims=JSON.parse(new TextDecoder().decode(decode(parts[1])));}catch{return reject("jwt_decode");}
+ if(header.alg!=="RS256"||typeof header.kid!=="string")return reject("jwt_header");
+ if(claims.iss!=="https://token.actions.githubusercontent.com")return reject("issuer");
+ const aud=Array.isArray(claims.aud)?claims.aud:[claims.aud];
+ if(!aud.includes("pop-peel-preview-readiness"))return reject("audience");
+ if(claims.repository!=="thelaunchera/the-launch-era-new-website-")return reject("repository");
+ if(claims.ref!=="refs/heads/integrate/pp-stripe-test-existing-worker-20261208")return reject("ref");
+ if(typeof claims.exp!=="number"||claims.exp<=Date.now()/1000)return reject("expired");
+ if(typeof claims.workflow_ref!=="string"||!claims.workflow_ref.startsWith("thelaunchera/the-launch-era-new-website-/.github/workflows/pp-stripe-test-preview-readiness.yml@"))return reject("workflow_ref");
  try{
-  const response=await fetch("https://token.actions.githubusercontent.com/.well-known/jwks", {headers:{Accept:"application/json"}});
-  if(!response.ok)return false;const jwks=await response.json();const jwk=jwks.keys?.find(k=>k.kid===header.kid&&k.kty==="RSA");if(!jwk)return false;
+  const response=await fetch("https://token.actions.githubusercontent.com/.well-known/jwks",{headers:{Accept:"application/json"}});
+  if(!response.ok)return reject("jwks_http");
+  const jwks=await response.json();
+  const jwk=jwks.keys?.find(k=>k.kid===header.kid&&k.kty==="RSA");
+  if(!jwk)return reject("jwks_kid");
   const key=await crypto.subtle.importKey("jwk",jwk,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
-  return await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,decode(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1]));
- }catch{return false;}
+  const valid=await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,decode(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1]));
+  return valid?{ok:true}:{ok:false,reason:"signature"};
+ }catch{return reject("jwks_or_crypto");}
 }
 
 const allowedOrigins = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
@@ -99,7 +112,8 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  if(url.pathname==="/internal/stripe-test-readiness" && request.method==="GET"){
   if(env.PP_NEON_TARGET!=="preproduction")return json({error:"not_found"},404);
   const bearer=request.headers.get("Authorization")?.replace(/^Bearer /,"")||"";
-  if(!await verifyGitHubActionsIdentity(bearer))return json({error:"forbidden"},403);
+  const identity=await verifyGitHubActionsIdentity(bearer);
+  if(!identity.ok)return json({error:"forbidden",reason:identity.reason},403);
   const result=await logNeonConnectivity(env,{detailed:true});
   if(!result)return json({service:"pop-peel",database:"unavailable"},503);
   const missing=[];
