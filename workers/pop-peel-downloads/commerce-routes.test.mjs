@@ -54,3 +54,13 @@ test("Payment webhook rejects absent signatures before confirming an order",asyn
  const response=await handlePopPeelLiveWebhook(req("/stripe/webhook","POST"),base);
  assert.equal(response.status,400);
 });
+
+test("Mixed-product checkout must fail closed without delivery capability",async()=>{
+ const selection={request_id:"12345678-1234-4234-8234-123456789abc",cards:[{id:"birthday"}],singles:[],packs:[]};
+ const request=new Request("https://downloads.thelaunchera.com/commerce/checkout",{
+   method:"POST",headers:{"Origin":"https://thelaunchera.com","Content-Type":"application/json"},body:JSON.stringify(selection)
+ });
+ const res=await handlePopPeelCommerce(request,base);
+ assert.equal(res.status,503);
+ assert.equal((await res.json()).error,"mixed_product_delivery_unavailable");
+});
