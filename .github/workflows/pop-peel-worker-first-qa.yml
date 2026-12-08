@@ -24,4 +24,5 @@ jobs:
       - run: node --check workers/pop-peel-commerce-staging/neon-adapter.mjs
       - run: node --check workers/pop-peel-commerce-staging/checkout-handler.mjs
       - run: node --check workers/pop-peel-commerce-staging/direct-checkout.mjs
+      - run: node scripts/qa-pp-commerce-inline-syntax.mjs
       - run: node scripts/qa-route-integrity.mjs --static
