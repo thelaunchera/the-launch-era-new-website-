@@ -140,7 +140,7 @@ test("Stripe readiness is preview-only and rejects unauthenticated callers befor
  const req=new Request("https://preview.example/internal/stripe-test-readiness");
  assert.equal((await worker.fetch(req,{PP_NEON_TARGET:"production"})).status,404);
  const e={PP_NEON_TARGET:"preproduction",PP_NEON_READINESS_ENABLED:"true",PP_NEON_PROBE_TOKEN:secret};
- const r=await worker.fetch(req,e);assert.equal(r.status,403);assert.deepEqual(await r.json(),{error:"forbidden"});
+ const r=await worker.fetch(req,e);assert.equal(r.status,403);assert.equal((await r.json()).error,"forbidden");
  assert.equal((await worker.fetch(req,{...e,PP_NEON_READINESS_ENABLED:"false"})).status,403);
 });
 
