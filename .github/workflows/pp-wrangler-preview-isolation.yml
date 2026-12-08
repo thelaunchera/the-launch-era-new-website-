@@ -45,3 +45,5 @@ jobs:
           '
       - name: Confirm Wrangler Preview command is available
         run: npx --no-install wrangler preview --help
+      - name: Check isolated launcher without deployment
+        run: npm run preview:isolated -- --check
