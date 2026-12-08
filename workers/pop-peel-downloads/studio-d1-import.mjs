@@ -50,7 +50,7 @@ function cleanRow(collection,input){
    value=JSON.stringify(value);
   }else if(typeof value==="boolean")value=Number(value);
   if(value!==undefined&&value!==null&&!["string","number"].includes(typeof value))throw Error("invalid_field");
-  if(typeof value==="string"&&value.length>16000)throw Error("field_too_large");
+  if(typeof value==="string"&&new TextEncoder().encode(value).length>(collection==="settings"&&field==="value"?65536:16000))throw Error("field_too_large");
   row[field]=value??null;
  }
  if(collection==="daily"){
