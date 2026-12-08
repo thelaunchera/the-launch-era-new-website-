@@ -42,7 +42,11 @@ jobs:
           import {importNeonAdministrativeExport,administrativeImportCollections} from './studio-d1-import.mjs';
           try {
             const u=new URL(process.env.DATABASE_URL);
-            if(!['ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech','ep-lucky-haze-be1p3uwe-pooler.c-9.us-east-2.aws.neon.tech'].includes(u.hostname)||u.username!=='pp_worker'||u.pathname!=='/neondb')throw Error('source_target_mismatch');
+            if(!['postgresql:','postgres:'].includes(u.protocol))throw Error('invalid_protocol');
+            if(!['ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech','ep-lucky-haze-be1p3uwe-pooler.c-9.us-east-2.aws.neon.tech'].includes(u.hostname))throw Error(u.hostname.startsWith('ep-mute-hall-be5h4hlz')?'production_branch_selected':'unexpected_neon_host');
+            if(u.username!=='pp_worker')throw Error('wrong_neon_role');
+            if(u.pathname!=='/neondb')throw Error('wrong_neon_database');
+            if(!u.password||!['require','verify-full'].includes(u.searchParams.get('sslmode')))throw Error('invalid_connection_security');
             const sql=neon(process.env.DATABASE_URL);
             const rows=await sql.query('SELECT collection,payload FROM public.pp_export_studio_migration()',[]);
             const base='https://api.cloudflare.com/client/v4/accounts/'+process.env.CF_ACCOUNT+'/d1/database/122690ab-c5c1-4c2e-8838-2898979ccbc5';
