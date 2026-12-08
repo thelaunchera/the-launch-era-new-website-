@@ -3,6 +3,7 @@
   "type": "module",
   "dependencies": {
     "pngjs": "7.0.0",
-    "jpeg-js": "0.4.4"
+    "jpeg-js": "0.4.4",
+    "@neondatabase/serverless": "^1.0.0"
   }
 }
