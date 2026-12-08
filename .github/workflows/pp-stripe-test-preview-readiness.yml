@@ -48,7 +48,6 @@ jobs:
           fi
           echo "PASS: token can read the isolated Preview deployment resource"
       - name: Probe deployed isolated Preview
-        env:
         shell: bash
         run: |
           set -euo pipefail
