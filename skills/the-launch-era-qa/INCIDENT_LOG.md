@@ -1,3 +1,11 @@
+## 2026-12-08 — Card delivery readiness was still coupled to Supabase Storage
+
+- **Cause:** `shop_vintage_card_assets_ready()` queried `storage.objects`, although all 20 required bilingual card assets were already verified in the Cloudflare R2 inventory.
+- **Evidence:** 88 verified card-delivery objects; 20 configured card-artwork rows had matching R2 keys, MIME types, byte counts and SHA-256 hashes. Planner readiness was already true.
+- **Fix:** replaced the Supabase Storage check with the verified R2 registry check; delivery readiness delegates to the corrected check.
+- **QA:** tested on a temporary Neon branch, then applied to production. Production result: card assets=true, card delivery=true, planner delivery=true. Temporary branch deleted.
+- **Safety:** no orders, tokens, assets, prices or live delivery flags changed. Mixed-product checkout remains gated until authenticated private delivery passes for cards, planners and games.
+
 ## 2026-12-08 — Pop & Peel: actual production Neon delivery RPC and pgcrypto restoration (PR #1008)
 - **Executed on production:** Neon project `polished-heart-23570698`, branch `br-bitter-union-be2i11jv`, database `neondb`; created `extensions` schema and installed `pgcrypto` because existing signed receipt/payment functions require `extensions.hmac` and `extensions.digest`.
 - Installed `public.pp_private_order_sticker_library(text)` and `public.pp_authorize_paid_r2_asset(text,text)` in one production transaction from existing reviewed candidate SQL in #1000. Revoked PUBLIC EXECUTE and granted only `pp_worker`; verified ACLs and registered digest/hmac. No customer data, orders, payments or tokens modified or disclosed.
