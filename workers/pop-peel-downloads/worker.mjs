@@ -81,6 +81,14 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
   headers.set("Access-Control-Max-Age","600");
   return new Response(null,{status:204,headers});
  }
+ // Diagnostic is opt-in, Preview-only, and authenticated by the existing readiness endpoint.
+ if(env.PP_NEON_TARGET==="preproduction" && env.PP_NEON_READINESS_ENABLED==="true" && url.pathname==="/internal/neon-readiness" && request.method==="GET"){
+  const result=await neonReadiness(request,env,json);
+  // Log only the outcome of an authenticated query; never log headers, URLs, or errors.
+  if(result.status===200)console.log("pp_neon_connectivity: connected");
+  else if(result.status===503)console.log("pp_neon_connectivity: unavailable");
+  return result;
+ }
  if(env.PP_NEON_TARGET==="preproduction" && url.pathname!=="/internal/neon-readiness")return json({error:"preview_storage_disabled"},503);
  if(url.pathname==="/internal/verify-import"&&request.method==="POST")return verifyImport(request,env,json);
  if(url.pathname==="/internal/neon-readiness"&&request.method==="GET")return neonReadiness(request,env,json);

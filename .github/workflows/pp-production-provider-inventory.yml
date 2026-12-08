@@ -1,0 +1,40 @@
+name: Pop & Peel production provider read-only inventory
+on:
+  push:
+    branches: [qa/pp-neon-integration-20261208]
+    paths:
+      - '.github/workflows/pp-production-provider-inventory.yml'
+permissions: {}
+jobs:
+  inventory:
+    if: github.ref == 'refs/heads/qa/pp-neon-integration-20261208' && github.repository == 'thelaunchera/the-launch-era-new-website-'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect existing Worker deployment and binding metadata
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
+            echo "::error::Existing Cloudflare credential or account binding unavailable"
+            exit 1
+          fi
+          umask 077
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          base="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/pop-peel-downloads"
+          for resource in deployments settings secrets; do
+            status=$(curl --silent --show-error --max-time 25 --proto '=https' --output "$response" --write-out '%{http_code}' --header "Authorization: Bearer $CF_TOKEN" "$base/$resource")
+            echo "Provider $resource HTTP $status"
+            if [ "$status" != 200 ]; then continue; fi
+            if [ "$resource" = deployments ]; then
+              jq -c '[.result.deployments[]? | {id,created_on,versions:[.versions[]? | {version_id,percentage}]}][:3]' "$response"
+            elif [ "$resource" = settings ]; then
+              jq -c '[.result.bindings[]? | select(.name=="PP_NEON_TARGET" or .name=="PP_NEON_READINESS_ENABLED" or .name=="PP_NEON_DATABASE_URL" or .name=="PP_NEON_PROBE_TOKEN" or .name=="ASSETS") | {name,type,expected:(if .name=="PP_NEON_TARGET" then .text=="production" elif .name=="PP_NEON_READINESS_ENABLED" then .text=="true" else null end)}]' "$response"
+            else
+              jq -c '[.result[]? | select(.name=="PP_NEON_DATABASE_URL" or .name=="PP_NEON_PROBE_TOKEN" or .name=="DOWNLOAD_SIGNING_SECRET") | {name,type}]' "$response"
+            fi
+          done

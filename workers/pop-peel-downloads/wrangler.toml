@@ -21,6 +21,9 @@ enabled = false
 [triggers]
 crons = ["17 8 * * *"]
 
+[vars]
+PP_NEON_TARGET = "production"
+
 # Preview bindings deliberately omit R2, production routes and cron.
 [previews]
 r2_buckets = []
@@ -28,3 +31,5 @@ r2_buckets = []
 [previews.vars]
 PP_NEON_TARGET = "preproduction"
 PP_NEON_READINESS_ENABLED = "true"
+
+# Trigger isolated Cloudflare Worker Preview after Preview URLs were enabled.

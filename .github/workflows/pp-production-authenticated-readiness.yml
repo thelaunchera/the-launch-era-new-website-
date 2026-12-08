@@ -1,0 +1,46 @@
+name: Pop & Peel production authenticated readiness (controlled)
+on:
+  push:
+    branches: [qa/pp-neon-integration-20261208]
+    paths:
+      - '.github/workflows/pp-production-authenticated-readiness.yml'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  readiness:
+    if: github.ref == 'refs/heads/qa/pp-neon-integration-20261208' && github.repository == 'thelaunchera/the-launch-era-new-website-'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read-only authenticated production probe
+        shell: bash
+        env:
+          PROBE_TOKEN: ${{ secrets.PP_NEON_PRODUCTION_PROBE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ "${#PROBE_TOKEN}" -lt 32 ]; then
+            echo "::error::Production-specific probe token unavailable; no request sent"
+            exit 1
+          fi
+          umask 077
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          endpoint='https://downloads.thelaunchera.com/internal/neon-readiness'
+          anonymous=$(curl --silent --show-error --max-time 20 --proto '=https' --output /dev/null --write-out '%{http_code}' "$endpoint")
+          case "$anonymous" in
+            403) ;;
+            *) echo "Production anonymous probe HTTP $anonymous; stopped before authenticated request"; exit 1 ;;
+          esac
+          status=$(curl --silent --show-error --max-time 25 --proto '=https' --output "$response" --write-out '%{http_code}' --header "Authorization: Bearer $PROBE_TOKEN" --header "X-PP-Neon-Diagnostic: 1" "$endpoint")
+          echo "Production authenticated readiness HTTP $status"
+          if [ "$status" = 503 ]; then
+            diagnostic=$(jq -r 'if .service == "pop-peel" and .database == "unavailable" then (.diagnostic // "legacy_generic_failure") else "unrecognized_response" end' "$response" 2>/dev/null || echo unrecognized_response)
+            case "$diagnostic" in
+              config_target|config_format|config_protocol|config_host|config_user|config_port|config_database|config_password_missing|config_tls|config_fragment|missing_binding|configuration_error|identity_mismatch|authentication_error|permission_error|database_not_found|connection_error|connection_or_driver_error|legacy_generic_failure|unrecognized_response) echo "Safe diagnostic: $diagnostic" ;;
+              *) echo "Safe diagnostic: unrecognized_response" ;;
+            esac
+            exit 1
+          fi
+          test "$status" = 200
+          jq -e '. == {"service":"pop-peel","database":"connected"}' "$response" >/dev/null
+          echo "PASS: authenticated production Worker to Neon readiness"

@@ -1,0 +1,42 @@
+name: Pop & Peel authenticated Preview readiness
+on:
+  push:
+    branches: [fix/pp-wrangler-preview-pin-20261208]
+    paths:
+      - '.github/workflows/pp-preview-authenticated-readiness.yml'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  readiness:
+    if: github.ref == 'refs/heads/fix/pp-wrangler-preview-pin-20261208' && github.repository == 'thelaunchera/the-launch-era-new-website-'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Probe existing isolated Worker
+        env:
+          PROBE_TOKEN: ${{ secrets.PP_NEON_PROBE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$PROBE_TOKEN" ]; then
+            echo "::error::Existing PP_NEON_PROBE_TOKEN is not available to this GitHub workflow"
+            exit 1
+          fi
+          umask 077
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          status=$(curl --silent --show-error --max-time 25 --proto '=https' --output "$response" --write-out '%{http_code}' --header "Authorization: Bearer $PROBE_TOKEN" 'https://fix-pp-wrangler-preview-pin-20261208-pop-peel-downloads.thelaunchera.workers.dev/internal/neon-readiness')
+          echo "Preview readiness HTTP $status"
+          if [ "$status" != 200 ]; then
+            # Never print response bodies, URLs, credentials, or arbitrary error text.
+            if [ "$status" = 503 ]; then
+              code=$(jq -r 'if .error == "unavailable" then "probe_binding_missing_or_invalid" elif .service == "pop-peel" and .database == "unavailable" then (.diagnostic // "legacy_generic_failure") else "unrecognized_response" end' "$response" 2>/dev/null || echo unrecognized_response)
+              case "$code" in
+                probe_binding_missing_or_invalid|missing_binding|configuration_error|config_target|config_format|config_protocol|config_host|config_user|config_port|config_database|config_password_missing|config_tls|config_fragment|authentication_error|permission_error|database_not_found|identity_mismatch|connection_error|connection_or_driver_error|legacy_generic_failure|unrecognized_response) echo "Safe diagnostic: $code" ;;
+                *) echo "Safe diagnostic: unrecognized_response" ;;
+              esac
+            fi
+            exit 1
+          fi
+          jq -e '. == {"service":"pop-peel","database":"connected"}' "$response" >/dev/null
+          echo "PASS: authenticated Worker to Neon readiness"
