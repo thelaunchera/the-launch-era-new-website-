@@ -31,5 +31,8 @@ r2_buckets = []
 [previews.vars]
 PP_NEON_TARGET = "preproduction"
 PP_NEON_READINESS_ENABLED = "true"
+PP_COMMERCE_MODE = "TEST"
+PP_DATABASE_IS_STAGING = "true"
+PP_STAGING_WEBHOOK = "true"
 
 # Trigger isolated Cloudflare Worker Preview after Preview URLs were enabled.
