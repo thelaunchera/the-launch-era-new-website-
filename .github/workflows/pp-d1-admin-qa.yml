@@ -1,4 +1,4 @@
-name: Pop Peel Studio D1 administrative integration QA — Supabase bridge
+name: Pop Peel Studio D1 administrative integration QA — Supabase bridge run 2
 on:
   push:
     branches: [qa/pp-d1-inventory-20261208, feat/pp-studio-d1-supabase-auth-bridge-v4]
