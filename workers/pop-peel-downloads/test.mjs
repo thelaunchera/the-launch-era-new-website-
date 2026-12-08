@@ -15,6 +15,29 @@ async function token(claims){
 }
 const claims=()=>({aud:"pop-peel-downloads",key:"fixture.png",exp:Math.floor(Date.now()/1000)+300});
 test("health and default deny",async()=>{assert.equal((await call("/health")).status,200);assert.equal((await call("/")).status,403);assert.equal((await call("/download")).status,403);assert.equal(reads,0);});
+
+test("D1 Studio API and version probe are exposed only with explicit preview D1 binding",async()=>{
+ const preview={PP_NEON_TARGET:"preproduction",PP_STUDIO_D1_PREVIEW_ENABLED:"true",STUDIO_DB:{}};
+ const version=await call("/__pp_d1_preview_version",preview);
+ assert.equal(version.status,200);
+ assert.deepEqual(await version.json(),{service:"pop-peel-downloads-studio-d1-preview",revision:"pp-d1-preview-20261208-r3"});
+ const denied=await call("/studio/api/v1/setting?key=pp_calendar_probe",preview);
+ assert.equal(denied.status,403);
+ assert.deepEqual(await denied.json(),{error:"admin_authorization_required"});
+ const noBinding=await call("/__pp_d1_preview_version",{PP_NEON_TARGET:"preproduction",PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
+ assert.equal(noBinding.status,503);
+ assert.deepEqual(await noBinding.json(),{error:"preview_storage_disabled"});
+ const noFlag=await call("/__pp_d1_preview_version",{PP_NEON_TARGET:"preproduction",STUDIO_DB:{}});
+ assert.equal(noFlag.status,503);
+ const production=await call("/__pp_d1_preview_version",{...preview,PP_NEON_TARGET:"production"});
+ assert.notEqual(production.status,200);
+});
+test("Studio preview CORS preflight is handled by the D1 API, not the download endpoint",async()=>{
+ const response=await worker.fetch(new Request("https://downloads.thelaunchera.com/studio/api/v1/creative-resources",{method:"OPTIONS",headers:{Origin:"https://thelaunchera.com","Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"Authorization, Content-Type"}}),{PP_NEON_TARGET:"preproduction",PP_STUDIO_D1_PREVIEW_ENABLED:"true",STUDIO_DB:{}});
+ assert.equal(response.status,204);
+ assert.equal(response.headers.get("Access-Control-Allow-Origin"),"https://thelaunchera.com");
+});
+
 test("valid signed download",async()=>{const res=await call("/download?token="+await token(claims()));assert.equal(res.status,200);assert.equal(await res.text(),"fixture");assert.match(res.headers.get("content-disposition"),/attachment/);});
 test("expired, wrong audience, tampered and missing secret",async()=>{const before=reads;for(const c of [{...claims(),exp:1},{...claims(),aud:"other"}])assert.equal((await call("/download?token="+await token(c))).status,403);const t=await token(claims());assert.equal((await call("/download?token="+t.replace(/^[A-Za-z]/,x=>x==="A"?"B":"A"))).status,403);assert.equal((await call("/download?token="+t,{ASSETS:env.ASSETS})).status,503);assert.equal(reads,before);});
 test("missing object and unsupported method",async()=>{assert.equal((await call("/download?token="+await token({...claims(),key:"missing.png"}))).status,404);assert.equal((await call("/download",env,"POST")).status,405);});
