@@ -1,0 +1,43 @@
+name: Pop Peel D1 administrative provisioning
+on:
+  push:
+    branches: [qa/pp-d1-inventory-20261208]
+    paths: ['.github/workflows/pp-d1-provision.yml']
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: pp-studio-d1-provision
+  cancel-in-progress: false
+jobs:
+  provision:
+    if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/qa/pp-d1-inventory-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Reuse or create exactly pp-studio
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CF_TOKEN"
+          [[ "$CF_ACCOUNT" =~ ^[a-fA-F0-9]{32}$ ]]
+          umask 077
+          tmp=$(mktemp)
+          trap 'rm -f "$tmp"' EXIT
+          base="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/d1/database"
+          lookup() {
+            curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CF_TOKEN" "$base?name=pp-studio&per_page=100" -o "$tmp"
+            jq -e '.success == true and (.result | type == "array")' "$tmp" >/dev/null
+            jq -r '[.result[] | select(.name=="pp-studio")] | if length>1 then error("duplicate") else .[0].uuid // empty end' "$tmp"
+          }
+          id=$(lookup)
+          if [ -z "$id" ]; then
+            status=$(curl -sS --max-time 25 --proto '=https' -o "$tmp" -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' -X POST "$base" --data '{"name":"pp-studio"}')
+            echo "Create pp-studio HTTP $status"
+            id=$(lookup)
+          fi
+          [[ "$id" =~ ^[a-f0-9-]{36}$ ]]
+          echo "Verified pp-studio database UUID: $id"
+          jq -c '[.result[] | select(.name=="pp-studio") | {name,uuid,file_size,num_tables}]' "$tmp"
