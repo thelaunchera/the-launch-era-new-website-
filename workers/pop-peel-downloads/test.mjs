@@ -128,3 +128,10 @@ test("Stripe TEST signed webhook confirms only preproduction RPC; never sends em
  const replay=await handleStripeTestWebhook(request(body),e,config);
  assert.equal(replay.status,200);assert.equal(recorded.length,2);
 });
+
+ test("Preview health is independent of private storage and preserves isolation",async()=>{
+ const e={PP_NEON_TARGET:"preproduction",ASSETS:{list(){throw Error("must not access R2")}}};
+ const r=await worker.fetch(new Request("https://preview.example/health"),e);
+ assert.equal(r.status,200);assert.deepEqual(await r.json(),{service:"Pop & Peel Studio",status:"online",environment:"preview",storage:"disabled"});
+ assert.equal((await worker.fetch(new Request("https://preview.example/download"),e)).status,503);
+ });

@@ -1,3 +1,6 @@
+## 2026-12-08 — Stripe TEST Preview health isolation (PR #1007)
+- Preview GET/HEAD `/health` reports process availability without accessing R2; storage remains disabled. Production health and webhook signature gates unchanged. HTTP 200 is not proof of Neon or Stripe readiness. Runtime verification pending.
+
 ## 2026-12-08 — Commerce webhook isolated on existing Worker instead of second contingency Worker (stacked PR)
 - **Observed:** Commerce candidate PR #1000 contains `pop-peel-contingency` config and a TEST host for migration rehearsal (`ep-mute-frost`). The certified existing Worker Preview (#1003/#1005) uses preproduction (`ep-lucky-haze`), where `pp_confirm_verified_test_checkout` exists. Deploying contingency as a separate Worker would unnecessarily duplicate infrastructure and target the wrong test branch.
 - **Controlled change:** Stacked branch based on #1005 uses the original signature verifier from #1000 at the same repository path and plugs only TEST confirmation into the existing `pop-peel-downloads` Worker. Adds explicit Preview-only TEST flags and independent `whsec_` secret gate; no production changes, separate Worker or new Neon functions. Private Stripe signing secret is not stored in repository.

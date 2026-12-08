@@ -90,6 +90,7 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
   else if(result.status===503)console.log("pp_neon_connectivity: unavailable");
   return result;
  }
+ if(env.PP_NEON_TARGET==="preproduction" && url.pathname==="/health" && ["GET","HEAD"].includes(request.method))return json({service:"Pop & Peel Studio",status:"online",environment:"preview",storage:"disabled"});
  // Stripe TEST is accepted ONLY in an explicitly gated isolated preproduction Preview.
  // Production remains fail-closed; no LIVE checkout, email, or R2 entitlement.
  if(url.pathname==="/stripe/webhook")return handleStripeTestWebhook(request,env);
