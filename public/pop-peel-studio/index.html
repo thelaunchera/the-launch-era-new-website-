@@ -127,6 +127,9 @@
 <script src="/pop-peel-studio/pp-studio-d1-migrate.js?v=20261208-d1"></script>
 <script>
 'use strict';
+if(location.hostname==='qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev'){
+ window.PP_STUDIO_D1_API_BASE='https://qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev/studio/api/v1/';
+}else{window.PP_STUDIO_D1_API_BASE='';}
 const URL_API='https://ulmjngflopipcradglno.supabase.co',KEY='sb_publishable_e-XpnRQoCN0smH3mWH4oyQ_sFIdh_9u';
 const $=s=>document.querySelector(s), el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=String(txt);return e};
 const login=$('#login'),app=$('#app'),view=$('#view'),editor=$('#editor');let sb=null,user=null,tab='dashboard',edit=null,epoch=0,cache={},notificationChannel=null,unreadNotifications=0;
@@ -740,8 +743,8 @@ async function studioSetting(key){
  if(!['pop_peel_instagram_calendar','pop_peel_product_roadmap'].includes(key))return studioSettingFresh(key);
  return studioCachedRead('setting:'+key,()=>studioSettingFresh(key));
 }
-async function studioSettingFresh(key){const {data,error}=await sb.from('studio_settings').select('value').eq('key',key).maybeSingle();if(error)throw error;return data?.value}
-async function saveStudioSetting(key,value){const {error}=await sb.from('studio_settings').upsert({key,value},{onConflict:'key'});if(error)throw error;clearStudioReads()}
+async function studioSettingFresh(key){if(window.PPStudioApi?.enabled()){const {data,error}=await sb.auth.getSession();if(error||!data.session)throw Error('Sesión administrativa requerida');return (await window.PPStudioApi.getSetting(data.session,key)).value}const {data,error}=await sb.from('studio_settings').select('value').eq('key',key).maybeSingle();if(error)throw error;return data?.value}
+async function saveStudioSetting(key,value){if(window.PPStudioApi?.enabled()){const {data,error}=await sb.auth.getSession();if(error||!data.session)throw Error('Sesión administrativa requerida');await window.PPStudioApi.saveSetting(data.session,key,value);clearStudioReads();return}const {error}=await sb.from('studio_settings').upsert({key,value},{onConflict:'key'});if(error)throw error;clearStudioReads()}
 function studioMetrics(values,parent=view){const m=el('div','metrics');for(const [n,l] of values){const d=el('div','metric');d.append(el('strong','',n),el('small','',l));m.append(d)}parent.append(m);return m}
 function studioCopy(label,value){return button(label,async()=>{try{await navigator.clipboard.writeText(value);message('#notice','Copiado.','ok')}catch{message('#notice','Selecciona el texto y cópialo manualmente.')}})}
 function studioQuick(parent,links){const g=el('div','studio-quick');for(const [label,key] of links)g.append(button(label,()=>goStudio(key)));parent.append(g)}
