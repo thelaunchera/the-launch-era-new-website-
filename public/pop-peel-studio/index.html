@@ -165,7 +165,7 @@ async function globalSearchRead(){return Promise.allSettled([
  studioCachedRead('global:orders',()=>read('orders','id,customer_id,status,total_cents,created_at')),
  studioCachedRead('global:products',()=>read('products')),
  studioCachedRead('global:card-designs',async()=>{const {data,error}=await sb.from('shop_card_design_catalog').select('design_id,title_en,title_es,category,collection,status');if(error)throw error;return data||[]}),
- studioCachedRead('global:email-templates',async()=>{const {data,error}=await sb.from('studio_settings').select('key,value').or('key.like.pop_peel_%email_draft_%,key.eq.pop_peel_sticker_drop_campaign,key.eq.pop_peel_promo_email_campaign');if(error)throw error;return data||[]}),
+ studioCachedRead('global:email-templates',async()=>{if(window.PPStudioApi?.enabled()){const {data,error}=await sb.auth.getSession();if(error||!data.session)throw Error('Sesión administrativa requerida');return (await window.PPStudioApi.emailTemplates(data.session)).items||[]}const {data,error}=await sb.from('studio_settings').select('key,value').or('key.like.pop_peel_%email_draft_%,key.eq.pop_peel_sticker_drop_campaign,key.eq.pop_peel_promo_email_campaign');if(error)throw error;return data||[]}),
  studioCachedRead('global:games',()=>studioSettingFresh('pop_peel_games_catalog'))
 ])}
 async function runGlobalSearch(){const run=++globalSearchRun,root=$('#studioSearchResults'),input=$('#studioSearch'),original=input.value.trim(),q=globalNormalize(original);root.replaceChildren();if(!user||!q)return;
