@@ -1,6 +1,19 @@
 import { neonReadiness, logNeonConnectivity } from './neon.mjs';
 import { handleStripeTestWebhook } from './stripe-test-webhook.mjs';
 const enc = new TextEncoder();
+async function verifyGitHubActionsIdentity(token){
+ if(typeof token!=="string"||token.length>8192)return false;
+ const parts=token.split(".");if(parts.length!==3)return false;
+ let header,claims;try{header=JSON.parse(new TextDecoder().decode(decode(parts[0])));claims=JSON.parse(new TextDecoder().decode(decode(parts[1])));}catch{return false;}
+ if(header.alg!=="RS256"||typeof header.kid!=="string"||claims.iss!=="https://token.actions.githubusercontent.com"||claims.aud!=="pop-peel-preview-readiness"||claims.repository!=="thelaunchera/the-launch-era-new-website-"||claims.ref!=="refs/heads/integrate/pp-stripe-test-existing-worker-20261208"||typeof claims.exp!=="number"||claims.exp<=Date.now()/1000||claims.exp>Date.now()/1000+600||typeof claims.workflow_ref!=="string"||!claims.workflow_ref.startsWith("thelaunchera/the-launch-era-new-website-/.github/workflows/pp-stripe-test-preview-readiness.yml@"))return false;
+ try{
+  const response=await fetch("https://token.actions.githubusercontent.com/.well-known/jwks", {headers:{Accept:"application/json"}});
+  if(!response.ok)return false;const jwks=await response.json();const jwk=jwks.keys?.find(k=>k.kid===header.kid&&k.kty==="RSA");if(!jwk)return false;
+  const key=await crypto.subtle.importKey("jwk",jwk,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
+  return await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,decode(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1]));
+ }catch{return false;}
+}
+
 const allowedOrigins = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
 function responseHeaders(request){
  const h=new Headers({"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Vary":"Origin"});
@@ -85,8 +98,10 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  // Preview-only Stripe configuration diagnostic; reuse authenticated Neon probe.
  if(url.pathname==="/internal/stripe-test-readiness" && request.method==="GET"){
   if(env.PP_NEON_TARGET!=="preproduction")return json({error:"not_found"},404);
-  const readiness=await neonReadiness(request,env,json);
-  if(readiness.status!==200)return readiness;
+  const bearer=request.headers.get("Authorization")?.replace(/^Bearer /,"")||"";
+  if(!await verifyGitHubActionsIdentity(bearer))return json({error:"forbidden"},403);
+  const result=await logNeonConnectivity(env,{detailed:true});
+  if(!result)return json({service:"pop-peel",database:"unavailable"},503);
   const missing=[];
   if(env.PP_COMMERCE_MODE!=="TEST")missing.push("commerce_mode");
   if(env.PP_DATABASE_IS_STAGING!=="true")missing.push("staging_database");
