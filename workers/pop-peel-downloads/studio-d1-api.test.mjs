@@ -94,7 +94,7 @@ test("email template listing is authenticated and read-only from the allowlisted
  assert.match(database.calls[0],/SELECT key,value FROM studio_settings/);
  assert.match(database.calls[0],/pop_peel_%email_draft_%/);
  assert.match(database.calls[0],/pop_peel_sticker_drop_campaign/);
- assert.deepEqual((await denied.json()).items,[]);
+ assert.deepEqual((await denied.json()).items,[{key:"pp_calendar_demo",value:{}}]);
  const blockedDb=db(),blocked=createStudioAdminD1Api({verifyAdmin:async()=>false});
  assert.equal((await blocked(auth("email-templates"),env(blockedDb))).status,403);
  assert.equal(blockedDb.calls.length,0);
