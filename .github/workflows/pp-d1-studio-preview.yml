@@ -68,7 +68,7 @@ jobs:
           if [[ "$has_template_column" != "true" ]]; then
             curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"ALTER TABLE studio_creative_resources ADD COLUMN email_template_id TEXT"}' "$api/query" -o "$response"
             jq -e '.success == true and all(.result[]; .success == true)' "$response" >/dev/null
-            curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"INSERT OR IGNORE INTO studio_schema_migrations VALUES (''003'',datetime(''now''))"}' "$api/query" -o "$response"
+            curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d "{\"sql\":\"INSERT OR IGNORE INTO studio_schema_migrations VALUES ('003',datetime('now'))\"}" "$api/query" -o "$response"
             jq -e '.success == true and all(.result[]; .success == true)' "$response" >/dev/null
           fi
           curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"PRAGMA table_info(studio_creative_resources)"}' "$api/query" -o "$response"
