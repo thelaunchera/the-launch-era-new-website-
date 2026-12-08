@@ -21,11 +21,24 @@ jobs:
           test -n "$CF_TOKEN"
           [[ "$CF_ACCOUNT" =~ ^[a-fA-F0-9]{32}$ ]]
           api="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/d1/database/122690ab-c5c1-4c2e-8838-2898979ccbc5"
-          sql="SELECT 'settings' AS collection, count(*) AS actual,23 AS expected FROM studio_settings UNION ALL SELECT 'daily',count(*),9 FROM pp_analytics_daily_archive UNION ALL SELECT 'instagram',count(*),1 FROM pp_instagram_snapshot UNION ALL SELECT 'resend_summary',count(*),1 FROM email_analytics_snapshot UNION ALL SELECT 'metricool_approvals',count(*),1 FROM studio_metricool_approvals UNION ALL SELECT 'metricool_posts',count(*),44 FROM studio_metricool_posts UNION ALL SELECT 'creatives',count(*),5 FROM studio_creative_resources"
           reply=$(mktemp)
           trap 'rm -f "$reply"' EXIT
-          jq -cn --arg sql "$sql" '{sql:$sql}' | curl -fsS --max-time 30 --proto '=https' -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data-binary @- "$api/query" -o "$reply"
-          jq -e '.success == true and all(.result[]; .success == true)' "$reply" >/dev/null
-          jq '.result[].results' "$reply"
-          jq -r '[.result[].results[].actual] | add | "Actual total: \(.)"' "$reply"
-          jq -e '[.result[].results[]] | length==7 and all(.[]; .actual==.expected)' "$reply" >/dev/null
+          total=0
+          failed=0
+          for entry in studio_settings:23 pp_analytics_daily_archive:9 pp_instagram_snapshot:1 email_analytics_snapshot:1 studio_metricool_approvals:1 studio_metricool_posts:44 studio_creative_resources:5; do
+            table=${entry%:*}
+            expected=${entry#*:}
+            status=$(jq -cn --arg sql "SELECT count(*) AS actual FROM $table" '{sql:$sql,params:[]}' | curl -sS --max-time 30 --proto '=https' -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data-binary @- "$api/query" -o "$reply" -w '%{http_code}')
+            if [[ "$status" != 200 ]] || ! jq -e '.success == true and all(.result[]; .success == true)' "$reply" >/dev/null; then
+              echo "::error::$table HTTP $status"
+              jq -c '[.errors[]? | {code,message}]' "$reply" || true
+              failed=1
+              continue
+            fi
+            actual=$(jq -er '.result[0].results[0].actual | numbers' "$reply")
+            echo "$table: $actual / $expected"
+            total=$((total+actual))
+            if [[ "$actual" != "$expected" ]]; then failed=1; fi
+          done
+          echo "Observed total: $total / 84"
+          exit "$failed"
