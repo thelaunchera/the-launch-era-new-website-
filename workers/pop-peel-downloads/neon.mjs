@@ -1,17 +1,25 @@
 // Pop & Peel only. Edge-safe Neon HTTP adapter.
 // Secrets belong in Cloudflare Worker bindings, never source or browser code.
-const EXPECTED_HOSTS = new Set([
-  "ep-mute-hall-be5h4hlz.c-9.us-east-2.aws.neon.tech",
-  "ep-mute-hall-be5h4hlz-pooler.c-9.us-east-2.aws.neon.tech",
-]);
+// Only Pop & Peel's verified compute hosts. Preview must opt in explicitly.
+const NEON_HOSTS = {
+  production: new Set([
+    "ep-mute-hall-be5h4hlz.c-9.us-east-2.aws.neon.tech",
+    "ep-mute-hall-be5h4hlz-pooler.c-9.us-east-2.aws.neon.tech",
+  ]),
+  preproduction: new Set([
+    "ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech",
+  ]),
+};
 const encoder = new TextEncoder();
 
-export function validatePopPeelNeonUrl(value) {
+export function validatePopPeelNeonUrl(value, target = "production") {
+  const hosts = NEON_HOSTS[target];
+  if (!hosts) throw Error("Neon target mismatch");
   if (typeof value !== "string" || value.length > 4096) throw Error("Neon connection unavailable");
   let url;
   try { url = new URL(value); } catch { throw Error("Neon connection unavailable"); }
   if (!["postgresql:", "postgres:"].includes(url.protocol) ||
-      !EXPECTED_HOSTS.has(url.hostname) || url.port ||
+      !hosts.has(url.hostname) || url.username !== "pp_worker" || url.port ||
       url.pathname !== "/neondb" || !url.username || !url.password ||
       !["require", "verify-full"].includes(url.searchParams.get("sslmode") || "") ||
       url.hash) throw Error("Neon target mismatch");
@@ -19,7 +27,7 @@ export function validatePopPeelNeonUrl(value) {
 }
 
 export function createPopPeelNeonQuery(env, neonFactory) {
-  const connection = validatePopPeelNeonUrl(env?.PP_NEON_DATABASE_URL);
+  const connection = validatePopPeelNeonUrl(env?.PP_NEON_DATABASE_URL, env?.PP_NEON_TARGET ?? "production");
   let sqlPromise;
   const getSql = () => {
     if (!sqlPromise) sqlPromise = (neonFactory
@@ -58,7 +66,7 @@ export async function neonReadiness(request, env, json, options = {}) {
   try {
     const query = createPopPeelNeonQuery(env, options.neonFactory);
     const result = await query("select current_database() as name, current_user as role");
-    if (result.rows?.length !== 1 || result.rows[0]?.name !== "neondb") throw Error("Unexpected database");
+    if (result.rows?.length !== 1 || result.rows[0]?.name !== "neondb" || result.rows[0]?.role !== "pp_worker") throw Error("Unexpected database");
     // No database identity, credentials, table contents, or customer data in the response.
     return json({service:"pop-peel",database:"connected"},200);
   } catch {
