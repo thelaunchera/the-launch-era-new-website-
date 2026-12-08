@@ -1,0 +1,34 @@
+name: Pop & Peel Stripe TEST Preview readiness
+on:
+  push:
+    branches: [integrate/pp-stripe-test-existing-worker-20261208]
+    paths: ['.github/workflows/pp-stripe-test-preview-readiness.yml']
+permissions: {}
+jobs:
+  readiness:
+    if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/integrate/pp-stripe-test-existing-worker-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Probe deployed isolated Preview
+        env:
+          PROBE_TOKEN: ${{ secrets.PP_NEON_PROBE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base='https://bd92dbca-pop-peel-downloads.thelaunchera.workers.dev'
+          umask 077
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          status=$(curl -sS --max-time 25 --proto '=https' -o "$response" -w '%{http_code}' "$base/health")
+          echo "Preview health HTTP $status"
+          [ "$status" = 200 ]
+          jq -e '.environment=="preview" and .storage=="disabled" and .status=="online"' "$response" >/dev/null
+          [ -n "$PROBE_TOKEN" ] || { echo "::error::Existing probe token unavailable"; exit 1; }
+          status=$(curl -sS --max-time 25 --proto '=https' -o "$response" -w '%{http_code}' -H "Authorization: Bearer $PROBE_TOKEN" "$base/internal/stripe-test-readiness")
+          echo "Stripe readiness HTTP $status"
+          jq -r '(.missing // [])[] | select(.=="commerce_mode" or .=="staging_database" or .=="staging_webhook" or .=="stripe_test_signing_secret")' "$response" 2>/dev/null || true
+          jq -r '.diagnostic // empty | select(IN("missing_binding","configuration_error","config_target","config_format","config_protocol","config_host","config_user","config_port","config_database","config_password_missing","config_tls","config_fragment","authentication_error","permission_error","database_not_found","identity_mismatch","connection_error","connection_or_driver_error"))' "$response" 2>/dev/null || true
+          [ "$status" = 200 ]
+          jq -e '.database=="connected" and .configuration=="ready" and .missing==[]' "$response" >/dev/null
+          echo "PASS: authenticated configuration readiness; signed delivery not yet certified"
