@@ -1,0 +1,16 @@
+{
+  "name": "pop-peel-downloads",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-30",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": false,
+  "previews": {
+    "r2_buckets": [],
+    "vars": {
+      "PP_NEON_TARGET": "preproduction",
+      "PP_NEON_READINESS_ENABLED": "true"
+    }
+  }
+}
