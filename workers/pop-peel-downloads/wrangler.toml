@@ -28,3 +28,5 @@ r2_buckets = []
 [previews.vars]
 PP_NEON_TARGET = "preproduction"
 PP_NEON_READINESS_ENABLED = "true"
+
+# Trigger isolated Cloudflare Worker Preview after Preview URLs were enabled.
