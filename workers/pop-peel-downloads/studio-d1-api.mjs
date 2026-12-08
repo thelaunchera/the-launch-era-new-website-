@@ -1,3 +1,4 @@
+import {permittedStudioSetting,importAdministrativeBatch} from "./studio-d1-import.mjs";
 // Pop & Peel Studio administrative D1 API. No payments, customer records or delivery.
 const LEGACY_ORIGIN = "https://ulmjngflopipcradglno.supabase.co";
 const PUBLIC_KEY = "sb_publishable_e-XpnRQoCN0smH3mWH4oyQ_sFIdh_9u"; // Existing public Studio key, never a secret.
@@ -7,7 +8,7 @@ const isoDay = /^\d{4}-\d{2}-\d{2}$/;
 const response = (data, status=200, headers={}) => Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff",...headers}});
 const clampLimit = value => Math.min(50,Math.max(1,Number.isSafeInteger(Number(value))?Number(value):20));
 const asJson = v => { try{return typeof v==="string"?JSON.parse(v):v;}catch{return null;} };
-const safeKey = key => typeof key==="string" && key.length<=140 && /^(?:pp_calendar_|pp_content_|pp_creative_|pp_campaign_draft_|studio_ui_)[a-z0-9_-]+$/.test(key);
+const safeKey = permittedStudioSetting;
 const fail = (status,error,h)=>response({error},status,h);
 const defaultFetch = (...args)=>fetch(...args);
 const authHeaders = token => ({apikey:PUBLIC_KEY,Authorization:"Bearer "+token,"Cache-Control":"no-store"});
@@ -49,6 +50,18 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
     const route=url.pathname.slice("/studio/api/v1/".length);
     const db=env.STUDIO_DB;
     try{
+      if(route==="import"&&request.method==="POST"){
+        const body=await limitedJson(request);
+        try{
+          const result=await importAdministrativeBatch(db,body);
+          return response(result,200,cors);
+        }catch(error){
+          const code=String(error?.message||"");
+          if(["invalid_import_batch","invalid_import_row","unexpected_private_column","unsafe_setting","unsafe_resend_metrics","invalid_json_field","invalid_field","field_too_large","invalid_daily_summary","invalid_resend_summary_id","wrong_instagram_brand","wrong_metricool_brand","invalid_creative_metadata","invalid_creative_id"].includes(code))
+            return fail(400,code,cors);
+          return fail(503,"studio_d1_import_unavailable",cors);
+        }
+      }
       if(route==="settings"&&request.method==="GET"){
         const limit=clampLimit(url.searchParams.get("limit")),prefix=url.searchParams.get("prefix")||"pp_calendar_";
         if(!safeKey(prefix+"x"))return fail(400,"invalid_prefix",cors);
