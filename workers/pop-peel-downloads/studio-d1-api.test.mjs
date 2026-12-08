@@ -86,3 +86,16 @@ test("draft writes are scoped to calendar/campaign/creative and never touch comm
  assert.equal(good.status,200);
  assert.match(database.calls[0],/^INSERT INTO studio_drafts/);
 });
+
+test("email template listing is authenticated and read-only from the allowlisted D1 settings",async()=>{
+ const database=db(),handler=createStudioAdminD1Api({verifyAdmin:authorized});
+ const denied=await handler(auth("email-templates"),{...env(database),PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
+ assert.equal(denied.status,200);
+ assert.match(database.calls[0],/SELECT key,value FROM studio_settings/);
+ assert.match(database.calls[0],/pop_peel_%email_draft_%/);
+ assert.match(database.calls[0],/pop_peel_sticker_drop_campaign/);
+ assert.deepEqual((await denied.json()).items,[]);
+ const blockedDb=db(),blocked=createStudioAdminD1Api({verifyAdmin:async()=>false});
+ assert.equal((await blocked(auth("email-templates"),env(blockedDb))).status,403);
+ assert.equal(blockedDb.calls.length,0);
+});
