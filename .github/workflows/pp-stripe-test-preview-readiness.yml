@@ -63,7 +63,7 @@ jobs:
           [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] && [ -n "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]
           oidc_response=$(mktemp)
           trap 'rm -f "$response" "$oidc_response"' EXIT
-          oidc_status=$(curl -sS --max-time 20 -o "$oidc_response" -w '%{http_code}' -H "Authorization: Bearer $OIDC_REQUEST_TOKEN" "${OIDC_REQUEST_URL}&audience=pop-peel-preview-readiness")
+          oidc_status=$(curl -sS --max-time 20 -o "$oidc_response" -w '%{http_code}' -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=pop-peel-preview-readiness")
           [ "$oidc_status" = 200 ]
           oidc=$(jq -r '.value' "$oidc_response")
           [ -n "$oidc" ] && [ "$oidc" != "null" ]

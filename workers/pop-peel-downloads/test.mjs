@@ -141,7 +141,7 @@ test("Stripe readiness is preview-only and rejects unauthenticated callers befor
  assert.equal((await worker.fetch(req,{PP_NEON_TARGET:"production"})).status,404);
  const e={PP_NEON_TARGET:"preproduction",PP_NEON_READINESS_ENABLED:"true",PP_NEON_PROBE_TOKEN:secret};
  const r=await worker.fetch(req,e);assert.equal(r.status,403);assert.deepEqual(await r.json(),{error:"forbidden"});
- assert.equal((await worker.fetch(req,{...e,PP_NEON_READINESS_ENABLED:"false"})).status,404);
+ assert.equal((await worker.fetch(req,{...e,PP_NEON_READINESS_ENABLED:"false"})).status,403);
 });
 
 test("Stripe TEST readiness rejects static probe-token auth and accepts no unsigned identity",async()=>{
