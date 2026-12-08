@@ -3,20 +3,41 @@ on:
   push:
     branches: [integrate/pp-stripe-test-existing-worker-20261208]
     paths: ['.github/workflows/pp-stripe-test-preview-readiness.yml']
-permissions: {}
+permissions:
+  contents: read
 jobs:
   readiness:
     if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/integrate/pp-stripe-test-existing-worker-20261208'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 8
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned Wrangler
+        working-directory: workers/pop-peel-downloads
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Reconcile only existing Stripe TEST Preview probe secret
+        working-directory: workers/pop-peel-downloads
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROBE_TOKEN: ${{ secrets.PP_NEON_PROBE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ "${#PROBE_TOKEN}" -ge 32 ]
+          printf '%s' "$PROBE_TOKEN" | npx --no-install wrangler preview secret put PP_NEON_PROBE_TOKEN --config wrangler.preview.json --worker-name pop-peel-downloads --name integrate-pp-stripe-test-existing-worker-202
       - name: Probe deployed isolated Preview
         env:
           PROBE_TOKEN: ${{ secrets.PP_NEON_PROBE_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
-          base='https://bd92dbca-pop-peel-downloads.thelaunchera.workers.dev'
+          base='https://integrate-pp-stripe-test-existing-worker-202-pop-peel-downloads.thelaunchera.workers.dev'
           umask 077
           response=$(mktemp)
           trap 'rm -f "$response"' EXIT
