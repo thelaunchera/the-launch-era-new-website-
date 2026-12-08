@@ -25,7 +25,7 @@ jobs:
           test -n "$DATABASE_URL" || { echo "::error::PP_STUDIO_MIGRATION_DATABASE_URL missing"; exit 1; }
           test -n "$CF_TOKEN"
           test -n "$CF_ACCOUNT"
-          echo "Migration credentials available"
+          echo "Migration credentials available; retry with bounded administrative JSON support"
       - name: Validate existing importer
         run: node --test workers/pop-peel-downloads/studio-d1-import.test.mjs
 
@@ -58,7 +58,7 @@ jobs:
               return data.result;
             }
             if((await request('')).name!=='pp-studio')throw Error('destination_mismatch');
-            const db={prepare(statement){return {bind(...params){return {statement,params,async first(){return (await request('/query',{sql:statement,params}))[0].results[0]}}}}},async batch(items){return request('/query',items.map(i=>({sql:i.statement,params:i.params})))}};
+            const db={prepare(statement){return {bind(...params){return {statement,params,async first(){return (await request('/query',{sql:statement,params}))[0].results[0]}}}}},async batch(items){const results=[];for(const i of items)results.push(...await request('/query',{sql:i.statement,params:i.params}));return results}};
             let total=0;
             for(const collection of administrativeImportCollections){
               let offset=0;
