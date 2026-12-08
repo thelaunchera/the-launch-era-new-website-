@@ -5,13 +5,13 @@
   'use strict';
   const api=()=>global.PPStudioApi;
   const descriptions=[
-    {name:'settings',table:'studio_settings',select:'key,value'},
-    {name:'daily',table:'pp_analytics_daily_archive',select:'day,page_views,sessions,product_views,add_to_cart,checkouts,freebies'},
-    {name:'instagram',table:'pp_instagram_snapshot',select:'account,period_start,period_end,synced_at,metrics'},
-    {name:'resend_summary',table:'email_analytics_snapshot',select:'id,synced_at,metrics'},
-    {name:'metricool_approvals',table:'pp_metricool_approval_queue',select:'id,brand_key,source_url,title,scheduled_date,format,language,caption,asset_url,status,metricool_post_id,notion_sync_status,created_at,updated_at'},
-    {name:'metricool_posts',table:'pp_metricool_post_snapshot',select:'id,brand_key,metricool_brand_id,metricool_post_id,metricool_post_uuid,notion_page_id,title,caption,scheduled_at,timezone,status,media_urls,instagram_url,is_draft,auto_publish,synced_at'},
-    {name:'creatives',table:'pp_creative_freebie_resources',select:'product,language,title,description,category,source_url,cover_url,access_verified,rights_verified,published,archived,updated_at'}
+    {name:'settings',order:'key',table:'studio_settings',select:'key,value'},
+    {name:'daily',order:'day',table:'pp_analytics_daily_archive',select:'day,page_views,sessions,product_views,add_to_cart,checkouts,freebies'},
+    {name:'instagram',order:'account',table:'pp_instagram_snapshot',select:'account,period_start,period_end,synced_at,metrics'},
+    {name:'resend_summary',order:'id',table:'email_analytics_snapshot',select:'id,synced_at,metrics'},
+    {name:'metricool_approvals',order:'id',table:'pp_metricool_approval_queue',select:'id,brand_key,source_url,title,scheduled_date,format,language,caption,asset_url,status,metricool_post_id,notion_sync_status,created_at,updated_at'},
+    {name:'metricool_posts',order:'id',table:'pp_metricool_post_snapshot',select:'id,brand_key,metricool_brand_id,metricool_post_id,metricool_post_uuid,notion_page_id,title,caption,scheduled_at,timezone,status,media_urls,instagram_url,is_draft,auto_publish,synced_at'},
+    {name:'creatives',order:'product',table:'pp_creative_freebie_resources',select:'product,language,title,description,category,source_url,cover_url,access_verified,rights_verified,published,archived,updated_at'}
   ];
   const allowedSettings=new Set(['pop_peel_content_progress','pop_peel_instagram_calendar','pop_peel_product_roadmap','pop_peel_email_strategy']);
   const safeSetting=key=>typeof key==='string'&&(
@@ -39,7 +39,7 @@
     for(const entry of descriptions.filter(x=>selected.includes(x.name))){
       let offset=0,read=0,imported=0,skipped=0;
       for(let page=0;page<200;page++){
-        const {data,error}=await sb.from(entry.table).select(entry.select).range(offset,offset+9);
+        const {data,error}=await sb.from(entry.table).select(entry.select).order(entry.order,{ascending:true}).range(offset,offset+9);
         if(error)throw Error('Cannot read '+entry.table+'; no source records were removed');
         const original=Array.isArray(data)?data:[];
         if(!original.length)break;
