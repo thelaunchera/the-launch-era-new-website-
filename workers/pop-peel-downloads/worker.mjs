@@ -1,4 +1,5 @@
 import { neonReadiness, logNeonConnectivity } from './neon.mjs';
+import { handleStripeTestWebhook } from './stripe-test-webhook.mjs';
 const enc = new TextEncoder();
 const allowedOrigins = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
 function responseHeaders(request){
@@ -89,6 +90,9 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
   else if(result.status===503)console.log("pp_neon_connectivity: unavailable");
   return result;
  }
+ // Stripe TEST is accepted ONLY in an explicitly gated isolated preproduction Preview.
+ // Production remains fail-closed; no LIVE checkout, email, or R2 entitlement.
+ if(url.pathname==="/stripe/webhook")return handleStripeTestWebhook(request,env);
  if(env.PP_NEON_TARGET==="preproduction" && url.pathname!=="/internal/neon-readiness")return json({error:"preview_storage_disabled"},503);
  if(url.pathname==="/internal/verify-import"&&request.method==="POST")return verifyImport(request,env,json);
  if(url.pathname==="/internal/neon-readiness"&&request.method==="GET")return neonReadiness(request,env,json);
