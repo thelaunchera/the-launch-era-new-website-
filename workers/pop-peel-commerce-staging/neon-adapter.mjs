@@ -1,26 +1,44 @@
 // Inject a server-side PostgreSQL query function. No database credentials reach browsers.
 export function createNeonAdapter(query) {
   return {
+    async catalog() {
+      const r=await query("select public.pp_public_checkout_catalog() as snapshot",[]);
+      const v=r.rows[0]?.snapshot;
+      return typeof v==="string"?JSON.parse(v):v;
+    },
+    async quotePromotion({code,singles=[],packs=[],expected_total}) {
+      const r=await query("select public.pp_quote_checkout_promotion($1::text,$2::text[],$3::text[],$4::integer) as quote",[code,singles,packs,expected_total]);
+      const v=r.rows[0]?.quote;
+      return typeof v==="string"?JSON.parse(v):v;
+    },
+    async stageGifts({request_id,auto_gifts}) {
+      const r=await query("select public.pp_stage_live_auto_gifts($1::uuid,$2::jsonb) as staged",[request_id,JSON.stringify(auto_gifts)]);
+      return [true,"true","t"].includes(r.rows[0]?.staged);
+    },
+    async setContext({order_id,request_id,locale,marketing_consent,analytics_context}) {
+      const r=await query("select public.pp_set_live_checkout_context($1::uuid,$2::uuid,$3::text,$4::boolean,$5::jsonb) as saved",[order_id,request_id,locale,marketing_consent,JSON.stringify(analytics_context||{})]);
+      return [true,"true","t"].includes(r.rows[0]?.saved);
+    },
     async prepare(s, {live=false}={}) {
       if (typeof live !== "boolean") throw Error("Invalid checkout mode");
       if (!Number.isSafeInteger(s.expected_total) || s.expected_total < 89 || s.expected_total > 100000) throw Error("Invalid subtotal");
       const args=[s.request_id,s.singles ?? [],s.packs ?? [],JSON.stringify(s.cards ?? []),s.planners ?? [],s.expected_total];
       const fn=live?"pp_prepare_live_checkout":"pp_prepare_test_checkout";
       const result=await query("select public."+fn+"($1::uuid,$2::text[],$3::text[],$4::jsonb,$5::text[],$6::integer,$7::text[],$8::text,$9::boolean) as quote",[...args,s.games??[],s.promo_code??"",s.wedding_bundle===true]);
-      return result.rows[0]?.quote;
+      const v=result.rows[0]?.quote;return typeof v==="string"?JSON.parse(v):v;
     },
     async persist({order_id,request_id,stripe_session_id,total_cents,currency,live}) {
       if (typeof live!=="boolean" || !(live?/^cs_live_[A-Za-z0-9]+$/:/^cs_test_[A-Za-z0-9]+$/).test(stripe_session_id || "")) throw Error("Wrong Stripe mode");
       const result=await query("select public.pp_bind_stripe_session($1::uuid,$2::uuid,$3::text,$4::integer,$5::text,$6::boolean) as bound",[order_id,request_id,stripe_session_id,total_cents,currency,live]);
-      return result.rows[0]?.bound===true;
+      return [true,"true","t"].includes(result.rows[0]?.bound);
     },
     async confirm({event_id,order_id,session_id,payment_intent,amount_total,currency,email}) {
       const r=await query("select public.pp_confirm_verified_live_checkout($1::text,$2::uuid,$3::text,$4::text,$5::integer,$6::text,$7::text) as result",[event_id,order_id,session_id,payment_intent,amount_total,currency,email]);
-      return r.rows[0]?.result;
+      const v=r.rows[0]?.result;return typeof v==="string"?JSON.parse(v):v;
     },
     async finish({order_id,message_id}) {
       const r=await query("select public.pp_finish_verified_live_delivery($1::uuid,$2::text) as finished",[order_id,message_id]);
-      return r.rows[0]?.finished===true;
+      return [true,"true","t"].includes(r.rows[0]?.finished);
     }
   };
 }
