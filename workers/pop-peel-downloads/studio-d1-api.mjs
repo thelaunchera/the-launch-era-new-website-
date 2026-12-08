@@ -65,7 +65,7 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
           return response(result,200,cors);
         }catch(error){
           const code=String(error?.message||"");
-          if(["invalid_import_batch","invalid_import_row","unexpected_private_column","unsafe_setting","unsafe_resend_metrics","invalid_json_field","invalid_field","field_too_large","invalid_daily_summary","invalid_resend_summary_id","wrong_instagram_brand","wrong_metricool_brand","invalid_creative_metadata","invalid_creative_id"].includes(code))
+          if(["invalid_import_batch","invalid_import_row","unexpected_private_column","unsafe_setting","unsafe_resend_metrics","unsafe_summary_metrics","invalid_json_field","invalid_field","field_too_large","invalid_daily_summary","invalid_resend_summary_id","wrong_instagram_brand","wrong_metricool_brand","invalid_creative_metadata","invalid_creative_id"].includes(code))
             return fail(400,code,cors);
           return fail(503,"studio_d1_import_unavailable",cors);
         }
