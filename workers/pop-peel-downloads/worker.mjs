@@ -1,3 +1,4 @@
+// QA build trigger: existing Workers Builds Preview must publish the D1-bound r3 guard.
 import {studioAdminD1Api} from "./studio-d1-api.mjs";
 import { neonReadiness, logNeonConnectivity } from './neon.mjs';
 const enc = new TextEncoder();
