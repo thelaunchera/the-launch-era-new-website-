@@ -12,6 +12,7 @@ on:
       - 'workers/pop-peel-downloads/wrangler.toml'
       - 'workers/pop-peel-downloads/studio-d1/migrations/*.sql'
       - 'public/pop-peel-studio/creative-freebies.js'
+      - 'public/pop-peel-studio/games-manager.js'
       - 'public/pop-peel-studio/pp-studio-api.js'
       - 'public/pop-peel-studio/index.html'
       - 'workers/pop-peel-downloads/wrangler.preview.json'
@@ -56,6 +57,7 @@ jobs:
           node --check workers/pop-peel-downloads/worker.mjs
           node --check public/pop-peel-studio/pp-studio-api.js
           node --check public/pop-peel-studio/creative-freebies.js
+          node --check public/pop-peel-studio/games-manager.js
           node - <<'JS'
           const fs=require('node:fs');
           const html=fs.readFileSync('public/pop-peel-studio/index.html','utf8');
