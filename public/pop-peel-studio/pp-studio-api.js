@@ -26,6 +26,8 @@
   global.PPStudioApi=Object.freeze({
     enabled:()=>Boolean(endpoint()),
     listSettings:(session,prefix='pp_calendar_',after='')=>request('settings?'+new URLSearchParams({prefix,after}),{session}),
+    getSetting:(session,key)=>request('setting?'+new URLSearchParams({key}),{session}),
+    summaries:(session)=>request('summaries',{session}),
     saveSetting:(session,key,value)=>request('settings',{method:'POST',session,body:{key,value}}),
     listDrafts:(session,kind='calendar',before='')=>request('drafts?'+new URLSearchParams({kind,...(before?{before}:{})}),{session}),
     saveDraft:(session,kind,title,payload,id)=>request('drafts',{method:'POST',session,body:{kind,title,payload,...(id?{id}:{})}}),
