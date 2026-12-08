@@ -1,4 +1,4 @@
-import { neonReadiness } from './neon.mjs';
+import { neonReadiness, logNeonConnectivity } from './neon.mjs';
 const enc = new TextEncoder();
 const allowedOrigins = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
 function responseHeaders(request){
@@ -72,7 +72,7 @@ export async function cleanupIncoming(bucket, now=Date.now()){
  return deleted;
 }
 
-export default {async scheduled(_event,env,ctx){ctx.waitUntil(cleanupIncoming(env.ASSETS));},async fetch(request,env){
+export default {async scheduled(_event,env,ctx){ctx.waitUntil(cleanupIncoming(env.ASSETS));ctx.waitUntil(logNeonConnectivity(env));},async fetch(request,env){
  const url=new URL(request.url);
  const headers=responseHeaders(request);
  const json=(data,status=200)=>Response.json(data,{status,headers});
