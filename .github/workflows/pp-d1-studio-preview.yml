@@ -63,6 +63,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install Worker test dependencies
+        working-directory: workers/pop-peel-downloads
+        run: npm install --no-audit --no-fund
       - name: Validate administrative API security and isolated binding
         shell: bash
         run: |
@@ -120,7 +123,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npm install --no-audit --no-fund
           npm run preview:isolated -- --check
       - name: Verify connected Cloudflare Workers Builds branch Preview and D1 guard
         shell: bash
