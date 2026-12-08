@@ -13,6 +13,7 @@ on:
       - 'workers/pop-peel-downloads/studio-d1/migrations/*.sql'
       - 'public/pop-peel-studio/creative-freebies.js'
       - 'public/pop-peel-studio/pp-studio-api.js'
+      - 'public/pop-peel-studio/index.html'
       - 'workers/pop-peel-downloads/wrangler.preview.json'
   pull_request:
     branches: [qa/pp-d1-inventory-20261208]
@@ -26,6 +27,7 @@ on:
       - 'workers/pop-peel-downloads/studio-d1/migrations/*.sql'
       - 'public/pop-peel-studio/creative-freebies.js'
       - 'public/pop-peel-studio/pp-studio-api.js'
+      - 'public/pop-peel-studio/index.html'
   workflow_dispatch:
 permissions: {}
 concurrency:
@@ -54,6 +56,11 @@ jobs:
           node --check workers/pop-peel-downloads/worker.mjs
           node --check public/pop-peel-studio/pp-studio-api.js
           node --check public/pop-peel-studio/creative-freebies.js
+          node - <<'JS'
+          const fs=require('node:fs');
+          const html=fs.readFileSync('public/pop-peel-studio/index.html','utf8');
+          if(!html.includes("PP_STUDIO_D1_PAGES_PREVIEW='qa-pp-d1-inventory-20261208.the-launch-era-new-website.pages.dev'")||!html.includes("PP_STUDIO_D1_API_BASE='https://qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev/studio/api/v1/'")||!html.includes("if(location.hostname===PP_STUDIO_D1_PAGES_PREVIEW)"))process.exit(1);
+          JS
   preview:
     if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/qa/pp-d1-inventory-20261208'
     runs-on: ubuntu-latest
