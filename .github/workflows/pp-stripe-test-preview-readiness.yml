@@ -30,7 +30,9 @@ jobs:
         run: |
           set -euo pipefail
           [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ "${#PROBE_TOKEN}" -ge 32 ]
-          printf '%s' "$PROBE_TOKEN" | npx --no-install wrangler preview secret put PP_NEON_PROBE_TOKEN --config wrangler.preview.json --worker-name pop-peel-downloads --name integrate-pp-stripe-test-existing-worker-202
+          preview='integrate/pp-stripe-test-existing-worker-20261208'
+          npx --no-install wrangler preview secret list --config wrangler.preview.json --worker-name pop-peel-downloads --name "$preview" --json >/dev/null
+          printf '%s' "$PROBE_TOKEN" | npx --no-install wrangler preview secret put PP_NEON_PROBE_TOKEN --config wrangler.preview.json --worker-name pop-peel-downloads --name "$preview"
       - name: Probe deployed isolated Preview
         env:
           PROBE_TOKEN: ${{ secrets.PP_NEON_PROBE_TOKEN }}
