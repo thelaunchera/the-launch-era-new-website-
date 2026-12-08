@@ -1,7 +1,6 @@
+import {createPopPeelNeonQuery} from "./neon.mjs";
 import {permittedStudioSetting,importAdministrativeBatch} from "./studio-d1-import.mjs";
 // Pop & Peel Studio administrative D1 API. No payments, customer records or delivery.
-const LEGACY_ORIGIN = "https://ulmjngflopipcradglno.supabase.co";
-const PUBLIC_KEY = "sb_publishable_e-XpnRQoCN0smH3mWH4oyQ_sFIdh_9u"; // Existing public Studio key, never a secret.
 const ALLOWED_ORIGINS = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const isoDay = /^\d{4}-\d{2}-\d{2}$/;
@@ -11,21 +10,30 @@ const asJson = v => { try{return typeof v==="string"?JSON.parse(v):v;}catch{retu
 const safeKey = permittedStudioSetting;
 const fail = (status,error,h)=>response({error},status,h);
 const defaultFetch = (...args)=>fetch(...args);
-const authHeaders = token => ({apikey:PUBLIC_KEY,Authorization:"Bearer "+token,"Cache-Control":"no-store"});
-async function authenticatedAdmin(request, http=defaultFetch) {
+const AUTH_BASE = "https://ep-lucky-haze-be1p3uwe.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth";
+const AUTH_ISSUER = new URL(AUTH_BASE).origin;
+const decode = value => Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(value.length/4)*4,"=")), c=>c.charCodeAt(0));
+const parse = value => JSON.parse(new TextDecoder().decode(decode(value)));
+export async function authenticatedAdmin(request,http=defaultFetch,env,queryFactory=createPopPeelNeonQuery) {
   const token=request.headers.get("Authorization")?.match(/^Bearer ([-_A-Za-z0-9]+\.[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+)$/)?.[1];
-  if(!token || token.length>8192)return false;
-  const opts={headers:authHeaders(token),signal:AbortSignal.timeout(6000)};
-  const userResponse=await http(LEGACY_ORIGIN+"/auth/v1/user",opts);
-  if(!userResponse.ok)return false;
-  const user=await userResponse.json();
-  if(!UUID.test(user?.id||""))return false;
-  // The user's JWT is forwarded to the existing RLS-protected admin membership query.
-  const endpoint=LEGACY_ORIGIN+"/rest/v1/studio_admins?select=user_id&user_id=eq."+encodeURIComponent(user.id)+"&limit=1";
-  const role=await http(endpoint,opts);
-  if(!role.ok)return false;
-  const admins=await role.json();
-  return Array.isArray(admins)&&admins.length===1&&admins[0]?.user_id===user.id;
+  if(!token || token.length>8192 || env?.PP_NEON_TARGET!=="preproduction")return false;
+  let header,claims,parts;
+  try {
+    parts=token.split(".");header=parse(parts[0]);claims=parse(parts[1]);
+    const now=Math.floor(Date.now()/1000);
+    if(header.alg!=="EdDSA" || typeof header.kid!=="string" || header.crit!==undefined || claims.iss!==AUTH_ISSUER || !UUID.test(claims.sub||"") || !Number.isSafeInteger(claims.exp) || claims.exp<=now || (claims.nbf!==undefined && (!Number.isSafeInteger(claims.nbf)||claims.nbf>now)))return false;
+    if(claims.aud!==undefined && !(claims.aud===AUTH_ISSUER || (Array.isArray(claims.aud)&&claims.aud.includes(AUTH_ISSUER))))return false;
+  } catch {return false;}
+  const keys=await http(AUTH_BASE+"/.well-known/jwks.json",{signal:AbortSignal.timeout(6000),redirect:"error"});
+  if(!keys.ok)throw Error("Identity unavailable");
+  const jwks=await keys.json();
+  const matches=(jwks.keys||[]).filter(k=>k.kid===header.kid&&k.kty==="OKP"&&k.crv==="Ed25519"&&(!k.alg||k.alg==="EdDSA")&&(!k.use||k.use==="sig"));
+  if(matches.length!==1)return false;
+  const key=await crypto.subtle.importKey("jwk",matches[0],{name:"Ed25519"},false,["verify"]);
+  if(!await crypto.subtle.verify("Ed25519",key,decode(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1])))return false;
+  const query=queryFactory(env);
+  const result=await query("SELECT public.pp_is_studio_admin($1) AS allowed",[claims.sub]);
+  return result.rows?.length===1&&result.rows[0].allowed===true;
 }
 
 export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authenticatedAdmin}={}){
@@ -45,7 +53,7 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
     if(env?.PP_STUDIO_D1_PREVIEW_ENABLED!=="true"||env?.PP_NEON_TARGET!=="preproduction"||!env.STUDIO_DB)
       return fail(503,"studio_d1_preview_disabled",cors);
     let authorized=false;
-    try{authorized=await verifyAdmin(request,fetchImpl);}catch{return fail(503,"admin_identity_unavailable",cors);}
+    try{authorized=await verifyAdmin(request,fetchImpl,env);}catch{return fail(503,"admin_identity_unavailable",cors);}
     if(!authorized)return fail(403,"admin_authorization_required",cors);
     const route=url.pathname.slice("/studio/api/v1/".length);
     const db=env.STUDIO_DB;
