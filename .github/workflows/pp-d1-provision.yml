@@ -89,6 +89,14 @@ jobs:
           expected=$(jq -r '.tables | length' /tmp/pp-d1-statements.json)
           test "$expected" -ge 11
           jq -c '.statements[]' /tmp/pp-d1-statements.json | while IFS= read -r statement; do
+            if [[ "$(jq -r . <<< "$statement")" == 'ALTER TABLE studio_creative_resources ADD COLUMN email_template_id TEXT;' ]]; then
+              curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data '{"sql":"PRAGMA table_info(studio_creative_resources)"}' "$base/$db/query" -o /tmp/pp-d1-reply.json
+              jq -e '.success == true and ([.result[]?.success] | all)' /tmp/pp-d1-reply.json >/dev/null
+              if jq -e '[.result[]?.results[]?.name] | any(. == "email_template_id")' /tmp/pp-d1-reply.json >/dev/null; then
+                echo "Creative metadata column already exists; preserving it."
+                continue
+              fi
+            fi
             jq -cn --argjson sql "$statement" '{sql:$sql}' > "$tmp"
             status=$(curl -sS --max-time 25 --proto '=https' -o /tmp/pp-d1-reply.json -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data-binary @"$tmp" "$base/$db/query")
             test "$status" = 200
