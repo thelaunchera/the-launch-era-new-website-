@@ -2345,3 +2345,8 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 
 ## 2026-12-07 — Back control placed on storefront instead of interior pages
 - Owner iPhone screenshots confirmed incorrect placement. Removed main landing control and added bilingual neutral links to cards and planners. No commerce/backend changes. CI and live click-through pending.
+
+
+## 2026-12-08 — Internal Worker Neon connectivity diagnostic (QA pending)
+- Existing scheduled invocation now runs a separate read-only identity query using the existing Neon binding; logs only connected/unavailable. No new route, cron, R2 operation or payment action. Existing cleanup remains unchanged.
+- Runtime verification requires deployed Worker logs; unit tests use injected fixtures and do not certify live connectivity. Preview deployment remains blocked until R2 isolation is verified. Coordinate worker.mjs with PR #996 before merge.
