@@ -73,28 +73,22 @@ export async function neonReadiness(request, env, json, options = {}) {
   if (!env.PP_NEON_PROBE_TOKEN || env.PP_NEON_PROBE_TOKEN.length < 32) return json({error:"unavailable"},503);
   const supplied = request.headers.get("Authorization")?.replace(/^Bearer /, "") || "";
   if (!await sameToken(supplied, env.PP_NEON_PROBE_TOKEN)) return json({error:"forbidden"},403);
-  if (env.PP_NEON_TARGET === "preproduction") {
-    let diagnostic = "connection_or_driver_error";
-    const ok = await logNeonConnectivity(env, {
-      neonFactory: options.neonFactory,
-      log: line => {
-        diagnostic = line.slice("pp_neon_connectivity: ".length);
-        console.log(line);
-      },
-    });
-    return ok
-      ? json({service:"pop-peel",database:"connected"},200)
-      : json({service:"pop-peel",database:"unavailable",diagnostic},503);
-  }
-  try {
-    const query = createPopPeelNeonQuery(env, options.neonFactory);
-    const result = await query("select current_database() as name, current_user as role");
-    if (result.rows?.length !== 1 || result.rows[0]?.name !== "neondb" || result.rows[0]?.role !== "pp_worker") throw Error("Unexpected database");
-    // No database identity, credentials, table contents, or customer data in the response.
-    return json({service:"pop-peel",database:"connected"},200);
-  } catch {
-    return json({service:"pop-peel",database:"unavailable"},503);
-  }
+  // Authenticated callers may opt into fixed diagnostic codes. Ordinary production responses remain unchanged.
+  const detailed = env.PP_NEON_TARGET === "preproduction" ||
+    request.headers.get("X-PP-Neon-Diagnostic") === "1";
+  let diagnostic = "connection_or_driver_error";
+  const ok = await logNeonConnectivity(env, {
+    neonFactory: options.neonFactory,
+    detailed,
+    log: line => {
+      diagnostic = line.slice("pp_neon_connectivity: ".length);
+      console.log(line);
+    },
+  });
+  return ok
+    ? json({service:"pop-peel",database:"connected"},200)
+    : json(detailed ? {service:"pop-peel",database:"unavailable",diagnostic}
+      : {service:"pop-peel",database:"unavailable"},503);
 }
 
 /** Internal scheduled diagnostic; never exposed through a public route. */
@@ -104,7 +98,7 @@ export async function logNeonConnectivity(env, options = {}) {
   if (!env?.PP_NEON_DATABASE_URL) return fail("missing_binding");
   let query;
   try { query = createPopPeelNeonQuery(env, options.neonFactory); }
-  catch (error) { return fail(env.PP_NEON_TARGET === "preproduction" && CONFIG_CODES.has(error?.configCode) ? error.configCode : "configuration_error"); }
+  catch (error) { return fail((options.detailed || env.PP_NEON_TARGET === "preproduction") && CONFIG_CODES.has(error?.configCode) ? error.configCode : "configuration_error"); }
   try {
     const result = await query("select current_database() as name, current_user as role");
     if (result.rows?.length !== 1 || result.rows[0]?.name !== "neondb" || result.rows[0]?.role !== "pp_worker") return fail("identity_mismatch");
