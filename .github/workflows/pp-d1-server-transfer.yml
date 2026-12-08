@@ -49,6 +49,7 @@ jobs:
             if(!u.password||!['require','verify-full'].includes(u.searchParams.get('sslmode')))throw Error('invalid_connection_security');
             const sql=neon(process.env.DATABASE_URL);
             const rows=await sql.query('SELECT collection,payload FROM public.pp_export_studio_migration()',[]);
+            console.log('Source rows: '+rows.length);
             const base='https://api.cloudflare.com/client/v4/accounts/'+process.env.CF_ACCOUNT+'/d1/database/122690ab-c5c1-4c2e-8838-2898979ccbc5';
             const headers={Authorization:'Bearer '+process.env.CF_TOKEN,'Content-Type':'application/json'};
             async function request(path,body){
@@ -61,6 +62,7 @@ jobs:
             const db={prepare(statement){return {bind(...params){return {statement,params,async first(){return (await request('/query',{sql:statement,params}))[0].results[0]}}}}},async batch(items){const results=[];for(const i of items)results.push(...await request('/query',{sql:i.statement,params:i.params}));return results}};
             let total=0;
             for(const collection of administrativeImportCollections){
+              console.log('Starting collection: '+collection);
               let offset=0;
               do {
                 const result=await importNeonAdministrativeExport(db,async()=>({rows}),null,collection,offset);
@@ -71,5 +73,5 @@ jobs:
             }
             if(total!==84)throw Error('total_mismatch');
             console.log('PASS: 84 records imported and reconciled');
-          } catch(e){console.error('Migration failed: '+(/^[a-z_0-9]+$/.test(e.message)?e.message:'connection_or_query_error'));process.exit(1)}
+          } catch(e){console.error('Migration failed: '+(/^[a-zA-Z_0-9]+$/.test(e.message)?e.message:'connection_or_query_error'));process.exit(1)}
           JS
