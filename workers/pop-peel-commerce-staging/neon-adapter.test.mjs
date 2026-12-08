@@ -30,3 +30,19 @@ test("LIVE confirmation and finalization call restricted functions only",async()
  assert.equal(got.paid,true);assert.equal(await adapter.finish({order_id:id,message_id:"email_foo"}),true);
  assert.match(called[0],/pp_confirm_verified_live_checkout/);assert.match(called[1],/pp_finish_verified_live_delivery/);
 });
+
+test("Neon catalog uses restricted read-only RPC",async()=>{
+ const a=createNeonAdapter(async(q)=>{assert.match(q,/pp_public_checkout_catalog/);return {rows:[{snapshot:{status:{checkout_enabled:true}}}]}});
+ assert.equal((await a.catalog()).status.checkout_enabled,true);
+});
+test("promotion quote does not trust client discount",async()=>{
+ const a=createNeonAdapter(async(q,params)=>{assert.match(q,/pp_quote_checkout_promotion/);assert.equal(params[3],199);return {rows:[{quote:{valid:true,discount_cents:10}}]}});
+ assert.equal((await a.quotePromotion({code:"DEMO",singles:[],packs:[],expected_total:199})).discount_cents,10);
+});
+test("checkout context and gift intentions use restricted functions",async()=>{
+ const sql=[];
+ const a=createNeonAdapter(async(q)=>{sql.push(q);return {rows:[{staged:true,saved:true}]}});
+ assert.equal(await a.stageGifts({request_id:id,auto_gifts:[]}),true);
+ assert.equal(await a.setContext({order_id:id,request_id:id,locale:"en",marketing_consent:false,analytics_context:{}}),true);
+ assert.match(sql[0],/pp_stage_live_auto_gifts/);assert.match(sql[1],/pp_set_live_checkout_context/);
+});
