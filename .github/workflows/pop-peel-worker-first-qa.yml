@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'workers/pop-peel-downloads/**'
+      - 'workers/pop-peel-commerce-staging/**'
       - '.github/workflows/pop-peel-worker-first-qa.yml'
 permissions:
   contents: read
@@ -19,4 +20,5 @@ jobs:
         working-directory: workers/pop-peel-downloads
       - run: node --test workers/pop-peel-downloads/test.mjs
       - run: node --test workers/pop-peel-downloads/neon.test.mjs
+      - run: node --test workers/pop-peel-commerce-staging/direct-checkout.test.mjs
       - run: node scripts/qa-route-integrity.mjs --static
