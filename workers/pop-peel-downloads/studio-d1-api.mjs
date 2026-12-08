@@ -50,6 +50,14 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
     const route=url.pathname.slice("/studio/api/v1/".length);
     const db=env.STUDIO_DB;
     try{
+      if(route==="import-status"&&request.method==="GET"){
+        const tables=["studio_settings","pp_analytics_daily_archive","pp_instagram_snapshot","email_analytics_snapshot","studio_metricool_approvals","studio_metricool_posts","studio_creative_resources"];
+        const results=await db.batch(tables.map(table=>db.prepare("SELECT COUNT(*) AS total FROM "+table)));
+        if(!Array.isArray(results)||results.length!==tables.length||results.some(x=>x.success===false))throw Error("D1 unavailable");
+        const counts={};
+        tables.forEach((name,i)=>{counts[name]=Number(results[i].results?.[0]?.total??0);});
+        return response({collections:counts,source:"d1_admin_only"},200,cors);
+      }
       if(route==="import"&&request.method==="POST"){
         const body=await limitedJson(request);
         try{
