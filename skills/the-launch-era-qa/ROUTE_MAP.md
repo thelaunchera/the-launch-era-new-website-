@@ -7,6 +7,12 @@
 - Paid sticker library/asset endpoints use server-only `pp_private_order_sticker_library` and `pp_authorize_paid_r2_asset`. They do not replace or certify the mixed cards/planners/games download library. Do not remove legacy access before full delivery migration.
 - **Release status:** code in PR #1008 stacked on #1007/#1005; source QA passed, not yet merged/deployed in production, not certified for Stripe LIVE or delivery. Coordinate #1000 Neon SQL and provider-side webhook before activation.
 
+## 2026-12-08 — Authenticated Stripe TEST readiness (PR #1007)
+- Preview-only GET `/internal/stripe-test-readiness` reuses existing bearer-authenticated Neon readiness and returns fixed missing configuration identifiers only after successful Neon identity verification. Production returns 404; no payment, email, R2 or database writes. Configuration readiness is not signed-event certification. Runtime pending.
+
+## 2026-12-08 — Stripe TEST Preview health isolation (PR #1007)
+- Preview GET/HEAD `/health` reports process availability without accessing R2; storage remains disabled. Production health and webhook signature gates unchanged. HTTP 200 is not proof of Neon or Stripe readiness. Runtime verification pending.
+
 ## 2026-12-08 — Pop & Peel signed Stripe TEST webhook on existing Worker (stacked PR, not production)
 - Existing `pop-peel-downloads` Worker Preview only: `POST /stripe/webhook` forwards raw signed Stripe TEST event to `pp_confirm_verified_test_checkout` on Neon preproduction branch `br-steep-morning-bete4vig`. It uses the already-certified Preview `PP_NEON_DATABASE_URL` and existing `pp_worker` least-privilege account; preproduction hostname `ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech`. No new Worker, database branch, credentials or production secrets.
 - Route requires all Preview-only flags `PP_NEON_TARGET=preproduction`, `PP_COMMERCE_MODE=TEST`, `PP_DATABASE_IS_STAGING=true`, `PP_STAGING_WEBHOOK=true`, and private `STRIPE_TEST_WEBHOOK_SECRET`. It verifies Stripe signature, TEST mode, order, amount and currency and rejects unsigned/malformed events. TEST receives **no** send-email, fulfillment or R2 callbacks. If the private Stripe TEST signing secret is absent the endpoint remains HTTP 503; do not put the secret in Git.
