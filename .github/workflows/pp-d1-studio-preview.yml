@@ -51,8 +51,8 @@ jobs:
           curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" -o "$response"
           jq -e '.success == true and .result.name == "pp-studio"' "$response" >/dev/null
           curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"SELECT name FROM sqlite_master WHERE type=\u0027table\u0027 AND name NOT LIKE \u0027sqlite_%\u0027 AND name <> \u0027_cf_KV\u0027 ORDER BY name"}' "$api/query" -o "$response"
-          jq -e '.success == true and ([.result[]?.results[]?.name] | length) == 8' "$response" >/dev/null
-          echo "D1 schema verified: eight administrative tables"
+          jq -e '.success == true and ([.result[]?.results[]?.name] | length) == 11' "$response" >/dev/null
+          echo "D1 schema verified: eleven administrative tables"
       - name: Preview deployment awaits existing token's Workers Preview edit scope
         if: github.event_name != 'workflow_dispatch'
         run: echo '::notice::D1 schema and API verified. Existing Cloudflare token can manage D1 but Workers Preview deploy returned No access to specified resource. Automated production deployment deliberately blocked.'
