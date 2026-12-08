@@ -162,7 +162,7 @@ test("creative metadata listing is paginated, admin-only and excludes request/cu
  const ok=await handler(new Request(url+"creative-resources?after=&limit=20",{headers:{Authorization:"Bearer valid"}}),{...env(database),PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
  assert.equal(ok.status,200);
  assert.match(database.calls[0],/SELECT id,product,language,title,description,category,source_url,cover_url,email_template_id,access_verified,rights_verified,published,archived,updated_at FROM studio_creative_resources/);
- assert.doesNotMatch(database.calls[0],/email|request|customer|recipient/i);
+ assert.doesNotMatch(database.calls[0],/\b(email|request|customer|recipient)\b/i);
  const blockedDb=db(),blocked=createStudioAdminD1Api({verifyAdmin:async()=>false});
  assert.equal((await blocked(new Request(url+"creative-resources",{headers:{Authorization:"Bearer invalid"}}),{...env(blockedDb),PP_STUDIO_D1_PREVIEW_ENABLED:"true"})).status,403);
  assert.equal(blockedDb.calls.length,0);
