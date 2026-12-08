@@ -13,22 +13,13 @@ const fail = (status,error,h)=>response({error},status,h);
 const defaultFetch = (...args)=>fetch(...args);
 const SUPABASE_URL = "https://ulmjngflopipcradglno.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_e-XpnRQoCN0smH3mWH4oyQ_sFIdh_9u";
-const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
-const isoDay = /^\\d{4}-\\d{2}-\\d{2}$/;
-const response = (data, status=200, headers={}) => Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff",...headers}});
-const clampLimit = value => Math.min(50,Math.max(1,Number.isSafeInteger(Number(value))?Number(value):20));
-const asJson = v => { try{return typeof v==="string"?JSON.parse(v):v;}catch{return null;} };
-const safeKey = permittedStudioSetting;
-const fail = (status,error,h)=>response({error},status,h);
-const defaultFetch = (...args)=>fetch(...args);
-
 /**
  * Validate the existing Pop & Peel Studio Supabase session without changing
  * its login provider. Then map its verified email to the already-authorized
  * Neon Auth identity. No identity is created, modified, or granted access.
  */
 export async function authenticatedAdmin(request,http=defaultFetch,env,queryFactory=createPopPeelNeonQuery) {
-  const token=request.headers.get("Authorization")?.match(/^Bearer ([-_A-Za-z0-9]+\\.[-_A-Za-z0-9]+\\.[-_A-Za-z0-9]+)$/)?.[1];
+  const token=request.headers.get("Authorization")?.match(/^Bearer ([-_A-Za-z0-9]+\.[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+)$/)?.[1];
   if(!token || token.length>8192 || env?.PP_NEON_TARGET!=="preproduction")return false;
   const supabaseUrl=env?.PP_SUPABASE_URL||SUPABASE_URL;
   const publishableKey=env?.PP_SUPABASE_PUBLISHABLE_KEY||SUPABASE_PUBLISHABLE_KEY;
