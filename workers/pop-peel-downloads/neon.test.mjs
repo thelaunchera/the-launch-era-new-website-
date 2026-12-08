@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
-import {createPopPeelNeonQuery, neonReadiness, validatePopPeelNeonUrl} from "./neon.mjs";
+import {createPopPeelNeonQuery, logNeonConnectivity, neonReadiness, validatePopPeelNeonUrl} from "./neon.mjs";
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 const url = "postgresql://pp_worker:fixture-password@ep-mute-hall-be5h4hlz-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require";
 const previewUrl = "postgresql://pp_worker:fixture-password@ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require";
@@ -84,4 +84,13 @@ test("readiness fails closed on wrong database or missing driver connectivity",a
   }
   const mismatch=await neonReadiness(req(token),{...env,PP_NEON_DATABASE_URL:url.replace("mute-hall","other")},reply,{neonFactory:()=>{throw Error("should not run")}});
   assert.equal(mismatch.status,503);
+});
+
+test("internal connectivity diagnostic logs only status and rejects wrong identity", async()=>{
+  const logs=[];
+  const log=value=>logs.push(value);
+  assert.equal(await logNeonConnectivity(env,{log,neonFactory:()=>({query:async()=>[{name:"neondb",role:"pp_worker"}]})}),true);
+  assert.equal(await logNeonConnectivity(env,{log,neonFactory:()=>({query:async()=>[{name:"neondb",role:"neondb_owner"}]})}),false);
+  assert.equal(await logNeonConnectivity(env,{log,neonFactory:()=>{throw Error("secret must not appear");}}),false);
+  assert.deepEqual(logs,["pp_neon_connectivity: connected","pp_neon_connectivity: unavailable","pp_neon_connectivity: unavailable"]);
 });
