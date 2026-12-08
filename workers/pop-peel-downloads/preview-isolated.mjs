@@ -8,7 +8,7 @@ const config = join(dir, "wrangler.preview.json");
 const entry = join(dir, "worker.mjs");
 const pkg = JSON.parse(readFileSync(join(dir, "node_modules/wrangler/package.json"), "utf8"));
 const cfg = JSON.parse(readFileSync(config, "utf8"));
-const expected = {name:"pop-peel-downloads",main:"worker.mjs",compatibility_date:"2026-11-30",compatibility_flags:["nodejs_compat"],workers_dev:false,previews:{r2_buckets:[],vars:{PP_NEON_TARGET:"preproduction",PP_NEON_READINESS_ENABLED:"true"}}};
+const expected = {name:"pop-peel-downloads",main:"worker.mjs",compatibility_date:"2026-11-30",compatibility_flags:["nodejs_compat"],workers_dev:false,previews:{r2_buckets:[],vars:{PP_NEON_TARGET:"preproduction",PP_NEON_READINESS_ENABLED:"true",PP_COMMERCE_MODE:"TEST",PP_DATABASE_IS_STAGING:"true",PP_STAGING_WEBHOOK:"true"}}};
 if (JSON.stringify(cfg) !== JSON.stringify(expected)) throw new Error("Unexpected preview configuration; deployment blocked");
 if (pkg.version !== "4.135.0" || !existsSync(entry)) throw new Error("Wrong Wrangler version or missing Worker entry");
 const bin = join(dir, "node_modules/wrangler", typeof pkg.bin === "string" ? pkg.bin : pkg.bin.wrangler);
