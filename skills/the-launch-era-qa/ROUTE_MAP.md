@@ -1,3 +1,9 @@
+## 2026-12-08 — Pop & Peel Neon environment isolation (PR pending)
+- Existing `pop-peel-downloads` Worker `GET /internal/neon-readiness` retains its bearer-authenticated, disabled-by-default probe. No checkout, R2 download, import, cleanup, routing, or production pricing logic changes.
+- `PP_NEON_TARGET` defaults to `production` and accepts only Pop & Peel production compute hosts; `PP_NEON_TARGET=preproduction` must be set **only in Cloudflare Previews Base** alongside the preproduction-only private `PP_NEON_DATABASE_URL`. Preview host is strictly pinned to `ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech`; production stays pinned to `ep-mute-hall-be5h4hlz`. Unknown targets and cross-target URLs fail closed.
+- Both targets require the login `pp_worker`; readiness verifies `current_database()=neondb` and `current_user=pp_worker`. No database metadata or secrets are returned. Preview token is stored privately. Real Cloudflare preview probe and R2 regression **not yet certified**.
+- Do not merge to main or activate checkout solely on passing code QA; Cloudflare main triggers production deployment. Existing production `PP_NEON_DATABASE_URL` and `DOWNLOAD_SIGNING_SECRET` must remain untouched.
+
 ## 2026-12-07 — Pop & Peel existing Cloudflare Worker → Neon probe (DRAFT PR #999)
 - Existing `pop-peel-downloads` Worker (`downloads.thelaunchera.com`) adds `GET /internal/neon-readiness` on isolated branch `fix/pp-direct-commerce-staging-20261207` only. Disabled by default; bearer-secret authentication required; accepts only the pinned Pop & Peel production Neon compute hostname/database. No Studio or storefront public route changes.
 - Needs Cloudflare private secret `PP_NEON_DATABASE_URL`, private `PP_NEON_PROBE_TOKEN`, and explicit temporary `PP_NEON_READINESS_ENABLED=true` after isolated deployment. No credentials in Git; no customer data returned. Live Worker-to-Neon connection **not yet verified**.
