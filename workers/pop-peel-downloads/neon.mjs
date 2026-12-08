@@ -73,3 +73,19 @@ export async function neonReadiness(request, env, json, options = {}) {
     return json({service:"pop-peel",database:"unavailable"},503);
   }
 }
+
+/** Internal scheduled diagnostic; never exposed through a public route. */
+export async function logNeonConnectivity(env, options = {}) {
+  const log = options.log ?? console.log;
+  if (!env?.PP_NEON_DATABASE_URL) return false;
+  try {
+    const query = createPopPeelNeonQuery(env, options.neonFactory);
+    const result = await query("select current_database() as name, current_user as role");
+    if (result.rows?.length !== 1 || result.rows[0]?.name !== "neondb" || result.rows[0]?.role !== "pp_worker") throw Error("Unexpected identity");
+    log("pp_neon_connectivity: connected");
+    return true;
+  } catch {
+    log("pp_neon_connectivity: unavailable");
+    return false;
+  }
+}
