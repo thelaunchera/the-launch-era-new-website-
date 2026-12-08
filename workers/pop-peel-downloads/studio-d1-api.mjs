@@ -142,7 +142,12 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
           try{
             const u=new URL(value);
             if(u.protocol!=="https:"||u.username||u.password)return false;
-            if(cover)return ["thelaunchera.com","www.thelaunchera.com","pop-peel-previews.thelaunchera.workers.dev","raw.githubusercontent.com"].includes(u.hostname);
+            if(cover){
+              if(["thelaunchera.com","www.thelaunchera.com"].includes(u.hostname))return true;
+              if(u.hostname==="pop-peel-previews.thelaunchera.workers.dev")return /^\/marketing\/email\/[a-f0-9]{64}\.png$/.test(u.pathname);
+              if(u.hostname==="raw.githubusercontent.com")return /^\/thelaunchera\/the-launch-era-new-website-\/[a-f0-9]{40}\/public\/pop-and-peel\/assets\/[a-z0-9-]+\.png$/.test(u.pathname);
+              return false;
+            }
             return ["www.canva.com","canva.com","canva.link","www.notion.so","notion.so","app.notion.com","thelaunchera.notion.site","thelaunchera.com","www.thelaunchera.com"].includes(u.hostname);
           }catch{return false;}
         };
