@@ -61,26 +61,34 @@ jobs:
           curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CF_TOKEN" "$base/$db" -o "$tmp"
           jq -e --arg name 'pp-studio' '.success == true and .result.name == $name' "$tmp" >/dev/null
           # Restrict to the published 001 schema; never run arbitrary SQL from input.
-          migration="workers/pop-peel-downloads/studio-d1/migrations/001.sql"
-          test -s "$migration"
-          python3 - "$migration" > /tmp/pp-d1-statements.json <<'PY'
-          import json, pathlib, sqlite3, sys
-          src=pathlib.Path(sys.argv[1]).read_text()
+          directory="workers/pop-peel-downloads/studio-d1/migrations"
+          test -d "$directory"
+          python3 - "$directory" > /tmp/pp-d1-statements.json <<'PY'
+          import json, pathlib, re, sqlite3, sys
+          files=sorted(pathlib.Path(sys.argv[1]).glob('[0-9][0-9][0-9].sql'))
+          if len(files) < 2:raise SystemExit('Missing administrative D1 migrations')
           c=sqlite3.connect(':memory:')
-          statements=list(sqlite3.complete_statement(src[:n]) for n in [])
-          buf='';out=[]
-          for line in src.splitlines(keepends=True):
-              if line.lstrip().startswith('--'):continue
-              buf+=line
-              if sqlite3.complete_statement(buf):
-                  if buf.strip():out.append(buf.strip())
-                  buf=''
-          if buf.strip():raise SystemExit('Incomplete SQL migration')
-          for statement in out:c.execute(statement)
-          print(json.dumps(out))
+          out=[]
+          allowed=('CREATE TABLE IF NOT EXISTS ','CREATE INDEX IF NOT EXISTS ','INSERT OR IGNORE INTO STUDIO_SCHEMA_MIGRATIONS ')
+          for file in files:
+              buf=''
+              for line in file.read_text().splitlines(keepends=True):
+                  if line.lstrip().startswith('--'):continue
+                  buf+=line
+                  if sqlite3.complete_statement(buf):
+                      if buf.strip():
+                          statement=buf.strip()
+                          if not statement.upper().startswith(allowed):raise SystemExit('Unsafe D1 migration SQL')
+                          c.execute(statement)
+                          out.append(statement)
+                      buf=''
+              if buf.strip():raise SystemExit('Incomplete migration SQL')
+          tables=[row[0] for row in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name <> '_cf_KV' ORDER BY name")]
+          print(json.dumps({'statements':out,'tables':tables}))
           PY
-          jq -e 'length > 8' /tmp/pp-d1-statements.json >/dev/null
-          jq -c '.[]' /tmp/pp-d1-statements.json | while IFS= read -r statement; do
+          expected=$(jq -r '.tables | length' /tmp/pp-d1-statements.json)
+          test "$expected" -ge 11
+          jq -c '.statements[]' /tmp/pp-d1-statements.json | while IFS= read -r statement; do
             jq -cn --argjson sql "$statement" '{sql:$sql}' > "$tmp"
             status=$(curl -sS --max-time 25 --proto '=https' -o /tmp/pp-d1-reply.json -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data-binary @"$tmp" "$base/$db/query")
             test "$status" = 200
@@ -90,6 +98,8 @@ jobs:
           curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data-binary @"$tmp" "$base/$db/query" -o /tmp/pp-d1-reply.json
           jq -e '.success == true' /tmp/pp-d1-reply.json >/dev/null
           jq -c '[.result[]?.results[]?.name]' /tmp/pp-d1-reply.json
-          test "$(jq '[.result[]?.results[]?.name] | length' /tmp/pp-d1-reply.json)" -eq 8
+          count=$(jq '[.result[]?.results[]?.name] | length' /tmp/pp-d1-reply.json)
+          test "$count" -eq "$expected"
+          echo "Verified D1 administrative tables: $count"
           rm -f /tmp/pp-d1-statements.json /tmp/pp-d1-reply.json
 
