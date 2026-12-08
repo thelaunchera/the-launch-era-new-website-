@@ -1,5 +1,5 @@
 // Dedicated QA-only Worker. Never proxy download, R2, checkout or production routes.
-// Workers Builds preview trigger: 2026-12-08 isolated D1 QA refresh.
+// Workers Builds preview trigger: live endpoint verification commit 6a5b43d.
 import {studioAdminD1Api} from "./studio-d1-api.mjs";
 export default {
   fetch(request,env){
