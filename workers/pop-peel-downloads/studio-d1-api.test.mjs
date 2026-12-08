@@ -121,8 +121,8 @@ test("Instagram calendar settings are admin-only, bounded and persisted in D1",a
  const value={items:[{date:"2026-12-10",caption:"QA draft",status:"draft"}]};
  const write=await handler(new Request("https://worker.example/studio/api/v1/settings",{method:"POST",headers:{Authorization:"Bearer valid",Origin:"https://thelaunchera.com","Content-Type":"application/json"},body:JSON.stringify({key:"pop_peel_instagram_calendar",value})}),{...env(database),PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
  assert.equal(write.status,200);
- assert.equal(database.calls.at(-1).sql,"INSERT INTO studio_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value");
- assert.match(database.calls.at(-1),/ON CONFLICT\(key\) DO UPDATE/);
+ assert.equal(database.calls.filter(x=>typeof x==="string").at(-1),"INSERT INTO studio_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value");
+ assert.match(database.calls.filter(x=>typeof x==="string").at(-1),/ON CONFLICT\(key\) DO UPDATE/);
  const read=await handler(new Request("https://worker.example/studio/api/v1/setting?key=pop_peel_instagram_calendar",{headers:{Authorization:"Bearer valid",Origin:"https://thelaunchera.com"}}),{...env(database),PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
  assert.equal(read.status,200);
  assert.equal(database.calls.filter(x=>typeof x==="string").at(-1),"SELECT value FROM studio_settings WHERE key=?");
