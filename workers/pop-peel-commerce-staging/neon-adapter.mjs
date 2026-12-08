@@ -1,6 +1,11 @@
 // Inject a server-side PostgreSQL query function. No database credentials reach browsers.
 export function createNeonAdapter(query) {
   return {
+    async catalogPage(table,limit=500,offset=0) {
+      const r=await query("select public.pp_public_shop_catalog_page($1::text,$2::integer,$3::integer) as page",[table,limit,offset]);
+      const v=r.rows[0]?.page;
+      return typeof v==="string"?JSON.parse(v):v;
+    },
     async catalog() {
       const r=await query("select public.pp_public_checkout_catalog() as snapshot",[]);
       const v=r.rows[0]?.snapshot;
