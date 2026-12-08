@@ -67,7 +67,7 @@ export async function handlePopPeelLiveWebhook(request,env){
   try{
     const adapter=createNeonAdapter(validatedQuery(env));
     return createStripeWebhook({live:true,secret:env.STRIPE_WEBHOOK_SECRET,
-      confirm:adapter.confirm,finish:adapter.finish,
+      confirm:adapter.confirm,finish:adapter.finish,revokeRefund:adapter.revokeRefund,
       sendEmail:payload=>resendPaidOrder(env,payload)})(request);
   }catch{return json({error:"live_webhook_unavailable"},503);}
 }
