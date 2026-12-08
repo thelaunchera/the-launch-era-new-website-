@@ -1,3 +1,8 @@
+## 2026-12-07 — Pop & Peel existing Cloudflare Worker → Neon probe (DRAFT PR #999)
+- Existing `pop-peel-downloads` Worker (`downloads.thelaunchera.com`) adds `GET /internal/neon-readiness` on isolated branch `fix/pp-direct-commerce-staging-20261207` only. Disabled by default; bearer-secret authentication required; accepts only the pinned Pop & Peel production Neon compute hostname/database. No Studio or storefront public route changes.
+- Needs Cloudflare private secret `PP_NEON_DATABASE_URL`, private `PP_NEON_PROBE_TOKEN`, and explicit temporary `PP_NEON_READINESS_ENABLED=true` after isolated deployment. No credentials in Git; no customer data returned. Live Worker-to-Neon connection **not yet verified**.
+- Existing `/health`, `/download`, `/internal/verify-import`, R2 binding and daily incoming cleanup unchanged. GitHub Worker QA passed; Cloudflare deployment and real runtime probe pending.
+
 ## 2026-12-07 — Public storefront Back link (PR #989)
 - `/pop-and-peel/` adds a bilingual text-only Back link below the header; same-brand previous route when known, otherwise scroll to top. No checkout or backend changes. QA pending.
 
