@@ -1,0 +1,160 @@
+// Pop & Peel commercial routes mounted on the existing pop-peel-downloads Worker.
+// All LIVE mutation and delivery paths are disabled unless the complete release gate is configured.
+import { createPopPeelNeonQuery } from "./neon.mjs";
+import { createCheckoutHandler } from "../pop-peel-commerce-staging/checkout-handler.mjs";
+import { createNeonAdapter } from "../pop-peel-commerce-staging/neon-adapter.mjs";
+import { createStripeWebhook } from "../pop-peel-commerce-staging/stripe-webhook.mjs";
+
+const ORIGINS = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
+const PUBLIC_TABLES = new Set(["shop_catalog","shop_size_prices","shop_categories","shop_packs","shop_pack_members"]);
+const HEADERS = {"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Vary":"Origin"};
+const json=(payload,status=200,headers={})=>Response.json(payload,{status,headers:{...HEADERS,...headers}});
+const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
+const assetPattern=/^[a-z0-9][a-z0-9_-]{0,159}$/;
+function cors(request){
+  const origin=request.headers.get("Origin");
+  const h={...HEADERS};
+  if(ORIGINS.has(origin)){
+    h["Access-Control-Allow-Origin"]=origin;
+    h["Access-Control-Allow-Methods"]="GET, POST, OPTIONS";
+    h["Access-Control-Allow-Headers"]="Content-Type, Authorization";
+    h["Access-Control-Expose-Headers"]="Content-Disposition, Content-Length, Content-Type";
+  }
+  return h;
+}
+function isProduction(env){return env?.PP_NEON_TARGET!=="preproduction" && env?.PP_NEON_TARGET!=="test" && env?.PP_NEON_TARGET!=="staging";}
+function catalogReady(env){return isProduction(env)&&env?.PP_PUBLIC_CATALOG_ENABLED==="true"&&!!env?.PP_NEON_DATABASE_URL;}
+export function liveCheckoutReady(env){
+  return catalogReady(env) && env?.PP_COMMERCE_MODE==="LIVE" &&
+    env?.PP_LIVE_CHECKOUT_ENABLED==="true" && env?.PP_LIVE_WEBHOOK_ENABLED==="true" &&
+    env?.PP_DELIVERY_R2_READY==="true" &&
+    env?.PP_LIVE_ORIGIN==="https://thelaunchera.com" &&
+    /^sk_live_/.test(env?.STRIPE_LIVE_SECRET_KEY||"") &&
+    /^whsec_/.test(env?.STRIPE_WEBHOOK_SECRET||"") &&
+    /^re_/.test(env?.RESEND_API_KEY||"") &&
+    typeof env?.DOWNLOAD_SIGNING_SECRET==="string" &&
+    env.DOWNLOAD_SIGNING_SECRET.length>=32 && !!env?.ASSETS;
+}
+function validatedQuery(env){
+  if(!isProduction(env))throw Error("Cross-environment commerce disabled");
+  return createPopPeelNeonQuery(env);
+}
+function parseRow(row,key){
+  const value=row?.[key];
+  return typeof value==="string"?JSON.parse(value):value;
+}
+async function resendPaidOrder(env,{order_id,to,locale,html}){
+  if(!liveCheckoutReady(env)||!/^[0-9a-f-]{36}$/i.test(order_id||"")||
+    typeof to!=="string"||to.length>254||!/^\S+@\S+\.\S+$/.test(to)||
+    typeof html!=="string"||!html||html.length>150000)throw Error("Unsafe delivery");
+  const result=await fetch("https://api.resend.com/emails",{
+    method:"POST",
+    headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pop-peel-purchase/"+order_id},
+    body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",
+      to:[to],subject:locale==="es"?"Tu pedido de Pop & Peel está listo":"Your Pop & Peel order is ready",html}),
+    signal:AbortSignal.timeout(8500)
+  });
+  if(!result.ok)throw Error("Resend unavailable");
+  const receipt=await result.json();
+  if(!/^[A-Za-z0-9_-]{8,128}$/.test(receipt?.id||""))throw Error("Invalid delivery receipt");
+  return receipt.id;
+}
+export async function handlePopPeelLiveWebhook(request,env){
+  if(!liveCheckoutReady(env))return json({error:"live_webhook_unavailable"},503);
+  if(request.method!=="POST")return json({error:"method_not_allowed"},405);
+  try{
+    const adapter=createNeonAdapter(validatedQuery(env));
+    return createStripeWebhook({live:true,secret:env.STRIPE_WEBHOOK_SECRET,
+      confirm:adapter.confirm,finish:adapter.finish,
+      sendEmail:payload=>resendPaidOrder(env,payload)})(request);
+  }catch{return json({error:"live_webhook_unavailable"},503);}
+}
+async function paidLibrary(request,env,adapter,headers,url){
+  if(!liveCheckoutReady(env))return json({error:"delivery_unavailable"},503,headers);
+  const token=request.headers.get("Authorization")?.replace(/^Bearer /,"")||"";
+  if(!tokenPattern.test(token))return json({error:"authorization_required"},401,headers);
+  if(url.pathname==="/commerce/library"){
+    const reply=await adapter.privateLibrary(token);
+    if(!reply||!Array.isArray(reply.stickers))return json({error:"authorization_required"},403,headers);
+    return json(reply,200,headers);
+  }
+  const asset=url.searchParams.get("asset")||"";
+  if(!assetPattern.test(asset))return json({error:"invalid_asset"},400,headers);
+  const key=await adapter.authorizeAsset(token,asset);
+  if(typeof key!=="string"||!/^originals\/catalog\/[a-z0-9][a-z0-9_./-]{0,200}\.png$/.test(key)||key.includes(".."))
+    return json({error:"not_found"},404,headers);
+  const object=await env.ASSETS.get(key);
+  if(!object)return json({error:"not_found"},404,headers);
+  const name=(key.split("/").pop()||"sticker.png").replace(/[^a-zA-Z0-9._-]/g,"_");
+  const h=new Headers(headers);h.set("Content-Type","image/png");h.set("Content-Disposition",'attachment; filename="'+name+'"');
+  h.set("Content-Length",String(object.size));
+  return new Response(object.body,{status:200,headers:h});
+}
+// Return null for unrelated R2 paths. No path reaches this router in Preview mode.
+export async function handlePopPeelCommerce(request,env){
+  const url=new URL(request.url),path=url.pathname;
+  const isCatalog=path.startsWith("/commerce/catalog/");
+  const isCommerce=isCatalog||new Set(["/commerce/status","/commerce/card-prices","/commerce/planner-prices",
+    "/commerce/game-prices","/commerce/discount-quote","/commerce/checkout",
+    "/commerce/library","/commerce/asset"]).has(path);
+  if(!isCommerce)return null;
+  const headers=cors(request);
+  const origin=request.headers.get("Origin");
+  if(!isProduction(env))return json({error:"commerce_not_available_in_preview"},503,headers);
+  if(request.method==="OPTIONS"){
+    const method=request.headers.get("Access-Control-Request-Method");
+    if(!ORIGINS.has(origin)||!["GET","POST"].includes(method)||request.headers.get("Access-Control-Request-Headers")?.toLowerCase().split(",").some(v=>!["content-type","authorization"].includes(v.trim())))
+      return json({error:"cors_denied"},403,headers);
+    return new Response(null,{status:204,headers});
+  }
+  const post=path==="/commerce/checkout"||path==="/commerce/discount-quote";
+  if(request.method!==(post?"POST":"GET"))return json({error:"method_not_allowed"},405,headers);
+  if(post&&!ORIGINS.has(origin))return json({error:"origin_denied"},403,headers);
+  if(path==="/commerce/checkout"&&!liveCheckoutReady(env))return json({error:"checkout_unavailable"},503,headers);
+  if((isCatalog||path.startsWith("/commerce/")&&!["/commerce/status"].includes(path))&&!catalogReady(env))
+    return json({error:"commerce_unavailable"},503,headers);
+  try{
+    const query=validatedQuery(env),adapter=createNeonAdapter(query);
+    if(isCatalog){
+      const table=path.slice("/commerce/catalog/".length);
+      const limit=Number(url.searchParams.get("limit")||"500"),offset=Number(url.searchParams.get("offset")||"0");
+      if(!PUBLIC_TABLES.has(table))return json({error:"not_found"},404,headers);
+      if(!Number.isSafeInteger(limit)||limit<1||limit>500||!Number.isSafeInteger(offset)||offset<0||offset>100000)
+        return json({error:"invalid_page"},400,headers);
+      const page=await adapter.catalogPage(table,limit,offset);
+      if(!Array.isArray(page))throw Error("Invalid catalog");
+      return json(page,200,headers);
+    }
+    if(path==="/commerce/library"||path==="/commerce/asset")
+      return await paidLibrary(request,env,adapter,headers,url);
+    if(path==="/commerce/checkout"){
+      const checkout=createCheckoutHandler({query,env,
+        authorize:async req=>ORIGINS.has(req.headers.get("Origin"))&&liveCheckoutReady(env),
+        rateLimit:async req=>!env.PP_CHECKOUT_RATE_LIMIT||
+          (await env.PP_CHECKOUT_RATE_LIMIT.limit({key:req.headers.get("CF-Connecting-IP")||"unknown"})).success===true});
+      const reply=await checkout(request);
+      const h=new Headers(reply.headers);for(const [k,v] of Object.entries(headers))h.set(k,v);
+      return new Response(reply.body,{status:reply.status,headers:h});
+    }
+    if(path==="/commerce/discount-quote"){
+      if(!liveCheckoutReady(env))return json({error:"checkout_unavailable"},503,headers);
+      const raw=await request.text();
+      if(raw.length>8192)return json({error:"request_too_large"},413,headers);
+      const selection=JSON.parse(raw);
+      if(!Array.isArray(selection.singles)||!Array.isArray(selection.packs))
+        return json({error:"invalid_selection"},400,headers);
+      const quote=await adapter.quotePromotion(selection);
+      return json(quote||{valid:false},200,headers);
+    }
+    const snapshot=await adapter.catalog();
+    if(!snapshot||typeof snapshot!=="object")throw Error("Invalid commerce snapshot");
+    if(path==="/commerce/status")return json({...(snapshot.status||{}),
+      checkout_enabled:liveCheckoutReady(env)&&snapshot.status?.checkout_enabled===true,
+      catalog_enabled:catalogReady(env)},200,headers);
+    const mapping={"/commerce/card-prices":"card_prices",
+      "/commerce/planner-prices":"planner_prices","/commerce/game-prices":"game_prices"};
+    const result=snapshot[mapping[path]];
+    if(!result||typeof result!=="object")return json({error:"not_found"},404,headers);
+    return json({...result,checkout_enabled:liveCheckoutReady(env)&&result.checkout_enabled===true},200,headers);
+  }catch{return json({error:"commerce_backend_unavailable"},503,headers);}
+}
