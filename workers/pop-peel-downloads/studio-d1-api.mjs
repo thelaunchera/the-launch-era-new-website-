@@ -8,6 +8,49 @@ const isoDay = /^\d{4}-\d{2}-\d{2}$/;
 const response = (data, status=200, headers={}) => Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff",...headers}});
 const clampLimit = value => Math.min(50,Math.max(1,Number.isSafeInteger(Number(value))?Number(value):20));
 const asJson = v => { try{return typeof v==="string"?JSON.parse(v):v;}catch{return null;} };
+const GAME_CATALOG_KEY="pop_peel_games_catalog";
+const GAME_WEDDING_VERIFY_KEY="pop_peel_wedding_bundle_asset_verification";
+const GAME_WEDDING_SALES_KEY="pop_peel_wedding_bundle_sales_enabled";
+async function readNeonGameSettings(query){
+ const result=await query("SELECT key,value FROM public.studio_settings WHERE key IN ($1,$2,$3)",[GAME_CATALOG_KEY,GAME_WEDDING_VERIFY_KEY,GAME_WEDDING_SALES_KEY]);
+ const values=Object.fromEntries((result.rows||[]).map(row=>[row.key,asJson(row.value)]));
+ const catalog=values[GAME_CATALOG_KEY];
+ if(!catalog||!Array.isArray(catalog.products)||!catalog.products.length||typeof catalog.updated_at!=="string")throw Error("game_catalog_unavailable");
+ return {catalog,weddingVerification:values[GAME_WEDDING_VERIFY_KEY]||{},weddingSalesEnabled:values[GAME_WEDDING_SALES_KEY]===true};
+}
+function validateGameCatalogUpdate(input,current){
+ if(!input||typeof input!=="object"||Array.isArray(input))throw Error("invalid_game_catalog");
+ const topAllowed=new Set(["version","currency","sales_locked","access_ready","checkout_enabled","updated_at","products"]);
+ if(Object.keys(input).some(key=>!topAllowed.has(key))||input.version!==1||input.currency!=="USD"||!Array.isArray(input.products)||input.products.length!==current.products.length)throw Error("invalid_game_catalog");
+ const ids=new Set(),products=[];
+ for(const base of current.products){
+  const submitted=input.products.find(item=>item&&item.id===base.id);
+  if(!submitted||ids.has(submitted.id))throw Error("invalid_game_catalog");
+  ids.add(submitted.id);
+  const allowed=new Set([...Object.keys(base),"name_en","name_es","description_en","description_es","price_cents","published","sale_enabled","bundle_price_cents"]);
+  if(Object.keys(submitted).some(key=>!allowed.has(key)))throw Error("invalid_game_catalog");
+  for(const key of ["sku","cover","bundle_only","bundle_name_en","bundle_name_es"])if((base[key]??null)!==(submitted[key]??null))throw Error("immutable_game_field");
+  const nameEn=typeof submitted.name_en==="string"?submitted.name_en.trim():"";
+  const nameEs=typeof submitted.name_es==="string"?submitted.name_es.trim():"";
+  const descriptionEn=typeof submitted.description_en==="string"?submitted.description_en.trim():"";
+  const descriptionEs=typeof submitted.description_es==="string"?submitted.description_es.trim():"";
+  if(!nameEn||!nameEs||nameEn.length>180||nameEs.length>180||!descriptionEn||!descriptionEs||descriptionEn.length>2400||descriptionEs.length>2400)throw Error("invalid_game_copy");
+  const bundle=base.bundle_only===true;
+  const price=Number(submitted.price_cents),bundlePrice=Number(submitted.bundle_price_cents);
+  const published=submitted.published===true,sale=submitted.sale_enabled===true;
+  if(typeof submitted.published!=="boolean"||typeof submitted.sale_enabled!=="boolean")throw Error("invalid_game_flags");
+  if(bundle){
+   if(published||sale||price!==0||!Number.isInteger(bundlePrice)||bundlePrice<50||bundlePrice>99999)throw Error("invalid_bundle_gate");
+  }else{
+   if(!Number.isInteger(price)||price<50||price>99999||submitted.bundle_price_cents!==undefined)throw Error("invalid_game_price");
+   if(sale&&(!current.access_ready||!published))throw Error("game_sales_gate_locked");
+  }
+  products.push({...base,name_en:nameEn,name_es:nameEs,description_en:descriptionEn,description_es:descriptionEs,price_cents:bundle?0:price,...(bundle?{bundle_price_cents:bundlePrice}:{}),published,sale_enabled:sale,access_mode:current.access_ready===true?"protected":"protected_pending"});
+ }
+ const live=current.access_ready===true&&products.some(product=>product.sale_enabled===true);
+ return {...current,version:1,currency:"USD",products,access_ready:current.access_ready===true,sales_locked:!live,checkout_enabled:live,updated_at:new Date().toISOString()};
+}
+
 const safeKey = permittedStudioSetting;
 const fail = (status,error,h)=>response({error},status,h);
 const defaultFetch = (...args)=>fetch(...args);
@@ -56,7 +99,7 @@ export async function authenticatedAdmin(request,http=defaultFetch,env,queryFact
   return result.rows?.length===1&&result.rows[0].allowed===true;
 }
 
-export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authenticatedAdmin}={}){
+export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authenticatedAdmin,neonQueryFactory=createPopPeelNeonQuery}={}){
   return async function handleStudioAdminD1(request,env){
     const origin=request.headers.get("Origin")||"";
     const cors=ALLOWED_ORIGINS.has(origin)?{"Access-Control-Allow-Origin":origin,"Vary":"Origin"}:{"Vary":"Origin"};
