@@ -1,4 +1,5 @@
 // Isolated Preview entrypoint for the existing pop-peel-downloads Worker.
+// Preview deployment is triggered by the repository's connected Cloudflare Workers Builds integration (QA branch only).
 // Do not use this entrypoint for the production custom-domain deployment.
 import downloadsWorker from "./worker.mjs";
 import {studioAdminD1Api} from "./studio-d1-api.mjs";
