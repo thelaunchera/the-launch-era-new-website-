@@ -1,3 +1,9 @@
+## 2026-12-08 — Preview Neon host rejected by production-only Worker URL guard (PR pending)
+- **Observed:** GitHub `workers/pop-peel-downloads/neon.mjs` accepted only production Neon hosts. The owner configured Cloudflare Previews Base with `PP_NEON_DATABASE_URL`, `PP_NEON_PROBE_TOKEN`, `PP_NEON_READINESS_ENABLED=true` pointing to an existing Neon preproduction branch; worker URL guard would reject this correct isolated target.
+- **Scope:** Isolated branch updates only Neon URL validation, authentication identity check and unit tests. Production host remains permitted by default; preview host requires explicit `PP_NEON_TARGET=preproduction` preview-only variable and login `pp_worker`. Rejected wrong target/host, owner role, wrong database, invalid token. No R2 worker routes, bucket, signing, cron, storefront or Stripe code changes.
+- **Verification required:** Worker CI including `node --test workers/pop-peel-downloads/{test,neon.test}.mjs`, static route QA, Cloudflare preview deployment and authenticated Neon response, production R2 download regression. A successful GitHub build is **not** a live Neon connection test.
+- **Safety:** Do not alter production secrets or deploy experimental checkout. Existing PR #996 owns R2 import changes; PR #1000 owns Stripe session binding.
+
 ## 2026-12-07 — Pop & Peel Cloudflare Worker lacks Neon runtime binding (PR #999 — CODE QA PASSED; RUNTIME UNVERIFIED)
 - **Observed:** Existing `pop-peel-downloads` Cloudflare Worker configuration contains its private R2 bucket binding and daily cleanup cron, but no Neon database secret or query adapter. Neon Pop & Peel production exists in project `polished-heart-23570698`, branch `br-bitter-union-be2i11jv`, database `neondb`. No live Worker-to-Neon connection was demonstrated.
 - **Isolated patch:** Added a parameterized Neon HTTP query adapter and optional authenticated `GET /internal/neon-readiness` to the existing Worker; probe is disabled by default and pinned to Pop & Peel's Neon compute host to prevent cross-brand misrouting. The endpoint returns no customer records or credentials. Existing download, import and cleanup routes are unchanged.
@@ -2339,3 +2345,8 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 
 ## 2026-12-07 — Back control placed on storefront instead of interior pages
 - Owner iPhone screenshots confirmed incorrect placement. Removed main landing control and added bilingual neutral links to cards and planners. No commerce/backend changes. CI and live click-through pending.
+
+
+## 2026-12-08 — Internal Worker Neon connectivity diagnostic (QA pending)
+- Existing scheduled invocation now runs a separate read-only identity query using the existing Neon binding; logs only connected/unavailable. No new route, cron, R2 operation or payment action. Existing cleanup remains unchanged.
+- Runtime verification requires deployed Worker logs; unit tests use injected fixtures and do not certify live connectivity. Preview deployment remains blocked until R2 isolation is verified. Coordinate worker.mjs with PR #996 before merge.
