@@ -30,6 +30,7 @@
     summaries:(session)=>request('summaries',{session}),
     emailTemplates:(session)=>request('email-templates',{session}),
     creativeResources:(session,after='')=>request('creative-resources?'+new URLSearchParams({after}),{session}),
+    saveCreativeResource:(session,item)=>request('creative-resources',{method:'POST',session,body:item}),
     saveSetting:(session,key,value)=>request('settings',{method:'POST',session,body:{key,value}}),
     listDrafts:(session,kind='calendar',before='')=>request('drafts?'+new URLSearchParams({kind,...(before?{before}:{})}),{session}),
     saveDraft:(session,kind,title,payload,id)=>request('drafts',{method:'POST',session,body:{kind,title,payload,...(id?{id}:{})}}),
