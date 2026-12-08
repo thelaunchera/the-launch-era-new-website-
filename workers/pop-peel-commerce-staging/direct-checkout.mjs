@@ -15,17 +15,17 @@ export function createDirectCheckout({prepare, persist, stageGifts, setContext, 
     const base = new URL(origin);
     if (base.protocol !== "https:" || base.username || base.password) throw Error("Invalid origin");
     const form = new URLSearchParams({
-      mode:"payment", success_url:base.origin+"/pop-and-peel/thank-you/", cancel_url:base.origin+"/pop-and-peel/",
+      mode:"payment", "automatic_tax[enabled]":"true", "adaptive_pricing[enabled]":"false", success_url:base.origin+"/pop-and-peel/thank-you/", cancel_url:base.origin+"/pop-and-peel/",
       client_reference_id:order.order_id, "metadata[store]":"pop-peel", "metadata[order_id]":order.order_id,
-      "line_items[0][price_data][currency]":"usd", "line_items[0][price_data][unit_amount]":String(order.total_cents),
+      "line_items[0][price_data][currency]":"usd", "line_items[0][price_data][unit_amount]":String(order.total_cents), "line_items[0][price_data][tax_behavior]":"exclusive",
       "line_items[0][price_data][product_data][name]":"Pop & Peel Studio", "line_items[0][quantity]":"1"
     });
     const response = await stripeFetch("https://api.stripe.com/v1/checkout/sessions", {method:"POST", headers:{Authorization:"Bearer "+secret,"Content-Type":"application/x-www-form-urlencoded","Idempotency-Key":"pop-peel-"+(live?"live-":"test-")+order.order_id},body:form});
     if (!response.ok) throw Error("Stripe unavailable");
     const session = await response.json();
     const url = new URL(session.url);
-    if (session.livemode !== live || !(live ? /^cs_live_/ : /^cs_test_/).test(session.id || "") || url.origin !== "https://checkout.stripe.com" || url.username || url.password || session.amount_total !== order.total_cents || session.currency !== "usd") throw Error("Invalid Stripe session");
-    if (await persist({order_id:order.order_id,request_id:selection.request_id,stripe_session_id:session.id,total_cents:session.amount_total,currency:session.currency,live:session.livemode}) !== true) throw Error("Session not persisted");
+    if (session.livemode !== live || !(live ? /^cs_live_/ : /^cs_test_/).test(session.id || "") || url.origin !== "https://checkout.stripe.com" || url.username || url.password || session.amount_subtotal !== order.total_cents || session.automatic_tax?.enabled !== true || session.currency !== "usd") throw Error("Invalid Stripe session");
+    if (await persist({order_id:order.order_id,request_id:selection.request_id,stripe_session_id:session.id,total_cents:session.amount_subtotal,currency:session.currency,live:session.livemode}) !== true) throw Error("Session not persisted");
     return {url:url.href};
   };
 }
