@@ -109,7 +109,7 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
         if(!safeKey(body?.key)||!body?.value||typeof body.value!=="object"||Array.isArray(body.value))
           return fail(400,"invalid_setting",cors);
         const json=JSON.stringify(body.value);
-        if(json.length>16384)return fail(413,"setting_too_large",cors);
+        if(new TextEncoder().encode(json).length>65536)return fail(413,"setting_too_large",cors);
         await db.prepare("INSERT INTO studio_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(body.key,json).run();
         return response({ok:true,key:body.key},200,cors);
       }
@@ -156,7 +156,7 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
 async function limitedJson(request){
  if(!/^application\/json(?:;|$)/i.test(request.headers.get("Content-Type")||""))throw Error("invalid_json");
  const body=await request.text();
- if(body.length>40000)throw Error("body_too_large");
+ if(new TextEncoder().encode(body).length>70000)throw Error("body_too_large");
  try{return JSON.parse(body);}catch{throw Error("invalid_json");}
 }
 export const studioAdminD1Api=createStudioAdminD1Api();
