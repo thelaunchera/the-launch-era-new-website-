@@ -11,29 +11,55 @@ const asJson = v => { try{return typeof v==="string"?JSON.parse(v):v;}catch{retu
 const safeKey = permittedStudioSetting;
 const fail = (status,error,h)=>response({error},status,h);
 const defaultFetch = (...args)=>fetch(...args);
-const AUTH_BASE = "https://ep-lucky-haze-be1p3uwe.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth";
-const AUTH_ISSUER = new URL(AUTH_BASE).origin;
-const decode = value => Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(value.length/4)*4,"=")), c=>c.charCodeAt(0));
-const parse = value => JSON.parse(new TextDecoder().decode(decode(value)));
+const SUPABASE_URL = "https://ulmjngflopipcradglno.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_e-XpnRQoCN0smH3mWH4oyQ_sFIdh_9u";
+const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+const isoDay = /^\\d{4}-\\d{2}-\\d{2}$/;
+const response = (data, status=200, headers={}) => Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff",...headers}});
+const clampLimit = value => Math.min(50,Math.max(1,Number.isSafeInteger(Number(value))?Number(value):20));
+const asJson = v => { try{return typeof v==="string"?JSON.parse(v):v;}catch{return null;} };
+const safeKey = permittedStudioSetting;
+const fail = (status,error,h)=>response({error},status,h);
+const defaultFetch = (...args)=>fetch(...args);
+
+/**
+ * Validate the existing Pop & Peel Studio Supabase session without changing
+ * its login provider. Then map its verified email to the already-authorized
+ * Neon Auth identity. No identity is created, modified, or granted access.
+ */
 export async function authenticatedAdmin(request,http=defaultFetch,env,queryFactory=createPopPeelNeonQuery) {
-  const token=request.headers.get("Authorization")?.match(/^Bearer ([-_A-Za-z0-9]+\.[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+)$/)?.[1];
+  const token=request.headers.get("Authorization")?.match(/^Bearer ([-_A-Za-z0-9]+\\.[-_A-Za-z0-9]+\\.[-_A-Za-z0-9]+)$/)?.[1];
   if(!token || token.length>8192 || env?.PP_NEON_TARGET!=="preproduction")return false;
-  let header,claims,parts;
+  const supabaseUrl=env?.PP_SUPABASE_URL||SUPABASE_URL;
+  const publishableKey=env?.PP_SUPABASE_PUBLISHABLE_KEY||SUPABASE_PUBLISHABLE_KEY;
+  let authUrl;
   try {
-    parts=token.split(".");header=parse(parts[0]);claims=parse(parts[1]);
-    const now=Math.floor(Date.now()/1000);
-    if(header.alg!=="EdDSA" || typeof header.kid!=="string" || header.crit!==undefined || claims.iss!==AUTH_ISSUER || !UUID.test(claims.sub||"") || !Number.isSafeInteger(claims.exp) || claims.exp<=now || (claims.nbf!==undefined && (!Number.isSafeInteger(claims.nbf)||claims.nbf>now)))return false;
-    if(claims.aud!==undefined && !(claims.aud===AUTH_ISSUER || (Array.isArray(claims.aud)&&claims.aud.includes(AUTH_ISSUER))))return false;
+    authUrl=new URL("/auth/v1/user",supabaseUrl);
+    if(authUrl.protocol!=="https:" || authUrl.origin!==new URL(SUPABASE_URL).origin || !publishableKey.startsWith("sb_publishable_"))return false;
   } catch {return false;}
-  const keys=await http(AUTH_BASE+"/.well-known/jwks.json",{signal:AbortSignal.timeout(6000),redirect:"error"});
-  if(!keys.ok)throw Error("Identity unavailable");
-  const jwks=await keys.json();
-  const matches=(jwks.keys||[]).filter(k=>k.kid===header.kid&&k.kty==="OKP"&&k.crv==="Ed25519"&&(!k.alg||k.alg==="EdDSA")&&(!k.use||k.use==="sig"));
-  if(matches.length!==1)return false;
-  const key=await crypto.subtle.importKey("jwk",matches[0],{name:"Ed25519"},false,["verify"]);
-  if(!await crypto.subtle.verify("Ed25519",key,decode(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1])))return false;
+  let identity;
+  try {
+    const verified=await http(authUrl.href,{
+      method:"GET",
+      headers:{apikey:publishableKey,Authorization:"Bearer "+token,Accept:"application/json"},
+      signal:AbortSignal.timeout(6000),
+      redirect:"error"
+    });
+    if(verified.status===401||verified.status===403)return false;
+    if(!verified.ok)throw Error("Supabase identity unavailable");
+    identity=await verified.json();
+  } catch(error) {
+    if(error?.name==="AbortError"||error?.name==="TimeoutError")throw Error("Supabase identity unavailable");
+    throw error;
+  }
+  const userId=identity?.id,email=typeof identity?.email==="string"?identity.email.trim():"";
+  const confirmed=identity?.email_confirmed_at||identity?.confirmed_at;
+  if(!UUID.test(userId||"") || !email || email.length>320 || !confirmed || /[\\r\\n\\0]/.test(email))return false;
   const query=queryFactory(env);
-  const result=await query("SELECT public.pp_is_studio_admin($1) AS allowed",[claims.sub]);
+  const result=await query(
+    "SELECT (COUNT(*)=1 AND COUNT(a.user_id) FILTER (WHERE u.email_confirmed_at IS NOT NULL AND u.deleted_at IS NULL AND (u.banned_until IS NULL OR u.banned_until<=now()) AND u.is_anonymous=false)=1) AS allowed FROM auth.users u LEFT JOIN public.studio_admins a ON a.user_id=u.id WHERE lower(btrim(u.email))=lower(btrim($1))",
+    [email]
+  );
   return result.rows?.length===1&&result.rows[0].allowed===true;
 }
 
