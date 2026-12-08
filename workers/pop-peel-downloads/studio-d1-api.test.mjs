@@ -99,3 +99,17 @@ test("email template listing is authenticated and read-only from the allowlisted
  assert.equal((await blocked(auth("email-templates"),env(blockedDb))).status,403);
  assert.equal(blockedDb.calls.length,0);
 });
+
+test("Instagram calendar settings are admin-only, bounded and persisted in D1",async()=>{
+ const database=db(),handler=createStudioAdminD1Api({verifyAdmin:authorized});
+ const value={items:[{date:"2026-12-10",caption:"QA draft",status:"draft"}]};
+ const write=await handler(new Request("https://worker.example/studio/api/v1/settings",{method:"POST",headers:{Authorization:"Bearer valid",Origin:"https://thelaunchera.com","Content-Type":"application/json"},body:JSON.stringify({key:"pop_peel_instagram_calendar",value})}),{...env(database),PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
+ assert.equal(write.status,200);
+ assert.match(database.calls.at(-1),/INSERT INTO studio_settings/);
+ assert.match(database.calls.at(-1),/ON CONFLICT\(key\) DO UPDATE/);
+ const read=await handler(new Request("https://worker.example/studio/api/v1/setting?key=pop_peel_instagram_calendar",{headers:{Authorization:"Bearer valid",Origin:"https://thelaunchera.com"}}),{...env(database),PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
+ assert.equal(read.status,200);
+ assert.match(database.calls.at(-1),/SELECT value FROM studio_settings/);
+ const denied=await handler(new Request("https://worker.example/studio/api/v1/settings",{method:"POST",headers:{Authorization:"Bearer valid",Origin:"https://thelaunchera.com","Content-Type":"application/json"},body:JSON.stringify({key:"stripe_prices",value:{price:1}})}),{...env(database),PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
+ assert.equal(denied.status,400);
+});
