@@ -41,6 +41,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install Worker test dependencies
+        working-directory: workers/pop-peel-downloads
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Test D1 admin API, Creative Freebies writes and import validation
         shell: bash
         run: |
