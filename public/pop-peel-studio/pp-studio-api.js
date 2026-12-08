@@ -2,11 +2,19 @@
 // The live Studio retains its existing Supabase paths until controlled cutover.
 (function(global){
   'use strict';
-  const allowed=/^https:\/\/[a-zA-Z0-9.-]+(?:\/.*)?$/;
+  const approvedOrigin=url=>{
+    try{
+      const u=new URL(url);
+      return u.protocol==='https:'&&!u.username&&!u.password&&(
+        u.hostname==='downloads.thelaunchera.com'||
+        /^[a-z0-9-]+-pop-peel-downloads\.thelaunchera\.workers\.dev$/.test(u.hostname)
+      )&&u.pathname==='/studio/api/v1/'&&!u.search&&!u.hash;
+    }catch{return false;}
+  };
   const endpoint=()=>global.PP_STUDIO_D1_API_BASE||'';
   async function request(path,{method='GET',body,session}={}){
     const base=endpoint();
-    if(!base||!allowed.test(base))throw Error('D1 Studio API not enabled');
+    if(!base||!approvedOrigin(base))throw Error('D1 Studio API not enabled');
     const token=session?.access_token;
     if(!token)throw Error('Studio session required');
     const url=new URL(path,base.endsWith('/')?base:base+'/');
