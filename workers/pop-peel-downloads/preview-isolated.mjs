@@ -1,4 +1,6 @@
-// Reuse existing Cloudflare Workers Builds Preview mechanism, not a second Worker.
+// Validate the isolated D1 Preview config. Deployment is owned by the existing
+// Cloudflare Workers Builds branch Preview; never call the Wrangler Preview API
+// from this workflow because its token intentionally lacks deployment scope.
 import {readFileSync,existsSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
@@ -13,14 +15,8 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 if(cfg.name!==expected.name||cfg.main!==expected.main||cfg.compatibility_date!==expected.compatibility_date||cfg.workers_dev!==false||cfg.preview_urls!==true||!same(cfg.compatibility_flags,expected.compatibility_flags)||!same(cfg.previews,expected.previews))
   throw Error("Unexpected D1 preview binding; release blocked");
 if(pkg.version!=="4.135.0"||!existsSync(entry))throw Error("Wrong Wrangler version or missing D1 entry");
-const bin=join(dir,"node_modules/wrangler",typeof pkg.bin==="string"?pkg.bin:pkg.bin.wrangler);
-const check=process.argv.includes("--check");
-if(process.argv.slice(2).some(arg=>arg!=="--check"))throw Error("Unexpected argument");
-console.log("Existing Worker isolated D1 Preview; STUDIO_DB binding validated; Wrangler pinned "+pkg.version);
-const qa=spawnSync(process.execPath,["--test","studio-d1-api.test.mjs","studio-d1-import.test.mjs"],{cwd:dir,stdio:"inherit"});
-if(qa.error||qa.status!==0)throw Error("Administrative QA failed; preview blocked");
-const args=[bin,"preview","--config",config];
-if(check)args.push("--help");
-const result=spawnSync(process.execPath,args,{cwd:dir,stdio:"inherit"});
-if(result.error)throw result.error;
-process.exitCode=result.status??1;
+if(process.argv.slice(2).length!==1||process.argv[2]!=="--check")throw Error("Validation-only command requires --check; deploy via Workers Builds");
+console.log("Preview config validated: existing pp-studio D1 binding, no R2/production routes; Wrangler "+pkg.version);
+const qa=spawnSync(process.execPath,["--test","studio-d1-api.test.mjs","studio-d1-import.test.mjs","test.mjs"],{cwd:dir,stdio:"inherit"});
+if(qa.error||qa.status!==0)throw Error("Administrative and Worker Preview QA failed");
+console.log("Worker Preview validation passed. Cloudflare Workers Builds owns branch deployment; no Wrangler deployment API call was made.");

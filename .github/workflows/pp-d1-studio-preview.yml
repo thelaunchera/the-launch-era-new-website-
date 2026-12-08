@@ -7,6 +7,9 @@ on:
       - 'workers/pop-peel-downloads/studio-d1-*.mjs'
       - 'workers/pop-peel-downloads/studio-d1-entry.mjs'
       - 'workers/pop-peel-downloads/preview-isolated.mjs'
+      - 'workers/pop-peel-downloads/worker.mjs'
+      - 'workers/pop-peel-downloads/test.mjs'
+      - 'workers/pop-peel-downloads/wrangler.toml'
       - 'workers/pop-peel-downloads/studio-d1/migrations/*.sql'
       - 'public/pop-peel-studio/creative-freebies.js'
       - 'public/pop-peel-studio/pp-studio-api.js'
@@ -17,6 +20,9 @@ on:
       - '.github/workflows/pp-d1-studio-preview.yml'
       - 'workers/pop-peel-downloads/studio-d1-*.mjs'
       - 'workers/pop-peel-downloads/preview-isolated.mjs'
+      - 'workers/pop-peel-downloads/worker.mjs'
+      - 'workers/pop-peel-downloads/test.mjs'
+      - 'workers/pop-peel-downloads/wrangler.toml'
       - 'workers/pop-peel-downloads/studio-d1/migrations/*.sql'
       - 'public/pop-peel-studio/creative-freebies.js'
       - 'public/pop-peel-studio/pp-studio-api.js'
@@ -35,15 +41,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install Worker test dependencies
+        working-directory: workers/pop-peel-downloads
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Test D1 admin API, Creative Freebies writes and import validation
         shell: bash
         run: |
           set -euo pipefail
-          node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs
+          node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs workers/pop-peel-downloads/test.mjs
           node --check workers/pop-peel-downloads/studio-d1-api.mjs
           node --check workers/pop-peel-downloads/studio-d1-import.mjs
+          node --check workers/pop-peel-downloads/worker.mjs
           node --check public/pop-peel-studio/pp-studio-api.js
-          node --check public/pop-peel-studio/creative-freebies.js
           node --check public/pop-peel-studio/creative-freebies.js
   preview:
     if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/qa/pp-d1-inventory-20261208'
@@ -58,8 +67,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs
+          node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs workers/pop-peel-downloads/test.mjs
           node --check workers/pop-peel-downloads/studio-d1-entry.mjs
+          node --check workers/pop-peel-downloads/worker.mjs
           node --check public/pop-peel-studio/pp-studio-api.js
           node scripts/qa-route-integrity.mjs --static
           node - <<'JS'
@@ -68,6 +78,8 @@ jobs:
           if(c.name!=='pop-peel-downloads'||c.main!=='studio-d1-entry.mjs'||c.workers_dev!==false||c.preview_urls!==true||c.routes||c.triggers||c.r2_buckets)process.exit(1);
           const p=c.previews;
           if(p?.r2_buckets?.length!==0||p?.d1_databases?.length!==1||p.d1_databases[0].binding!=='STUDIO_DB'||p.d1_databases[0].database_name!=='pp-studio'||p.d1_databases[0].database_id!=='122690ab-c5c1-4c2e-8838-2898979ccbc5'||p.vars.PP_STUDIO_D1_PREVIEW_ENABLED!=='true'||p.vars.PP_NEON_TARGET!=='preproduction')process.exit(1);
+          const toml=fs.readFileSync('workers/pop-peel-downloads/wrangler.toml','utf8');
+          if(!toml.includes('[[previews.d1_databases]]')||!toml.includes('binding = "STUDIO_DB"')||!toml.includes('database_name = "pp-studio"')||!toml.includes('database_id = "122690ab-c5c1-4c2e-8838-2898979ccbc5"')||!toml.includes('PP_STUDIO_D1_PREVIEW_ENABLED = "true"')||!toml.includes('r2_buckets = []'))process.exit(1);
           JS
       - name: Confirm existing D1 administrative schema, never initialize another database
         shell: bash
@@ -103,39 +115,36 @@ jobs:
           curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"PRAGMA table_info(studio_creative_resources)"}' "$api/query" -o "$response"
           jq -e '.success == true and ([.result[]?.results[]?.name] | any(. == "email_template_id"))' "$response" >/dev/null
           echo "D1 schema verified: eleven tables and Creative Freebies template metadata column"
-      - name: Deploy isolated D1 preview using the existing Workers Preview mechanism
+      - name: Validate Preview config without calling the restricted Wrangler deployment API
         working-directory: workers/pop-peel-downloads
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
-          CI: 'true'
         shell: bash
         run: |
           set -euo pipefail
           npm install --no-audit --no-fund
-          npm run preview:isolated 2>&1 | tee "$RUNNER_TEMP/pp-preview.log"
-          preview_url=$(sed -n 's/^Preview URL: //p' "$RUNNER_TEMP/pp-preview.log" | tail -n1)
-          if [[ ! "$preview_url" =~ ^https://[a-zA-Z0-9.-]+\.workers\.dev$ ]]; then
-            echo "::error::Wrangler did not return a valid isolated Preview URL"
-            exit 1
-          fi
-          echo "PP_ISOLATED_PREVIEW_URL=$preview_url" >> "$GITHUB_ENV"
-      - name: Verify newly created preview revision and D1 binding
+          npm run preview:isolated -- --check
+      - name: Verify connected Cloudflare Workers Builds branch Preview and D1 guard
         shell: bash
         run: |
           set -euo pipefail
-          test -n "${PP_ISOLATED_PREVIEW_URL:-}"
+          url='https://qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev'
           body=$(mktemp)
           trap 'rm -f "$body"' EXIT
-          code=$(curl --silent --show-error --max-time 20 --output "$body" --write-out '%{http_code}' "$PP_ISOLATED_PREVIEW_URL/__pp_d1_preview_version")
+          code=$(curl --silent --show-error --max-time 20 --output "$body" --write-out '%{http_code}' "$url/__pp_d1_preview_version")
           if [[ "$code" != "200" ]]; then
-            echo "::error::New isolated preview failed revision probe (HTTP $code)"
+            echo "::error::Existing Workers Builds branch Preview did not return HTTP 200 (got $code)"
             cat "$body"
             exit 1
           fi
           jq -e '.service == "pop-peel-downloads-studio-d1-preview" and .revision == "pp-d1-preview-20261208-r3"' "$body" >/dev/null || {
-            echo "::error::New isolated preview is serving an unexpected revision"
+            echo "::error::Workers Builds branch Preview is stale or not serving the D1 preview route"
             cat "$body"
             exit 1
           }
-          echo "New isolated preview revision confirmed at $PP_ISOLATED_PREVIEW_URL"
+          auth_code=$(curl --silent --show-error --max-time 20 --output "$body" --write-out '%{http_code}' "$url/studio/api/v1/setting?key=pp_calendar_probe")
+          if [[ "$auth_code" != "403" ]]; then
+            echo "::error::D1 Studio API did not reject an unauthenticated request (HTTP $auth_code)"
+            cat "$body"
+            exit 1
+          fi
+          jq -e '.error == "admin_authorization_required"' "$body" >/dev/null
+          echo "Existing Workers Builds Preview is live at revision r3 and D1 admin API rejects unauthenticated access."

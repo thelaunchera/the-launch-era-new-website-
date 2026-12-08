@@ -69,7 +69,7 @@ jobs:
           if len(files) < 2:raise SystemExit('Missing administrative D1 migrations')
           c=sqlite3.connect(':memory:')
           out=[]
-          allowed=('CREATE TABLE IF NOT EXISTS ','CREATE INDEX IF NOT EXISTS ','INSERT OR IGNORE INTO STUDIO_SCHEMA_MIGRATIONS ')
+          allowed=('CREATE TABLE IF NOT EXISTS ','CREATE INDEX IF NOT EXISTS ','INSERT OR IGNORE INTO STUDIO_SCHEMA_MIGRATIONS ','ALTER TABLE STUDIO_CREATIVE_RESOURCES ADD COLUMN EMAIL_TEMPLATE_ID TEXT')
           for file in files:
               buf=''
               for line in file.read_text().splitlines(keepends=True):
