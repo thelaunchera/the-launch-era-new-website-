@@ -1,32 +1,32 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createNeonAdapter} from "./neon-adapter.mjs";
-const selection={request_id:"12345678-1234-4234-8234-123456789abc",singles:["one"],packs:[],cards:[],planners:[],expected_total:89,promo_code:"",games:[]};
-test("TEST prepares via atomic classification RPC",async()=>{
- let sql,params;
- const adapter=createNeonAdapter(async(q,p)=>{sql=q;params=p;return {rows:[{quote:{order_id:selection.request_id,total:89}}]}});
- const quote=await adapter.prepare(selection,{live:false});
- assert.match(sql,/pp_prepare_test_checkout/);
- assert.equal(params[0],selection.request_id);
- assert.equal(params[8],false);
- assert.equal(quote.total,89);
-});
-test("LIVE preparation is disabled before any Neon call",async()=>{
- let calls=0;
- const adapter=createNeonAdapter(async()=>{calls++;return {rows:[]}});
- await assert.rejects(adapter.prepare(selection,{live:true}),/LIVE preparation disabled/);
+const id="12345678-1234-4234-8234-123456789abc";
+const selection={request_id:id,singles:["one"],packs:[],cards:[],planners:[],expected_total:89,promo_code:"",games:[]};
+for(const live of [false,true]){
+ test((live?"LIVE":"TEST")+" prepares with correct restricted RPC",async()=>{
+   let sql,params;
+   const adapter=createNeonAdapter(async(q,p)=>{sql=q;params=p;return {rows:[{quote:{order_id:id,total:89}}]}});
+   const quote=await adapter.prepare(selection,{live});
+   assert.match(sql,live?/pp_prepare_live_checkout/:/pp_prepare_test_checkout/);
+   assert.equal(params[0],id);assert.equal(params[8],false);assert.equal(quote.total,89);
+ });
+ test((live?"LIVE":"TEST")+" binds expected Stripe session mode",async()=>{
+   let sql,params;
+   const adapter=createNeonAdapter(async(q,p)=>{sql=q;params=p;return {rows:[{bound:true}]}});
+   const bound=await adapter.persist({order_id:id,request_id:id,stripe_session_id:live?"cs_live_FAKE":"cs_test_FAKE",total_cents:89,currency:"usd",live});
+   assert.equal(bound,true);assert.match(sql,/pp_bind_stripe_session/);assert.equal(params[5],live);
+ });
+}
+test("wrong Stripe prefix rejected before Neon",async()=>{
+ let calls=0;const adapter=createNeonAdapter(async()=>{calls++});
+ await assert.rejects(adapter.persist({stripe_session_id:"cs_test_FAKE",live:true}),/Wrong Stripe mode/);
  assert.equal(calls,0);
 });
-test("TEST persistence binds through restricted RPC",async()=>{
- let sql,params;
- const adapter=createNeonAdapter(async(q,p)=>{sql=q;params=p;return {rows:[{bound:true}]}});
- const bound=await adapter.persist({order_id:selection.request_id,request_id:selection.request_id,stripe_session_id:"cs_test_FAKE",total_cents:89,currency:"usd",live:false});
- assert.equal(bound,true);
- assert.match(sql,/pp_bind_stripe_session/);
- assert.equal(params[5],false);
-});
-test("LIVE persistence rejected before Neon call",async()=>{
- let calls=0;const adapter=createNeonAdapter(async()=>{calls++;return {rows:[]}});
- await assert.rejects(adapter.persist({stripe_session_id:"cs_live_FAKE",live:true}),/Staging only/);
- assert.equal(calls,0);
+test("LIVE confirmation and finalization call restricted functions only",async()=>{
+ let called=[];
+ const adapter=createNeonAdapter(async(q,p)=>{called.push(q);return {rows:[{result:{paid:true},finished:true}]}});
+ const got=await adapter.confirm({event_id:"evt_FAKE",order_id:id,session_id:"cs_live_FAKE",payment_intent:"pi_FAKE",amount_total:199,currency:"usd",email:"qa@example.test"});
+ assert.equal(got.paid,true);assert.equal(await adapter.finish({order_id:id,message_id:"email_foo"}),true);
+ assert.match(called[0],/pp_confirm_verified_live_checkout/);assert.match(called[1],/pp_finish_verified_live_delivery/);
 });
