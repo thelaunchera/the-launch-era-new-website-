@@ -45,7 +45,7 @@ export async function authenticatedAdmin(request,http=defaultFetch,env,queryFact
   }
   const userId=identity?.id,email=typeof identity?.email==="string"?identity.email.trim():"";
   const confirmed=identity?.email_confirmed_at||identity?.confirmed_at;
-  if(!UUID.test(userId||"") || !email || email.length>320 || !confirmed || /[\\r\\n\\0]/.test(email))return false;
+  if(!UUID.test(userId||"") || !email || email.length>320 || !confirmed || /[\r\n\0]/.test(email))return false;
   const query=queryFactory(env);
   const result=await query(
     "SELECT (COUNT(*)=1 AND COUNT(a.user_id) FILTER (WHERE u.email_confirmed_at IS NOT NULL AND u.deleted_at IS NULL AND (u.banned_until IS NULL OR u.banned_until<=now()) AND u.is_anonymous=false)=1) AS allowed FROM auth.users u LEFT JOIN public.studio_admins a ON a.user_id=u.id WHERE lower(btrim(u.email))=lower(btrim($1))",
