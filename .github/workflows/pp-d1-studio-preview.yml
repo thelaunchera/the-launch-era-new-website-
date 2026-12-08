@@ -5,7 +5,7 @@ on:
     paths:
       - '.github/workflows/pp-d1-studio-preview.yml'
       - 'workers/pop-peel-downloads/studio-d1-*.mjs'
-      - 'workers/pop-peel-downloads/wrangler.studio-isolated.json'
+      - 'workers/pop-peel-downloads/wrangler.preview.json'
   workflow_dispatch:
 permissions: {}
 concurrency:
@@ -31,9 +31,10 @@ jobs:
           node scripts/qa-route-integrity.mjs --static
           node - <<'JS'
           const fs=require('node:fs');
-          const c=JSON.parse(fs.readFileSync('workers/pop-peel-downloads/wrangler.studio-isolated.json','utf8'));
-          if(c.name!=='qa-pp-d1-inventory-20261208'||c.main!=='studio-d1-entry.mjs'||c.workers_dev!==true||c.routes||c.triggers||c.r2_buckets||c.previews)process.exit(1);
-          if(c.d1_databases?.length!==1||c.d1_databases[0].binding!=='STUDIO_DB'||c.d1_databases[0].database_name!=='pp-studio'||c.d1_databases[0].database_id!=='122690ab-c5c1-4c2e-8838-2898979ccbc5'||c.vars.PP_STUDIO_D1_PREVIEW_ENABLED!=='true'||c.vars.PP_NEON_TARGET!=='preproduction')process.exit(1);
+          const c=JSON.parse(fs.readFileSync('workers/pop-peel-downloads/wrangler.preview.json','utf8'));
+          if(c.name!=='pop-peel-downloads'||c.main!=='studio-d1-entry.mjs'||c.workers_dev!==false||c.routes||c.triggers||c.r2_buckets)process.exit(1);
+          const p=c.previews;
+          if(p?.r2_buckets?.length!==0||p?.d1_databases?.length!==1||p.d1_databases[0].binding!=='STUDIO_DB'||p.d1_databases[0].database_name!=='pp-studio'||p.d1_databases[0].database_id!=='122690ab-c5c1-4c2e-8838-2898979ccbc5'||p.vars.PP_STUDIO_D1_PREVIEW_ENABLED!=='true'||p.vars.PP_NEON_TARGET!=='preproduction')process.exit(1);
           JS
       - name: Confirm existing D1 administrative schema, never initialize another database
         shell: bash
@@ -57,7 +58,7 @@ jobs:
             exit 1
           fi
           echo "D1 schema verified: all eleven required administrative tables present"
-      - name: Deploy dedicated isolated QA Worker (not production)
+      - name: Publish isolated preview on existing Worker using preview-only deployment
         working-directory: workers/pop-peel-downloads
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -67,4 +68,4 @@ jobs:
         run: |
           set -euo pipefail
           npm install --ignore-scripts --no-audit --no-fund
-          npx wrangler deploy --config wrangler.studio-isolated.json
+          npm run preview:isolated
