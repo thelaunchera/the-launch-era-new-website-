@@ -160,7 +160,7 @@ test("Creative Freebies metadata writes are bounded, verified and never accept r
 test("Games Manager catalog reads and writes Neon while wedding sales verification stays read-only",async()=>{
  const base={version:1,currency:"USD",access_ready:true,sales_locked:false,checkout_enabled:true,updated_at:"2026-12-08T00:00:00.000Z",products:[
   {id:"missing-christmas-star",sku:"game-missing-christmas-star",cover:"/games/missing-christmas-star/assets/cover.webp",name_en:"Missing Star",name_es:"Estrella Perdida",description_en:"A cozy game",description_es:"Un juego acogedor",price_cents:299,published:true,sale_enabled:true,access_mode:"protected"},
-  {id:"wedding-guest-quest",sku:"game-wedding-guest-quest",cover:"/games/wedding-guest-quest/index.html",name_en:"Wedding Quest",name_es:"Misión de Boda",description_en:"A wedding game",description_es:"Un juego de boda",price_cents:0,published:false,sale_enabled:false,access_mode:"protected",bundle_only:true,bundle_price_cents:799,bundle_name_en:"WEDDING & PARTY",bundle_name_es:"BODAS Y FIESTAS"}
+  {id:"wedding-guest-quest",sku:"game-wedding-guest-quest",cover:"/games/wedding-guest-quest/index.html",name_en:"Wedding Quest",name_es:"Misión de Boda",description_en:"A wedding game",description_es:"Un juego de boda",price_cents:799,published:false,sale_enabled:false,access_mode:"protected",bundle_only:true,bundle_price_cents:799,bundle_name_en:"WEDDING & PARTY",bundle_name_es:"BODAS Y FIESTAS"}
  ]};
  const weddingVerification={status:"verified",test_order_passed:true};
  let current=structuredClone(base),calls=[];
@@ -187,6 +187,7 @@ test("Games Manager catalog reads and writes Neon while wedding sales verificati
  assert.equal(savedBody.catalog.sales_locked,false);
  assert.equal(savedBody.catalog.access_ready,true);
  assert.equal(savedBody.catalog.products[1].sale_enabled,false);
+ assert.equal(savedBody.catalog.products[1].price_cents,799);
  assert.equal(savedBody.weddingSalesEnabled,true);
  assert.equal(calls.filter(x=>x.sql.startsWith("UPDATE public.studio_settings")).length,1);
  assert.match(calls.find(x=>x.sql.startsWith("UPDATE public.studio_settings")).sql,/value->>'updated_at'/);
