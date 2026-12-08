@@ -113,3 +113,14 @@ test("Instagram calendar settings are admin-only, bounded and persisted in D1",a
  const denied=await handler(new Request("https://worker.example/studio/api/v1/settings",{method:"POST",headers:{Authorization:"Bearer valid",Origin:"https://thelaunchera.com","Content-Type":"application/json"},body:JSON.stringify({key:"stripe_prices",value:{price:1}})}),{...env(database),PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
  assert.equal(denied.status,400);
 });
+
+test("creative metadata listing is paginated, admin-only and excludes request/customer data",async()=>{
+ const database=db(),handler=createStudioAdminD1Api({verifyAdmin:authorized});
+ const ok=await handler(new Request(url+"creative-resources?after=&limit=20",{headers:{Authorization:"Bearer valid"}}),{...env(database),PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
+ assert.equal(ok.status,200);
+ assert.match(database.calls[0],/SELECT id,product,language,title,description,category,source_url,cover_url,access_verified,rights_verified,published,archived,updated_at FROM studio_creative_resources/);
+ assert.doesNotMatch(database.calls[0],/email|request|customer|recipient/i);
+ const blockedDb=db(),blocked=createStudioAdminD1Api({verifyAdmin:async()=>false});
+ assert.equal((await blocked(new Request(url+"creative-resources",{headers:{Authorization:"Bearer invalid"}}),{...env(blockedDb),PP_STUDIO_D1_PREVIEW_ENABLED:"true"})).status,403);
+ assert.equal(blockedDb.calls.length,0);
+});
