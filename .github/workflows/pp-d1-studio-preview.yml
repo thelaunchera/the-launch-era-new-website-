@@ -1,4 +1,4 @@
-name: Pop Peel D1 isolated Studio Worker Preview
+name: Pop Peel D1 Studio isolated QA and Preview
 on:
   push:
     branches: [qa/pp-d1-inventory-20261208]
@@ -25,7 +25,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test workers/pop-peel-downloads/studio-d1-api.test.mjs
+          node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs
           node --check workers/pop-peel-downloads/studio-d1-entry.mjs
           node --check public/pop-peel-studio/pp-studio-api.js
           node scripts/qa-route-integrity.mjs --static
@@ -53,7 +53,11 @@ jobs:
           curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"SELECT name FROM sqlite_master WHERE type=\u0027table\u0027 AND name NOT LIKE \u0027sqlite_%\u0027 AND name <> \u0027_cf_KV\u0027 ORDER BY name"}' "$api/query" -o "$response"
           jq -e '.success == true and ([.result[]?.results[]?.name] | length) == 8' "$response" >/dev/null
           echo "D1 schema verified: eight administrative tables"
+      - name: Preview deployment awaits existing token's Workers Preview edit scope
+        if: github.event_name != 'workflow_dispatch'
+        run: echo '::notice::D1 schema and API verified. Existing Cloudflare token can manage D1 but Workers Preview deploy returned No access to specified resource. Automated production deployment deliberately blocked.'
       - name: Deploy existing pop-peel-downloads Preview only
+        if: github.event_name == 'workflow_dispatch'
         working-directory: workers/pop-peel-downloads
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
