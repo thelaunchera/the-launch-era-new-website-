@@ -87,3 +87,44 @@ test("Neon Preview diagnostics distinguish configuration fields without leaking 
  const ok=await neonReadiness(req,{...e,PP_NEON_DATABASE_URL:base},json,{neonFactory:()=>({query:async()=>[{name:"neondb",role:"pp_worker"}]})});
  assert.equal(ok.status,200);assert.deepEqual(await ok.json(),{service:"pop-peel",database:"connected"});
 });
+
+
+test("Stripe TEST webhook remains disabled on production and without staging flags",async()=>{
+ const {handleStripeTestWebhook}=await import("./stripe-test-webhook.mjs");
+ const connection="postgresql://pp_worker:fixture-only@ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require";
+ const e={PP_NEON_DATABASE_URL:connection,PP_NEON_TARGET:"preproduction",PP_COMMERCE_MODE:"TEST",PP_DATABASE_IS_STAGING:"true",PP_STAGING_WEBHOOK:"true",STRIPE_TEST_WEBHOOK_SECRET:"whsec_test_fixture_12345"};
+ const req=()=>new Request("https://test.example/stripe/webhook",{method:"POST",body:"{}"});
+ assert.equal((await worker.fetch(req(),{...e,PP_NEON_TARGET:"production"})).status,503);
+ assert.equal((await worker.fetch(req(),{...e,PP_STAGING_WEBHOOK:"false"})).status,503);
+ assert.equal((await worker.fetch(req(),{...e,STRIPE_TEST_WEBHOOK_SECRET:undefined})).status,503);
+ assert.equal((await worker.fetch(req(),{...e})).status,400);
+ assert.equal((await handleStripeTestWebhook(req(),{...e,PP_DATABASE_IS_STAGING:"false"})).status,503);
+});
+
+test("Stripe TEST signed webhook confirms only preproduction RPC; never sends email or grants R2",async()=>{
+ const {handleStripeTestWebhook}=await import("./stripe-test-webhook.mjs");
+ const order="12345678-1234-4234-8234-123456789abc";
+ const secret="whsec_test_fixture_12345";
+ const e={PP_NEON_DATABASE_URL:"postgresql://pp_worker:fixture-only@ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require",PP_NEON_TARGET:"preproduction",PP_COMMERCE_MODE:"TEST",PP_DATABASE_IS_STAGING:"true",PP_STAGING_WEBHOOK:"true",STRIPE_TEST_WEBHOOK_SECRET:secret,ASSETS:{get(){throw Error("R2 must not be touched")}}};
+ const event={id:"evt_testFixture123",type:"checkout.session.completed",livemode:false,data:{object:{object:"checkout.session",id:"cs_test_Fixture123",livemode:false,mode:"payment",payment_status:"paid",metadata:{store:"pop-peel",order_id:order},client_reference_id:order,customer_details:{email:"fixture@example.com"},amount_total:89,amount_subtotal:89,currency:"usd",total_details:{amount_tax:0},automatic_tax:{enabled:false},payment_intent:"pi_fixture123"}}};
+ const body=JSON.stringify(event),now=1796740000;
+ const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ const sign=async str=>Buffer.from(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(now+"."+str))).toString("hex");
+ const sig=await sign(body);
+ const request=(payload,signature=sig)=>new Request("https://test.example/stripe/webhook",{method:"POST",headers:{"Stripe-Signature":"t="+now+",v1="+signature},body:payload});
+ const recorded=[];
+ const factory=()=>({query:async(sql,params)=>{recorded.push({sql,params});return [{result:{paid:true,order_id:order,send:false,delivery_status:"test_suppressed"}}]}});
+ const config={neonFactory:factory,now:()=>now};
+ const wrong=await handleStripeTestWebhook(request(body,"0".repeat(64)),e,config);
+ assert.equal(wrong.status,400);assert.equal(recorded.length,0);
+ const valid=await handleStripeTestWebhook(request(body),e,config);
+ assert.equal(valid.status,200);assert.deepEqual(await valid.json(),{received:true,delivery:"test_suppressed"});
+ assert.equal(recorded.length,1);
+ assert.match(recorded[0].sql,/^select public\.pp_confirm_verified_test_checkout\(/);
+ assert.deepEqual(recorded[0].params,["evt_testFixture123",order,"cs_test_Fixture123","pi_fixture123",89,"usd","fixture@example.com"]);
+ const live=JSON.stringify({...event,livemode:true});
+ const rejected=await handleStripeTestWebhook(request(live,await sign(live)),e,config);
+ assert.equal(rejected.status,422);assert.equal(recorded.length,1);
+ const replay=await handleStripeTestWebhook(request(body),e,config);
+ assert.equal(replay.status,200);assert.equal(recorded.length,2);
+});
