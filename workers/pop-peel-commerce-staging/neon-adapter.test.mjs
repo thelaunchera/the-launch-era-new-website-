@@ -26,7 +26,7 @@ test("wrong Stripe prefix rejected before Neon",async()=>{
 test("LIVE confirmation and finalization call restricted functions only",async()=>{
  let called=[];
  const adapter=createNeonAdapter(async(q,p)=>{called.push(q);return {rows:[{result:{paid:true},finished:true}]}});
- const got=await adapter.confirm({event_id:"evt_FAKE",order_id:id,session_id:"cs_live_FAKE",payment_intent:"pi_FAKE",amount_total:199,currency:"usd",email:"qa@example.test"});
+ const got=await adapter.confirm({live:true,event_id:"evt_FAKE",order_id:id,session_id:"cs_live_FAKE",payment_intent:"pi_FAKE",amount_total:199,currency:"usd",email:"qa@example.test"});
  assert.equal(got.paid,true);assert.equal(await adapter.finish({order_id:id,message_id:"email_foo"}),true);
  assert.match(called[0],/pp_confirm_verified_live_checkout/);assert.match(called[1],/pp_finish_verified_live_delivery/);
 });
@@ -45,4 +45,12 @@ test("checkout context and gift intentions use restricted functions",async()=>{
  assert.equal(await a.stageGifts({request_id:id,auto_gifts:[]}),true);
  assert.equal(await a.setContext({order_id:id,request_id:id,locale:"en",marketing_consent:false,analytics_context:{}}),true);
  assert.match(sql[0],/pp_stage_live_auto_gifts/);assert.match(sql[1],/pp_set_live_checkout_context/);
+});
+
+test("TEST confirmation uses only restricted TEST RPC and rejects mismatched mode",async()=>{
+ const called=[];const a=createNeonAdapter(async(q,p)=>{called.push(q);assert.equal(p[2],"cs_test_FAKE");return {rows:[{result:{paid:true,send:false,delivery_status:"test_suppressed"}}]}});
+ const payload={event_id:"evt_FAKE",order_id:id,session_id:"cs_test_FAKE",payment_intent:"pi_FAKE",amount_total:199,currency:"usd",email:"qa@example.test"};
+ const got=await a.confirm({...payload,live:false});assert.equal(got.delivery_status,"test_suppressed");assert.match(called[0],/pp_confirm_verified_test_checkout/);
+ await assert.rejects(a.confirm({...payload,live:true}),/Wrong Stripe confirmation mode/);
+ await assert.rejects(a.confirm(payload),/Wrong Stripe confirmation mode/);assert.equal(called.length,1);
 });
