@@ -58,12 +58,20 @@ jobs:
             exit 1
           fi
           echo "D1 schema verified: all eleven required administrative tables present"
-      - name: Confirm Cloudflare Workers Builds owns preview deployment
+      - name: Require live isolated preview endpoint (no false-green handoff)
         shell: bash
         run: |
           set -euo pipefail
-          test -f workers/pop-peel-downloads/preview-isolated.mjs
-          test -f workers/pop-peel-downloads/wrangler.preview.json
-          echo "Static QA and existing pp-studio binding verified."
-          echo "Cloudflare Workers Builds performs the isolated preview using its own configured build token."
-          echo "This GitHub workflow deliberately does not call Cloudflare deployment APIs or production deploy commands."
+          url='https://qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev/studio/api/v1/setting?key=pp_calendar_probe'
+          code=$(curl --silent --show-error --max-time 20 --output /tmp/pp-preview-body --write-out '%{http_code}' "$url")
+          if [[ "$code" != "401" && "$code" != "403" ]]; then
+            echo "::error::Isolated preview not serving the expected authenticated Studio API; HTTP $code"
+            cat /tmp/pp-preview-body
+            exit 1
+          fi
+          if ! grep -Eqi 'unauthorized|admin|authentication|session' /tmp/pp-preview-body; then
+            echo "::error::Preview response did not match the Studio API auth guard"
+            cat /tmp/pp-preview-body
+            exit 1
+          fi
+          echo "Live isolated Worker responds with its expected unauthenticated admin guard (HTTP $code)."
