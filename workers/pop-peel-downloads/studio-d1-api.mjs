@@ -245,7 +245,7 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
       }
       if(route==="settings"&&request.method==="POST"){
         const body=await limitedJson(request);
-        if(!safeKey(body?.key)||!body?.value||typeof body.value!=="object"||Array.isArray(body.value))
+        if(!safeKey(body?.key)||!body?.value||typeof body.value!=="object"||(Array.isArray(body.value)?body.key!=="pop_peel_product_roadmap"||body.value.some(item=>!item||typeof item!=="object"||Array.isArray(item)):body.key==="pop_peel_product_roadmap"))
           return fail(400,"invalid_setting",cors);
         const json=JSON.stringify(body.value);
         if(new TextEncoder().encode(json).length>65536)return fail(413,"setting_too_large",cors);
