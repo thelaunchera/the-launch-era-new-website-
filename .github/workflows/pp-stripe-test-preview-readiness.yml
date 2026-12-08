@@ -20,7 +20,25 @@ jobs:
       - name: Install pinned Wrangler
         working-directory: workers/pop-peel-downloads
         run: npm install --ignore-scripts --no-audit --no-fund
-      - name: Reconcile only existing Stripe TEST Preview probe secret
+      - name: Verify Cloudflare token scope without exposing credentials
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]
+          umask 077
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          status=$(curl -sS --max-time 20 -o "$response" -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify)
+          echo "Cloudflare token verification HTTP $status"
+          [ "$status" = 200 ] && jq -e '.success==true and .result.status=="active"' "$response" >/dev/null
+          jq -r '[.result.policies[]?.permission_groups[]?.name] | unique | .[]' "$response" | grep -E 'Workers Scripts (Read|Write|Edit)' || true
+          status=$(curl -sS --max-time 20 -o "$response" -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/pop-peel-downloads")
+          echo "Existing Worker script access HTTP $status"
+          [ "$status" = 200 ] || { echo "::error::Cloudflare token cannot read the existing Worker in the configured account; grant Workers Scripts Read and Workers Scripts Write for this account."; exit 1; }
+      - name: Reconcile existing Stripe TEST Preview probe secret
         working-directory: workers/pop-peel-downloads
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -30,8 +48,7 @@ jobs:
         run: |
           set -euo pipefail
           [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ "${#PROBE_TOKEN}" -ge 32 ]
-          preview='integrate/pp-stripe-test-existing-worker-20261208'
-          npx --no-install wrangler preview secret list --config wrangler.preview.json --worker-name pop-peel-downloads --name "$preview" --json >/dev/null
+          preview='integrate-pp-stripe-test-existing-worker-202'
           printf '%s' "$PROBE_TOKEN" | npx --no-install wrangler preview secret put PP_NEON_PROBE_TOKEN --config wrangler.preview.json --worker-name pop-peel-downloads --name "$preview"
       - name: Probe deployed isolated Preview
         env:
