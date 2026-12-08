@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { liveCheckoutReady, handlePopPeelCommerce, handlePopPeelLiveWebhook } from "./commerce-routes.mjs";
 import worker from "./worker.mjs";
+import {webcrypto} from "node:crypto";
+import {createStripeWebhook} from "../pop-peel-commerce-staging/stripe-webhook.mjs";
+if(!globalThis.crypto)globalThis.crypto=webcrypto;
 
 const base={
   PP_NEON_TARGET:"production",PP_NEON_DATABASE_URL:"postgresql://pp_worker:fixture@ep-mute-hall-be5h4hlz.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require",
@@ -63,4 +66,57 @@ test("Mixed-product checkout must fail closed without delivery capability",async
  const res=await handlePopPeelCommerce(request,base);
  assert.equal(res.status,503);
  assert.equal((await res.json()).error,"mixed_product_delivery_unavailable");
+});
+
+const refundSecret="whsec_refund_fixture_only";
+async function signedRefundRequest(event,timestamp=1733700000){
+ const raw=JSON.stringify(event);
+ const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(refundSecret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ const sig=Buffer.from(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(timestamp+"."+raw))).toString("hex");
+ return new Request("https://downloads.thelaunchera.com/stripe/webhook",{method:"POST",headers:{"Stripe-Signature":"t="+timestamp+",v1="+sig},body:raw});
+}
+const refundEvent=(overrides={})=>({id:"evt_refund123",type:"charge.refunded",livemode:true,data:{object:{
+ object:"charge",id:"ch_refund123",livemode:true,payment_intent:"pi_refund123",currency:"usd",
+ amount:299,amount_refunded:299,refunded:true,...overrides
+}}});
+test("signed full LIVE charge refund revokes matching order access",async()=>{
+ let calls=0;
+ const handler=createStripeWebhook({live:true,secret:refundSecret,now:()=>1733700000,
+  revokeRefund:async value=>{calls++;assert.deepEqual(value,{event_id:"evt_refund123",payment_intent:"pi_refund123"});return {matched:true};}});
+ const response=await handler(await signedRefundRequest(refundEvent()));
+ assert.equal(response.status,200);
+ assert.deepEqual(await response.json(),{received:true,refund:"access_revoked"});
+ assert.equal(calls,1);
+});
+test("partial refunds never revoke full-order access",async()=>{
+ let calls=0;
+ const handler=createStripeWebhook({live:true,secret:refundSecret,now:()=>1733700000,
+  revokeRefund:async()=>{calls++;return {matched:true};}});
+ const response=await handler(await signedRefundRequest(refundEvent({amount_refunded:100,refunded:false})));
+ assert.equal(response.status,200);
+ assert.deepEqual(await response.json(),{received:true,ignored:true});
+ assert.equal(calls,0);
+});
+test("TEST-mode, wrong-currency, malformed and unsigned refund events fail closed",async()=>{
+ let calls=0;
+ const handler=createStripeWebhook({live:true,secret:refundSecret,now:()=>1733700000,
+  revokeRefund:async()=>{calls++;return {matched:true};}});
+ const testMode={...refundEvent(),livemode:false,data:{object:{...refundEvent().data.object,livemode:false}}};
+ assert.equal((await handler(await signedRefundRequest(testMode))).status,422);
+ assert.equal((await handler(await signedRefundRequest(refundEvent({currency:"eur"})))).status,200);
+ assert.equal((await handler(new Request("https://downloads.thelaunchera.com/stripe/webhook",{method:"POST",body:JSON.stringify(refundEvent())}))).status,400);
+ assert.equal(calls,0);
+});
+test("refund event retries when the private revocation endpoint is unavailable",async()=>{
+ const handler=createStripeWebhook({live:true,secret:refundSecret,now:()=>1733700000,
+  revokeRefund:async()=>{throw Error("database unavailable");}});
+ const response=await handler(await signedRefundRequest(refundEvent()));
+ assert.equal(response.status,503);
+});
+test("valid full refund with no matching Pop & Peel order is acknowledged without revoking access",async()=>{
+ const handler=createStripeWebhook({live:true,secret:refundSecret,now:()=>1733700000,
+  revokeRefund:async()=>({matched:false})});
+ const response=await handler(await signedRefundRequest(refundEvent()));
+ assert.equal(response.status,200);
+ assert.deepEqual(await response.json(),{received:true,refund:"no_matching_order"});
 });
