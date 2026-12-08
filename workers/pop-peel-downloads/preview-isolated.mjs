@@ -14,7 +14,7 @@ if(pkg.version!=="4.135.0"||!existsSync(entry))throw Error("Wrong Wrangler versi
 const bin=join(dir,"node_modules/wrangler",typeof pkg.bin==="string"?pkg.bin:pkg.bin.wrangler);
 const check=process.argv.includes("--check");
 if(process.argv.slice(2).some(arg=>arg!=="--check"))throw Error("Unexpected argument");
-console.log("Existing Worker isolated D1 Preview; Wrangler pinned "+pkg.version);
+console.log("Existing Worker isolated D1 Preview; STUDIO_DB binding validated; Wrangler pinned "+pkg.version);
 const args=[bin,"preview","--config",config];
 if(check)args.push("--help");
 const result=spawnSync(process.execPath,args,{cwd:dir,stdio:"inherit"});
