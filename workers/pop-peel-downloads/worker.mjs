@@ -1,3 +1,4 @@
+import {studioAdminD1Api} from "./studio-d1-api.mjs";
 import { neonReadiness, logNeonConnectivity } from './neon.mjs';
 const enc = new TextEncoder();
 const allowedOrigins = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
@@ -76,6 +77,12 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  const url=new URL(request.url);
  const headers=responseHeaders(request);
  const json=(data,status=200)=>Response.json(data,{status,headers});
+ // D1 administrative Studio endpoints are available only on Cloudflare Worker
+ // Previews explicitly bound to the existing pp-studio QA database.
+ if(env.PP_NEON_TARGET==="preproduction"&&env.PP_STUDIO_D1_PREVIEW_ENABLED==="true"&&env.STUDIO_DB){
+  if(url.pathname==="/__pp_d1_preview_version")return json({service:"pop-peel-downloads-studio-d1-preview",revision:"pp-d1-preview-20261208-r3"});
+  if(url.pathname.startsWith("/studio/api/v1/"))return studioAdminD1Api(request,env);
+ }
  if(request.method==="OPTIONS"){
   if(!allowedOrigins.has(request.headers.get("Origin"))||!["GET","HEAD"].includes(request.headers.get("Access-Control-Request-Method"))||request.headers.get("Access-Control-Request-Headers"))return json({error:"cors_not_allowed"},403);
   headers.set("Access-Control-Max-Age","600");
