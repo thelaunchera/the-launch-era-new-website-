@@ -13,9 +13,23 @@ const field=(label,value,type='text')=>{const wrap=el('label','');wrap.append(el
 const toggle=(label,checked,disabled=false)=>{const l=el('label','');l.style.cssText='display:flex;align-items:center;gap:9px;margin:12px 0;font-size:13px';const i=el('input');i.type='checkbox';i.checked=!!checked;i.disabled=disabled;i.style.cssText='width:18px;height:18px;flex:none';l.append(i,el('span','',label));return {wrap:l,input:i}};
 window.ppGamesAdmin=async({sb,view,isCurrent,feedback=()=>{}})=>{
  const notify=(node,text,kind='error')=>{node.textContent=text;node.className=kind;node.setAttribute('role','status');if(isCurrent())feedback(text,kind)};
- const {data,error}=await sb.from('studio_settings').select('value').eq('key',KEY).maybeSingle();
+ const d1=window.PPStudioApi?.enabled()===true;
+ let session=null,data=null,error=null,bundleSettings=null,bundleSettingsError=null;
+ if(d1){
+  const auth=await sb.auth.getSession();
+  if(auth.error||!auth.data?.session)throw Error('Tu sesión del Studio expiró. Vuelve a iniciar sesión.');
+  session=auth.data.session;
+  const result=await window.PPStudioApi.gamesCatalog(session);
+  data={value:result.catalog};
+  bundleSettings=[{key:'pop_peel_wedding_bundle_asset_verification',value:result.weddingVerification},{key:'pop_peel_wedding_bundle_sales_enabled',value:result.weddingSalesEnabled}];
+ }else{
+  const [catalogResult,bundleResult]=await Promise.all([
+   sb.from('studio_settings').select('value').eq('key',KEY).maybeSingle(),
+   sb.from('studio_settings').select('key,value').in('key',['pop_peel_wedding_bundle_asset_verification','pop_peel_wedding_bundle_sales_enabled'])
+  ]);
+  data=catalogResult.data;error=catalogResult.error;bundleSettings=bundleResult.data;bundleSettingsError=bundleResult.error;
+ }
  if(error)throw error;
- const {data:bundleSettings,error:bundleSettingsError}=await sb.from('studio_settings').select('key,value').in('key',['pop_peel_wedding_bundle_asset_verification','pop_peel_wedding_bundle_sales_enabled']);
  if(bundleSettingsError)throw bundleSettingsError;
  const weddingVerification=bundleSettings?.find(x=>x.key==='pop_peel_wedding_bundle_asset_verification')?.value||{};
  const weddingSalesEnabled=bundleSettings?.find(x=>x.key==='pop_peel_wedding_bundle_sales_enabled')?.value===true;
@@ -139,14 +153,21 @@ installGrid.append(ios,android);installGuide.append(installGrid,el('p','muted','
    const products=cfg.products.map(p=>{const f=inputs.get(p.id),bundleOnly=p.bundle_only===true,price=bundleOnly?0:Number(f.price?.input.value),bundlePrice=bundleOnly?Number(f.bundlePrice.input.value):null;if(!bundleOnly&&(!Number.isFinite(price)||price<0.5||price>999.99))throw Error('Cada precio debe estar entre $0.50 y $999.99.');if(bundleOnly&&(!Number.isFinite(bundlePrice)||bundlePrice<0.5||bundlePrice>999.99))throw Error('El precio del bundle debe estar entre $0.50 y $999.99.');return {...p,name_en:f.name_en.input.value.trim(),name_es:f.name_es.input.value.trim(),description_en:f.description_en.input.value.trim(),description_es:f.description_es.input.value.trim(),price_cents:bundleOnly?0:Math.round(price*100),bundle_price_cents:bundleOnly?Math.round(bundlePrice*100):p.bundle_price_cents,published:bundleOnly?false:f.published.input.checked,sale_enabled:bundleOnly?false:cfg.access_ready===true?f.sale.input.checked:false,access_mode:cfg.access_ready===true?'protected':'protected_pending'}});
    if(products.some(p=>!p.name_en||!p.name_es||!p.description_en||!p.description_es))throw Error('Completa los nombres y descripciones en ambos idiomas.');
    const live=cfg.access_ready===true&&products.some(p=>p.sale_enabled);const value={...cfg,version:1,currency:'USD',sales_locked:!live,access_ready:cfg.access_ready===true,checkout_enabled:live,products,updated_at:new Date().toISOString()};
-   const {error}=await sb.from('studio_settings').upsert({key:KEY,value},{onConflict:'key'});if(error)throw error;
-   const {data:verified,error:readError}=await sb.from('studio_settings').select('value').eq('key',KEY).single();if(readError)throw readError;if(verified?.value?.updated_at!==value.updated_at||verified.value.checkout_enabled!==value.checkout_enabled||!products.every(p=>verified.value.products?.some(x=>x.id===p.id&&x.price_cents===p.price_cents&&x.bundle_price_cents===p.bundle_price_cents&&x.published===p.published&&x.sale_enabled===p.sale_enabled)))throw Error('No se confirmó el guardado del catálogo.');
+   let verified;
+   if(d1){
+    const result=await window.PPStudioApi.saveGamesCatalog(session,value);
+    verified=result.catalog;
+   }else{
+    const {error}=await sb.from('studio_settings').upsert({key:KEY,value},{onConflict:'key'});if(error)throw error;
+    const {data:stored,error:readError}=await sb.from('studio_settings').select('value').eq('key',KEY).single();if(readError)throw readError;verified=stored?.value;
+   }
+   if(verified?.updated_at!==value.updated_at||verified.checkout_enabled!==value.checkout_enabled||!products.every(p=>verified.products?.some(x=>x.id===p.id&&x.price_cents===p.price_cents&&x.bundle_price_cents===p.bundle_price_cents&&x.published===p.published&&x.sale_enabled===p.sale_enabled)))throw Error('No se confirmó el guardado del catálogo.');
    notify(notice,'Catálogo y precios guardados y verificados en el servidor.','ok');
   }catch(e){notify(notice,e.message||'No se pudo guardar.')}finally{save.disabled=false}
  },true);
  const actions=el('div','bar');actions.append(save);const notice=el('div','');notice.id='games-manager-notice';actions.append(notice);view.append(actions);
- if(window.ppGamesCatalogChannel)sb.removeChannel(window.ppGamesCatalogChannel);
- window.ppGamesCatalogChannel=sb.channel('pp-games-catalog-live-sync').on('postgres_changes',{event:'*',schema:'public',table:'studio_settings'},payload=>{
+ if(window.ppGamesCatalogChannel){sb.removeChannel(window.ppGamesCatalogChannel);window.ppGamesCatalogChannel=null;}
+ if(!d1)window.ppGamesCatalogChannel=sb.channel('pp-games-catalog-live-sync').on('postgres_changes',{event:'*',schema:'public',table:'studio_settings'},payload=>{
   const key=payload?.new?.key||payload?.old?.key;
   if([KEY,'pop_peel_wedding_bundle_asset_verification','pop_peel_wedding_bundle_sales_enabled'].includes(key)&&isCurrent()&&!(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))){
    window.ppGamesAdmin({sb,view,isCurrent,feedback}).catch(error=>{if(isCurrent())notify(notice,error.message||'Could not refresh live catalog.')});
