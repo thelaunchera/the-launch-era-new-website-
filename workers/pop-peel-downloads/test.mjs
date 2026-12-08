@@ -58,3 +58,32 @@ test("Worker verifies valid transparent PNG, rejects checksum mismatch and prese
  entries.delete(original);const r=await invoke(c);assert.equal(r.status,200);const result=await r.json();assert.equal(result.preview_qa,"passed");assert.equal(result.sha256,sha);assert.deepEqual(entries.get(original).bytes,bytes);assert.equal(entries.get(preview).bytes.readUInt16BE(0),0xffd8);
  const jpeg=(await import("jpeg-js")).default.decode(entries.get(preview).bytes);assert.equal(jpeg.width,640);assert.equal(jpeg.height,640);
 });
+
+test("Neon Preview diagnostics distinguish configuration fields without leaking values",async()=>{
+ const {validatePopPeelNeonUrl,neonReadiness}=await import("./neon.mjs");
+ const base="postgresql://pp_worker:fixture-password@ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require";
+ assert.equal(validatePopPeelNeonUrl(base,"preproduction"),base);
+ const fixtures=[
+  ["config_format","not-a-url"],
+  ["config_protocol",base.replace("postgresql:","https:")],
+  ["config_host",base.replace("ep-lucky-haze-be1p3uwe","ep-mute-hall-be5h4hlz")],
+  ["config_user",base.replace("pp_worker","other")],
+  ["config_port",base.replace(".tech/",".tech:5432/")],
+  ["config_database",base.replace("/neondb","/other")],
+  ["config_password_missing",base.replace(":fixture-password","")],
+  ["config_tls",base.replace("sslmode=require","sslmode=disable")],
+  ["config_fragment",base+"#fragment"],
+ ];
+ const e={PP_NEON_TARGET:"preproduction",PP_NEON_READINESS_ENABLED:"true",PP_NEON_PROBE_TOKEN:secret};
+ const req=new Request("https://preview.example/internal/neon-readiness",{headers:{Authorization:"Bearer "+secret}});
+ const json=(d,status)=>Response.json(d,{status});
+ for(const [code,value] of fixtures){
+  assert.throws(()=>validatePopPeelNeonUrl(value,"preproduction"),err=>err.configCode===code&&!err.message.includes("fixture-password"));
+  const response=await neonReadiness(req,{...e,PP_NEON_DATABASE_URL:value},json,{neonFactory:()=>{throw Error("must not connect");}});
+  assert.equal(response.status,503);assert.deepEqual(await response.json(),{service:"pop-peel",database:"unavailable",diagnostic:code});
+ }
+ const denied=await neonReadiness(new Request(req.url),{...e,PP_NEON_DATABASE_URL:"not-a-url"},json);
+ assert.equal(denied.status,403);assert.deepEqual(await denied.json(),{error:"forbidden"});
+ const ok=await neonReadiness(req,{...e,PP_NEON_DATABASE_URL:base},json,{neonFactory:()=>({query:async()=>[{name:"neondb",role:"pp_worker"}]})});
+ assert.equal(ok.status,200);assert.deepEqual(await ok.json(),{service:"pop-peel",database:"connected"});
+});
