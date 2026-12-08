@@ -2,7 +2,7 @@ import {createPopPeelNeonQuery} from "./neon.mjs";
 import {permittedStudioSetting,importAdministrativeBatch,importNeonAdministrativeExport} from "./studio-d1-import.mjs";
 // Pop & Peel Studio administrative D1 API. No payments, customer records or delivery.
 // QA build trigger: calendar test now asserts recorded SQL and bound args 33f8011.
-const ALLOWED_ORIGINS = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
+const ALLOWED_ORIGINS = new Set(["https://thelaunchera.com","https://www.thelaunchera.com","https://qa-pp-d1-inventory-20261208.the-launch-era-new-website.pages.dev"]);
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const isoDay = /^\d{4}-\d{2}-\d{2}$/;
 const response = (data, status=200, headers={}) => Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff",...headers}});
@@ -40,12 +40,12 @@ function validateGameCatalogUpdate(input,current){
   const published=submitted.published===true,sale=submitted.sale_enabled===true;
   if(typeof submitted.published!=="boolean"||typeof submitted.sale_enabled!=="boolean")throw Error("invalid_game_flags");
   if(bundle){
-   if(published||sale||price!==0||!Number.isInteger(bundlePrice)||bundlePrice<50||bundlePrice>99999)throw Error("invalid_bundle_gate");
+   if(published||sale||price!==Number(base.price_cents)||!Number.isInteger(bundlePrice)||bundlePrice<50||bundlePrice>99999)throw Error("invalid_bundle_gate");
   }else{
    if(!Number.isInteger(price)||price<50||price>99999||submitted.bundle_price_cents!==undefined)throw Error("invalid_game_price");
    if(sale&&(!current.access_ready||!published))throw Error("game_sales_gate_locked");
   }
-  products.push({...base,name_en:nameEn,name_es:nameEs,description_en:descriptionEn,description_es:descriptionEs,price_cents:bundle?0:price,...(bundle?{bundle_price_cents:bundlePrice}:{}),published,sale_enabled:sale,access_mode:current.access_ready===true?"protected":"protected_pending"});
+  products.push({...base,name_en:nameEn,name_es:nameEs,description_en:descriptionEn,description_es:descriptionEs,price_cents:bundle?base.price_cents:price,...(bundle?{bundle_price_cents:bundlePrice}:{}),published,sale_enabled:sale,access_mode:current.access_ready===true?"protected":"protected_pending"});
  }
  const live=current.access_ready===true&&products.some(product=>product.sale_enabled===true);
  return {...current,version:1,currency:"USD",products,access_ready:current.access_ready===true,sales_locked:!live,checkout_enabled:live,updated_at:new Date().toISOString()};
@@ -135,6 +135,7 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
         try{
           const query=neonQueryFactory(env);
           const settings=await readNeonGameSettings(query);
+          if(body.catalog?.updated_at!==settings.catalog.updated_at)return fail(409,"game_catalog_changed_refresh_and_retry",cors);
           let next;
           try{next=validateGameCatalogUpdate(body.catalog,settings.catalog);}catch(error){return fail(400,error?.message||"invalid_game_catalog",cors);}
           const saved=await query("UPDATE public.studio_settings SET value=$1::jsonb WHERE key=$2 AND value->>'updated_at'=$3 RETURNING value",[JSON.stringify(next),GAME_CATALOG_KEY,settings.catalog.updated_at]);
