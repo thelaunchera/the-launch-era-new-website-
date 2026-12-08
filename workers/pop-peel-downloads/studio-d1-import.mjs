@@ -87,6 +87,7 @@ export const administrativeImportCollections=Object.freeze(Object.keys(config));
 
 export async function importNeonAdministrativeExport(db,query,subject,collection,offset=0){
  const result=await query("SELECT collection,payload FROM public.pp_export_studio_admin_data($1)",[subject]);
+ if(!Array.isArray(result.rows)||result.rows.length!==84)throw Error("unexpected_source_total");
  const groups=new Map();
  for(const item of result.rows||[]){
   if(!administrativeImportCollections.includes(item.collection))throw Error("unexpected_collection");
@@ -99,6 +100,8 @@ export async function importNeonAdministrativeExport(db,query,subject,collection
   groups.get(item.collection).push(row);
  }
  if(groups.size!==administrativeImportCollections.length)throw Error("incomplete_export");
+ const expectedCounts={settings:23,daily:9,instagram:1,resend_summary:1,metricool_approvals:1,metricool_posts:44,creatives:5};
+ if(Object.entries(expectedCounts).some(([name,n])=>groups.get(name)?.length!==n))throw Error("unexpected_collection_total");
  // Validate every row before any write.
  for(const [collection,rows] of groups){
   const seen=new Set();
@@ -117,7 +120,7 @@ export async function importNeonAdministrativeExport(db,query,subject,collection
   for(const input of rows){
    const expected=cleanRow(collection,input);
    const actual=await db.prepare("SELECT "+cfg.fields.join(",")+" FROM "+cfg.table+" WHERE "+cfg.conflict.map(k=>k+"=?").join(" AND ")).bind(...cfg.conflict.map(k=>expected[k])).first();
-   if(!actual||cfg.fields.some(k=>actual[k]!==expected[k]))throw Error("import_reconciliation_failed");
+   if(!actual||cfg.fields.some(k=>{const left=actual[k],right=expected[k];if((cfg.json?.includes(k)||k==="value")&&left!=null&&right!=null){try{return JSON.stringify(JSON.parse(left))!==JSON.stringify(JSON.parse(right));}catch{return true;}}return left!==right;}))throw Error("import_reconciliation_failed");
   }
   counts[collection]=rows.length;
  }
