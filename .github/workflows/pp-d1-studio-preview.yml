@@ -131,7 +131,7 @@ jobs:
             cat "$body"
             exit 1
           fi
-          jq -e '.service == "pop-peel-downloads-studio-d1-preview" and .revision == "pp-d1-preview-20261208-r2"' "$body" >/dev/null || {
+          jq -e '.service == "pop-peel-downloads-studio-d1-preview" and .revision == "pp-d1-preview-20261208-r3"' "$body" >/dev/null || {
             echo "::error::New isolated preview is serving an unexpected revision"
             cat "$body"
             exit 1
