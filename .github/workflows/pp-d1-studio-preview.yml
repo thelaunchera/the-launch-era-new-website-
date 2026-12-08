@@ -6,13 +6,43 @@ on:
       - '.github/workflows/pp-d1-studio-preview.yml'
       - 'workers/pop-peel-downloads/studio-d1-*.mjs'
       - 'workers/pop-peel-downloads/studio-d1-entry.mjs'
+      - 'workers/pop-peel-downloads/studio-d1/migrations/*.sql'
+      - 'public/pop-peel-studio/creative-freebies.js'
+      - 'public/pop-peel-studio/pp-studio-api.js'
       - 'workers/pop-peel-downloads/wrangler.preview.json'
+  pull_request:
+    branches: [qa/pp-d1-inventory-20261208]
+    paths:
+      - '.github/workflows/pp-d1-studio-preview.yml'
+      - 'workers/pop-peel-downloads/studio-d1-*.mjs'
+      - 'workers/pop-peel-downloads/studio-d1/migrations/*.sql'
+      - 'public/pop-peel-studio/creative-freebies.js'
+      - 'public/pop-peel-studio/pp-studio-api.js'
   workflow_dispatch:
 permissions: {}
 concurrency:
   group: pp-studio-d1-isolated-preview
   cancel-in-progress: false
 jobs:
+  creative-freebies-unit:
+    if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'qa/pp-d1-inventory-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test D1 admin API, Creative Freebies writes and import validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs
+          node --check workers/pop-peel-downloads/studio-d1-api.mjs
+          node --check workers/pop-peel-downloads/studio-d1-import.mjs
+          node --check public/pop-peel-studio/pp-studio-api.js
+          node --check public/pop-peel-studio/creative-freebies.js
+          node --check public/pop-peel-studio/creative-freebies.js
   preview:
     if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/qa/pp-d1-inventory-20261208'
     runs-on: ubuntu-latest
@@ -58,7 +88,19 @@ jobs:
             echo "::error::Required D1 tables missing: $missing"
             exit 1
           fi
-          echo "D1 schema verified: all eleven required administrative tables present"
+          # Apply the additive Creative Freebies metadata column exactly once.
+          curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"PRAGMA table_info(studio_creative_resources)"}' "$api/query" -o "$response"
+          jq -e '.success == true and all(.result[]; .success == true)' "$response" >/dev/null
+          has_template_column=$(jq -r '[.result[]?.results[]?.name] | any(. == "email_template_id")' "$response")
+          if [[ "$has_template_column" != "true" ]]; then
+            curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"ALTER TABLE studio_creative_resources ADD COLUMN email_template_id TEXT"}' "$api/query" -o "$response"
+            jq -e '.success == true and all(.result[]; .success == true)' "$response" >/dev/null
+            curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d "{\"sql\":\"INSERT OR IGNORE INTO studio_schema_migrations VALUES ('003',datetime('now'))\"}" "$api/query" -o "$response"
+            jq -e '.success == true and all(.result[]; .success == true)' "$response" >/dev/null
+          fi
+          curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"PRAGMA table_info(studio_creative_resources)"}' "$api/query" -o "$response"
+          jq -e '.success == true and ([.result[]?.results[]?.name] | any(. == "email_template_id"))' "$response" >/dev/null
+          echo "D1 schema verified: eleven tables and Creative Freebies template metadata column"
       - name: Verify exact deployed preview revision (no stale preview accepted)
         shell: bash
         run: |
