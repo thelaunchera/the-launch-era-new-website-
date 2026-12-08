@@ -90,6 +90,10 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
         const row=await db.prepare("SELECT value FROM studio_settings WHERE key=?").bind(key).first();
         return response({value:row?asJson(row.value):null},200,cors);
       }
+      if(route==="email-templates"&&request.method==="GET"){
+        const rows=await db.prepare("SELECT key,value FROM studio_settings WHERE key LIKE 'pop_peel_%email_draft_%' OR key IN ('pop_peel_sticker_drop_campaign','pop_peel_promo_email_campaign') ORDER BY key ASC LIMIT 100").all();
+        return response({items:(rows.results||[]).filter(row=>safeKey(row.key)).map(row=>({key:row.key,value:asJson(row.value)}))},200,cors);
+      }
       if(route==="summaries"&&request.method==="GET"){
         const tables=["pp_instagram_snapshot","email_analytics_snapshot"];
         const results=await db.batch(tables.map(table=>db.prepare("SELECT * FROM "+table+" ORDER BY synced_at DESC LIMIT 1")));
