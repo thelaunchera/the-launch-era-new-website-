@@ -2,7 +2,9 @@ name: Pop Peel D1 capacity alerts
 on:
   push:
     branches: [qa/pp-d1-inventory-20261208]
-    paths: ['.github/workflows/pp-d1-capacity.yml']
+    paths:
+      - '.github/workflows/pp-d1-capacity.yml'
+      - 'workers/pop-peel-downloads/studio-d1/migrations/**'
   workflow_dispatch:
   schedule:
     - cron: '23 9 * * *'
