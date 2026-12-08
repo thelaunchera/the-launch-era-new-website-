@@ -157,6 +157,61 @@ test("Creative Freebies metadata writes are bounded, verified and never accept r
  assert.equal((await denied(auth("creative-resources","POST",body),env(deniedDb))).status,403);
  assert.equal(deniedDb.calls.length,0);
 });
+test("Games Manager catalog reads and writes Neon while wedding sales verification stays read-only",async()=>{
+ const base={version:1,currency:"USD",access_ready:true,sales_locked:false,checkout_enabled:true,updated_at:"2026-12-08T00:00:00.000Z",products:[
+  {id:"missing-christmas-star",sku:"game-missing-christmas-star",cover:"/games/missing-christmas-star/assets/cover.webp",name_en:"Missing Star",name_es:"Estrella Perdida",description_en:"A cozy game",description_es:"Un juego acogedor",price_cents:299,published:true,sale_enabled:true,access_mode:"protected"},
+  {id:"wedding-guest-quest",sku:"game-wedding-guest-quest",cover:"/games/wedding-guest-quest/index.html",name_en:"Wedding Quest",name_es:"Misión de Boda",description_en:"A wedding game",description_es:"Un juego de boda",price_cents:0,published:false,sale_enabled:false,access_mode:"protected",bundle_only:true,bundle_price_cents:799,bundle_name_en:"WEDDING & PARTY",bundle_name_es:"BODAS Y FIESTAS"}
+ ]};
+ const weddingVerification={status:"verified",test_order_passed:true};
+ let current=structuredClone(base),calls=[];
+ const neonQueryFactory=()=>async(sql,args=[])=>{
+  calls.push({sql,args});
+  if(sql.startsWith("SELECT key,value FROM public.studio_settings"))return {rows:[{key:"pop_peel_games_catalog",value:current},{key:"pop_peel_wedding_bundle_asset_verification",value:weddingVerification},{key:"pop_peel_wedding_bundle_sales_enabled",value:true}]};
+  if(sql.startsWith("UPDATE public.studio_settings SET value=")){current=JSON.parse(args[0]);return {rows:[{value:current}]};}
+  throw Error("unexpected Neon SQL");
+ };
+ const handler=createStudioAdminD1Api({verifyAdmin:authorized,neonQueryFactory});
+ const read=await handler(auth("game-catalog"),env(db()));
+ assert.equal(read.status,200);
+ const readBody=await read.json();
+ assert.equal(readBody.catalog.products.length,2);
+ assert.equal(readBody.weddingVerification.status,"verified");
+ assert.equal(readBody.weddingSalesEnabled,true);
+ const next={...base,access_ready:false,sales_locked:true,checkout_enabled:false,products:base.products.map((p,i)=>({...p,name_en:i===0?"Missing Star Updated":p.name_en,price_cents:i===0?399:p.price_cents}))};
+ const saved=await handler(auth("game-catalog","POST",{catalog:next}),env(db()));
+ assert.equal(saved.status,200);
+ const savedBody=await saved.json();
+ assert.equal(savedBody.catalog.products[0].name_en,"Missing Star Updated");
+ assert.equal(savedBody.catalog.products[0].price_cents,399);
+ assert.equal(savedBody.catalog.checkout_enabled,true);
+ assert.equal(savedBody.catalog.sales_locked,false);
+ assert.equal(savedBody.catalog.access_ready,true);
+ assert.equal(savedBody.catalog.products[1].sale_enabled,false);
+ assert.equal(savedBody.weddingSalesEnabled,true);
+ assert.equal(calls.filter(x=>x.sql.startsWith("UPDATE public.studio_settings")).length,1);
+ assert.match(calls.find(x=>x.sql.startsWith("UPDATE public.studio_settings")).sql,/value->>'updated_at'/);
+});
+test("Games Manager cannot bypass Neon access readiness or alter Wedding sales gate",async()=>{
+ const base={version:1,currency:"USD",access_ready:false,sales_locked:true,checkout_enabled:false,updated_at:"2026-12-08T00:00:00.000Z",products:[
+  {id:"game-one",sku:"game-one",cover:"/games/game-one/index.html",name_en:"Game One",name_es:"Juego Uno",description_en:"A game",description_es:"Un juego",price_cents:299,published:true,sale_enabled:false,access_mode:"protected_pending"}
+ ]};
+ let updates=0;
+ const neonQueryFactory=()=>async(sql,args=[])=>{
+  if(sql.startsWith("SELECT key,value FROM public.studio_settings"))return {rows:[{key:"pop_peel_games_catalog",value:base},{key:"pop_peel_wedding_bundle_asset_verification",value:{}},{key:"pop_peel_wedding_bundle_sales_enabled",value:false}]};
+  if(sql.startsWith("UPDATE public.studio_settings")){updates++;return {rows:[{value:JSON.parse(args[0])}]};}
+  throw Error("unexpected Neon SQL");
+ };
+ const handler=createStudioAdminD1Api({verifyAdmin:authorized,neonQueryFactory});
+ const bypass={...base,products:[{...base.products[0],sale_enabled:true}]};
+ assert.equal((await handler(auth("game-catalog","POST",{catalog:bypass}),env(db()))).status,400);
+ assert.equal(updates,0);
+ const body={catalog:base,pop_peel_wedding_bundle_sales_enabled:true};
+ assert.equal((await handler(auth("game-catalog","POST",body),env(db()))).status,400);
+ assert.equal(updates,0);
+ const denied=createStudioAdminD1Api({verifyAdmin:async()=>false,neonQueryFactory});
+ assert.equal((await denied(auth("game-catalog"),env(db()))).status,403);
+ assert.equal(updates,0);
+});
 test("creative metadata listing is paginated, admin-only and excludes request/customer data",async()=>{
  const database=db(),handler=createStudioAdminD1Api({verifyAdmin:authorized});
  const ok=await handler(new Request(url+"creative-resources?after=&limit=20",{headers:{Authorization:"Bearer valid"}}),{...env(database),PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
