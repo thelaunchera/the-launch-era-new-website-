@@ -25,6 +25,12 @@ crons = ["17 8 * * *"]
 [previews]
 r2_buckets = []
 
+[[previews.d1_databases]]
+binding = "STUDIO_DB"
+database_name = "pp-studio"
+database_id = "122690ab-c5c1-4c2e-8838-2898979ccbc5"
+
 [previews.vars]
 PP_NEON_TARGET = "preproduction"
 PP_NEON_READINESS_ENABLED = "true"
+PP_STUDIO_D1_PREVIEW_ENABLED = "true"
