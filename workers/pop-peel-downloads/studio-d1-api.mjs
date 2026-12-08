@@ -84,6 +84,18 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
           return fail(503,"studio_d1_import_unavailable",cors);
         }
       }
+      if(route==="setting"&&request.method==="GET"){
+        const key=url.searchParams.get("key");
+        if(!safeKey(key))return fail(400,"invalid_setting",cors);
+        const row=await db.prepare("SELECT value FROM studio_settings WHERE key=?").bind(key).first();
+        return response({value:row?asJson(row.value):null},200,cors);
+      }
+      if(route==="summaries"&&request.method==="GET"){
+        const tables=["pp_instagram_snapshot","email_analytics_snapshot"];
+        const results=await db.batch(tables.map(table=>db.prepare("SELECT * FROM "+table+" ORDER BY synced_at DESC LIMIT 1")));
+        if(results.some(x=>x.success===false))throw Error("D1 unavailable");
+        return response({instagram:results[0].results?.[0]||null,resend:results[1].results?.[0]||null},200,cors);
+      }
       if(route==="settings"&&request.method==="GET"){
         const limit=clampLimit(url.searchParams.get("limit")),prefix=url.searchParams.get("prefix")||"pp_calendar_";
         if(!safeKey(prefix+"x"))return fail(400,"invalid_prefix",cors);
