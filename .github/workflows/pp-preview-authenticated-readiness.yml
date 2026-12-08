@@ -32,7 +32,7 @@ jobs:
             if [ "$status" = 503 ]; then
               code=$(jq -r 'if .error == "unavailable" then "probe_binding_missing_or_invalid" elif .service == "pop-peel" and .database == "unavailable" then (.diagnostic // "legacy_generic_failure") else "unrecognized_response" end' "$response" 2>/dev/null || echo unrecognized_response)
               case "$code" in
-                probe_binding_missing_or_invalid|missing_binding|configuration_error|authentication_error|permission_error|database_not_found|identity_mismatch|connection_error|connection_or_driver_error|legacy_generic_failure|unrecognized_response) echo "Safe diagnostic: $code" ;;
+                probe_binding_missing_or_invalid|missing_binding|configuration_error|config_target|config_format|config_protocol|config_host|config_user|config_port|config_database|config_password_missing|config_tls|config_fragment|authentication_error|permission_error|database_not_found|identity_mismatch|connection_error|connection_or_driver_error|legacy_generic_failure|unrecognized_response) echo "Safe diagnostic: $code" ;;
                 *) echo "Safe diagnostic: unrecognized_response" ;;
               esac
             fi
