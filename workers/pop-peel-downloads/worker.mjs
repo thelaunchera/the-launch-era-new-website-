@@ -1,3 +1,4 @@
+import { neonReadiness } from './neon.mjs';
 const enc = new TextEncoder();
 const allowedOrigins = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
 function responseHeaders(request){
@@ -81,6 +82,7 @@ export default {async scheduled(_event,env,ctx){ctx.waitUntil(cleanupIncoming(en
   return new Response(null,{status:204,headers});
  }
  if(url.pathname==="/internal/verify-import"&&request.method==="POST")return verifyImport(request,env,json);
+ if(url.pathname==="/internal/neon-readiness"&&request.method==="GET")return neonReadiness(request,env,json);
  if(!["GET","HEAD"].includes(request.method)) return json({error:"method_not_allowed"},405);
  if(url.pathname==="/health"){
   try{await env.ASSETS.list({limit:1});return json({service:"Pop & Peel Studio",status:"online",storage:"connected"});}
