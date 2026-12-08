@@ -1,0 +1,31 @@
+name: Pop Peel D1 read-only transfer verification
+on:
+  push:
+    branches: [qa/pp-d1-inventory-20261208]
+    paths: ['.github/workflows/pp-d1-transfer-verification.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  verify:
+    if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/qa/pp-d1-inventory-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Count actual imported records without modifying D1
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CF_TOKEN"
+          [[ "$CF_ACCOUNT" =~ ^[a-fA-F0-9]{32}$ ]]
+          api="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/d1/database/122690ab-c5c1-4c2e-8838-2898979ccbc5"
+          sql="SELECT 'settings' AS collection, count(*) AS actual,23 AS expected FROM studio_settings UNION ALL SELECT 'daily',count(*),9 FROM pp_analytics_daily_archive UNION ALL SELECT 'instagram',count(*),1 FROM pp_instagram_snapshot UNION ALL SELECT 'resend_summary',count(*),1 FROM email_analytics_snapshot UNION ALL SELECT 'metricool_approvals',count(*),1 FROM studio_metricool_approvals UNION ALL SELECT 'metricool_posts',count(*),44 FROM studio_metricool_posts UNION ALL SELECT 'creatives',count(*),5 FROM studio_creative_resources"
+          reply=$(mktemp)
+          trap 'rm -f "$reply"' EXIT
+          jq -cn --arg sql "$sql" '{sql:$sql}' | curl -fsS --max-time 30 --proto '=https' -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data-binary @- "$api/query" -o "$reply"
+          jq -e '.success == true and all(.result[]; .success == true)' "$reply" >/dev/null
+          jq '.result[].results' "$reply"
+          jq -r '[.result[].results[].actual] | add | "Actual total: \(.)"' "$reply"
+          jq -e '[.result[].results[]] | length==7 and all(.[]; .actual==.expected)' "$reply" >/dev/null
