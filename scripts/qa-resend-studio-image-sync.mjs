@@ -27,5 +27,5 @@ assert.match(freebieEditor,/pop-peel-previews\\.thelaunchera\\.workers\\.dev/,'C
 assert.match(freebieSender,/pop-peel-previews\\.thelaunchera\\.workers\\.dev/,'Creative sender must accept R2-only email art URLs');
 assert.match(freebieSender,/COVER_URL:r\.cover_url/,'Published freebie template must use the saved cover variable');
 assert.match(freebieSender,/Idempotency-Key/,'Freebie deliveries must stay idempotent');
-assert.match(studio,/creative-freebies\.js\?v=20261207-r2-cover/,'Studio must load fresh R2 uploader asset');
+assert.match(studio,/creative-freebies\.js\?v=20261208-d1/,'Studio must load fresh R2 uploader asset');
 console.log('Pop & Peel email Studio R2/Resend contract QA passed; zero real provider calls.');
