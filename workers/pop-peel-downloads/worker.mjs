@@ -82,6 +82,18 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
   headers.set("Access-Control-Max-Age","600");
   return new Response(null,{status:204,headers});
  }
+ // Preview-only Stripe configuration diagnostic; reuse authenticated Neon probe.
+ if(url.pathname==="/internal/stripe-test-readiness" && request.method==="GET"){
+  if(env.PP_NEON_TARGET!=="preproduction")return json({error:"not_found"},404);
+  const readiness=await neonReadiness(request,env,json);
+  if(readiness.status!==200)return readiness;
+  const missing=[];
+  if(env.PP_COMMERCE_MODE!=="TEST")missing.push("commerce_mode");
+  if(env.PP_DATABASE_IS_STAGING!=="true")missing.push("staging_database");
+  if(env.PP_STAGING_WEBHOOK!=="true")missing.push("staging_webhook");
+  if(!/^whsec_[A-Za-z0-9_+-]+$/.test(env.STRIPE_TEST_WEBHOOK_SECRET||""))missing.push("stripe_test_signing_secret");
+  return json({service:"pop-peel",database:"connected",configuration:missing.length?"incomplete":"ready",missing},missing.length?503:200);
+ }
  // Diagnostic is opt-in, Preview-only, and authenticated by the existing readiness endpoint.
  if(env.PP_NEON_TARGET==="preproduction" && env.PP_NEON_READINESS_ENABLED==="true" && url.pathname==="/internal/neon-readiness" && request.method==="GET"){
   const result=await neonReadiness(request,env,json);

@@ -135,3 +135,11 @@ test("Stripe TEST signed webhook confirms only preproduction RPC; never sends em
  assert.equal(r.status,200);assert.deepEqual(await r.json(),{service:"Pop & Peel Studio",status:"online",environment:"preview",storage:"disabled"});
  assert.equal((await worker.fetch(new Request("https://preview.example/download"),e)).status,503);
  });
+
+test("Stripe readiness is preview-only and rejects unauthenticated callers before configuration disclosure",async()=>{
+ const req=new Request("https://preview.example/internal/stripe-test-readiness");
+ assert.equal((await worker.fetch(req,{PP_NEON_TARGET:"production"})).status,404);
+ const e={PP_NEON_TARGET:"preproduction",PP_NEON_READINESS_ENABLED:"true",PP_NEON_PROBE_TOKEN:secret};
+ const r=await worker.fetch(req,e);assert.equal(r.status,403);assert.deepEqual(await r.json(),{error:"forbidden"});
+ assert.equal((await worker.fetch(req,{...e,PP_NEON_READINESS_ENABLED:"false"})).status,404);
+});
