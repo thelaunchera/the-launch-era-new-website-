@@ -5,15 +5,15 @@ const user="12345678-1234-4234-8234-123456789abc";
 const url="https://preview.example/studio/api/v1/";
 const auth=(path,method="GET",body,headers={})=>new Request(url+path,{method,headers:{Authorization:"Bearer header.payload.signature",Origin:"https://thelaunchera.com",...(body?{"Content-Type":"application/json"}:{}),...headers},body:body?JSON.stringify(body):undefined});
 const db=()=>{
- const calls=[];
+ const calls=[];let creativeRow=null;
  return {
   calls,
   prepare(sql){
-   calls.push(sql);
+   calls.push(sql);let args=[];
    const statement={
-    bind(...args){calls.push(args);return statement;},
-    all:async()=>({results:sql.includes("studio_capacity_daily")?[{day:"2026-12-08",bytes:8192,alert_level:0}]:sql.includes("studio_settings")?[{key:"pp_calendar_demo",value:"{}"}]:[]}),
-    first:async()=>({value:"{}"}),
+    bind(...values){calls.push(values);args=values;if(sql.startsWith("INSERT INTO studio_creative_resources"))creativeRow={id:values[0],product:values[1],language:values[2],title:values[3],description:values[4],category:values[5],source_url:values[6],cover_url:values[7],email_template_id:values[8],access_verified:values[9],rights_verified:values[10],published:values[11],archived:values[12],updated_at:values[13]};return statement;},
+    all:async()=>({results:sql.includes("studio_capacity_daily")?[{day:"2026-12-08",bytes:8192,alert_level:0}]:sql.includes("studio_creative_resources")?[]:sql.includes("studio_settings")?[{key:"pp_calendar_demo",value:"{}"}]:[]}),
+    first:async()=>sql.includes("FROM studio_creative_resources WHERE id=?")?creativeRow:{value:"{}"},
     run:async()=>({success:true})
    };
    return statement;
@@ -130,6 +130,33 @@ test("Instagram calendar settings are admin-only, bounded and persisted in D1",a
  assert.equal(denied.status,400);
 });
 
+test("Creative Freebies metadata writes are bounded, verified and never accept request/customer fields",async()=>{
+ const database=db(),handler=createStudioAdminD1Api({verifyAdmin:authorized});
+ const body={product:"wellness-planner",language:"en",title:"Wellness Planner",description:"Free planning resource",category:"planner",source_url:"https://www.canva.com/design/abc",cover_url:null,email_template_id:null,access_verified:false,rights_verified:false,published:false,archived:false};
+ const saved=await handler(auth("creative-resources","POST",body),env(database));
+ assert.equal(saved.status,200);
+ const payload=await saved.json();
+ assert.equal(payload.ok,true);
+ assert.equal(payload.item.product,"wellness-planner");
+ assert.equal(payload.item.title,"Wellness Planner");
+ assert.ok(database.calls.some(x=>typeof x==="string"&&x.startsWith("INSERT INTO studio_creative_resources")));
+ assert.ok(database.calls.some(x=>typeof x==="string"&&x.includes("SELECT id,product,language,title")));
+ const blockedDb=db();
+ const unsafe=await handler(auth("creative-resources","POST",{...body,email:"customer@example.com"}),env(blockedDb));
+ assert.equal(unsafe.status,400);
+ assert.equal(blockedDb.calls.length,0);
+ const publishDb=db();
+ const incomplete=await handler(auth("creative-resources","POST",{...body,published:true}),env(publishDb));
+ assert.equal(incomplete.status,400);
+ assert.equal(publishDb.calls.length,0);
+ const untrustedDb=db();
+ const untrusted=await handler(auth("creative-resources","POST",{...body,cover_url:"https://evil.example/cover.png"}),env(untrustedDb));
+ assert.equal(untrusted.status,400);
+ assert.equal(untrustedDb.calls.length,0);
+ const deniedDb=db(),denied=createStudioAdminD1Api({verifyAdmin:async()=>false});
+ assert.equal((await denied(auth("creative-resources","POST",body),env(deniedDb))).status,403);
+ assert.equal(deniedDb.calls.length,0);
+});
 test("creative metadata listing is paginated, admin-only and excludes request/customer data",async()=>{
  const database=db(),handler=createStudioAdminD1Api({verifyAdmin:authorized});
  const ok=await handler(new Request(url+"creative-resources?after=&limit=20",{headers:{Authorization:"Bearer valid"}}),{...env(database),PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
