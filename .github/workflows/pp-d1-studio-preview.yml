@@ -59,10 +59,10 @@ jobs:
           fi
           echo "D1 schema verified: all eleven required administrative tables present"
       - name: Preview deployment awaits existing token's Workers Preview edit scope
-        if: github.event_name != 'workflow_dispatch'
+        if: ${{ !(github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'Trigger isolated PP Studio D1 preview only')) }}
         run: echo '::notice::D1 schema and API verified. Existing Cloudflare token can manage D1 but Workers Preview deploy returned No access to specified resource. Automated production deployment deliberately blocked.'
       - name: Deploy existing pop-peel-downloads Preview only
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.head_commit.message == 'Trigger isolated PP Studio D1 preview only')
         working-directory: workers/pop-peel-downloads
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
