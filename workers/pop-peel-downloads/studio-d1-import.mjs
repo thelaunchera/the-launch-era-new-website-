@@ -1,5 +1,5 @@
 // One-way, admin-authenticated, metadata-only source import. No commerce, recipients or publish actions.
-const sourceKeys=new Set(["pop_peel_content_progress","pop_peel_instagram_calendar","pop_peel_product_roadmap","pop_peel_email_strategy"]);
+const sourceKeys=new Set(["pop_peel_content_progress","pop_peel_instagram_calendar","pop_peel_product_roadmap","pop_peel_email_strategy","pop_peel_sticker_drop_campaign","pop_peel_promo_email_campaign"]);
 export function permittedStudioSetting(key){
  return typeof key==="string" && key.length<=140 && (
   /^(?:pp_calendar_|pp_content_|pp_creative_|pp_campaign_draft_|studio_ui_)[a-z0-9_-]+$/.test(key) ||
