@@ -9,7 +9,7 @@ BEGIN
  IF NOT FOUND THEN RETURN false; END IF;
  SELECT * INTO a FROM public.shop_checkout_attempts WHERE order_id=p_order FOR UPDATE;
  IF NOT FOUND THEN RETURN false; END IF;
- IF a.checkout_request_id IS DISTINCT FROM p_request OR o.is_test IS DISTINCT FROM NOT p_live OR o.total_cents IS DISTINCT FROM p_total OR a.expected_total_cents IS DISTINCT FROM p_total OR o.currency IS DISTINCT FROM p_currency OR a.currency IS DISTINCT FROM p_currency THEN RETURN false; END IF;
+ IF a.checkout_request_id IS DISTINCT FROM p_request OR o.is_test IS DISTINCT FROM NOT p_live OR o.total_cents IS DISTINCT FROM p_total OR a.expected_total_cents IS DISTINCT FROM p_total OR lower(o.currency) IS DISTINCT FROM p_currency OR lower(a.currency) IS DISTINCT FROM p_currency THEN RETURN false; END IF;
  IF o.stripe_checkout_session_id=p_session AND a.stripe_session_id=p_session THEN RETURN true; END IF;
  IF o.status IS DISTINCT FROM 'pending' OR a.payment_confirmed_at IS NOT NULL OR (o.stripe_checkout_session_id IS NOT NULL AND o.stripe_checkout_session_id<>p_session) OR (a.stripe_session_id IS NOT NULL AND a.stripe_session_id<>p_session) THEN RETURN false; END IF;
  UPDATE public.orders SET stripe_checkout_session_id=p_session WHERE id=p_order;
