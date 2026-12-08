@@ -10,15 +10,12 @@ const db=()=>{
   calls,
   prepare(sql){
    calls.push(sql);
-   return {
-    bind(...args){
-     calls.push(args);
-     return {
-      all:async()=>({results:sql.includes("studio_capacity_daily")?[{day:"2026-12-08",bytes:8192,alert_level:0}]:sql.includes("studio_settings")?[{key:"pp_calendar_demo",value:"{}"}]:[]}),
-      run:async()=>({success:true})
-     };
-    }
+   const statement={
+    bind(...args){calls.push(args);return statement;},
+    all:async()=>({results:sql.includes("studio_capacity_daily")?[{day:"2026-12-08",bytes:8192,alert_level:0}]:sql.includes("studio_settings")?[{key:"pp_calendar_demo",value:"{}"}]:[]}),
+    run:async()=>({success:true})
    };
+   return statement;
   }
  };
 };
