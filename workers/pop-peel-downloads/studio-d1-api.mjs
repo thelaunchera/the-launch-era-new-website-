@@ -165,7 +165,8 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
         const tables=["pp_instagram_snapshot","email_analytics_snapshot"];
         const results=await db.batch(tables.map(table=>db.prepare("SELECT * FROM "+table+" ORDER BY synced_at DESC LIMIT 1")));
         if(results.some(x=>x.success===false))throw Error("D1 unavailable");
-        return response({instagram:results[0].results?.[0]||null,resend:results[1].results?.[0]||null},200,cors);
+        const snapshot=row=>row?{...row,metrics:asJson(row.metrics)}:null;
+        return response({instagram:snapshot(results[0].results?.[0]),resend:snapshot(results[1].results?.[0])},200,cors);
       }
       if(route==="settings"&&request.method==="GET"){
         const limit=clampLimit(url.searchParams.get("limit")),prefix=url.searchParams.get("prefix")||"pp_calendar_";
