@@ -1,0 +1,67 @@
+// Pop & Peel only. Edge-safe Neon HTTP adapter.
+// Secrets belong in Cloudflare Worker bindings, never source or browser code.
+const EXPECTED_HOSTS = new Set([
+  "ep-mute-hall-be5h4hlz.c-9.us-east-2.aws.neon.tech",
+  "ep-mute-hall-be5h4hlz-pooler.c-9.us-east-2.aws.neon.tech",
+]);
+const encoder = new TextEncoder();
+
+export function validatePopPeelNeonUrl(value) {
+  if (typeof value !== "string" || value.length > 4096) throw Error("Neon connection unavailable");
+  let url;
+  try { url = new URL(value); } catch { throw Error("Neon connection unavailable"); }
+  if (!["postgresql:", "postgres:"].includes(url.protocol) ||
+      !EXPECTED_HOSTS.has(url.hostname) || url.port ||
+      url.pathname !== "/neondb" || !url.username || !url.password ||
+      !["require", "verify-full"].includes(url.searchParams.get("sslmode") || "") ||
+      url.hash) throw Error("Neon target mismatch");
+  return value;
+}
+
+export function createPopPeelNeonQuery(env, neonFactory) {
+  const connection = validatePopPeelNeonUrl(env?.PP_NEON_DATABASE_URL);
+  let sqlPromise;
+  const getSql = () => {
+    if (!sqlPromise) sqlPromise = (neonFactory
+      ? Promise.resolve(neonFactory)
+      : import("@neondatabase/serverless").then(module => module.neon))
+      .then(factory => factory(connection));
+    return sqlPromise;
+  };
+  return async (statement, parameters = []) => {
+    if (typeof statement !== "string" || !statement.trim() || !Array.isArray(parameters)) throw Error("Invalid query");
+    const sql = await getSql();
+    // Neon driver 1.x: .query() is required for the parameterized $1 API.
+    return { rows: await sql.query(statement, parameters) };
+  };
+}
+
+async function sameToken(actual, expected) {
+  if (typeof expected !== "string" || expected.length < 32 ||
+      typeof actual !== "string" || actual.length < 32 || actual.length > 256) return false;
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(actual)),
+    crypto.subtle.digest("SHA-256", encoder.encode(expected)),
+  ]);
+  const aa = new Uint8Array(a), bb = new Uint8Array(b);
+  let mismatch = 0;
+  for (let i = 0; i < aa.length; i++) mismatch |= aa[i] ^ bb[i];
+  return mismatch === 0;
+}
+
+export async function neonReadiness(request, env, json, options = {}) {
+  // Disabled until Cloudflare secrets and an isolated release have been verified.
+  if (env?.PP_NEON_READINESS_ENABLED !== "true") return json({error:"not_found"},404);
+  if (!env.PP_NEON_PROBE_TOKEN || env.PP_NEON_PROBE_TOKEN.length < 32) return json({error:"unavailable"},503);
+  const supplied = request.headers.get("Authorization")?.replace(/^Bearer /, "") || "";
+  if (!await sameToken(supplied, env.PP_NEON_PROBE_TOKEN)) return json({error:"forbidden"},403);
+  try {
+    const query = createPopPeelNeonQuery(env, options.neonFactory);
+    const result = await query("select current_database() as name, current_user as role");
+    if (result.rows?.length !== 1 || result.rows[0]?.name !== "neondb") throw Error("Unexpected database");
+    // No database identity, credentials, table contents, or customer data in the response.
+    return json({service:"pop-peel",database:"connected"},200);
+  } catch {
+    return json({service:"pop-peel",database:"unavailable"},503);
+  }
+}
