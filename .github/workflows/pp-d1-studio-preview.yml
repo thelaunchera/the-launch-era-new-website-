@@ -6,7 +6,13 @@ on:
       - '.github/workflows/pp-d1-studio-preview.yml'
       - 'workers/pop-peel-downloads/studio-d1-*.mjs'
       - 'workers/pop-peel-downloads/studio-d1-entry.mjs'
+      - 'workers/pop-peel-downloads/worker.mjs'
+      - 'workers/pop-peel-downloads/test.mjs'
+      - 'workers/pop-peel-downloads/wrangler.toml'
       - 'workers/pop-peel-downloads/studio-d1/migrations/*.sql'
+      - 'workers/pop-peel-downloads/worker.mjs'
+      - 'workers/pop-peel-downloads/test.mjs'
+      - 'workers/pop-peel-downloads/wrangler.toml'
       - 'public/pop-peel-studio/creative-freebies.js'
       - 'public/pop-peel-studio/pp-studio-api.js'
       - 'workers/pop-peel-downloads/wrangler.preview.json'
@@ -40,6 +46,7 @@ jobs:
           node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs workers/pop-peel-downloads/test.mjs
           node --check workers/pop-peel-downloads/studio-d1-api.mjs
           node --check workers/pop-peel-downloads/studio-d1-import.mjs
+          node --check workers/pop-peel-downloads/worker.mjs
           node --check public/pop-peel-studio/pp-studio-api.js
           node --check public/pop-peel-studio/creative-freebies.js
           node --check public/pop-peel-studio/creative-freebies.js
