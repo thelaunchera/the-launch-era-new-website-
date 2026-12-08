@@ -127,7 +127,8 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
         const body=await limitedJson(request);
         const keys=["id","product","language","title","description","category","source_url","cover_url","email_template_id","access_verified","rights_verified","published","archived"];
         if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(k=>!keys.includes(k)))return fail(400,"invalid_creative_metadata",cors);
-        const id=typeof body.id==="string"&&/^[a-z0-9][a-z0-9-]{0,139}$/.test(body.id)?body.id:"creative-"+crypto.randomUUID();
+        if(body.id!==undefined&&(typeof body.id!=="string"||!/^[a-z0-9][a-z0-9-]{0,139}$/.test(body.id)))return fail(400,"invalid_creative_metadata",cors);
+        const id=body.id||"creative-"+crypto.randomUUID();
         const product=typeof body.product==="string"&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(body.product)?body.product:"";
         const language=body.language;
         const title=typeof body.title==="string"?body.title.trim():"";
@@ -147,6 +148,8 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
         };
         if(!product||!["en","es"].includes(language)||!title||title.length>180||description.length>2400||category.length>100||template.length>200||!safeUrl(body.source_url)||!safeUrl(body.cover_url,true)||typeof body.access_verified!=="boolean"||typeof body.rights_verified!=="boolean"||typeof body.published!=="boolean"||typeof body.archived!=="boolean"||(published&&archived)||(published&&(!body.cover_url||!template||!access||!rights)))return fail(400,"invalid_creative_metadata",cors);
         const source=body.source_url||null,cover=body.cover_url||null,now=new Date().toISOString();
+        const duplicate=await db.prepare("SELECT id FROM studio_creative_resources WHERE product=? AND language=? AND id<>? LIMIT 1").bind(product,language,id).first();
+        if(duplicate)return fail(409,"creative_variant_exists",cors);
         await db.prepare("INSERT INTO studio_creative_resources(id,product,language,title,description,category,source_url,cover_url,email_template_id,access_verified,rights_verified,published,archived,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,description=excluded.description,category=excluded.category,source_url=excluded.source_url,cover_url=excluded.cover_url,email_template_id=excluded.email_template_id,access_verified=excluded.access_verified,rights_verified=excluded.rights_verified,published=excluded.published,archived=excluded.archived,updated_at=excluded.updated_at WHERE studio_creative_resources.product=excluded.product AND studio_creative_resources.language=excluded.language")
           .bind(id,product,language,title,description||null,category||null,source,cover,template||null,Number(access),Number(rights),Number(published),Number(archived),now).run();
         const verified=await db.prepare("SELECT id,product,language,title,description,category,source_url,cover_url,email_template_id,access_verified,rights_verified,published,archived,updated_at FROM studio_creative_resources WHERE id=?").bind(id).first();
