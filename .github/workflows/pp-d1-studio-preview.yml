@@ -6,6 +6,7 @@ on:
       - '.github/workflows/pp-d1-studio-preview.yml'
       - 'workers/pop-peel-downloads/studio-d1-*.mjs'
       - 'workers/pop-peel-downloads/studio-d1-entry.mjs'
+      - 'workers/pop-peel-downloads/preview-isolated.mjs'
       - 'workers/pop-peel-downloads/studio-d1/migrations/*.sql'
       - 'public/pop-peel-studio/creative-freebies.js'
       - 'public/pop-peel-studio/pp-studio-api.js'
@@ -15,6 +16,7 @@ on:
     paths:
       - '.github/workflows/pp-d1-studio-preview.yml'
       - 'workers/pop-peel-downloads/studio-d1-*.mjs'
+      - 'workers/pop-peel-downloads/preview-isolated.mjs'
       - 'workers/pop-peel-downloads/studio-d1/migrations/*.sql'
       - 'public/pop-peel-studio/creative-freebies.js'
       - 'public/pop-peel-studio/pp-studio-api.js'
