@@ -37,8 +37,10 @@ export function createNeonAdapter(query) {
       const result=await query("select public.pp_bind_stripe_session($1::uuid,$2::uuid,$3::text,$4::integer,$5::text,$6::boolean) as bound",[order_id,request_id,stripe_session_id,total_cents,currency,live]);
       return [true,"true","t"].includes(result.rows[0]?.bound);
     },
-    async confirm({event_id,order_id,session_id,payment_intent,amount_total,currency,email}) {
-      const r=await query("select public.pp_confirm_verified_live_checkout($1::text,$2::uuid,$3::text,$4::text,$5::integer,$6::text,$7::text) as result",[event_id,order_id,session_id,payment_intent,amount_total,currency,email]);
+    async confirm({live,event_id,order_id,session_id,payment_intent,amount_total,currency,email}) {
+      if(typeof live!=="boolean"||!(live?/^cs_live_[A-Za-z0-9]+$/:/^cs_test_[A-Za-z0-9]+$/).test(session_id||""))throw Error("Wrong Stripe confirmation mode");
+      const fn=live?"pp_confirm_verified_live_checkout":"pp_confirm_verified_test_checkout";
+      const r=await query("select public."+fn+"($1::text,$2::uuid,$3::text,$4::text,$5::integer,$6::text,$7::text) as result",[event_id,order_id,session_id,payment_intent,amount_total,currency,email]);
       const v=r.rows[0]?.result;return typeof v==="string"?JSON.parse(v):v;
     },
     async finish({order_id,message_id}) {
