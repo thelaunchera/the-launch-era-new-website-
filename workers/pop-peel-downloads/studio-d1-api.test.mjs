@@ -6,7 +6,21 @@ const url="https://preview.example/studio/api/v1/";
 const auth=(path,method="GET",body,headers={})=>new Request(url+path,{method,headers:{Authorization:"Bearer header.payload.signature",Origin:"https://thelaunchera.com",...(body?{"Content-Type":"application/json"}:{}),...headers},body:body?JSON.stringify(body):undefined});
 const db=()=>{
  const calls=[];
- return {calls,prepare(sql){calls.push(sql);return {bind(...args){calls.push(args);return {all:async()=>({results:sql.includes("studio_capacity_daily")?[{day:"2026-12-08",bytes:8192,alert_level:0}]:sql.includes("studio_settings")?[{key:"pp_calendar_demo",value:"{}"}]:[]}),run:async()=>({success:true})}}}}}};
+ return {
+  calls,
+  prepare(sql){
+   calls.push(sql);
+   return {
+    bind(...args){
+     calls.push(args);
+     return {
+      all:async()=>({results:sql.includes("studio_capacity_daily")?[{day:"2026-12-08",bytes:8192,alert_level:0}]:sql.includes("studio_settings")?[{key:"pp_calendar_demo",value:"{}"}]:[]}),
+      run:async()=>({success:true})
+     };
+    }
+   };
+  }
+ };
 };
 const env=(database)=>({PP_NEON_TARGET:"preproduction",PP_STUDIO_D1_PREVIEW_ENABLED:"true",STUDIO_DB:database});
 const authorized=async()=>true;
