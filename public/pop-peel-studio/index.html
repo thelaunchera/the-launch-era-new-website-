@@ -127,7 +127,8 @@
 <script src="/pop-peel-studio/pp-studio-d1-migrate.js?v=20261208-d1"></script>
 <script>
 'use strict';
-if(location.hostname==='qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev'){
+const PP_D1_PREVIEW_HOSTS=new Set(['feat-pp-studio-d1-supabase-a-sbot.the-launch-era-new-website.pages.dev','e2a73f65.the-launch-era-new-website.pages.dev','qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev']);
+if(PP_D1_PREVIEW_HOSTS.has(location.hostname)){
  window.PP_STUDIO_D1_API_BASE='https://qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev/studio/api/v1/';
 }else{window.PP_STUDIO_D1_API_BASE='';}
 const URL_API='https://ulmjngflopipcradglno.supabase.co',KEY='sb_publishable_e-XpnRQoCN0smH3mWH4oyQ_sFIdh_9u';
