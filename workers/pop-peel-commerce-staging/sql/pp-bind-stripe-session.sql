@@ -1,6 +1,6 @@
 -- Pop & Peel Neon only. No direct table grants or payment confirmation.
 BEGIN;
-CREATE FUNCTION public.pp_bind_stripe_session(p_order uuid,p_request uuid,p_session text,p_total integer,p_currency text,p_live boolean)
+CREATE OR REPLACE FUNCTION public.pp_bind_stripe_session(p_order uuid,p_request uuid,p_session text,p_total integer,p_currency text,p_live boolean)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE o public.orders%ROWTYPE; a public.shop_checkout_attempts%ROWTYPE;
 BEGIN
