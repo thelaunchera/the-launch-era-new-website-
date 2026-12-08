@@ -12,17 +12,27 @@ const NEON_HOSTS = {
 };
 const encoder = new TextEncoder();
 
+// Fixed diagnostic identifiers only; never include the connection string or its components.
+const CONFIG_CODES = new Set(["config_target","config_format","config_protocol","config_host","config_user","config_port","config_database","config_password_missing","config_tls","config_fragment"]);
+function configFailure(code) {
+  const error = new Error("Neon connection configuration rejected");
+  error.configCode = code;
+  throw error;
+}
 export function validatePopPeelNeonUrl(value, target = "production") {
-  const hosts = NEON_HOSTS[target];
-  if (!hosts) throw Error("Neon target mismatch");
-  if (typeof value !== "string" || value.length > 4096) throw Error("Neon connection unavailable");
+  const hosts = Object.hasOwn(NEON_HOSTS, target) ? NEON_HOSTS[target] : null;
+  if (!hosts) configFailure("config_target");
+  if (typeof value !== "string" || value.length > 4096) configFailure("config_format");
   let url;
-  try { url = new URL(value); } catch { throw Error("Neon connection unavailable"); }
-  if (!["postgresql:", "postgres:"].includes(url.protocol) ||
-      !hosts.has(url.hostname) || url.username !== "pp_worker" || url.port ||
-      url.pathname !== "/neondb" || !url.username || !url.password ||
-      !["require", "verify-full"].includes(url.searchParams.get("sslmode") || "") ||
-      url.hash) throw Error("Neon target mismatch");
+  try { url = new URL(value); } catch { configFailure("config_format"); }
+  if (!["postgresql:", "postgres:"].includes(url.protocol)) configFailure("config_protocol");
+  if (!hosts.has(url.hostname)) configFailure("config_host");
+  if (url.username !== "pp_worker") configFailure("config_user");
+  if (url.port) configFailure("config_port");
+  if (url.pathname !== "/neondb") configFailure("config_database");
+  if (!url.password) configFailure("config_password_missing");
+  if (!["require", "verify-full"].includes(url.searchParams.get("sslmode") || "")) configFailure("config_tls");
+  if (url.hash) configFailure("config_fragment");
   return value;
 }
 
@@ -94,7 +104,7 @@ export async function logNeonConnectivity(env, options = {}) {
   if (!env?.PP_NEON_DATABASE_URL) return fail("missing_binding");
   let query;
   try { query = createPopPeelNeonQuery(env, options.neonFactory); }
-  catch { return fail("configuration_error"); }
+  catch (error) { return fail(env.PP_NEON_TARGET === "preproduction" && CONFIG_CODES.has(error?.configCode) ? error.configCode : "configuration_error"); }
   try {
     const result = await query("select current_database() as name, current_user as role");
     if (result.rows?.length !== 1 || result.rows[0]?.name !== "neondb" || result.rows[0]?.role !== "pp_worker") return fail("identity_mismatch");
