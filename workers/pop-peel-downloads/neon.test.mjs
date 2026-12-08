@@ -92,5 +92,13 @@ test("internal connectivity diagnostic logs only status and rejects wrong identi
   assert.equal(await logNeonConnectivity(env,{log,neonFactory:()=>({query:async()=>[{name:"neondb",role:"pp_worker"}]})}),true);
   assert.equal(await logNeonConnectivity(env,{log,neonFactory:()=>({query:async()=>[{name:"neondb",role:"neondb_owner"}]})}),false);
   assert.equal(await logNeonConnectivity(env,{log,neonFactory:()=>{throw Error("secret must not appear");}}),false);
-  assert.deepEqual(logs,["pp_neon_connectivity: connected","pp_neon_connectivity: unavailable","pp_neon_connectivity: unavailable"]);
+  assert.deepEqual(logs,["pp_neon_connectivity: connected","pp_neon_connectivity: identity_mismatch","pp_neon_connectivity: connection_or_driver_error"]);
+});
+
+test("diagnostic distinguishes missing binding, configuration and SQLSTATE failures",async()=>{
+ const logs=[];const log=v=>logs.push(v);
+ await logNeonConnectivity({}, {log});
+ await logNeonConnectivity({...env,PP_NEON_DATABASE_URL:"invalid"},{log});
+ for(const code of ["28P01","42501","08006","3D000"]) await logNeonConnectivity(env,{log,neonFactory:()=>({query:async()=>{throw Object.assign(Error("private password"),{code});}})});
+ assert.deepEqual(logs,["missing_binding","configuration_error","authentication_error","permission_error","connection_error","database_not_found"].map(x=>"pp_neon_connectivity: "+x));
 });
