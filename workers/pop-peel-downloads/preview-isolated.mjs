@@ -22,3 +22,4 @@ if (result.error) throw result.error;
 process.exitCode = result.status ?? 1;
 
 // Trigger a fresh Workers Build after the Preview command configuration change.
+// Rebuild after updating the individual Preview command.
