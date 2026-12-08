@@ -34,29 +34,44 @@ test("unauthenticated user cannot query D1, including explicit denial",async()=>
  assert.equal((await handler(auth("settings"),env(database))).status,403);
  assert.equal(database.calls.length,0);
 });
-test("Neon JWT signature, issuer, expiry and admin membership",async()=>{
- const issuer="https://ep-lucky-haze-be1p3uwe.neonauth.c-9.us-east-2.aws.neon.tech";
- const pair=await crypto.subtle.generateKey("Ed25519",true,["sign","verify"]);
- const jwk={...await crypto.subtle.exportKey("jwk",pair.publicKey),kid:"test-key",alg:"EdDSA"};
- const encode=x=>Buffer.from(JSON.stringify(x)).toString("base64url");
- const token=async claims=>{
-  const input=encode({alg:"EdDSA",kid:"test-key"})+"."+encode(claims);
-  return input+"."+Buffer.from(await crypto.subtle.sign("Ed25519",pair.privateKey,new TextEncoder().encode(input))).toString("base64url");
+test("existing Supabase session is introspected and mapped to one verified Neon Studio admin",async()=>{
+ const token="header.payload.signature";
+ let introspections=0,queries=0,seenEmail="";
+ const http=async(url,options)=>{
+  introspections++;
+  assert.equal(url,"https://ulmjngflopipcradglno.supabase.co/auth/v1/user");
+  assert.equal(options.method,"GET");
+  assert.equal(options.headers.apikey,"sb_publishable_e-XpnRQoCN0smH3mWH4oyQ_sFIdh_9u");
+  assert.equal(options.headers.Authorization,"Bearer "+token);
+  return Response.json({id:user,email:"studio-admin@example.com",email_confirmed_at:"2026-12-01T00:00:00Z"});
  };
- const claims={iss:issuer,sub:user,exp:Math.floor(Date.now()/1000)+60};
- const http=async()=>Response.json({keys:[jwk]});
- let calls=0;
- const queryFactory=()=>async(sql,args)=>{calls++;assert.equal(sql,"SELECT public.pp_is_studio_admin($1) AS allowed");assert.deepEqual(args,[user]);return {rows:[{allowed:true}]};};
+ const queryFactory=()=>async(sql,args)=>{
+  queries++;seenEmail=args[0];
+  assert.match(sql,/auth\.users/);
+  assert.match(sql,/public\.studio_admins/);
+  assert.match(sql,/COUNT\(\*\)=1/);
+  return {rows:[{allowed:true}]};
+ };
+ const req=auth("capacity","GET",undefined,{Authorization:"Bearer "+token});
+ assert.equal(await authenticatedAdmin(req,http,env(db()),queryFactory),true);
+ assert.equal(introspections,1);
+ assert.equal(queries,1);
+ assert.equal(seenEmail,"studio-admin@example.com");
+});
+test("Supabase unverified, malformed, denied and production identities fail closed",async()=>{
+ let queries=0;
+ const queryFactory=()=>async()=>{queries++;return {rows:[{allowed:true}]};};
  const req=t=>auth("capacity","GET",undefined,{Authorization:"Bearer "+t});
- const good=await token(claims);
- assert.equal(await authenticatedAdmin(req(good),http,env(db()),queryFactory),true);
- assert.equal(await authenticatedAdmin(req(good),http,env(db()),()=>async()=>({rows:[{allowed:false}]})),false);
- assert.equal(await authenticatedAdmin(req(await token({...claims,iss:"https://wrong.example"})),http,env(db()),queryFactory),false);
- assert.equal(await authenticatedAdmin(req(await token({...claims,exp:1})),http,env(db()),queryFactory),false);
- assert.equal(await authenticatedAdmin(req(await token({...claims,aud:"wrong"})),http,env(db()),queryFactory),false);
- const pieces=good.split(".");pieces[1]=encode({...claims,exp:claims.exp+1});
- assert.equal(await authenticatedAdmin(req(pieces.join(".")),http,env(db()),queryFactory),false);
- assert.equal(calls,1);
+ const unverified=async()=>Response.json({id:user,email:"studio-admin@example.com",email_confirmed_at:null});
+ assert.equal(await authenticatedAdmin(req("header.payload.signature"),unverified,env(db()),queryFactory),false);
+ const malformed=async()=>Response.json({id:"not-a-uuid",email:"studio-admin@example.com",email_confirmed_at:"2026-12-01T00:00:00Z"});
+ assert.equal(await authenticatedAdmin(req("header.payload.signature"),malformed,env(db()),queryFactory),false);
+ const denied=async()=>new Response("unauthorized",{status:401});
+ assert.equal(await authenticatedAdmin(req("header.payload.signature"),denied,env(db()),queryFactory),false);
+ const nonAdmin=async()=>Response.json({id:user,email:"other@example.com",email_confirmed_at:"2026-12-01T00:00:00Z"});
+ assert.equal(await authenticatedAdmin(req("header.payload.signature"),nonAdmin,env(db()),()=>async()=>({rows:[{allowed:false}]})),false);
+ assert.equal(await authenticatedAdmin(req("header.payload.signature"),nonAdmin,{...env(db()),PP_NEON_TARGET:"production"},queryFactory),false);
+ assert.equal(queries,0);
 });
 test("write whitelist rejects commercial and unknown settings",async()=>{
  const database=db(),handler=createStudioAdminD1Api({verifyAdmin:authorized});
@@ -106,8 +121,8 @@ test("Instagram calendar settings are admin-only, bounded and persisted in D1",a
  const value={items:[{date:"2026-12-10",caption:"QA draft",status:"draft"}]};
  const write=await handler(new Request("https://worker.example/studio/api/v1/settings",{method:"POST",headers:{Authorization:"Bearer valid",Origin:"https://thelaunchera.com","Content-Type":"application/json"},body:JSON.stringify({key:"pop_peel_instagram_calendar",value})}),{...env(database),PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
  assert.equal(write.status,200);
- assert.equal(database.calls.at(-1).sql,"INSERT INTO studio_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value");
- assert.match(database.calls.at(-1),/ON CONFLICT\(key\) DO UPDATE/);
+ assert.equal(database.calls.filter(x=>typeof x==="string").at(-1),"INSERT INTO studio_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value");
+ assert.match(database.calls.filter(x=>typeof x==="string").at(-1),/ON CONFLICT\(key\) DO UPDATE/);
  const read=await handler(new Request("https://worker.example/studio/api/v1/setting?key=pop_peel_instagram_calendar",{headers:{Authorization:"Bearer valid",Origin:"https://thelaunchera.com"}}),{...env(database),PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
  assert.equal(read.status,200);
  assert.ok(database.calls.includes("SELECT value FROM studio_settings WHERE key=?"));
