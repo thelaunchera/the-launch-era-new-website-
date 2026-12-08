@@ -114,8 +114,12 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
   const bearer=request.headers.get("Authorization")?.replace(/^Bearer /,"")||"";
   const identity=await verifyGitHubActionsIdentity(bearer);
   if(!identity.ok)return json({error:"forbidden",reason:identity.reason},403);
-  const result=await logNeonConnectivity(env,{detailed:true});
-  if(!result)return json({service:"pop-peel",database:"unavailable"},503);
+  let neonDiagnostic="connection_or_driver_error";
+  const result=await logNeonConnectivity(env,{detailed:true,log:line=>{
+   neonDiagnostic=line.slice("pp_neon_connectivity: ".length);
+   console.log(line);
+  }});
+  if(!result)return json({service:"pop-peel",database:"unavailable",diagnostic:neonDiagnostic},503);
   const missing=[];
   if(env.PP_COMMERCE_MODE!=="TEST")missing.push("commerce_mode");
   if(env.PP_DATABASE_IS_STAGING!=="true")missing.push("staging_database");
