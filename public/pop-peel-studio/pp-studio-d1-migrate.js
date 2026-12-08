@@ -25,6 +25,8 @@
   }
   async function convert(name,rows){
     if(name==='settings')return rows.filter(r=>safeSetting(r.key)&&r.value&&typeof r.value==='object'&&!Array.isArray(r.value));
+    if(name==='instagram')return rows.map(r=>({...r,metrics:Object.fromEntries(Object.entries(r.metrics||{}).filter(([k,v])=>['content','followers','followers_date','interactions','partial','views'].includes(k) && (typeof v==='number'||typeof v==='boolean'||typeof v==='string')))}));
+    if(name==='resend_summary')return rows.map(r=>({...r,metrics:Object.fromEntries(Object.entries(r.metrics||{}).filter(([k,v])=>['test','scope','total','source','partial','unknown','external','internal','external_failed','external_opened','external_clicked','external_delivered'].includes(k) && (typeof v==='number'||typeof v==='boolean'||typeof v==='string')))}));
     if(name==='creatives')return Promise.all(rows.map(async r=>({...r,id:await hashId(r)})));
     if(name==='metricool_posts')return rows.map(r=>({...r,auto_publish:false}));
     return rows;
