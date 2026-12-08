@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/pp-d1-studio-preview.yml'
       - 'workers/pop-peel-downloads/studio-d1-*.mjs'
+      - 'workers/pop-peel-downloads/studio-d1-entry.mjs'
       - 'workers/pop-peel-downloads/wrangler.preview.json'
   workflow_dispatch:
 permissions: {}
