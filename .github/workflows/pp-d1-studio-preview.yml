@@ -5,7 +5,7 @@ on:
     paths:
       - '.github/workflows/pp-d1-studio-preview.yml'
       - 'workers/pop-peel-downloads/studio-d1-*.mjs'
-      - 'workers/pop-peel-downloads/wrangler.studio-preview.json'
+      - 'workers/pop-peel-downloads/wrangler.studio-isolated.json'
   workflow_dispatch:
 permissions: {}
 concurrency:
@@ -58,8 +58,14 @@ jobs:
             exit 1
           fi
           echo "D1 schema verified: all eleven required administrative tables present"
-      - name: Hand off isolated preview to connected Cloudflare Workers Builds
+      - name: Deploy dedicated isolated QA Worker (not production)
+        working-directory: workers/pop-peel-downloads
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+          CI: 'true'
+        shell: bash
         run: |
           set -euo pipefail
-          echo "D1 schema verified. The connected Cloudflare Workers Builds integration publishes the isolated preview from this QA branch."
-          echo "No Wrangler preview API call is made here; that endpoint rejects the current D1-scoped token."
+          npm install --ignore-scripts --no-audit --no-fund
+          npx wrangler deploy --config wrangler.studio-isolated.json
