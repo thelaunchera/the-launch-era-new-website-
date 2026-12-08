@@ -1,0 +1,65 @@
+name: Pop Peel D1 isolated Studio Worker Preview
+on:
+  push:
+    branches: [qa/pp-d1-inventory-20261208]
+    paths:
+      - '.github/workflows/pp-d1-studio-preview.yml'
+      - 'workers/pop-peel-downloads/studio-d1-*.mjs'
+      - 'workers/pop-peel-downloads/wrangler.studio-preview.json'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: pp-studio-d1-isolated-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/qa/pp-d1-inventory-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate administrative API security and isolated binding
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test workers/pop-peel-downloads/studio-d1-api.test.mjs
+          node --check workers/pop-peel-downloads/studio-d1-entry.mjs
+          node --check public/pop-peel-studio/pp-studio-api.js
+          node scripts/qa-route-integrity.mjs --static
+          node - <<'JS'
+          const fs=require('node:fs');
+          const c=JSON.parse(fs.readFileSync('workers/pop-peel-downloads/wrangler.studio-preview.json','utf8'));
+          if(c.name!=='pop-peel-downloads'||c.main!=='studio-d1-entry.mjs'||c.workers_dev!==false||c.routes||c.triggers||c.r2_buckets||c.d1_databases)process.exit(1);
+          const p=c.previews;
+          if(p?.r2_buckets?.length!==0||p?.d1_databases?.length!==1||p.d1_databases[0].binding!=='STUDIO_DB'||p.d1_databases[0].database_name!=='pp-studio'||p.d1_databases[0].database_id!=='122690ab-c5c1-4c2e-8838-2898979ccbc5'||p.vars.PP_STUDIO_D1_PREVIEW_ENABLED!=='true'||p.vars.PP_NEON_TARGET!=='preproduction')process.exit(1);
+          JS
+      - name: Confirm existing D1 administrative schema, never initialize another database
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]]
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database/122690ab-c5c1-4c2e-8838-2898979ccbc5"
+          curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" -o "$response"
+          jq -e '.success == true and .result.name == "pp-studio"' "$response" >/dev/null
+          curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"SELECT name FROM sqlite_master WHERE type=\u0027table\u0027 AND name NOT LIKE \u0027sqlite_%\u0027 AND name <> \u0027_cf_KV\u0027 ORDER BY name"}' "$api/query" -o "$response"
+          jq -e '.success == true and ([.result[]?.results[]?.name] | length) == 8' "$response" >/dev/null
+          echo "D1 schema verified: eight administrative tables"
+      - name: Deploy existing pop-peel-downloads Preview only
+        working-directory: workers/pop-peel-downloads
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          npm install --ignore-scripts --no-audit --no-fund
+          npx wrangler preview --config wrangler.studio-preview.json --name qa-pp-d1-inventory-20261208
