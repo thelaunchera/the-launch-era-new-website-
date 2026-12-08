@@ -15,6 +15,22 @@ const config={
  metricool_posts:{table:"studio_metricool_posts",fields:["id","brand_key","metricool_brand_id","metricool_post_id","metricool_post_uuid","notion_page_id","title","caption","scheduled_at","timezone","status","media_urls","instagram_url","is_draft","auto_publish","synced_at"],json:["media_urls"],conflict:["id"]},
  creatives:{table:"studio_creative_resources",fields:["id","product","language","title","description","category","source_url","cover_url","access_verified","rights_verified","published","archived","updated_at"],conflict:["id"]}
 };
+const SUMMARY_KEYS={
+ resend_summary:new Set(["test","scope","total","source","partial","unknown","external","internal","external_failed","external_opened","external_clicked","external_delivered"]),
+ instagram:new Set(["content","followers","followers_date","interactions","partial","views"])
+};
+function sanitizedMetrics(collection,values){
+ if(!safeObject(values))throw Error("unsafe_summary_metrics");
+ const keys=SUMMARY_KEYS[collection];
+ if(!keys||Object.keys(values).some(key=>!keys.has(key)))throw Error("unsafe_summary_metrics");
+ for(const [key,value] of Object.entries(values)){
+  if(typeof value==="number"){if(!Number.isFinite(value)||value<0)throw Error("unsafe_summary_metrics");continue;}
+  if(typeof value==="boolean"&&key==="partial")continue;
+  if(typeof value==="string"&&["source","scope","followers_date"].includes(key)&&value.length<=80&&!value.includes("@")&&!value.includes("://"))continue;
+  throw Error("unsafe_summary_metrics");
+ }
+ return values;
+}
 const validDate=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v);
 const validUUID=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 const safeObject=v=>typeof v==="object"&&v!==null&&!Array.isArray(v);
@@ -29,7 +45,7 @@ function cleanRow(collection,input){
    if(!permittedStudioSetting(input.key)||!safeObject(value))throw Error("unsafe_setting");
    value=JSON.stringify(value);
   }else if(cfg.json?.includes(field)&&value!=null){
-   if(collection==="resend_summary" && (!safeObject(value)||Object.keys(value).some(k=>/email|recipient|customer|address|token|secret/i.test(k))))throw Error("unsafe_resend_metrics");
+   if(collection==="resend_summary"||collection==="instagram")value=sanitizedMetrics(collection,value);
    if(!safeObject(value)&&!Array.isArray(value))throw Error("invalid_json_field");
    value=JSON.stringify(value);
   }else if(typeof value==="boolean")value=Number(value);
