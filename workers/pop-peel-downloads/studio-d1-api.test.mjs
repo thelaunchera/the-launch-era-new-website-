@@ -13,7 +13,7 @@ const db=()=>{
    const statement={
     bind(...values){calls.push(values);args=values;if(sql.startsWith("INSERT INTO studio_creative_resources"))creativeRow={id:values[0],product:values[1],language:values[2],title:values[3],description:values[4],category:values[5],source_url:values[6],cover_url:values[7],email_template_id:values[8],access_verified:values[9],rights_verified:values[10],published:values[11],archived:values[12],updated_at:values[13]};return statement;},
     all:async()=>({results:sql.includes("studio_capacity_daily")?[{day:"2026-12-08",bytes:8192,alert_level:0}]:sql.includes("studio_creative_resources")?[]:sql.includes("studio_settings")?[{key:"pp_calendar_demo",value:"{}"}]:[]}),
-    first:async()=>sql.includes("FROM studio_creative_resources WHERE id=?")?creativeRow:{value:"{}"},
+    first:async()=>sql.includes("SELECT id FROM studio_creative_resources WHERE product=?")?null:sql.includes("FROM studio_creative_resources WHERE id=?")?creativeRow:{value:"{}"},
     run:async()=>({success:true})
    };
    return statement;
@@ -161,7 +161,7 @@ test("creative metadata listing is paginated, admin-only and excludes request/cu
  const database=db(),handler=createStudioAdminD1Api({verifyAdmin:authorized});
  const ok=await handler(new Request(url+"creative-resources?after=&limit=20",{headers:{Authorization:"Bearer valid"}}),{...env(database),PP_STUDIO_D1_PREVIEW_ENABLED:"true"});
  assert.equal(ok.status,200);
- assert.match(database.calls[0],/SELECT id,product,language,title,description,category,source_url,cover_url,access_verified,rights_verified,published,archived,updated_at FROM studio_creative_resources/);
+ assert.match(database.calls[0],/SELECT id,product,language,title,description,category,source_url,cover_url,email_template_id,access_verified,rights_verified,published,archived,updated_at FROM studio_creative_resources/);
  assert.doesNotMatch(database.calls[0],/email|request|customer|recipient/i);
  const blockedDb=db(),blocked=createStudioAdminD1Api({verifyAdmin:async()=>false});
  assert.equal((await blocked(new Request(url+"creative-resources",{headers:{Authorization:"Bearer invalid"}}),{...env(blockedDb),PP_STUDIO_D1_PREVIEW_ENABLED:"true"})).status,403);
