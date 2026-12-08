@@ -85,7 +85,7 @@ export async function importAdministrativeBatch(db,body){
 }
 export const administrativeImportCollections=Object.freeze(Object.keys(config));
 
-export async function importNeonAdministrativeExport(db,query,subject){
+export async function importNeonAdministrativeExport(db,query,subject,collection,offset=0){
  const result=await query("SELECT collection,payload FROM public.pp_export_studio_admin_data($1)",[subject]);
  const groups=new Map();
  for(const item of result.rows||[]){
@@ -107,8 +107,11 @@ export async function importNeonAdministrativeExport(db,query,subject){
    if(seen.has(key))throw Error("duplicate_source_key");seen.add(key);
   }
  }
+ if(!groups.has(collection)||!Number.isSafeInteger(offset)||offset<0||offset%20!==0)throw Error("invalid_import_batch");
  const counts={};
- for(const [collection,rows] of groups){
+ const selected=groups.get(collection).sort((a,b)=>JSON.stringify(config[collection].conflict.map(k=>a[k])).localeCompare(JSON.stringify(config[collection].conflict.map(k=>b[k]))));
+ if(offset>=selected.length)throw Error("invalid_import_batch");
+ for(const [collection,rows] of [[collection,selected.slice(offset,offset+20)]]){
   const cfg=config[collection];
   for(let i=0;i<rows.length;i+=20)await importAdministrativeBatch(db,{collection,rows:rows.slice(i,i+20)});
   for(const input of rows){
@@ -118,5 +121,5 @@ export async function importNeonAdministrativeExport(db,query,subject){
   }
   counts[collection]=rows.length;
  }
- return {ok:true,verified:counts,total:Object.values(counts).reduce((a,b)=>a+b,0)};
+ return {ok:true,verified:counts,sourceTotal:selected.length,next:offset+20<selected.length?offset+20:null};
 }
