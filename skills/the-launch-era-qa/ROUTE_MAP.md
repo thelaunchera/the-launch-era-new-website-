@@ -2069,3 +2069,7 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 ## 2026-12-07 — Interior storefront Back navigation
 - Main storefront and generated language aliases have no Back control. Cards and planners have a neutral Back link to `/pop-and-peel/?lang=en|es`; private Studio navigation is unchanged. Browser QA pending.
+
+
+## 2026-12-09 — Pop & Peel production commerce integration
+Mounted existing commerce router and signed LIVE webhook on pop-peel-downloads, preserving /surprise/claim and /download. LIVE release gates remain unchanged; deployment and provider QA pending.

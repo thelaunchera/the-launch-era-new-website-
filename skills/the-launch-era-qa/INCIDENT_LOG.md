@@ -2350,3 +2350,7 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 ## 2026-12-08 — Internal Worker Neon connectivity diagnostic (QA pending)
 - Existing scheduled invocation now runs a separate read-only identity query using the existing Neon binding; logs only connected/unavailable. No new route, cron, R2 operation or payment action. Existing cleanup remains unchanged.
 - Runtime verification requires deployed Worker logs; unit tests use injected fixtures and do not certify live connectivity. Preview deployment remains blocked until R2 isolation is verified. Coordinate worker.mjs with PR #996 before merge.
+
+
+## 2026-12-09 — Pop & Peel production commerce integration
+Mounted existing commerce router and signed LIVE webhook on pop-peel-downloads, preserving /surprise/claim and /download. LIVE release gates remain unchanged; deployment and provider QA pending.
