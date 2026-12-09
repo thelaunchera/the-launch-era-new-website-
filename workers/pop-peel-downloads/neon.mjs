@@ -169,8 +169,14 @@ export async function commercialProviderReadiness(request,env,json) {
   if(env?.PP_NEON_TARGET!=="production" || env?.PP_NEON_READINESS_ENABLED!=="true")return json({error:"not_found"},404);
   if(!await sameToken(request.headers.get("Authorization")?.replace(/^Bearer /,"")||"",env.PP_NEON_PROBE_TOKEN))return json({error:"forbidden"},403);
   const checks={stripe:false,webhook_endpoint:false,webhook_secret_present:/^whsec_/.test(env.STRIPE_WEBHOOK_SECRET||""),resend:false,download_signing:typeof env.DOWNLOAD_SIGNING_SECRET==="string"&&env.DOWNLOAD_SIGNING_SECRET.length>=32};
-  const diagnostic={stripe_key_present:typeof env.STRIPE_LIVE_SECRET_KEY==="string"&&env.STRIPE_LIVE_SECRET_KEY.length>0,stripe_key_live_format:/^sk_live_/.test(env.STRIPE_LIVE_SECRET_KEY||""),resend_key_present:typeof env.RESEND_API_KEY==="string"&&env.RESEND_API_KEY.length>0,resend_key_format:/^re_/.test(env.RESEND_API_KEY||""),stripe_http:0,webhook_http:0,resend_http:0,stripe_account_matches:false,stripe_charges_enabled:false};
-  const get=async(url,key)=>fetch(url,{headers:{Authorization:"Bearer "+key},redirect:"error",signal:AbortSignal.timeout(15000)});
+  const diagnostic={stripe_key_present:typeof env.STRIPE_LIVE_SECRET_KEY==="string"&&env.STRIPE_LIVE_SECRET_KEY.length>0,stripe_key_live_format:/^sk_live_/.test(env.STRIPE_LIVE_SECRET_KEY||""),resend_key_present:typeof env.RESEND_API_KEY==="string"&&env.RESEND_API_KEY.length>0,resend_key_format:/^re_/.test(env.RESEND_API_KEY||""),stripe_http:0,webhook_http:0,resend_http:0,stripe_account_matches:false,stripe_charges_enabled:false,stripe_failure:"none",resend_failure:"none"};
+  const get=async(url,key)=>{
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),15000);
+    try{return await fetch(url,{headers:{Authorization:"Bearer "+key},redirect:"error",signal:controller.signal});}
+    finally{clearTimeout(timer);}
+  };
+  const safeError=e=>e?.name==="AbortError"?"timeout":e?.name==="TypeError"?"transport_or_runtime":"other";
   if(/^sk_live_/.test(env.STRIPE_LIVE_SECRET_KEY||"")){
     try {
       const account=await get("https://api.stripe.com/v1/account",env.STRIPE_LIVE_SECRET_KEY);
@@ -179,7 +185,7 @@ export async function commercialProviderReadiness(request,env,json) {
       const webhook=await get("https://api.stripe.com/v1/webhook_endpoints/we_1UkqFCCnlGzKRSIMoSP1Wslw",env.STRIPE_LIVE_SECRET_KEY);
       diagnostic.webhook_http=webhook.status;
       if(webhook.ok){const w=await webhook.json();checks.webhook_endpoint=w.livemode===true&&w.status==="enabled"&&w.url==="https://downloads.thelaunchera.com/stripe/webhook"&&["checkout.session.completed","checkout.session.async_payment_succeeded"].every(e=>w.enabled_events?.includes(e));}
-    }catch{}
+    }catch(e){diagnostic.stripe_failure=safeError(e);}
   }
   if(/^re_/.test(env.RESEND_API_KEY||"")){
     try{
@@ -187,7 +193,7 @@ export async function commercialProviderReadiness(request,env,json) {
       diagnostic.resend_http=r.status;
       if(r.ok){const b=await r.json();checks.resend=b.data?.some(d=>d.name==="thelaunchera.com"&&d.status==="verified")===true;}
       // Sending-only keys may lack domain read permission; never equate a 403 with successful authentication.
-    }catch{}
+    }catch(e){diagnostic.resend_failure=safeError(e);}
   }
   return json({...checks,diagnostic},Object.values(checks).every(Boolean)?200:503);
 }
