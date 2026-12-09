@@ -34,42 +34,28 @@ test("unauthenticated user cannot query D1, including explicit denial",async()=>
  assert.equal((await handler(auth("settings"),env(database))).status,403);
  assert.equal(database.calls.length,0);
 });
-test("existing Supabase session is introspected and mapped to one verified Neon Studio admin",async()=>{
- const token="header.payload.signature";
- let introspections=0,queries=0,seenEmail="";
- const http=async(url,options)=>{
-  introspections++;
-  assert.equal(url,"https://ulmjngflopipcradglno.supabase.co/auth/v1/user");
-  assert.equal(options.method,"GET");
-  assert.equal(options.headers.apikey,"sb_publishable_e-XpnRQoCN0smH3mWH4oyQ_sFIdh_9u");
-  assert.equal(options.headers.Authorization,"Bearer "+token);
-  return Response.json({id:user,email:"studio-admin@example.com",email_confirmed_at:"2026-12-01T00:00:00Z"});
- };
- const queryFactory=()=>async(sql,args)=>{
-  queries++;seenEmail=args[0];
-  assert.equal(sql,'SELECT public.pp_studio_admin_allowed($1) AS allowed');
-  return {rows:[{allowed:true}]};
- };
- const req=auth("capacity","GET",undefined,{Authorization:"Bearer "+token});
- assert.equal(await authenticatedAdmin(req,http,env(db()),queryFactory),true);
- assert.equal(introspections,1);
- assert.equal(queries,1);
- assert.equal(seenEmail,"studio-admin@example.com");
-});
-test("Supabase unverified, malformed, denied and production identities fail closed",async()=>{
+test("Neon JWT signature, issuer, expiry and administrative subject are verified",async()=>{
+ const issuer="https://ep-lucky-haze-be1p3uwe.neonauth.c-9.us-east-2.aws.neon.tech";
+ const pair=await crypto.subtle.generateKey("Ed25519",true,["sign","verify"]);
+ const jwk={...await crypto.subtle.exportKey("jwk",pair.publicKey),kid:"qa-key"};
+ const now=Math.floor(Date.now()/1000);
+ const encode=v=>Buffer.from(JSON.stringify(v)).toString("base64url");
+ async function token(overrides={}){
+  const input=encode({alg:"EdDSA",kid:"qa-key"})+"."+encode({iss:issuer,aud:issuer,sub:user,iat:now,exp:now+300,...overrides});
+  return input+"."+Buffer.from(await crypto.subtle.sign("Ed25519",pair.privateKey,new TextEncoder().encode(input))).toString("base64url");
+ }
+ const http=async(url)=>{assert.equal(url,issuer+"/neondb/auth/.well-known/jwks.json");return Response.json({keys:[jwk]});};
  let queries=0;
- const queryFactory=()=>async()=>{queries++;return {rows:[{allowed:true}]};};
+ const queryFactory=()=>async(sql,args)=>{queries++;assert.equal(sql,"SELECT public.pp_studio_neon_admin_allowed($1::uuid) AS allowed");assert.deepEqual(args,[user]);return {rows:[{allowed:true}]};};
  const req=t=>auth("capacity","GET",undefined,{Authorization:"Bearer "+t});
- const unverified=async()=>Response.json({id:user,email:"studio-admin@example.com",email_confirmed_at:null});
- assert.equal(await authenticatedAdmin(req("header.payload.signature"),unverified,env(db()),queryFactory),false);
- const malformed=async()=>Response.json({id:"not-a-uuid",email:"studio-admin@example.com",email_confirmed_at:"2026-12-01T00:00:00Z"});
- assert.equal(await authenticatedAdmin(req("header.payload.signature"),malformed,env(db()),queryFactory),false);
- const denied=async()=>new Response("unauthorized",{status:401});
- assert.equal(await authenticatedAdmin(req("header.payload.signature"),denied,env(db()),queryFactory),false);
- const nonAdmin=async()=>Response.json({id:user,email:"other@example.com",email_confirmed_at:"2026-12-01T00:00:00Z"});
- assert.equal(await authenticatedAdmin(req("header.payload.signature"),nonAdmin,env(db()),()=>async()=>({rows:[{allowed:false}]})),false);
- assert.equal(await authenticatedAdmin(req("header.payload.signature"),nonAdmin,{...env(db()),PP_NEON_TARGET:"production"},queryFactory),false);
- assert.equal(queries,0);
+ const valid=await token();
+ assert.equal(await authenticatedAdmin(req(valid),http,env(db()),queryFactory),true);
+ for(const invalid of [await token({iss:"https://supabase.example"}),await token({aud:"wrong"}),await token({exp:now-1}),await token({sub:"invalid"}),valid.slice(0,valid.lastIndexOf(".")+1)+"AAAA","header.payload.signature"]){
+  assert.equal(await authenticatedAdmin(req(invalid),http,env(db()),queryFactory),false);
+ }
+ assert.equal(queries,1);
+ assert.equal(await authenticatedAdmin(req(valid),http,env(db()),()=>async()=>({rows:[{allowed:false}]})),false);
+ assert.equal(await authenticatedAdmin(req(valid),http,{...env(db()),PP_NEON_TARGET:"production"},queryFactory),false);
 });
 test("write whitelist rejects commercial and unknown settings",async()=>{
  const database=db(),handler=createStudioAdminD1Api({verifyAdmin:authorized});
