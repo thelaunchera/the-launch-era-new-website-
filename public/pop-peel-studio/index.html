@@ -417,7 +417,7 @@ async function studioCachedRead(key,reader){
 let pricingSessionPending;
 async function pricingAuthRequest(path,body){
  const response=await fetch('https://downloads.thelaunchera.com/studio/pricing-auth'+path,{method:body?'POST':'GET',credentials:'include',cache:'no-store',redirect:'error',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
- if(!response.ok)throw Error('No se pudo verificar la sesión de precios ('+response.status+').');
+ if(!response.ok)throw Error('No se pudo verificar la sesión del Studio ('+response.status+').');
  return response;
 }
 async function pricingToken(){
@@ -430,7 +430,7 @@ async function requirePricingToken(){
  if(pricingSessionPending)return pricingSessionPending;
  pricingSessionPending=new Promise((resolve,reject)=>{
  const modal=document.createElement('dialog'),form=document.createElement('form'),email=document.createElement('input'),otp=document.createElement('input'),status=document.createElement('p'),submit=document.createElement('button'),cancel=document.createElement('button'),title=document.createElement('h2');
- title.textContent='Verificar acceso a precios';email.type='email';email.required=true;email.autocomplete='email';email.value=user?.email||'';email.setAttribute('aria-label','Correo de administrador');otp.type='text';otp.inputMode='numeric';otp.autocomplete='one-time-code';otp.maxLength=6;otp.hidden=true;otp.setAttribute('aria-label','Código de verificación');status.setAttribute('role','status');submit.type='submit';submit.textContent='Enviar código';cancel.type='button';cancel.textContent='Cancelar';form.append(title,email,otp,status,submit,cancel);modal.append(form);document.body.append(modal);
+ title.textContent='Verificar acceso al Studio';email.type='email';email.required=true;email.autocomplete='email';email.value=user?.email||'';email.setAttribute('aria-label','Correo de administrador');otp.type='text';otp.inputMode='numeric';otp.autocomplete='one-time-code';otp.maxLength=6;otp.hidden=true;otp.setAttribute('aria-label','Código de verificación');status.setAttribute('role','status');submit.type='submit';submit.textContent='Enviar código';cancel.type='button';cancel.textContent='Cancelar';form.append(title,email,otp,status,submit,cancel);modal.append(form);document.body.append(modal);
  let sent=false,done=false;function finish(error,value){if(done)return;done=true;modal.close();modal.remove();error?reject(error):resolve(value)}
  cancel.onclick=()=>finish(Error('Verificación cancelada'));modal.addEventListener('cancel',e=>{e.preventDefault();finish(Error('Verificación cancelada'))});
  form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{if(!sent){await pricingAuthRequest('/email-otp/send-verification-otp',{email:email.value.trim().toLowerCase(),type:'sign-in'});sent=true;email.readOnly=true;otp.hidden=false;otp.required=true;submit.textContent='Verificar código';status.textContent='Introduce el código del correo más reciente.';otp.focus();}else{if(!/^[0-9]{6}$/.test(otp.value.trim()))throw Error('Introduce seis dígitos.');await pricingAuthRequest('/sign-in/email-otp',{email:email.value.trim().toLowerCase(),otp:otp.value.trim()});const t=await pricingToken();if(!t)throw Error('Sesión no disponible.');finish(null,t)}}catch(e){status.textContent=e.message}finally{submit.disabled=false}};
@@ -438,6 +438,24 @@ async function requirePricingToken(){
  }).finally(()=>{pricingSessionPending=null});
  return pricingSessionPending;
 }
+// Shared by PNG, ZIP and sheet splitter. Keep the existing call shape while
+// obtaining a Neon JWT exclusively from the existing Studio session relay.
+window.ppImportSticker=async function(_apiUrl,_apiKey,_legacyToken,form){
+ const file=form.get('file');
+ if(!(file instanceof Blob)||file.size<33||file.size>40*1024*1024)throw Error('PNG inválido o mayor de 40 MB.');
+ const sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+ const url=new URL('https://downloads.thelaunchera.com/studio/api/v1/sticker-upload');
+ for(const key of ['title','slug','category','collection_id'])url.searchParams.set(key,String(form.get(key)||''));
+ url.searchParams.set('size',String(file.size));url.searchParams.set('sha256',sha256);url.searchParams.set('commercial','true');
+ const token=await requirePricingToken();
+ const response=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'image/png'},body:file,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+ if(response.ok){
+  const result=await response.clone().json();
+  if(result.ok!==true||result.r2_verified!==true||typeof result.sticker_id!=='string'||result.storage_path!=='catalog/'+url.searchParams.get('slug')+'.png')throw Error('Neon no confirmó el registro y la integridad del sticker.');
+  studioReadCache.clear();
+ }
+ return response;
+};
 async function pricingRequest(kind,body){
  const token=await requirePricingToken(),url=new URL('https://downloads.thelaunchera.com/studio/api/v1/pricing');url.searchParams.set('kind',kind);
  const response=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify({kind,...body}):undefined,cache:'no-store',redirect:'error'});
