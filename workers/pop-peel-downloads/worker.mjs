@@ -1,4 +1,5 @@
 import {handleStudioPricing} from "./studio-pricing.mjs";
+import {handleStudioPricingAuth} from "./studio-pricing-auth-relay.mjs";
 import {handlePopPeelCommerce,handlePopPeelLiveWebhook} from './commerce-routes.mjs';
 import { handleBusinessSurprise } from './business-surprise-routes.mjs';
 import { neonReadiness, logNeonConnectivity, commercialR2Readiness, commercialProviderReadiness } from './neon.mjs';
@@ -105,6 +106,7 @@ export async function cleanupIncoming(bucket, now=Date.now()){
 export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preproduction")ctx.waitUntil(cleanupIncoming(env.ASSETS));ctx.waitUntil(logNeonConnectivity(env));},async fetch(request,env){
  const url=new URL(request.url);
  if(url.pathname==='/surprise/claim')return handleBusinessSurprise(request,env);
+ const pricingAuth=await handleStudioPricingAuth(request,env);if(pricingAuth)return pricingAuth;
  const studioPricing=await handleStudioPricing(request,env);if(studioPricing)return studioPricing;
  const commerce=await handlePopPeelCommerce(request,env);
  if(commerce)return commerce;
