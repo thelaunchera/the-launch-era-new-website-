@@ -48,6 +48,7 @@ jobs:
             exit 1
           fi
           echo "PASS: token can read the isolated Preview deployment resource"
+          jq -c '{result_keys:(.result|if type=="object" then keys else [] end),binding_metadata:[.result.bindings[]? | select(.name=="PP_NEON_DATABASE_URL") | {name,type}]}' "$response"
       - name: Probe deployed isolated Preview
         env:
           GH_TOKEN: ${{ github.token }}
