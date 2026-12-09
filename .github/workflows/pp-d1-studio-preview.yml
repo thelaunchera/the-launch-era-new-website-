@@ -212,3 +212,25 @@ jobs:
             exit 1
           fi
           echo "D1 Preview CORS is enabled for the exact isolated website Worker host."
+
+      - name: Verify live same-origin Neon Auth proxy without sending OTP
+        shell: bash
+        run: |
+          set -euo pipefail
+          base='https://qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev'
+          body=$(mktemp)
+          trap 'rm -f "$body"' EXIT
+          for attempt in $(seq 1 18); do
+            status=$(curl -sS --max-time 15 -o "$body" -w '%{http_code}' "$base/api/pp-preview-auth/unknown") || status=network_error
+            if [[ "$status" == "405" ]] && jq -e '.code=="METHOD_NOT_ALLOWED"' "$body" >/dev/null; then break; fi
+            sleep 10
+          done
+          [[ "$status" == "405" ]]
+          jq -e '.code=="METHOD_NOT_ALLOWED"' "$body" >/dev/null
+          status=$(curl -sS --max-time 15 -o "$body" -w '%{http_code}' -X POST -H 'Origin: https://untrusted.example' -H 'Content-Type: application/json' -d '{}' "$base/api/pp-preview-auth/sign-in/email-otp")
+          [[ "$status" == "403" ]]
+          jq -e '.code=="ORIGIN_REJECTED"' "$body" >/dev/null
+          status=$(curl -sS --max-time 15 -o "$body" -w '%{http_code}' "$base/api/pp-preview-auth/get-session")
+          [[ "$status" == "200" ]]
+          jq -e '. == null or (.user == null and .session == null)' "$body" >/dev/null
+          echo "Live same-origin proxy verified; no OTP sent and no authenticated session created."
