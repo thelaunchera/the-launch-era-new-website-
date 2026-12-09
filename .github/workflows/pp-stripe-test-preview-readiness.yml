@@ -60,7 +60,7 @@ jobs:
           # Wait for the provider's authenticated PR deployment record for this exact SHA.
           # Never probe a mutable branch alias or a different Worker.
           base=''
-          for attempt in $(seq 1 18); do
+          for attempt in $(seq 1 48); do
             # Prefer authenticated deployment metadata, only with an explicit exact commit identity.
             metadata=$(curl -fsS --max-time 15 -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/workers/pop-peel-downloads/previews/integrate-pp-stripe-test-existing-worker-202/deployments/latest" || true)
             base=$(printf '%s' "$metadata" | python3 -c '
@@ -83,9 +83,8 @@ jobs:
           ')
             if [ -n "$base" ]; then echo "Exact Preview confirmed via Cloudflare API"; break; fi
             comments=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/1007/comments" --slurp)
-            base=$(printf '%s' "$comments" | python3 -c '
+            deployment=$(printf '%s' "$comments" | python3 -c '
           import sys,json,re,base64,os
-          from urllib.parse import urlparse
           for page in json.load(sys.stdin):
             for c in page:
               if c.get("user",{}).get("login") != "cloudflare-workers-and-pages[bot]": continue
@@ -95,17 +94,33 @@ jobs:
               except (ValueError,TypeError): continue
               if d.get("worker_name") != "pop-peel-downloads": continue
               for row in d.get("rows",[]):
-                if row.get("commit_hash") != os.environ["GITHUB_SHA"] or row.get("status") != "Deployed": continue
-                for u in row.get("deployment_urls",[]):
-                  p=urlparse(u)
-                  if p.scheme=="https" and re.fullmatch(r"[a-f0-9]{8,64}-pop-peel-downloads\.thelaunchera\.workers\.dev",p.netloc) and p.path in ("","/") and not p.query and not p.fragment:
-                    print(u.rstrip("/")); sys.exit(0)
+                if row.get("commit_hash") != os.environ["GITHUB_SHA"] or row.get("status") not in ("Deployed","Build succeeded"): continue
+                match=re.search(r"/previews/integrate-pp-stripe-test-existing-worker-202/deployments/([0-9a-f-]{36})$",row.get("logs_link",""))
+                if match: print(match.group(1)); sys.exit(0)
           ')
+            if [ -n "$deployment" ]; then
+              echo "Exact commit linked to Cloudflare deployment $deployment"
+              exact=$(curl -fsS --max-time 15 -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/workers/pop-peel-downloads/previews/integrate-pp-stripe-test-existing-worker-202/deployments/$deployment" || true)
+              base=$(printf '%s' "$exact" | python3 -c '
+          import json,sys,re
+          try: d=json.load(sys.stdin)
+          except ValueError: sys.exit(0)
+          if d.get("success") is not True: sys.exit(0)
+          r=d.get("result") or {}
+          if r.get("id") != sys.argv[1]: sys.exit(0)
+          urls=r.get("urls") or []
+          if isinstance(urls,dict): urls=list(urls.values())
+          for u in urls:
+            if isinstance(u,str) and re.fullmatch(r"https://[a-f0-9]{8,64}-pop-peel-downloads\.thelaunchera\.workers\.dev/?",u):
+              print(u.rstrip("/")); break
+          ' "$deployment")
+              if [ -z "$base" ]; then echo "Exact deployment exists but no validated immutable URL is published"; fi
+            fi
             if [ -n "$base" ]; then break; fi
-            echo "Waiting for exact Worker Preview deployment ($attempt/18)"
+            echo "Waiting for exact Worker Preview deployment ($attempt/48)"
             sleep 10
           done
-          [ -n "$base" ] || { echo "::error::No immutable Preview URL reported for this commit after 3 minutes. Check Cloudflare Preview URL publication; Neon was not probed."; exit 1; }
+          [ -n "$base" ] || { echo "::error::No immutable Preview URL reported for this commit after 8 minutes. Check Cloudflare Preview URL publication; Neon was not probed."; exit 1; }
           echo "Confirmed commit-specific Preview: $base"
           umask 077
           response=$(mktemp)
