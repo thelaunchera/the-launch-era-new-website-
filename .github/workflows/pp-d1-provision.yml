@@ -1,0 +1,113 @@
+name: Pop Peel D1 administrative provisioning
+on:
+  push:
+    branches: [qa/pp-d1-inventory-20261208]
+    paths:
+      - '.github/workflows/pp-d1-provision.yml'
+      - 'workers/pop-peel-downloads/studio-d1/migrations/**'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: pp-studio-d1-provision
+  cancel-in-progress: false
+jobs:
+  provision:
+    if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/qa/pp-d1-inventory-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reuse or create exactly pp-studio
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CF_TOKEN"
+          [[ "$CF_ACCOUNT" =~ ^[a-fA-F0-9]{32}$ ]]
+          umask 077
+          tmp=$(mktemp)
+          trap 'rm -f "$tmp"' EXIT
+          base="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/d1/database"
+          lookup() {
+            curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CF_TOKEN" "$base?name=pp-studio&per_page=100" -o "$tmp"
+            jq -e '.success == true and (.result | type == "array")' "$tmp" >/dev/null
+            jq -r '[.result[] | select(.name=="pp-studio")] | if length>1 then error("duplicate") else .[0].uuid // empty end' "$tmp"
+          }
+          id=$(lookup)
+          if [ -z "$id" ]; then
+            status=$(curl -sS --max-time 25 --proto '=https' -o "$tmp" -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' -X POST "$base" --data '{"name":"pp-studio"}')
+            echo "Create pp-studio HTTP $status"
+            id=$(lookup)
+          fi
+          [[ "$id" =~ ^[a-f0-9-]{36}$ ]]
+          echo "Verified pp-studio database UUID: $id"
+          jq -c '[.result[] | select(.name=="pp-studio") | {name,uuid,file_size,num_tables}]' "$tmp"
+      - name: Apply idempotent administrative schema and verify D1
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CF_TOKEN"
+          [[ "$CF_ACCOUNT" =~ ^[a-fA-F0-9]{32}$ ]]
+          db="122690ab-c5c1-4c2e-8838-2898979ccbc5"
+          base="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/d1/database"
+          umask 077
+          tmp=$(mktemp)
+          trap 'rm -f "$tmp"' EXIT
+          curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CF_TOKEN" "$base/$db" -o "$tmp"
+          jq -e --arg name 'pp-studio' '.success == true and .result.name == $name' "$tmp" >/dev/null
+          # Restrict to the published 001 schema; never run arbitrary SQL from input.
+          directory="workers/pop-peel-downloads/studio-d1/migrations"
+          test -d "$directory"
+          python3 - "$directory" > /tmp/pp-d1-statements.json <<'PY'
+          import json, pathlib, re, sqlite3, sys
+          files=sorted(pathlib.Path(sys.argv[1]).glob('[0-9][0-9][0-9].sql'))
+          if len(files) < 2:raise SystemExit('Missing administrative D1 migrations')
+          c=sqlite3.connect(':memory:')
+          out=[]
+          allowed=('CREATE TABLE IF NOT EXISTS ','CREATE INDEX IF NOT EXISTS ','INSERT OR IGNORE INTO STUDIO_SCHEMA_MIGRATIONS ','ALTER TABLE STUDIO_CREATIVE_RESOURCES ADD COLUMN EMAIL_TEMPLATE_ID TEXT')
+          for file in files:
+              buf=''
+              for line in file.read_text().splitlines(keepends=True):
+                  if line.lstrip().startswith('--'):continue
+                  buf+=line
+                  if sqlite3.complete_statement(buf):
+                      if buf.strip():
+                          statement=buf.strip()
+                          if not statement.upper().startswith(allowed):raise SystemExit('Unsafe D1 migration SQL')
+                          c.execute(statement)
+                          out.append(statement)
+                      buf=''
+              if buf.strip():raise SystemExit('Incomplete migration SQL')
+          tables=[row[0] for row in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name <> '_cf_KV' ORDER BY name")]
+          print(json.dumps({'statements':out,'tables':tables}))
+          PY
+          expected=$(jq -r '.tables | length' /tmp/pp-d1-statements.json)
+          test "$expected" -ge 11
+          jq -c '.statements[]' /tmp/pp-d1-statements.json | while IFS= read -r statement; do
+            if [[ "$(jq -r . <<< "$statement")" == 'ALTER TABLE studio_creative_resources ADD COLUMN email_template_id TEXT;' ]]; then
+              curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data '{"sql":"PRAGMA table_info(studio_creative_resources)"}' "$base/$db/query" -o /tmp/pp-d1-reply.json
+              jq -e '.success == true and ([.result[]?.success] | all)' /tmp/pp-d1-reply.json >/dev/null
+              if jq -e '[.result[]?.results[]?.name] | any(. == "email_template_id")' /tmp/pp-d1-reply.json >/dev/null; then
+                echo "Creative metadata column already exists; preserving it."
+                continue
+              fi
+            fi
+            jq -cn --argjson sql "$statement" '{sql:$sql}' > "$tmp"
+            status=$(curl -sS --max-time 25 --proto '=https' -o /tmp/pp-d1-reply.json -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data-binary @"$tmp" "$base/$db/query")
+            test "$status" = 200
+            jq -e '.success == true and ([.result[]?.success] | all)' /tmp/pp-d1-reply.json >/dev/null
+          done
+          jq -cn --arg sql "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name <> '_cf_KV' ORDER BY name" '{sql:$sql}' > "$tmp"
+          curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data-binary @"$tmp" "$base/$db/query" -o /tmp/pp-d1-reply.json
+          jq -e '.success == true' /tmp/pp-d1-reply.json >/dev/null
+          jq -c '[.result[]?.results[]?.name]' /tmp/pp-d1-reply.json
+          count=$(jq '[.result[]?.results[]?.name] | length' /tmp/pp-d1-reply.json)
+          test "$count" -eq "$expected"
+          echo "Verified D1 administrative tables: $count"
+          rm -f /tmp/pp-d1-statements.json /tmp/pp-d1-reply.json
+

@@ -1,0 +1,80 @@
+name: Pop Peel D1 server transfer
+on:
+  push:
+    branches: [qa/pp-d1-inventory-20261208]
+    paths: ['.github/workflows/pp-d1-server-transfer.yml']
+  workflow_dispatch:
+concurrency:
+  group: pp-studio-server-transfer
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  transfer:
+    if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/qa/pp-d1-inventory-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check migration credentials without revealing values
+        env:
+          DATABASE_URL: ${{ secrets.PP_STUDIO_MIGRATION_DATABASE_URL }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$DATABASE_URL" || { echo "::error::PP_STUDIO_MIGRATION_DATABASE_URL missing"; exit 1; }
+          test -n "$CF_TOKEN"
+          test -n "$CF_ACCOUNT"
+          echo "Migration credentials available; corrected import loop"
+      - name: Validate existing importer
+        run: node --test workers/pop-peel-downloads/studio-d1-import.test.mjs
+
+      - name: Transfer and reconcile administrative records
+        working-directory: workers/pop-peel-downloads
+        env:
+          DATABASE_URL: ${{ secrets.PP_STUDIO_MIGRATION_DATABASE_URL }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          node --input-type=module <<'JS'
+          import {neon} from '@neondatabase/serverless';
+          import {importNeonAdministrativeExport,administrativeImportCollections} from './studio-d1-import.mjs';
+          try {
+            const u=new URL(process.env.DATABASE_URL);
+            if(!['postgresql:','postgres:'].includes(u.protocol))throw Error('invalid_protocol');
+            if(!['ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech','ep-lucky-haze-be1p3uwe-pooler.c-9.us-east-2.aws.neon.tech'].includes(u.hostname))throw Error(u.hostname.startsWith('ep-mute-hall-be5h4hlz')?'production_branch_selected':'unexpected_neon_host');
+            if(u.username!=='pp_worker')throw Error('wrong_neon_role');
+            if(u.pathname!=='/neondb')throw Error('wrong_neon_database');
+            if(!u.password||!['require','verify-full'].includes(u.searchParams.get('sslmode')))throw Error('invalid_connection_security');
+            const sql=neon(process.env.DATABASE_URL);
+            const rows=await sql.query('SELECT collection,payload FROM public.pp_export_studio_migration()',[]);
+            console.log('Source rows: '+rows.length);
+            const base='https://api.cloudflare.com/client/v4/accounts/'+process.env.CF_ACCOUNT+'/d1/database/122690ab-c5c1-4c2e-8838-2898979ccbc5';
+            const headers={Authorization:'Bearer '+process.env.CF_TOKEN,'Content-Type':'application/json'};
+            async function request(path,body){
+              const res=await fetch(base+path,{headers,...(body?{method:'POST',body:JSON.stringify(body)}:{})});
+              const data=await res.json();
+              if(!res.ok||!data.success)throw Error('d1_http_'+res.status);
+              return data.result;
+            }
+            if((await request('')).name!=='pp-studio')throw Error('destination_mismatch');
+            const db={prepare(statement){return {bind(...params){return {statement,params,async first(){return (await request('/query',{sql:statement,params}))[0].results[0]}}}}},async batch(items){const results=[];for(const i of items)results.push(...await request('/query',{sql:i.statement,params:i.params}));return results}};
+            let total=0;
+            for(const collection of administrativeImportCollections){
+              console.log('Starting collection: '+collection);
+              let offset=0;
+              do {
+                const result=await importNeonAdministrativeExport(db,async()=>({rows}),null,collection,offset);
+                total+=result.verified[collection];
+                console.log(collection+': '+result.verified[collection]+' verified');
+                offset=result.next;
+              }while(offset!==null);
+            }
+            if(total!==84)throw Error('total_mismatch');
+            console.log('PASS: 84 records imported and reconciled');
+          } catch(e){console.error('Migration failed: '+(/^[a-zA-Z_0-9]+$/.test(e.message)?e.message:'connection_or_query_error'));process.exit(1)}
+          JS

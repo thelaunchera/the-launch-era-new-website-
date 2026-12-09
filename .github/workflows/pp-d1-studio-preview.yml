@@ -1,0 +1,214 @@
+name: Pop Peel D1 Studio isolated QA and Preview
+on:
+  push:
+    branches: [qa/pp-d1-inventory-20261208]
+    paths:
+      - '.github/workflows/pp-d1-studio-preview.yml'
+      - 'workers/pop-peel-downloads/studio-d1-*.mjs'
+      - 'workers/pop-peel-downloads/studio-d1-entry.mjs'
+      - 'workers/pop-peel-downloads/preview-isolated.mjs'
+      - 'workers/pop-peel-downloads/worker.mjs'
+      - 'workers/pop-peel-downloads/test.mjs'
+      - 'workers/pop-peel-downloads/wrangler.toml'
+      - 'workers/pop-peel-downloads/studio-d1/migrations/*.sql'
+      - 'public/pop-peel-studio/creative-freebies.js'
+      - 'public/pop-peel-studio/games-manager.js'
+      - 'public/pop-peel-studio/pp-studio-api.js'
+      - 'public/pop-peel-studio/index.html'
+      - 'public/_routes.json'
+      - 'scripts/ensure-cloudflare-static-games.mjs'
+      - 'workers/pop-peel-downloads/wrangler.preview.json'
+  pull_request:
+    branches: [qa/pp-d1-inventory-20261208]
+    paths:
+      - '.github/workflows/pp-d1-studio-preview.yml'
+      - 'workers/pop-peel-downloads/studio-d1-*.mjs'
+      - 'workers/pop-peel-downloads/preview-isolated.mjs'
+      - 'workers/pop-peel-downloads/worker.mjs'
+      - 'workers/pop-peel-downloads/test.mjs'
+      - 'workers/pop-peel-downloads/wrangler.toml'
+      - 'workers/pop-peel-downloads/studio-d1/migrations/*.sql'
+      - 'public/pop-peel-studio/creative-freebies.js'
+      - 'public/pop-peel-studio/pp-studio-api.js'
+      - 'public/pop-peel-studio/index.html'
+      - 'public/_routes.json'
+      - 'scripts/ensure-cloudflare-static-games.mjs'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: pp-studio-d1-isolated-preview
+  cancel-in-progress: false
+jobs:
+  creative-freebies-unit:
+    if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'qa/pp-d1-inventory-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Worker test dependencies
+        working-directory: workers/pop-peel-downloads
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Test D1 admin API, Creative Freebies writes and import validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs workers/pop-peel-downloads/test.mjs
+          node --check workers/pop-peel-downloads/studio-d1-api.mjs
+          node --check workers/pop-peel-downloads/studio-d1-import.mjs
+          node --check workers/pop-peel-downloads/worker.mjs
+          node --check public/pop-peel-studio/pp-studio-api.js
+          node --check public/pop-peel-studio/creative-freebies.js
+          node --check public/pop-peel-studio/games-manager.js
+          node - <<'JS'
+          const fs=require('node:fs');
+          const html=fs.readFileSync('public/pop-peel-studio/index.html','utf8');
+          if(!html.includes("PP_STUDIO_D1_PAGES_PREVIEW='qa-pp-d1-inventory-20261208.the-launch-era-new-website.pages.dev'")||!html.includes("PP_STUDIO_D1_API_BASE='https://qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev/studio/api/v1/'")||!html.includes("if(location.hostname===PP_STUDIO_D1_PAGES_PREVIEW||location.hostname===PP_STUDIO_D1_WORKER_PREVIEW)"))process.exit(1);
+          JS
+  preview:
+    if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/qa/pp-d1-inventory-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install existing Worker test dependencies
+        working-directory: workers/pop-peel-downloads
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Validate administrative API security and isolated binding
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs workers/pop-peel-downloads/test.mjs
+          node --check workers/pop-peel-downloads/studio-d1-entry.mjs
+          node --check workers/pop-peel-downloads/worker.mjs
+          node --check public/pop-peel-studio/pp-studio-api.js
+          node scripts/qa-route-integrity.mjs --static
+          node - <<'JS'
+          const fs=require('node:fs');
+          const c=JSON.parse(fs.readFileSync('workers/pop-peel-downloads/wrangler.preview.json','utf8'));
+          if(c.name!=='pop-peel-downloads'||c.main!=='studio-d1-entry.mjs'||c.workers_dev!==false||c.preview_urls!==true||c.routes||c.triggers||c.r2_buckets)process.exit(1);
+          const p=c.previews;
+          if(p?.r2_buckets?.length!==0||p?.d1_databases?.length!==1||p.d1_databases[0].binding!=='STUDIO_DB'||p.d1_databases[0].database_name!=='pp-studio'||p.d1_databases[0].database_id!=='122690ab-c5c1-4c2e-8838-2898979ccbc5'||p.vars.PP_STUDIO_D1_PREVIEW_ENABLED!=='true'||p.vars.PP_NEON_TARGET!=='preproduction')process.exit(1);
+          const toml=fs.readFileSync('workers/pop-peel-downloads/wrangler.toml','utf8');
+          if(!toml.includes('[[previews.d1_databases]]')||!toml.includes('binding = "STUDIO_DB"')||!toml.includes('database_name = "pp-studio"')||!toml.includes('database_id = "122690ab-c5c1-4c2e-8838-2898979ccbc5"')||!toml.includes('PP_STUDIO_D1_PREVIEW_ENABLED = "true"')||!toml.includes('r2_buckets = []'))process.exit(1);
+          JS
+      - name: Confirm existing D1 administrative schema, never initialize another database
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]]
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database/122690ab-c5c1-4c2e-8838-2898979ccbc5"
+          curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" -o "$response"
+          jq -e '.success == true and .result.name == "pp-studio"' "$response" >/dev/null
+          curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"SELECT name FROM sqlite_master WHERE type=\u0027table\u0027 AND name NOT LIKE \u0027sqlite_%\u0027 AND name <> \u0027_cf_KV\u0027 ORDER BY name"}' "$api/query" -o "$response"
+          jq -e '.success == true and all(.result[]; .success == true)' "$response" >/dev/null
+          missing=$(jq -r --argjson required '["studio_settings","pp_analytics_daily_archive","pp_instagram_snapshot","email_analytics_snapshot","studio_drafts","studio_admin_notifications","studio_capacity_daily","studio_schema_migrations","studio_metricool_approvals","studio_metricool_posts","studio_creative_resources"]' '$required - [.result[]?.results[]?.name] | join(", ")' "$response")
+          if [[ -n "$missing" ]]; then
+            echo "::error::Required D1 tables missing: $missing"
+            exit 1
+          fi
+          # Apply the additive Creative Freebies metadata column exactly once.
+          curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"PRAGMA table_info(studio_creative_resources)"}' "$api/query" -o "$response"
+          jq -e '.success == true and all(.result[]; .success == true)' "$response" >/dev/null
+          has_template_column=$(jq -r '[.result[]?.results[]?.name] | any(. == "email_template_id")' "$response")
+          if [[ "$has_template_column" != "true" ]]; then
+            curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"ALTER TABLE studio_creative_resources ADD COLUMN email_template_id TEXT"}' "$api/query" -o "$response"
+            jq -e '.success == true and all(.result[]; .success == true)' "$response" >/dev/null
+            curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d "{\"sql\":\"INSERT OR IGNORE INTO studio_schema_migrations VALUES ('003',datetime('now'))\"}" "$api/query" -o "$response"
+            jq -e '.success == true and all(.result[]; .success == true)' "$response" >/dev/null
+          fi
+          curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d '{"sql":"PRAGMA table_info(studio_creative_resources)"}' "$api/query" -o "$response"
+          jq -e '.success == true and ([.result[]?.results[]?.name] | any(. == "email_template_id"))' "$response" >/dev/null
+          echo "D1 schema verified: eleven tables and Creative Freebies template metadata column"
+      - name: Validate Preview config without calling the restricted Wrangler deployment API
+        working-directory: workers/pop-peel-downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npm run preview:isolated -- --check
+      - name: Verify connected Cloudflare Workers Builds branch Preview and D1 guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev'
+          body=$(mktemp)
+          trap 'rm -f "$body"' EXIT
+          header=$(mktemp)
+          trap 'rm -f "$body" "$header"' EXIT
+          origin='https://qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev'
+          ready=false
+          for attempt in $(seq 1 18); do
+            code=$(curl --silent --show-error --max-time 10 --output "$body" --write-out '%{http_code}' "$url/__pp_d1_preview_version") || code=network_error
+            if [[ "$code" == "200" ]] && jq -e '.service == "pop-peel-downloads-studio-d1-preview" and .revision == "pp-d1-preview-20261208-r4"' "$body" >/dev/null; then
+              cors=$(curl --silent --show-error --max-time 10 --request OPTIONS --output "$body" --dump-header "$header" --write-out '%{http_code}' -H "Origin: $origin" -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: Authorization' "$url/studio/api/v1/setting?key=pp_calendar_probe") || cors=network_error
+              if [[ "$cors" == "204" ]] && grep -Fiq "access-control-allow-origin: $origin" "$header"; then ready=true; break; fi
+            fi
+            echo "Waiting for isolated r4 deployment and CORS: attempt $attempt, revision HTTP $code"
+            if [[ "$attempt" != "18" ]]; then sleep 10; fi
+          done
+          if [[ "$ready" != "true" ]]; then
+            echo "::error::Correct isolated r4 Worker and CORS not published; inspect Cloudflare Workers Builds. Stale backend is not certified."
+            exit 1
+          fi
+          auth_code=$(curl --silent --show-error --max-time 20 --output "$body" --write-out '%{http_code}' "$url/studio/api/v1/setting?key=pp_calendar_probe")
+          if [[ "$auth_code" != "403" ]]; then
+            echo "::error::D1 Studio API did not reject an unauthenticated request (HTTP $auth_code)"
+            cat "$body"
+            exit 1
+          fi
+          jq -e '.error == "admin_authorization_required"' "$body" >/dev/null
+          echo "Existing Workers Builds Preview is live at revision r4 and D1 admin API rejects unauthenticated access."
+      - name: Verify existing website Workers Preview serves actual Studio and admin assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev/pop-peel-studio/'
+          body=$(mktemp)
+          trap 'rm -f "$body"' EXIT
+          verified=false
+          for attempt in 1 2 3 4 5 6; do
+            status=$(curl --silent --show-error --location --max-time 20 --output "$body" --write-out '%{http_code}' "$url") || status='network_error'
+            if [[ "$status" == "200" ]] && grep -Fq "PP_STUDIO_D1_WORKER_PREVIEW='qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev'" "$body"; then
+              verified=true
+              break
+            fi
+            echo "Studio Preview attempt $attempt: HTTP $status; admin HTML marker absent"
+            if [[ "$attempt" != "6" ]]; then sleep 12; fi
+          done
+          if [[ "$verified" != "true" ]]; then
+            echo "::error::Website Workers Preview is not serving the private Pop & Peel Studio HTML at /pop-peel-studio/"
+            head -c 350 "$body" | tr '\\n' ' '
+            exit 1
+          fi
+          echo "Website Workers Preview serves expected Studio HTML."
+          api_js_url="https://qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev/pop-peel-studio/pp-studio-api.js"
+          api_js_status=$(curl --silent --show-error --location --max-time 20 --output "$body" --write-out '%{http_code}' "$api_js_url")
+          if [[ "$api_js_status" != "200" ]] || ! grep -Fq 'PP_STUDIO_D1_API_BASE' "$body"; then
+            echo "::error::Studio API browser client asset missing at existing website Worker Preview"
+            exit 1
+          fi
+          echo "Studio API browser client asset published."
+          header=$(mktemp)
+          trap 'rm -f "$body" "$header"' EXIT
+          cors_status=$(curl --silent --show-error --max-time 20 --request OPTIONS --output "$body" --dump-header "$header" --write-out '%{http_code}' \
+            -H 'Origin: https://qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev' \
+            -H 'Access-Control-Request-Method: GET' \
+            -H 'Access-Control-Request-Headers: Authorization' \
+            'https://qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev/studio/api/v1/setting?key=pp_calendar_probe')
+          if [[ "$cors_status" != "204" ]] || ! grep -Fiq 'access-control-allow-origin: https://qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev' "$header"; then
+            echo "::error::Existing D1 Worker Preview has not allowed the verified website Preview Origin (HTTP $cors_status). Check pop-peel-downloads Workers Builds before claiming authenticated browser QA."
+            exit 1
+          fi
+          echo "D1 Preview CORS is enabled for the exact isolated website Worker host."

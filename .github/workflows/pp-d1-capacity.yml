@@ -1,0 +1,49 @@
+name: Pop Peel D1 capacity alerts
+on:
+  push:
+    branches: [qa/pp-d1-inventory-20261208]
+    paths:
+      - '.github/workflows/pp-d1-capacity.yml'
+      - 'workers/pop-peel-downloads/studio-d1/migrations/**'
+  workflow_dispatch:
+  schedule:
+    - cron: '23 9 * * *'
+permissions: {}
+jobs:
+  capacity:
+    if: github.repository == 'thelaunchera/the-launch-era-new-website-' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/qa/pp-d1-inventory-20261208')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Record capacity against 500MB database limit
+        shell: bash
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CF_TOKEN"
+          [[ "$CF_ACCOUNT" =~ ^[a-fA-F0-9]{32}$ ]]
+          umask 077
+          body=$(mktemp)
+          reply=$(mktemp)
+          trap 'rm -f "$body" "$reply"' EXIT
+          api="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/d1/database/122690ab-c5c1-4c2e-8838-2898979ccbc5"
+          curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CF_TOKEN" "$api" -o "$reply"
+          jq -e '.success==true and .result.name=="pp-studio" and (.result.file_size|type=="number")' "$reply" >/dev/null
+          bytes=$(jq -r '.result.file_size' "$reply")
+          limit=$((500*1024*1024))
+          percent=$((bytes*100/limit))
+          level=0
+          if [ "$percent" -ge 90 ]; then level=90
+          elif [ "$percent" -ge 80 ]; then level=80
+          elif [ "$percent" -ge 60 ]; then level=60
+          fi
+          echo "D1 pp-studio: $bytes bytes / $limit bytes ($percent%); alert threshold $level"
+          echo "### Pop & Peel Studio D1 capacity" >> "$GITHUB_STEP_SUMMARY"
+          echo "Used: **$bytes bytes**, $percent% of 500 MB; threshold: **$level%**" >> "$GITHUB_STEP_SUMMARY"
+          jq -cn --arg day "$(date -u +%Y-%m-%d)" --argjson bytes "$bytes" --argjson level "$level" '{sql:"INSERT INTO studio_capacity_daily(day,bytes,alert_level) VALUES(?1,?2,?3) ON CONFLICT(day) DO UPDATE SET bytes=excluded.bytes,alert_level=excluded.alert_level",params:[$day,$bytes,$level]}' > "$body"
+          curl -fsS --max-time 25 --proto '=https' -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data-binary @"$body" "$api/query" -o "$reply"
+          jq -e '.success == true and ([.result[]?.success] | all)' "$reply" >/dev/null
+          if [ "$level" -ge 60 ]; then echo "::warning::D1 capacity crossed $level%"; fi
+          if [ "$level" -ge 90 ]; then echo "::error::D1 capacity at or above 90%"; exit 1; fi

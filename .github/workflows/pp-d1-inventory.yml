@@ -1,0 +1,53 @@
+name: Pop Peel Cloudflare read-only inventory
+on:
+  push:
+    branches: [qa/pp-d1-inventory-20261208]
+    paths: ['.github/workflows/pp-d1-inventory.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  inventory:
+    if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/qa/pp-d1-inventory-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check existing credentials and inventory
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
+            echo "Existing token present: $([ -n "$CF_TOKEN" ] && echo yes || echo no)"
+            echo "Existing account present: $([ -n "$CF_ACCOUNT" ] && echo yes || echo no)"
+            exit 1
+          fi
+          [[ "$CF_ACCOUNT" =~ ^[a-fA-F0-9]{32}$ ]]
+          umask 077
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          base="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT"
+          failed=0
+          for resource in d1/database r2/buckets workers/scripts; do
+            page=1
+            while :; do
+              status=$(curl -sS --max-time 25 --proto '=https' -o "$response" -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" "$base/$resource?page=$page&per_page=50")
+              echo "$resource HTTP $status page $page"
+              if [ "$status" != 200 ] || ! jq -e '.success == true' "$response" >/dev/null; then
+                failed=1
+                break
+              fi
+              case "$resource" in
+                d1/database) jq -c '[.result[] | {name, file_size, num_tables}]' "$response";;
+                r2/buckets) jq -c '[.result.buckets[] | select(.name == "pop-peel-assets") | {name}]' "$response";;
+                workers/scripts) jq -c '[.result[] | select(.id == "pop-peel-downloads") | {id}]' "$response";;
+              esac
+              total=$(jq -r '.result_info.total_pages // 1' "$response")
+              [[ "$total" =~ ^[0-9]+$ ]]
+              if [ "$page" -ge "$total" ]; then break; fi
+              page=$((page+1))
+              if [ "$page" -gt 100 ]; then failed=1; break; fi
+            done
+          done
+          exit "$failed"
