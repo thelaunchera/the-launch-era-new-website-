@@ -5,6 +5,13 @@ export default {
   async fetch(request,env){
     const url=new URL(request.url);
     if(env.PP_NEON_TARGET!=="preproduction"||env.PP_STUDIO_D1_PREVIEW_ENABLED!=="true"||!env.STUDIO_DB)return Response.json({error:"studio_d1_preview_disabled"},{status:503,headers:{"Cache-Control":"no-store"}});
+    if(url.pathname==="/__pp_d1_binding_probe"&&request.method==="GET"){
+      const bindings=Object.fromEntries(["PP_NEON_AUTH_ISSUER","PP_NEON_AUTH_AUDIENCE","PP_NEON_AUTH_JWKS_URL","PP_NEON_DATABASE_URL"].map(k=>[k,typeof env[k]==="string"&&env[k].length>0]));
+      bindings.STUDIO_DB=!!env.STUDIO_DB;bindings.previewTarget=env.PP_NEON_TARGET==="preproduction";bindings.previewEnabled=env.PP_STUDIO_D1_PREVIEW_ENABLED==="true";bindings.noR2=!env.ASSETS;
+      let configValid=false;try{studioAuthConfig(env);configValid=true;}catch{}
+      const ready=configValid&&Object.values(bindings).every(Boolean);
+      return Response.json({service:"pp-studio-preview-bindings",ready,bindings},{status:ready?200:503,headers:{"Cache-Control":"no-store"}});
+    }
     if(url.pathname==="/__pp_d1_preview_version") return Response.json({service:"pop-peel-downloads-studio-d1-preview",revision:"pp-d1-preview-20261208-r6"},{headers:{"Cache-Control":"no-store","X-PP-D1-Preview-Revision":"pp-d1-preview-20261208-r6"}});
     if(url.pathname==="/__pp_d1_jwks_probe" && request.method==="GET" && env.PP_STUDIO_D1_PREVIEW_ENABLED==="true" && env.PP_NEON_TARGET==="preproduction"){
       let target;try{target=studioAuthConfig(env).jwks;}catch{return Response.json({error:"admin_auth_configuration"},{status:503,headers:{"Cache-Control":"no-store"}});}

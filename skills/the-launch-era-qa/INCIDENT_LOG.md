@@ -1,3 +1,6 @@
+## 2026-12-09 — Preview URL discovery and effective bindings
+- Replace fixed-alias retries with repeated read-only deployment metadata inspection and safe candidate URL probes. Record metadata field names, allowlisted URLs, HTTP status and binding presence only; never secrets. Require live revision, valid JWKS, D1 binding, authorization denial and exact CORS before accepting endpoint. Proxy address remains unchanged pending verified evidence. Authenticated persistence remains a separate gate.
+
 ## 2026-12-09 — Preview publication reports green but version route returns 404
 - Cloudflare build for 496314c reported success at 13:35:34 UTC; QA continued to return HTTP 404 through 13:35:49 UTC. Default worker used r3 while dedicated entry used r5. Branch-only patch delegates administrative routes to the same guarded dedicated entry (r6), adds parity tests and read-only deployment metadata inspection. Production routing unchanged. Actual deployed alias and binding availability remain to be verified.
 

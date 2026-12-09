@@ -81,7 +81,7 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  // D1 administrative Studio endpoints are available only on Cloudflare Worker
  // Previews explicitly bound to the existing pp-studio QA database.
  if(env.PP_NEON_TARGET==="preproduction"&&env.PP_STUDIO_D1_PREVIEW_ENABLED==="true"&&env.STUDIO_DB){
-  if(url.pathname==="/__pp_d1_preview_version"||url.pathname==="/__pp_d1_jwks_probe"||url.pathname.startsWith("/studio/api/v1/"))return studioPreview.fetch(request,env);
+  if(url.pathname==="/__pp_d1_preview_version"||url.pathname==="/__pp_d1_jwks_probe"||url.pathname==="/__pp_d1_binding_probe"||url.pathname.startsWith("/studio/api/v1/"))return studioPreview.fetch(request,env);
  }
  if(request.method==="OPTIONS"){
   if(!allowedOrigins.has(request.headers.get("Origin"))||!["GET","HEAD"].includes(request.headers.get("Access-Control-Request-Method"))||request.headers.get("Access-Control-Request-Headers"))return json({error:"cors_not_allowed"},403);
