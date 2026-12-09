@@ -1,6 +1,7 @@
+import {handlePopPeelCommerce,handlePopPeelLiveWebhook} from './commerce-routes.mjs';
+import { handleBusinessSurprise } from './business-surprise-routes.mjs';
 import { neonReadiness, logNeonConnectivity } from './neon.mjs';
 import { handleStripeTestWebhook } from './stripe-test-webhook.mjs';
-import {handlePopPeelCommerce,handlePopPeelLiveWebhook} from "./commerce-routes.mjs";
 const enc = new TextEncoder();
 async function verifyGitHubActionsIdentity(token){
  const reject=reason=>({ok:false,reason});
@@ -27,6 +28,7 @@ async function verifyGitHubActionsIdentity(token){
   return valid?{ok:true}:{ok:false,reason:"signature"};
  }catch{return reject("jwks_or_crypto");}
 }
+
 const allowedOrigins = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
 function responseHeaders(request){
  const h=new Headers({"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Vary":"Origin"});
@@ -101,11 +103,12 @@ export async function cleanupIncoming(bucket, now=Date.now()){
 
 export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preproduction")ctx.waitUntil(cleanupIncoming(env.ASSETS));ctx.waitUntil(logNeonConnectivity(env));},async fetch(request,env){
  const url=new URL(request.url);
- const headers=responseHeaders(request);
- const json=(data,status=200)=>Response.json(data,{status,headers});
- // Handle public commerce and its strict cross-origin preflight before legacy private R2 preflight.
+ if(url.pathname==='/surprise/claim')return handleBusinessSurprise(request,env);
  const commerce=await handlePopPeelCommerce(request,env);
  if(commerce)return commerce;
+ if(url.pathname==='/stripe/webhook')return env.PP_NEON_TARGET==='production'?handlePopPeelLiveWebhook(request,env):handleStripeTestWebhook(request,env);
+ const headers=responseHeaders(request);
+ const json=(data,status=200)=>Response.json(data,{status,headers});
  if(request.method==="OPTIONS"){
   if(!allowedOrigins.has(request.headers.get("Origin"))||!["GET","HEAD"].includes(request.headers.get("Access-Control-Request-Method"))||request.headers.get("Access-Control-Request-Headers"))return json({error:"cors_not_allowed"},403);
   headers.set("Access-Control-Max-Age","600");
@@ -139,10 +142,6 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
   return result;
  }
  if(env.PP_NEON_TARGET==="preproduction" && url.pathname==="/health" && ["GET","HEAD"].includes(request.method))return json({service:"Pop & Peel Studio",status:"online",environment:"preview",storage:"disabled"});
- // Stripe TEST is accepted ONLY in an explicitly gated isolated preproduction Preview.
- // Production remains fail-closed; no LIVE checkout, email, or R2 entitlement.
- if(url.pathname==="/stripe/webhook")return env.PP_NEON_TARGET==="production"
-  ?handlePopPeelLiveWebhook(request,env):handleStripeTestWebhook(request,env);
  if(env.PP_NEON_TARGET==="preproduction" && url.pathname!=="/internal/neon-readiness")return json({error:"preview_storage_disabled"},503);
  if(url.pathname==="/internal/verify-import"&&request.method==="POST")return verifyImport(request,env,json);
  if(url.pathname==="/internal/neon-readiness"&&request.method==="GET")return neonReadiness(request,env,json);
