@@ -82,9 +82,48 @@ async function previewAuth(request: Request): Promise<Response | undefined> {
   }catch{return fail(502,"NEON_AUTH_UNAVAILABLE");}
 }
 
+
+// Exact-host, same-origin administrative relay. The existing D1 Worker remains
+// the authority for JWT signature, claims and Neon administrative permission.
+async function previewStudio(request: Request): Promise<Response | undefined> {
+  const url = new URL(request.url);
+  const prefix = "/api/pp-preview-studio/";
+  if (!url.pathname.startsWith(prefix)) return;
+  const fail = (status: number, error: string) => Response.json({error}, {status, headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
+  if (url.origin !== previewOrigin) return fail(404,"not_found");
+  const route = url.pathname.slice(prefix.length);
+  const read = new Set(["settings","setting","summaries","integration-snapshots","email-templates","creative-resources","game-catalog","drafts","daily","capacity","import-status"]);
+  const write = new Set(["settings","creative-resources","drafts"]);
+  if (!(request.method === "GET" && read.has(route) || request.method === "POST" && write.has(route))) return fail(405,"preview_route_denied");
+  const origin = request.headers.get("Origin");
+  if ((origin && origin !== previewOrigin) || (request.method === "POST" && origin !== previewOrigin)) return fail(403,"cors_denied");
+  const token = request.headers.get("Authorization") || "";
+  if (token.length > 8200 || !/^Bearer [-_A-Za-z0-9]+\.[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+$/.test(token)) return fail(403,"admin_authorization_required");
+  const headers = new Headers({Authorization:token,Accept:"application/json",Origin:previewOrigin});
+  let body: string | undefined;
+  if (request.method === "POST") {
+    if (!request.headers.get("Content-Type")?.startsWith("application/json")) return fail(415,"invalid_content_type");
+    const length = Number(request.headers.get("Content-Length") || 0);
+    if (length > 131072) return fail(413,"body_too_large");
+    body = await request.text();
+    if (new TextEncoder().encode(body).length > 131072) return fail(413,"body_too_large");
+    headers.set("Content-Type","application/json");
+  }
+  try {
+    const target = new URL("https://qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev/studio/api/v1/" + route);
+    target.search = url.search;
+    const upstream = await fetch(target, {method:request.method,headers,body,redirect:"manual",signal:AbortSignal.timeout(12000)});
+    if (upstream.status >= 300 && upstream.status < 400) return fail(502,"studio_preview_redirect");
+    if (!upstream.headers.get("Content-Type")?.includes("application/json")) return fail(502,"studio_preview_upstream");
+    return new Response(upstream.body,{status:upstream.status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
+  } catch { return fail(502,"studio_preview_connectivity"); }
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const studioResponse = await previewStudio(request);
+      if (studioResponse) return studioResponse;
       const authResponse = await previewAuth(request);
       if (authResponse) return authResponse;
       const handler = await getServerEntry();

@@ -15,6 +15,7 @@ on:
       - 'public/pop-peel-studio/games-manager.js'
       - 'public/pop-peel-studio/pp-studio-api.js'
       - 'public/pop-peel-studio/index.html'
+      - 'src/server.ts'
       - 'public/_routes.json'
       - 'scripts/ensure-cloudflare-static-games.mjs'
       - 'workers/pop-peel-downloads/wrangler.preview.json'
@@ -31,6 +32,7 @@ on:
       - 'public/pop-peel-studio/creative-freebies.js'
       - 'public/pop-peel-studio/pp-studio-api.js'
       - 'public/pop-peel-studio/index.html'
+      - 'src/server.ts'
       - 'public/_routes.json'
       - 'scripts/ensure-cloudflare-static-games.mjs'
   workflow_dispatch:
@@ -65,7 +67,7 @@ jobs:
           node - <<'JS'
           const fs=require('node:fs');
           const html=fs.readFileSync('public/pop-peel-studio/index.html','utf8');
-          if(!html.includes("PP_STUDIO_D1_PAGES_PREVIEW='qa-pp-d1-inventory-20261208.the-launch-era-new-website.pages.dev'")||!html.includes("PP_STUDIO_D1_API_BASE='https://qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev/studio/api/v1/'")||!html.includes("if(location.hostname===PP_STUDIO_D1_PAGES_PREVIEW||location.hostname===PP_STUDIO_D1_WORKER_PREVIEW)"))process.exit(1);
+          if(!html.includes("PP_STUDIO_D1_PAGES_PREVIEW='qa-pp-d1-inventory-20261208.the-launch-era-new-website.pages.dev'")||!html.includes("PP_STUDIO_D1_API_BASE=location.origin+'/api/pp-preview-studio/'")||!html.includes("if(location.hostname===PP_STUDIO_D1_WORKER_PREVIEW)"))process.exit(1);
           JS
   preview:
     if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/qa/pp-d1-inventory-20261208'
@@ -254,3 +256,17 @@ jobs:
           done
           echo 'JWKS diagnostic deployment not available'
           exit 1
+
+      - name: Verify same-origin administrative relay rejects unauthorized requests
+        shell: bash
+        run: |
+          set -euo pipefail
+          base='https://qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev/api/pp-preview-studio'
+          body=$(mktemp)
+          trap 'rm -f "$body"' EXIT
+          code=$(curl -sS --max-time 20 -o "$body" -w '%{http_code}' "$base/capacity")
+          [[ "$code" == 403 ]]
+          jq -e '.error=="admin_authorization_required"' "$body" >/dev/null
+          code=$(curl -sS --max-time 20 -o "$body" -w '%{http_code}' "$base/orders")
+          [[ "$code" == 405 ]]
+          jq -e '.error=="preview_route_denied"' "$body" >/dev/null

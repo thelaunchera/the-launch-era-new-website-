@@ -1,3 +1,6 @@
+## 2026-12-09 — OTP accepted, Safari Load failed on Studio entry
+- Browser showed retry access after OTP acceptance. Cross-origin administrative fetch is a suspected failure point, not a confirmed network trace. Preview-only same-origin relay forwards bearer token to exact existing D1 Worker; no auth bypass, no commercial writes, no redirect following. Distinguish session fetch from administrative upstream errors. Real authenticated browser QA pending.
+
 ## 2026-12-09 — Preview OTP input rejected six valid digits
 - Owner iPhone screenshot showed six digits and local validation error. Source confirmed double-escaped digit regex in inline script. Replace with explicit ASCII digit class; add regression against actual HTML. No OTP provider or authorization changes. Live browser verification pending.
 

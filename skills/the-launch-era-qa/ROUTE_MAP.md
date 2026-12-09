@@ -1,3 +1,6 @@
+## 2026-12-09 — Same-origin Studio administrative Preview relay
+- Exact website Preview host `/api/pp-preview-studio/` relays allowlisted administrative routes to existing isolated pop-peel-downloads Worker. JWT and Neon admin authorization remain at D1 Worker. Production disabled; no commercial writes or imports via relay. Browser verification pending.
+
 ## 2026-12-09 — Pop & Peel Studio isolated D1 browser Preview (PR #1006; no production cutover)
 - Verified existing website Workers Builds Preview host: `https://qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev/pop-peel-studio/`; direct Studio HTML, `/index.html`, and `/pp-studio-api.js` were observed available. This is the correct owner QA browser route.
 - Do **not** use `https://qa-pp-d1-inventory-20261208.the-launch-era-new-website.pages.dev/pop-peel-studio/` for Studio QA: its root shows the separate service-host landing and the Studio route and JS return 404 (GitHub direct smoke run 48278991130).
