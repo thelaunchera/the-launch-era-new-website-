@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createHmac,webcrypto} from 'node:crypto';
+import {assets,campaign} from './business-surprise-assets.mjs';
+import {issueBusinessGift} from './business-surprise-delivery.mjs';
+if (!globalThis.crypto) Object.defineProperty(globalThis,'crypto',{value:webcrypto});
+const secret='test-only-secret-not-for-production-123456789';
+const entitlement={campaign,authorized:true,recipientId:'fixture-recipient'};
+const env=()=>({PP_BUSINESS_SURPRISE_ENABLED:'true',DOWNLOAD_SIGNING_SECRET:secret,ASSETS:{head:async key=>{const a=assets.find(x=>x.key===key);return a?{size:a.bytes}:null;}}});
+test('exactly ten unique approved PNG keys',()=>{assert.equal(assets.length,10);assert.equal(new Set(assets.map(a=>a.key)).size,10);for(const a of assets){assert.match(a.key,/^originals\/catalog\/[a-z0-9-]+\.png$/);assert.match(a.sha256,/^[a-f0-9]{64}$/);}});
+test('signed URLs match existing worker contract and expire in ten minutes',async()=>{const now=Date.UTC(2026,11,8);const result=await issueBusinessGift(env(),entitlement,now);assert.equal(result.items.length,10);assert.equal(result.expiresAt,now/1000+600);for(const item of result.items){const u=new URL(item.downloadUrl);assert.equal(u.origin,'https://downloads.thelaunchera.com');assert.equal(u.pathname,'/download');const [p,s]=u.searchParams.get('token').split('.');assert.equal(s,createHmac('sha256',secret).update(p).digest('base64url'));const claim=JSON.parse(Buffer.from(p,'base64url').toString());assert.deepEqual(claim,{aud:'pop-peel-downloads',key:assets.find(a=>a.id===item.id).key,exp:result.expiresAt});}});
+test('fails closed for disabled or preview campaign, unauthorized recipient, missing secret or asset',async()=>{for(const patch of [{PP_BUSINESS_SURPRISE_ENABLED:'false'},{PP_NEON_TARGET:'preproduction'},{DOWNLOAD_SIGNING_SECRET:''},{ASSETS:{head:async()=>null}},{ASSETS:{head:async()=>({size:1})}}])await assert.rejects(issueBusinessGift({...env(),...patch},entitlement),/campaign_unavailable/);for(const e of [null,{...entitlement,authorized:false},{...entitlement,campaign:'other'},{...entitlement,recipientId:''}])await assert.rejects(issueBusinessGift(env(),e),/authorization_required/);});
