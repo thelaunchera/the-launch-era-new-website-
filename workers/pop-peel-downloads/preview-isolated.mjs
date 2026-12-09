@@ -1,6 +1,4 @@
-// Validate the isolated D1 Preview config. Deployment is owned by the existing
-// Cloudflare Workers Builds branch Preview; never call the Wrangler Preview API
-// from this workflow because its token intentionally lacks deployment scope.
+// Validate or publish only the isolated D1 branch Preview from Workers Builds.
 import {readFileSync,existsSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
@@ -15,12 +13,15 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 if(cfg.name!==expected.name||cfg.main!==expected.main||cfg.compatibility_date!==expected.compatibility_date||cfg.workers_dev!==false||cfg.preview_urls!==true||!same(cfg.compatibility_flags,expected.compatibility_flags)||!same(cfg.previews,expected.previews))
   throw Error("Unexpected D1 preview binding; release blocked");
 if(pkg.version!=="4.135.0"||!existsSync(entry))throw Error("Wrong Wrangler version or missing D1 entry");
-if(process.argv.slice(2).length!==1||process.argv[2]!=="--check")throw Error("Validation-only command requires --check; deploy via Workers Builds");
+const args=process.argv.slice(2);
+const checkOnly=args.length===1&&args[0]==="--check";
+if(!checkOnly&&(args.length!==0||process.env.WORKERS_CI!=="1"||process.env.WORKERS_CI_BRANCH!=="qa/pp-d1-inventory-20261208"||!process.env.WORKERS_CI_BUILD_UUID||process.env.GITHUB_ACTIONS==="true"))throw Error("Preview publication allowed only in the exact Cloudflare Workers Builds QA branch");
+if(!checkOnly&&(cfg.routes||cfg.route||cfg.triggers||cfg.r2_buckets||cfg.d1_databases||cfg.vars))throw Error("Unexpected top-level runtime bindings or routes; publication blocked");
 console.log("Preview config validated: existing pp-studio D1 binding, no R2/production routes; Wrangler "+pkg.version);
 const qa=spawnSync(process.execPath,["--test","studio-d1-api.test.mjs","studio-d1-import.test.mjs","test.mjs"],{cwd:dir,stdio:"inherit"});
 if(qa.error||qa.status!==0)throw Error("Administrative and Worker Preview QA failed");
-console.log("Worker Preview validation passed. Cloudflare Workers Builds owns branch deployment; no Wrangler deployment API call was made.");
-
-// Preview deployment is performed by the Cloudflare Builds preview command; this validator remains read-only.
-
-// Trigger branch Preview after owner saved isolated wrangler.preview.json deploy command.
+if(checkOnly){console.log("Worker Preview validation passed; no deployment API call made.");}else{
+  console.log("Publishing existing isolated branch Preview through Workers Builds");
+  const publish=spawnSync(process.execPath,[join(dir,"node_modules/wrangler/bin/wrangler.js"),"preview","--config",config],{cwd:dir,stdio:"inherit"});
+  if(publish.error||publish.status!==0)throw Error("Isolated branch Preview publication failed");
+}
