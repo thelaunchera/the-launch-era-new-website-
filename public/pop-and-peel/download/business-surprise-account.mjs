@@ -1,0 +1,19 @@
+import {mountBusinessSurpriseLibrary} from './business-surprise.mjs';
+const auth='https://ep-mute-hall-be5h4hlz.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth';
+const root=document.getElementById('businessSurpriseAccount');
+if(root){
+ const es=()=>document.documentElement.lang==='es',tr=(a,b)=>es()?b:a;
+ let token=null,dispose=null;
+ const form=document.createElement('form'),heading=document.createElement('h2'),email=document.createElement('input'),otp=document.createElement('input'),emailLabel=document.createElement('label'),otpLabel=document.createElement('label'),send=document.createElement('button'),verify=document.createElement('button'),logout=document.createElement('button'),status=document.createElement('p'),gift=document.createElement('section');
+ email.id='giftEmail';email.type='email';email.autocomplete='email';email.required=true;email.maxLength=254;emailLabel.htmlFor=email.id;
+ otp.id='giftOtp';otp.type='text';otp.inputMode='numeric';otp.autocomplete='one-time-code';otp.pattern='[0-9]{6}';otp.maxLength=6;otpLabel.htmlFor=otp.id;otp.hidden=otpLabel.hidden=verify.hidden=true;
+ send.type='submit';verify.type='button';logout.type='button';logout.hidden=true;status.setAttribute('role','status');
+ form.append(emailLabel,email,send,otpLabel,otp,verify);root.append(heading,form,logout,status,gift);
+ function labels(){heading.textContent=tr('Free gift library','Biblioteca de regalos');emailLabel.textContent=tr('Email address','Correo electrónico');otpLabel.textContent=tr('Six-digit code','Código de seis dígitos');send.textContent=tr('Send sign-in code','Enviar código de acceso');verify.textContent=tr('Verify and sign in','Verificar e iniciar sesión');logout.textContent=tr('Sign out','Cerrar sesión')}
+ labels();new MutationObserver(labels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ async function call(path,body,session){const response=await fetch(auth+path,{method:'POST',headers:{'Content-Type':'application/json',...(session?{Authorization:'Bearer '+session}:{})},body:JSON.stringify(body),cache:'no-store',referrerPolicy:'no-referrer',redirect:'error'});if(!response.ok)throw Error('auth');return response.json()}
+ let requestedEmail='',busy=false;
+ form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;send.disabled=true;try{requestedEmail=email.value.trim();await call('/email-otp/send-verification-otp',{email:requestedEmail,type:'sign-in'});otp.hidden=otpLabel.hidden=verify.hidden=false;status.textContent=tr('Check your email for a code.','Busca el código en tu correo.');otp.focus()}catch{status.textContent=tr('Unable to send a code. Try again.','No se pudo enviar el código. Intenta otra vez.')}finally{busy=false;send.disabled=false}};
+ verify.onclick=async()=>{if(busy||!otp.reportValidity()||!requestedEmail)return;busy=true;verify.disabled=true;try{const data=await call('/sign-in/email-otp',{email:requestedEmail,otp:otp.value});if(typeof data.token!=='string'||data.user?.emailVerified!==true)throw Error('session');token=data.token;otp.value='';form.hidden=true;logout.hidden=false;status.textContent=tr('Signed in. Open your gift below.','Sesión iniciada. Abre tu regalo abajo.');dispose=mountBusinessSurpriseLibrary(gift,{getSessionToken:async()=>token})}catch{status.textContent=tr('Could not verify this code. Request another if needed.','No se pudo verificar el código. Solicita otro si es necesario.')}finally{busy=false;verify.disabled=false}};
+ logout.onclick=async()=>{const previous=token;token=null;dispose?.();dispose=null;form.hidden=false;logout.hidden=true;otp.value='';otp.hidden=otpLabel.hidden=verify.hidden=true;try{if(previous)await call('/sign-out',{},previous);status.textContent=tr('Signed out.','Sesión cerrada.')}catch{status.textContent=tr('Local session cleared. Server sign-out could not be confirmed.','Sesión local cerrada. No se pudo confirmar el cierre en el servidor.')}};
+}
