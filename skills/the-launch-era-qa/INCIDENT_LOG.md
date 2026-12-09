@@ -1,3 +1,6 @@
+## 2026-12-09 — Deployment metadata map parser correction
+- Previous QA confirmed HTTP 200 metadata and result.env map with STUDIO_DB, PP_NEON_DATABASE_URL, PP_NEON_TARGET, PP_STUDIO_D1_PREVIEW_ENABLED, PP_NEON_READINESS_ENABLED. Auth variables not visible in that response. Correct parser to traverse result.urls independently of field names, record sanitized host hints and deployment id, test exact derived deployment URL and compare D1 ID. No credentials logged or changed. Proxy remains unchanged until validated.
+
 ## 2026-12-09 — Preview URL discovery and effective bindings
 - Replace fixed-alias retries with repeated read-only deployment metadata inspection and safe candidate URL probes. Record metadata field names, allowlisted URLs, HTTP status and binding presence only; never secrets. Require live revision, valid JWKS, D1 binding, authorization denial and exact CORS before accepting endpoint. Proxy address remains unchanged pending verified evidence. Authenticated persistence remains a separate gate.
 

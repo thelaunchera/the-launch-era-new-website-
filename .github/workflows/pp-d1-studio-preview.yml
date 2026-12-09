@@ -16,6 +16,7 @@ on:
       - 'public/pop-peel-studio/pp-studio-api.js'
       - 'public/pop-peel-studio/index.html'
       - 'src/server.ts'
+      - 'scripts/qa-pp-preview-deployment.mjs'
       - 'public/_routes.json'
       - 'scripts/ensure-cloudflare-static-games.mjs'
       - 'workers/pop-peel-downloads/wrangler.preview.json'
