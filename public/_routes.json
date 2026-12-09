@@ -4,6 +4,8 @@
     "/*"
   ],
   "exclude": [
-    "/play/*"
+    "/play/*",
+    "/pop-peel-studio",
+    "/pop-peel-studio/*"
   ]
 }
