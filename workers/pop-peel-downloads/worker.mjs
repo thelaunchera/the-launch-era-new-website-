@@ -22,11 +22,13 @@ async function verifyImport(request,env,json){
   claims=JSON.parse(new TextDecoder().decode(decode(payload)));
   const now=Math.floor(Date.now()/1000);
   if(claims.aud!=="pp-import-v1"||!Number.isSafeInteger(claims.exp)||claims.exp<=now||claims.exp>now+300||! /^[0-9a-f-]{36}$/.test(claims.uid)||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(claims.slug)||! /^[0-9a-f]{64}$/.test(claims.sha256)||!Number.isSafeInteger(claims.size)||claims.size<33||claims.size>40*1024*1024)throw Error();
+  if(claims.draft_sha256!==undefined&&(!/^[0-9a-f]{64}$/.test(claims.draft_sha256)||!Number.isSafeInteger(claims.draft_size)||claims.draft_size<4||claims.draft_size>1048576))throw Error();
  }catch{return json({error:"invalid_import_authorization"},403);}
  const staging="_incoming/"+claims.uid+"/"+claims.sha256+".png";
  const destination="originals/catalog/"+claims.slug+".png";
  try{
-  const obj=await env.ASSETS.get(staging);
+  const retry=claims.retry===true;
+  const obj=await env.ASSETS.get(retry?destination:staging);
   if(!obj)return json({error:"upload_not_found"},404);
   if(obj.size!==claims.size){await obj.body?.cancel();return json({error:"size_mismatch"},422);}
   const bytes=await obj.arrayBuffer();
@@ -35,22 +37,24 @@ async function verifyImport(request,env,json){
   if(v.getUint32(0)!==0x89504e47||v.getUint32(4)!==0x0d0a1a0a||v.getUint32(8)!==13||v.getUint32(12)!==0x49484452)return json({error:"invalid_png"},422);
   const width=v.getUint32(16),height=v.getUint32(20);
   if(!width||!height)return json({error:"invalid_dimensions"},422);
-  const saved=await env.ASSETS.put(destination,bytes,{onlyIf:{etagDoesNotMatch:"*"},sha256:claims.sha256,httpMetadata:{contentType:"image/png"}});
+  const saved=retry?true:await env.ASSETS.put(destination,bytes,{onlyIf:{etagDoesNotMatch:"*"},sha256:claims.sha256,httpMetadata:{contentType:"image/png"}});
   if(!saved){
    const existing=await env.ASSETS.get(destination);
    if(!existing||existing.size!==claims.size){await existing?.body?.cancel();return json({error:"destination_conflict"},409);}
    if(hex(await crypto.subtle.digest("SHA-256",await existing.arrayBuffer()))!==claims.sha256)return json({error:"destination_conflict"},409);
   }
-  let previewQa="pending",previewKey=null;
-  try{
-   const {renderPreview}=await import("./preview.mjs");
-   const jpg=renderPreview(new Uint8Array(bytes),width,height);
-   const key="previews/catalog-r2/v5/thumb/"+claims.slug+".jpg";
-   await env.ASSETS.put(key,jpg,{httpMetadata:{contentType:"image/jpeg",cacheControl:"private, no-store"}});
-   const verified=await env.ASSETS.head(key);
-   if(verified?.size===jpg.byteLength&&verified.httpMetadata?.contentType==="image/jpeg"){previewQa="passed";previewKey=key;}
-  }catch(e){if(e?.message==="Transparent PNG required")previewQa="rejected";}
-  return json({ok:true,r2_key:destination,sha256:claims.sha256,size:claims.size,width,height,preview_qa:previewQa,preview_key:previewKey});
+  // Free Workers must not decode/resize/encode full-resolution PNGs.
+  // A browser-produced image is not independent proof of transparency or watermark.
+  let draftVerified=false;
+  if(claims.draft_sha256){
+   const draftKey="drafts/catalog/"+claims.slug+"/"+claims.sha256+"/"+claims.draft_sha256+".jpg";
+   const draft=await env.ASSETS.get(draftKey);
+   if(draft&&draft.size===claims.draft_size&&draft.httpMetadata?.contentType==="image/jpeg"){
+    const data=new Uint8Array(await draft.arrayBuffer());
+    draftVerified=data.length===claims.draft_size&&data[0]===255&&data[1]===216&&data[data.length-2]===255&&data[data.length-1]===217&&hex(await crypto.subtle.digest("SHA-256",data))===claims.draft_sha256;
+   }else await draft?.body?.cancel();
+  }
+  return json({ok:true,r2_key:destination,sha256:claims.sha256,size:claims.size,width,height,preview_qa:"pending",preview_key:null,draft_verified:draftVerified});
  }catch{return json({error:"import_storage_unavailable"},503);}
 }
 
