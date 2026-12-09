@@ -58,3 +58,6 @@ test("Worker verifies valid transparent PNG, rejects checksum mismatch and prese
  entries.delete(original);const r=await invoke(c);assert.equal(r.status,200);const result=await r.json();assert.equal(result.preview_qa,"passed");assert.equal(result.sha256,sha);assert.deepEqual(entries.get(original).bytes,bytes);assert.equal(entries.get(preview).bytes.readUInt16BE(0),0xffd8);
  const jpeg=(await import("jpeg-js")).default.decode(entries.get(preview).bytes);assert.equal(jpeg.width,640);assert.equal(jpeg.height,640);
 });
+
+// Include gift diagnostics in the existing Cloudflare build command and Worker CI.
+import './business-surprise.test.mjs';
