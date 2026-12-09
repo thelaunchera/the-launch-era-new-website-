@@ -1,3 +1,4 @@
+import { handleBusinessSurprise } from './business-surprise-routes.mjs';
 import { neonReadiness, logNeonConnectivity } from './neon.mjs';
 const enc = new TextEncoder();
 const allowedOrigins = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
@@ -74,6 +75,7 @@ export async function cleanupIncoming(bucket, now=Date.now()){
 
 export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preproduction")ctx.waitUntil(cleanupIncoming(env.ASSETS));ctx.waitUntil(logNeonConnectivity(env));},async fetch(request,env){
  const url=new URL(request.url);
+ if(url.pathname==='/surprise/claim')return handleBusinessSurprise(request,env);
  const headers=responseHeaders(request);
  const json=(data,status=200)=>Response.json(data,{status,headers});
  if(request.method==="OPTIONS"){
