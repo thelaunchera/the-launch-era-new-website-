@@ -7,6 +7,7 @@ const [gameHtml, routesJson] = await Promise.all([readFile(gameSource), readFile
 if (!gameHtml.includes("<title>The Sticker Quest")) throw new Error("The standalone game source does not contain the expected Sticker Quest title.");
 const outputRoots = [resolve(root, "dist"), resolve(root, "dist/client"), resolve(root, ".output/public")];
 const staticAppAssets = [
+  { source: resolve(root, "public/pop-peel-studio"), target: "pop-peel-studio" },
   { source: resolve(root, "public/shared"), target: "shared" },
   { source: resolve(root, "public/email-preferences"), target: "email-preferences" },
   { source: resolve(root, "public/command-center/vendor/supabase-js-v2.57.0.umd.js"), target: "command-center/vendor/supabase-js-v2.57.0.umd.js" },
@@ -34,5 +35,8 @@ for (const outputRoot of outputRoots) {
   if (!deployedHtml.includes("<title>The Sticker Quest")) throw new Error(`Sticker Quest HTML verification failed in ${outputRoot}.`);
   const routes = JSON.parse(deployedRoutes);
   if (!routes.exclude?.includes("/play/*")) throw new Error(`Cloudflare static route exclusion is missing in ${outputRoot}.`);
+  const studio = await readFile(resolve(outputRoot, "pop-peel-studio/index.html"), "utf8");
+  if (!studio.includes("PP_STUDIO_D1_PAGES_PREVIEW") || !routes.exclude?.includes("/pop-peel-studio") || !routes.exclude?.includes("/pop-peel-studio/*")) throw new Error(`Studio static route verification failed in ${outputRoot}`);
+  await readFile(resolve(outputRoot, "pop-peel-studio/pp-studio-api.js"));
   console.log(`Verified shared compatibility assets and static game routes in ${outputRoot}`);
 }
