@@ -1,5 +1,5 @@
 import {authenticatedAdmin} from "./studio-neon-admin-auth.mjs";
-import {registerStudioSticker} from "./neon.mjs";
+import {registerStudioSticker,createPopPeelNeonQuery} from "./neon.mjs";
 import {handleStudioPricing} from "./studio-pricing.mjs";
 import {handleStudioPricingAuth} from "./studio-pricing-auth-relay.mjs";
 import {handlePopPeelCommerce,handlePopPeelLiveWebhook} from './commerce-routes.mjs';
@@ -145,6 +145,36 @@ export async function handleStudioStickerUpload(request,env,{authorize=authentic
  }
 }
 
+
+// Protected library reads use the same verified Neon identity as uploads and prices.
+export async function handleStudioLibrary(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery}={}){
+ const url=new URL(request.url);
+ if(url.pathname!=="/studio/api/v1/library")return null;
+ const origin=request.headers.get("Origin");
+ const headers={"Cache-Control":"private, no-store","Vary":"Origin","X-Content-Type-Options":"nosniff"};
+ const json=(body,status=200)=>Response.json(body,{status,headers});
+ if(origin!=="https://thelaunchera.com"&&origin!=="https://www.thelaunchera.com")return json({error:"origin_denied"},403);
+ headers["Access-Control-Allow-Origin"]=origin;
+ headers["Access-Control-Allow-Methods"]="GET, OPTIONS";
+ headers["Access-Control-Allow-Headers"]="Authorization";
+ if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(request.method!=="GET")return json({error:"method_not_allowed"},405);
+ if(env.PP_NEON_TARGET!=="production"||env.PP_STUDIO_PRICING_ENABLED!=="true")return json({error:"library_unavailable"},503);
+ try{
+  if(!await authorize(request,undefined,env,queryFactory))return json({error:"forbidden"},403);
+  const subject=JSON.parse(new TextDecoder().decode(decode(request.headers.get("Authorization").split(".")[1]))).sub;
+  const kind=url.searchParams.get("kind"),offsetText=url.searchParams.get("offset")??"0",limitText=url.searchParams.get("limit")??"500";
+  if(!["stickers","collections","shop_categories","shop_catalog"].includes(kind)||!/^\d{1,7}$/.test(offsetText)||!/^\d{1,3}$/.test(limitText))return json({error:"invalid_page"},400);
+  const offset=Number(offsetText),limit=Number(limitText);
+  if(offset>1000000||limit<1||limit>500)return json({error:"invalid_page"},400);
+  const q=queryFactory(env);
+  const r=await q("select public.pp_studio_library_list($1::uuid,$2::text,$3::integer,$4::integer) as data",[subject,kind,offset,limit]);
+  const data=r.rows?.[0]?.data,rows=typeof data==="string"?JSON.parse(data):data;
+  if(!Array.isArray(rows)||rows.length>limit)return json({error:"library_unavailable"},503);
+  return json({rows});
+ }catch(e){const status=e?.code==="42501"?403:e?.code==="22023"?400:503;return json({error:status===403?"forbidden":status===400?"invalid_page":"library_unavailable"},status);}
+}
+
 // Retain staging for retries; only the exact import namespace is eligible.
 // Signed upload URLs expire in five minutes, well before this retention window.
 export async function cleanupIncoming(bucket, now=Date.now()){
@@ -168,6 +198,7 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  const pricingAuth=await handleStudioPricingAuth(request,env);if(pricingAuth)return pricingAuth;
  const studioPricing=await handleStudioPricing(request,env);if(studioPricing)return studioPricing;
  const studioUpload=await handleStudioStickerUpload(request,env);if(studioUpload)return studioUpload;
+ const studioLibrary=await handleStudioLibrary(request,env);if(studioLibrary)return studioLibrary;
  const commerce=await handlePopPeelCommerce(request,env);
  if(commerce)return commerce;
  if(url.pathname==='/stripe/webhook')return env.PP_NEON_TARGET==='production'?handlePopPeelLiveWebhook(request,env):handleStripeTestWebhook(request,env);
