@@ -164,17 +164,17 @@ jobs:
           fi
           jq -e '.error == "admin_authorization_required"' "$body" >/dev/null
           echo "Existing Workers Builds Preview is live at revision r3 and D1 admin API rejects unauthenticated access."
-      - name: Verify Cloudflare Pages serves the actual Studio instead of the public landing
+      - name: Verify existing website Workers Preview serves actual Studio and admin assets
         shell: bash
         run: |
           set -euo pipefail
-          url='https://qa-pp-d1-inventory-20261208.the-launch-era-new-website.pages.dev/pop-peel-studio/'
+          url='https://qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev/pop-peel-studio/'
           body=$(mktemp)
           trap 'rm -f "$body"' EXIT
           verified=false
           for attempt in 1 2 3 4 5 6; do
             status=$(curl --silent --show-error --location --max-time 20 --output "$body" --write-out '%{http_code}' "$url") || status='network_error'
-            if [[ "$status" == "200" ]] && grep -Fq 'PP_STUDIO_D1_PAGES_PREVIEW' "$body"; then
+            if [[ "$status" == "200" ]] && grep -Fq "PP_STUDIO_D1_WORKER_PREVIEW='qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev'" "$body"; then
               verified=true
               break
             fi
@@ -182,8 +182,15 @@ jobs:
             if [[ "$attempt" != "6" ]]; then sleep 12; fi
           done
           if [[ "$verified" != "true" ]]; then
-            echo "::error::Cloudflare Pages Preview is not serving the private Pop & Peel Studio HTML at /pop-peel-studio/"
+            echo "::error::Website Workers Preview is not serving the private Pop & Peel Studio HTML at /pop-peel-studio/"
             head -c 350 "$body" | tr '\\n' ' '
             exit 1
           fi
-          echo "Cloudflare Pages Preview serves the expected Studio HTML."
+          echo "Website Workers Preview serves expected Studio HTML."
+          api_js_url="https://qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev/pop-peel-studio/pp-studio-api.js"
+          api_js_status=$(curl --silent --show-error --location --max-time 20 --output "$body" --write-out '%{http_code}' "$api_js_url")
+          if [[ "$api_js_status" != "200" ]] || ! grep -Fq 'PP_STUDIO_D1_API_BASE' "$body"; then
+            echo "::error::Studio API browser client asset missing at existing website Worker Preview"
+            exit 1
+          fi
+          echo "Studio API browser client asset published."
