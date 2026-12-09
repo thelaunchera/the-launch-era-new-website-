@@ -8,7 +8,7 @@ const config=join(dir,"wrangler.preview.json");
 const entry=join(dir,"studio-d1-entry.mjs");
 const pkg=JSON.parse(readFileSync(join(dir,"node_modules/wrangler/package.json"),"utf8"));
 const cfg=JSON.parse(readFileSync(config,"utf8"));
-const expected={name:"pop-peel-downloads",main:"studio-d1-entry.mjs",compatibility_date:"2026-11-30",compatibility_flags:["nodejs_compat"],workers_dev:false,preview_urls:true,previews:{r2_buckets:[],d1_databases:[{binding:"STUDIO_DB",database_name:"pp-studio",database_id:"122690ab-c5c1-4c2e-8838-2898979ccbc5"}],vars:{PP_NEON_TARGET:"preproduction",PP_STUDIO_D1_PREVIEW_ENABLED:"true"}}};
+const expected={name:"pop-peel-downloads",main:"studio-d1-entry.mjs",compatibility_date:"2026-11-30",compatibility_flags:["nodejs_compat"],workers_dev:false,preview_urls:true,previews:{r2_buckets:[],d1_databases:[{binding:"STUDIO_DB",database_name:"pp-studio",database_id:"122690ab-c5c1-4c2e-8838-2898979ccbc5"}],vars:{"PP_NEON_TARGET":"preproduction","PP_STUDIO_D1_PREVIEW_ENABLED":"true","PP_NEON_READINESS_ENABLED":"true","PP_NEON_AUTH_ISSUER":"https://ep-lucky-haze-be1p3uwe.neonauth.c-9.us-east-2.aws.neon.tech","PP_NEON_AUTH_AUDIENCE":"https://ep-lucky-haze-be1p3uwe.neonauth.c-9.us-east-2.aws.neon.tech","PP_NEON_AUTH_JWKS_URL":"https://ep-lucky-haze-be1p3uwe.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth/.well-known/jwks.json"}}};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 if(cfg.name!==expected.name||cfg.main!==expected.main||cfg.compatibility_date!==expected.compatibility_date||cfg.workers_dev!==false||cfg.preview_urls!==true||!same(cfg.compatibility_flags,expected.compatibility_flags)||!same(cfg.previews,expected.previews))
   throw Error("Unexpected D1 preview binding; release blocked");

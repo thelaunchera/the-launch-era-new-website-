@@ -17,8 +17,13 @@
     ],
     "vars": {
       "PP_NEON_TARGET": "preproduction",
-      "PP_STUDIO_D1_PREVIEW_ENABLED": "true"
+      "PP_STUDIO_D1_PREVIEW_ENABLED": "true",
+      "PP_NEON_READINESS_ENABLED": "true",
+      "PP_NEON_AUTH_ISSUER": "https://ep-lucky-haze-be1p3uwe.neonauth.c-9.us-east-2.aws.neon.tech",
+      "PP_NEON_AUTH_AUDIENCE": "https://ep-lucky-haze-be1p3uwe.neonauth.c-9.us-east-2.aws.neon.tech",
+      "PP_NEON_AUTH_JWKS_URL": "https://ep-lucky-haze-be1p3uwe.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth/.well-known/jwks.json"
     }
   },
-  "keep_vars": true
+  "keep_vars": true,
+  "preview_urls": true
 }

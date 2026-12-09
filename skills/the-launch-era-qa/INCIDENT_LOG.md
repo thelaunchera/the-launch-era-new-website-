@@ -1,3 +1,6 @@
+## 2026-12-09 — Synchronize Preview Base authentication variables with Wrangler
+- Dashboard screenshots show three Auth variables and Wrangler synchronization warning. Neon connector confirms rehearsal branch Auth base and JWKS. Pin issuer and audience to the rehearsal origin without trailing slash as expected by current verifier; audience is a provisional configuration based on Better Auth default and current verifier, not a certified live JWT claim. Keep strict claim verification. Synchronize existing Preview configs and exact deployment guard; leave production settings and standalone isolated Worker config unchanged. No secrets added. Runtime verification pending.
+
 ## 2026-12-09 — Deployment metadata map parser correction
 - Previous QA confirmed HTTP 200 metadata and result.env map with STUDIO_DB, PP_NEON_DATABASE_URL, PP_NEON_TARGET, PP_STUDIO_D1_PREVIEW_ENABLED, PP_NEON_READINESS_ENABLED. Auth variables not visible in that response. Correct parser to traverse result.urls independently of field names, record sanitized host hints and deployment id, test exact derived deployment URL and compare D1 ID. No credentials logged or changed. Proxy remains unchanged until validated.
 
