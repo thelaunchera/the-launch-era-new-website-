@@ -1,5 +1,5 @@
 // Isolated direct-commerce adapter. No production route or credentials.
-export function createDirectCheckout({prepare, persist, stageGifts, setContext, stripeFetch = fetch, secret, origin, enabled = false, live = false}) {
+export function createDirectCheckout({prepare, persist, stageGifts, setContext, stripeFetch = (url, options) => fetch(new Request(url,{...options,redirect:"manual"})), secret, origin, enabled = false, live = false}) {
   return async function checkout(selection) {
     if (!enabled || typeof live !== "boolean" || !(live ? /^sk_live_/ : /^sk_test_/).test(secret || "")) throw Error("Checkout disabled");
     if (!selection || !/^[0-9a-f-]{36}$/i.test(selection.request_id || "")) throw Error("Invalid request");
