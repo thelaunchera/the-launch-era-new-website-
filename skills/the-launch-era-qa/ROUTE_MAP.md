@@ -1,3 +1,8 @@
+## 2026-12-08 — Replace brittle shared Preview probe secret with GitHub OIDC (PR #1007)
+- Root cause: Worker rejects the static bearer probe token with HTTP 403 even though Cloudflare token and Preview metadata are valid; GitHub secret and Preview binding can drift and Preview secret management API is not reliably accessible.
+- Durable change: `/internal/stripe-test-readiness` authenticates GitHub Actions OIDC JWT, verifies RS256 signature against GitHub's published JWKS and pins issuer, audience, repository, branch and workflow path. GitHub workflow requests OIDC token with `id-token: write`; no shared `PP_NEON_PROBE_TOKEN` copy or Preview secret update is required for this diagnostic.
+- This identity only authorizes the read-only readiness probe; it does not grant payment, email, R2 or database write permissions. Neon query still uses the existing least-privilege `pp_worker` binding. Runtime validation pending.
+
 ## 2026-12-08 — Pop & Peel existing-Worker commercial route integration (PR #1008, NOT LIVE)
 
 - Canonical storefront remains `https://thelaunchera.com/pop-and-peel/`. It probes `GET https://downloads.thelaunchera.com/commerce/status` with a 3.5-second timeout and switches **all** commerce/catalog requests to `https://downloads.thelaunchera.com/commerce` only when the Worker returns `catalog_enabled=true`. Otherwise it keeps the prior Supabase path; never mix providers within an active checkout.

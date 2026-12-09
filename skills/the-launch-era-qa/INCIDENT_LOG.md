@@ -1,3 +1,8 @@
+## 2026-12-08 — Replace brittle shared Preview probe secret with GitHub OIDC (PR #1007)
+- Root cause: Worker rejects the static bearer probe token with HTTP 403 even though Cloudflare token and Preview metadata are valid; GitHub secret and Preview binding can drift and Preview secret management API is not reliably accessible.
+- Durable change: `/internal/stripe-test-readiness` authenticates GitHub Actions OIDC JWT, verifies RS256 signature against GitHub's published JWKS and pins issuer, audience, repository, branch and workflow path. GitHub workflow requests OIDC token with `id-token: write`; no shared `PP_NEON_PROBE_TOKEN` copy or Preview secret update is required for this diagnostic.
+- This identity only authorizes the read-only readiness probe; it does not grant payment, email, R2 or database write permissions. Neon query still uses the existing least-privilege `pp_worker` binding. Runtime validation pending.
+
 ## 2026-12-08 — Pop & Peel: actual production Neon delivery RPC and pgcrypto restoration (PR #1008)
 - **Executed on production:** Neon project `polished-heart-23570698`, branch `br-bitter-union-be2i11jv`, database `neondb`; created `extensions` schema and installed `pgcrypto` because existing signed receipt/payment functions require `extensions.hmac` and `extensions.digest`.
 - Installed `public.pp_private_order_sticker_library(text)` and `public.pp_authorize_paid_r2_asset(text,text)` in one production transaction from existing reviewed candidate SQL in #1000. Revoked PUBLIC EXECUTE and granted only `pp_worker`; verified ACLs and registered digest/hmac. No customer data, orders, payments or tokens modified or disclosed.
