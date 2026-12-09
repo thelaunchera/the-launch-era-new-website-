@@ -26,6 +26,19 @@ jobs:
       - name: Validate exact Preview route policy
         working-directory: workers/pop-peel-downloads
         run: node preview-isolated.mjs --check
+      - name: Validate latest GitHub Neon secret without disclosure
+        working-directory: workers/pop-peel-downloads
+        env:
+          PP_NEON_DATABASE_URL: ${{ secrets.PP_NEON_DATABASE_URL }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { validatePopPeelNeonUrl, logNeonConnectivity } from './neon.mjs';
+          const env = { PP_NEON_DATABASE_URL: process.env.PP_NEON_DATABASE_URL, PP_NEON_TARGET: 'preproduction' };
+          try { validatePopPeelNeonUrl(env.PP_NEON_DATABASE_URL, 'preproduction'); }
+          catch (error) { console.error('GitHub secret rejected: ' + (error.configCode || 'configuration_error')); process.exit(1); }
+          console.log('GitHub secret format valid for isolated pp_worker');
+          if (!await logNeonConnectivity(env, { detailed: true })) process.exit(1);
+          NODE
       - name: Diagnose Cloudflare Preview secret-management permission
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
