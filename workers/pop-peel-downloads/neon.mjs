@@ -105,11 +105,21 @@ export async function logNeonConnectivity(env, options = {}) {
     log("pp_neon_connectivity: connected");
     return true;
   } catch (error) {
-    const code = error?.code;
-    if (code === "28P01" || code === "28000") return fail("authentication_error");
-    if (code === "42501") return fail("permission_error");
-    if (code === "3D000") return fail("database_not_found");
-    if (typeof code === "string" && code.startsWith("08")) return fail("connection_error");
-    return fail("connection_or_driver_error");
+    // Inspect bounded nested driver causes; never emit raw messages, URLs or stacks.
+    const seen = new Set();
+    let current = error;
+    let transport = false;
+    for (let depth = 0; current && typeof current === "object" && depth < 8 && !seen.has(current); depth++) {
+      seen.add(current);
+      const code = current.code;
+      if (code === "28P01" || code === "28000") return fail("authentication_error");
+      if (code === "42501") return fail("permission_error");
+      if (code === "3D000") return fail("database_not_found");
+      if (typeof code === "string" && (/^08[A-Z0-9]{3}$/.test(code) || ["ECONNRESET","ECONNREFUSED","ETIMEDOUT","ENOTFOUND","EAI_AGAIN","UND_ERR_CONNECT_TIMEOUT"].includes(code))) transport = true;
+      if (current.name === "AbortError" || current.name === "TimeoutError") transport = true;
+      if (current.name === "TypeError" && /fetch failed|failed to fetch|network error/i.test(String(current.message ?? ""))) transport = true;
+      current = current.cause ?? current.sourceError;
+    }
+    return fail(transport ? "connection_error" : "connection_or_driver_error");
   }
 }
