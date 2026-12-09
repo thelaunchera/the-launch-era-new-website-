@@ -205,19 +205,31 @@ async function renderRecovery(run){
  const rules=section('Reglas de recuperación');rules.append(el('p','','30 minutos: actividad reciente. 24 horas: registro sin actividad o pago registrado. Solo se permite preparar borradores con correo y consentimiento verificados.'),el('p','muted','No se capturan correos de carritos anónimos. No hay envíos automáticos ni enlace individual de recuperación. Una sesión abierta o pendiente en la base no prueba que el cliente no haya pagado.'));studioQuick(rules,[['Ver actividad completa','activity'],['Pedidos y entregas','orders'],['Email marketing','email-marketing']]);
 }
 async function renderIntegrations(run){
- const [plan,storageAudit,welcome,promo,drop,queue,ig,email,postSnapshot,ops]=await Promise.all([studioSettingFresh('pop_peel_instagram_calendar'),studioSetting('pop_peel_storage_audit'),studioSetting('pop_peel_email_campaign'),studioSetting('pop_peel_promo_email_campaign'),studioSetting('pop_peel_sticker_drop_campaign'),sb.from('pp_metricool_approval_queue').select('status,notion_sync_status,metricool_post_id').eq('brand_key','pop_and_peel'),sb.from('pp_instagram_snapshot').select('account,synced_at').eq('account','popandpeelstudio').maybeSingle(),sb.from('email_analytics_snapshot').select('synced_at').eq('id',1).maybeSingle(),sb.from('pp_metricool_post_snapshot').select('status,synced_at').eq('brand_key','pop_and_peel'),studioSettingFresh('pop_peel_operations_snapshot')]);
+ const d1=window.PPStudioApi?.enabled()===true;
+ const snapshots=async()=>{
+  if(!d1){
+   const [queue,ig,email,posts]=await Promise.all([sb.from('pp_metricool_approval_queue').select('status,notion_sync_status,metricool_post_id').eq('brand_key','pop_and_peel'),sb.from('pp_instagram_snapshot').select('account,synced_at').eq('account','popandpeelstudio').maybeSingle(),sb.from('email_analytics_snapshot').select('synced_at').eq('id',1).maybeSingle(),sb.from('pp_metricool_post_snapshot').select('status,synced_at').eq('brand_key','pop_and_peel')]);
+   const rows=posts.data||[], approvals=queue.data||[];
+   const last=rows.reduce((latest,p)=>Math.max(latest,Date.parse(p.synced_at)||0),0);
+   return {instagram:ig,resend:email,approvals:{error:queue.error,data:{total:approvals.length,queued:approvals.filter(x=>x.notion_sync_status==='queued').length}},posts:{error:posts.error,data:{total:rows.length,scheduled:rows.filter(x=>x.status==='Scheduled').length,published:rows.filter(x=>x.status==='Published').length,synced_at:last?new Date(last).toISOString():null}}};
+  }
+  try{const {data,error}=await sb.auth.getSession();if(error||!data?.session)throw Error('Studio session required');return await window.PPStudioApi.integrationSnapshots(data.session);}
+  catch{const unavailable={data:null,error:true};return {instagram:unavailable,resend:unavailable,approvals:unavailable,posts:unavailable};}
+ };
+ const [plan,storageAudit,welcome,promo,drop,snapshot,ops]=await Promise.all([studioSettingFresh('pop_peel_instagram_calendar'),studioSetting('pop_peel_storage_audit'),studioSetting('pop_peel_email_campaign'),studioSetting('pop_peel_promo_email_campaign'),studioSetting('pop_peel_sticker_drop_campaign'),snapshots(),studioSettingFresh('pop_peel_operations_snapshot')]);
+ const {approvals:queue,instagram:ig,resend:email,posts:postSnapshot}=snapshot;
  if(run!==epoch||tab!=='integrations')return;
  view.replaceChildren();header('Integraciones','Conexiones y estado de funciones.');
  const summary=section('Estado operativo');const summaryGrid=el('div','grid');summary.append(summaryGrid);
  const tile=(name,description,items)=>{const c=card(name,description);for(const [label,fn] of items)c.append(button(label,fn));summaryGrid.append(c);};
  tile('Resend','Bienvenida: '+(welcome?.send_enabled?'activa':'pausada')+' · promociones: '+(promo?.send_enabled?'activas':'pausadas')+' · novedades: '+(drop?.send_enabled?'activas':'sin activar'),[['Emails',()=>goStudio('email-marketing')],['Promociones',()=>goStudio('discounts')]]);
- tile('Notion y Make',queue.error?'Cola no disponible':(queue.data||[]).length+' aprobaciones · '+(queue.data||[]).filter(x=>x.notion_sync_status==='queued').length+' solicitudes en cola; no confirma escritura en Notion',[['Calendario',()=>goStudio('instagram')]]);
+ tile('Notion y Make',queue.error||!queue.data?'Cola no disponible':queue.data.total+' aprobaciones · '+queue.data.queued+' solicitudes en cola; no confirma escritura en Notion',[['Calendario',()=>goStudio('instagram')]]);
  tile('Instagram · @popandpeelstudio',ig.error||!ig.data?'Sin estadísticas verificadas':'Última caché: '+date(ig.data.synced_at),[['Estadísticas',()=>goStudio('analytics')]]);
  tile('Ventas y Stripe','Consulta el estado comercial en el panel de ventas.',[['Pedidos',()=>goStudio('orders')],['Finanzas',()=>goStudio('finance')]]);
  tile('Google Drive y R2','Originales, imágenes y transferencias privadas. Verifica cada operación antes de retirar archivos.',[['Biblioteca',()=>goStudio('stickers')],['Colecciones',()=>goStudio('collections')]]);
  tile('Correo · métricas',email.error||!email.data?'Sin caché disponible':'Última caché: '+date(email.data.synced_at),[['Estadísticas',()=>goStudio('analytics')]]);
- const posts=postSnapshot.data||[],snapshotAt=posts.reduce((latest,p)=>Math.max(latest,Date.parse(p.synced_at)||0),0);
- tile('Metricool · publicaciones',postSnapshot.error?'Captura no disponible':posts.length+' publicaciones vinculadas · '+posts.filter(p=>p.status==='Scheduled').length+' programadas · '+posts.filter(p=>p.status==='Published').length+' publicadas'+(snapshotAt?' · Captura: '+date(new Date(snapshotAt).toISOString()):''),[['Ver publicaciones',()=>goStudio('instagram')]]);
+ const posts=postSnapshot.data;
+ tile('Metricool · publicaciones',postSnapshot.error||!posts?'Captura no disponible':posts.total+' publicaciones vinculadas · '+posts.scheduled+' programadas · '+posts.published+' publicadas'+(posts.synced_at?' · Captura: '+date(posts.synced_at):''),[['Ver publicaciones',()=>goStudio('instagram')]]);
  const operational=section('Programadores y transferencias');
  operational.append(el('p','muted',ops?.checked_at?'Última comprobación externa: '+date(ops.checked_at)+' · Captura puntual, no conexión en directo.':'Todavía no hay comprobación externa guardada.'));
  if(ops?.checked_at&&Date.now()-Date.parse(ops.checked_at)>86400000)operational.append(el('p','studio-note','Comprobación anterior a 24 horas; consulta el proveedor para el estado actual.'));

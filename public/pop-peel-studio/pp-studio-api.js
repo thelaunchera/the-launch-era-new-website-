@@ -28,6 +28,7 @@
     listSettings:(session,prefix='pp_calendar_',after='')=>request('settings?'+new URLSearchParams({prefix,after}),{session}),
     getSetting:(session,key)=>request('setting?'+new URLSearchParams({key}),{session}),
     summaries:(session)=>request('summaries',{session}),
+    integrationSnapshots:(session)=>request('integration-snapshots',{session}),
     emailTemplates:(session)=>request('email-templates',{session}),
     creativeResources:(session,after='')=>request('creative-resources?'+new URLSearchParams({after}),{session}),
     saveCreativeResource:(session,item)=>request('creative-resources',{method:'POST',session,body:item}),

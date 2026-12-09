@@ -1,7 +1,7 @@
 name: Pop Peel Studio D1 administrative integration QA — Supabase bridge run 2
 on:
   push:
-    branches: [qa/pp-d1-inventory-20261208, feat/pp-studio-d1-supabase-auth-bridge-v4]
+    branches: [qa/pp-d1-inventory-20261208, feat/pp-studio-d1-supabase-auth-bridge-v4, feat/pp-studio-business-snapshots-d1]
     paths:
       - '.github/workflows/pp-d1-admin-qa.yml'
       - 'workers/pop-peel-downloads/studio-d1-*.mjs'
@@ -25,6 +25,7 @@ jobs:
           set -euo pipefail
           node --test workers/pop-peel-downloads/studio-d1-api.test.mjs workers/pop-peel-downloads/studio-d1-import.test.mjs
           node --test scripts/qa-pop-peel-studio-d1-migration.mjs
+          node --check public/pop-peel-studio/business-tools.js
           node --check public/pop-peel-studio/pp-studio-api.js
           node --check public/pop-peel-studio/pp-studio-d1-migrate.js
           node --check workers/pop-peel-downloads/studio-d1-entry.mjs
