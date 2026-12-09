@@ -5,5 +5,11 @@
     "pngjs": "7.0.0",
     "jpeg-js": "0.4.4",
     "@neondatabase/serverless": "^1.0.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.135.0"
+  },
+  "scripts": {
+    "preview:isolated": "node preview-isolated.mjs"
   }
 }
