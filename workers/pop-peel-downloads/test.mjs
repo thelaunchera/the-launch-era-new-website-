@@ -20,7 +20,7 @@ test("D1 Studio API and version probe are exposed only with explicit preview D1 
  const preview={PP_NEON_TARGET:"preproduction",PP_STUDIO_D1_PREVIEW_ENABLED:"true",STUDIO_DB:{}};
  const version=await call("/__pp_d1_preview_version",preview);
  assert.equal(version.status,200);
- assert.deepEqual(await version.json(),{service:"pop-peel-downloads-studio-d1-preview",revision:"pp-d1-preview-20261208-r3"});
+ assert.deepEqual(await version.json(),{service:"pop-peel-downloads-studio-d1-preview",revision:"pp-d1-preview-20261208-r6"});
  const denied=await call("/studio/api/v1/setting?key=pp_calendar_probe",preview);
  assert.equal(denied.status,403);
  assert.deepEqual(await denied.json(),{error:"admin_authorization_required"});
@@ -80,4 +80,14 @@ test("Worker verifies valid transparent PNG, rejects checksum mismatch and prese
  entries.set(stage,{bytes});entries.set(original,{bytes:corrupt});assert.equal((await invoke(c)).status,409);assert.deepEqual(entries.get(original).bytes,corrupt);
  entries.delete(original);const r=await invoke(c);assert.equal(r.status,200);const result=await r.json();assert.equal(result.preview_qa,"passed");assert.equal(result.sha256,sha);assert.deepEqual(entries.get(original).bytes,bytes);assert.equal(entries.get(preview).bytes.readUInt16BE(0),0xffd8);
  const jpeg=(await import("jpeg-js")).default.decode(entries.get(preview).bytes);assert.equal(jpeg.width,640);assert.equal(jpeg.height,640);
+});
+
+
+test("both preview entrypoints share revision and reject missing bindings",async()=>{
+ const {default: dedicated}=await import("./studio-d1-entry.mjs");
+ const req=new Request("https://qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev/__pp_d1_preview_version");
+ const e={PP_NEON_TARGET:"preproduction",PP_STUDIO_D1_PREVIEW_ENABLED:"true",STUDIO_DB:{}};
+ assert.deepEqual(await (await dedicated.fetch(req,e)).json(),await (await worker.fetch(req,e)).json());
+ assert.equal((await dedicated.fetch(req,{})).status,503);
+ assert.equal((await dedicated.fetch(req,{...e,PP_NEON_TARGET:"production"})).status,503);
 });

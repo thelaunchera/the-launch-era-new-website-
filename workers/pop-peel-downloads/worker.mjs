@@ -1,5 +1,5 @@
 // QA build trigger: existing Workers Builds Preview must publish the D1-bound r3 guard.
-import {studioAdminD1Api} from "./studio-d1-api.mjs";
+import studioPreview from "./studio-d1-entry.mjs";
 import { neonReadiness, logNeonConnectivity } from './neon.mjs';
 const enc = new TextEncoder();
 const allowedOrigins = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
@@ -81,8 +81,7 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  // D1 administrative Studio endpoints are available only on Cloudflare Worker
  // Previews explicitly bound to the existing pp-studio QA database.
  if(env.PP_NEON_TARGET==="preproduction"&&env.PP_STUDIO_D1_PREVIEW_ENABLED==="true"&&env.STUDIO_DB){
-  if(url.pathname==="/__pp_d1_preview_version")return json({service:"pop-peel-downloads-studio-d1-preview",revision:"pp-d1-preview-20261208-r3"});
-  if(url.pathname.startsWith("/studio/api/v1/"))return studioAdminD1Api(request,env);
+  if(url.pathname==="/__pp_d1_preview_version"||url.pathname==="/__pp_d1_jwks_probe"||url.pathname.startsWith("/studio/api/v1/"))return studioPreview.fetch(request,env);
  }
  if(request.method==="OPTIONS"){
   if(!allowedOrigins.has(request.headers.get("Origin"))||!["GET","HEAD"].includes(request.headers.get("Access-Control-Request-Method"))||request.headers.get("Access-Control-Request-Headers"))return json({error:"cors_not_allowed"},403);

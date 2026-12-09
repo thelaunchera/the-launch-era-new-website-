@@ -1,3 +1,6 @@
+## 2026-12-09 — Preview publication reports green but version route returns 404
+- Cloudflare build for 496314c reported success at 13:35:34 UTC; QA continued to return HTTP 404 through 13:35:49 UTC. Default worker used r3 while dedicated entry used r5. Branch-only patch delegates administrative routes to the same guarded dedicated entry (r6), adds parity tests and read-only deployment metadata inspection. Production routing unchanged. Actual deployed alias and binding availability remain to be verified.
+
 ## 2026-12-09 — OTP accepted, Safari Load failed on Studio entry
 - Browser showed retry access after OTP acceptance. Cross-origin administrative fetch is a suspected failure point, not a confirmed network trace. Preview-only same-origin relay forwards bearer token to exact existing D1 Worker; no auth bypass, no commercial writes, no redirect following. Distinguish session fetch from administrative upstream errors. Real authenticated browser QA pending.
 

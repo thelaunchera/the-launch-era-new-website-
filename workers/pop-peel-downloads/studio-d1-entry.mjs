@@ -4,7 +4,8 @@ import {studioAdminD1Api,studioAuthConfig} from "./studio-d1-api.mjs";
 export default {
   async fetch(request,env){
     const url=new URL(request.url);
-    if(url.pathname==="/__pp_d1_preview_version") return Response.json({service:"pop-peel-downloads-studio-d1-preview",revision:"pp-d1-preview-20261208-r5"},{headers:{"Cache-Control":"no-store","X-PP-D1-Preview-Revision":"pp-d1-preview-20261208-r5"}});
+    if(env.PP_NEON_TARGET!=="preproduction"||env.PP_STUDIO_D1_PREVIEW_ENABLED!=="true"||!env.STUDIO_DB)return Response.json({error:"studio_d1_preview_disabled"},{status:503,headers:{"Cache-Control":"no-store"}});
+    if(url.pathname==="/__pp_d1_preview_version") return Response.json({service:"pop-peel-downloads-studio-d1-preview",revision:"pp-d1-preview-20261208-r6"},{headers:{"Cache-Control":"no-store","X-PP-D1-Preview-Revision":"pp-d1-preview-20261208-r6"}});
     if(url.pathname==="/__pp_d1_jwks_probe" && request.method==="GET" && env.PP_STUDIO_D1_PREVIEW_ENABLED==="true" && env.PP_NEON_TARGET==="preproduction"){
       let target;try{target=studioAuthConfig(env).jwks;}catch{return Response.json({error:"admin_auth_configuration"},{status:503,headers:{"Cache-Control":"no-store"}});}
       try {
