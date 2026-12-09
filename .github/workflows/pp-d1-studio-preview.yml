@@ -15,6 +15,8 @@ on:
       - 'public/pop-peel-studio/games-manager.js'
       - 'public/pop-peel-studio/pp-studio-api.js'
       - 'public/pop-peel-studio/index.html'
+      - 'public/_routes.json'
+      - 'scripts/ensure-cloudflare-static-games.mjs'
       - 'workers/pop-peel-downloads/wrangler.preview.json'
   pull_request:
     branches: [qa/pp-d1-inventory-20261208]
@@ -29,6 +31,8 @@ on:
       - 'public/pop-peel-studio/creative-freebies.js'
       - 'public/pop-peel-studio/pp-studio-api.js'
       - 'public/pop-peel-studio/index.html'
+      - 'public/_routes.json'
+      - 'scripts/ensure-cloudflare-static-games.mjs'
   workflow_dispatch:
 permissions: {}
 concurrency:
@@ -160,3 +164,26 @@ jobs:
           fi
           jq -e '.error == "admin_authorization_required"' "$body" >/dev/null
           echo "Existing Workers Builds Preview is live at revision r3 and D1 admin API rejects unauthenticated access."
+      - name: Verify Cloudflare Pages serves the actual Studio instead of the public landing
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://qa-pp-d1-inventory-20261208.the-launch-era-new-website.pages.dev/pop-peel-studio/'
+          body=$(mktemp)
+          trap 'rm -f "$body"' EXIT
+          verified=false
+          for attempt in 1 2 3 4 5 6; do
+            status=$(curl --silent --show-error --location --max-time 20 --output "$body" --write-out '%{http_code}' "$url") || status='network_error'
+            if [[ "$status" == "200" ]] && grep -Fq 'PP_STUDIO_D1_PAGES_PREVIEW' "$body"; then
+              verified=true
+              break
+            fi
+            echo "Studio Preview attempt $attempt: HTTP $status; admin HTML marker absent"
+            if [[ "$attempt" != "6" ]]; then sleep 12; fi
+          done
+          if [[ "$verified" != "true" ]]; then
+            echo "::error::Cloudflare Pages Preview is not serving the private Pop & Peel Studio HTML at /pop-peel-studio/"
+            head -c 350 "$body" | tr '\\n' ' '
+            exit 1
+          fi
+          echo "Cloudflare Pages Preview serves the expected Studio HTML."
