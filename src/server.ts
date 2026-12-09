@@ -44,9 +44,50 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+const pricingOrigin = "https://thelaunchera.com";
+const neonBase = "https://ep-mute-hall-be5h4hlz.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth";
+async function pricingAuth(request: Request): Promise<Response | undefined> {
+  const url = new URL(request.url);
+  const prefix = "/api/pp-pricing-auth";
+  if (!url.pathname.startsWith(prefix + "/")) return;
+  const fail = (status: number, code: string) => Response.json({code}, {status, headers:{"Cache-Control":"no-store"}});
+  if (url.origin !== pricingOrigin) return fail(404,"NOT_FOUND");
+  const path = url.pathname.slice(prefix.length);
+  const methods: Record<string,string> = {"/email-otp/send-verification-otp":"POST","/sign-in/email-otp":"POST","/get-session":"GET","/sign-out":"POST"};
+  if (!Object.hasOwn(methods,path) || methods[path] !== request.method || url.search) return fail(405,"METHOD_NOT_ALLOWED");
+  if (request.method === "POST" && request.headers.get("Origin") !== pricingOrigin) return fail(403,"ORIGIN_REJECTED");
+  const headers = new Headers({"Accept":"application/json","Origin":pricingOrigin});
+  const cookie = request.headers.get("Cookie") || "";
+  const sessionCookies = cookie.split(";").map(v=>v.trim()).filter(v=>/^(?:__Secure-)?(?:better-auth|neon-auth)\.[A-Za-z0-9_.-]+=/.test(v));
+  if(sessionCookies.length) headers.set("Cookie",sessionCookies.join("; "));
+  let body: string | undefined;
+  if(request.method==="POST"){
+    if(!request.headers.get("Content-Type")?.startsWith("application/json")) return fail(415,"INVALID_CONTENT_TYPE");
+    body=await request.text();
+    if(body.length>4096)return fail(413,"BODY_TOO_LARGE");
+    headers.set("Content-Type","application/json");
+  }
+  try {
+    const upstream=await fetch(new Request(neonBase+path,{method:request.method,headers,body,redirect:"manual"}));
+    if(upstream.status>=300&&upstream.status<400)return fail(502,"UPSTREAM_REDIRECT");
+    const out=new Headers({"Cache-Control":"no-store","Content-Type":"application/json","X-Content-Type-Options":"nosniff"});
+    const jwt=upstream.headers.get("set-auth-jwt");if(jwt)out.set("set-auth-jwt",jwt);
+    for(const raw of upstream.headers.getSetCookie()){
+      if(!/^(?:__Secure-)?(?:better-auth|neon-auth)\.[A-Za-z0-9_.-]+=/.test(raw))continue;
+      const clean=raw.split(";").filter((v,i)=>i===0||!/^\s*(domain|path|samesite|secure|httponly)\s*(=|$)/i.test(v)).join(";");
+      out.append("Set-Cookie",clean+"; Path=/api/pp-pricing-auth; Secure; HttpOnly; SameSite=Lax");
+    }
+    return new Response(upstream.body,{status:upstream.status,headers:out});
+  }catch{return fail(502,"NEON_AUTH_UNAVAILABLE");}
+}
+
+
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const pricingAuthResponse = await pricingAuth(request);
+      if (pricingAuthResponse) return pricingAuthResponse;
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);
