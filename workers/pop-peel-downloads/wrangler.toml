@@ -26,6 +26,15 @@ PP_BUSINESS_SURPRISE_ENABLED = "true"
 PP_NEON_TARGET = "production"
 PP_NEON_READINESS_ENABLED = "true"
 
+PP_PUBLIC_CATALOG_ENABLED = "true"
+PP_COMMERCE_MODE = "LIVE"
+PP_LIVE_ORIGIN = "https://thelaunchera.com"
+# Keep payment and delivery gates closed until runtime readiness is certified.
+PP_LIVE_CHECKOUT_ENABLED = "false"
+PP_LIVE_WEBHOOK_ENABLED = "false"
+PP_DELIVERY_R2_READY = "false"
+PP_DELIVERY_MIXED_READY = "false"
+
 # Preview bindings deliberately omit R2, production routes and cron.
 [previews]
 r2_buckets = []
