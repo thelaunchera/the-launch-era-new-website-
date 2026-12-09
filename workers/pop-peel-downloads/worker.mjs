@@ -54,6 +54,12 @@ async function verifyImport(request,env,json){
   const now=Math.floor(Date.now()/1000);
   if(claims.aud!=="pp-import-v1"||!Number.isSafeInteger(claims.exp)||claims.exp<=now||claims.exp>now+300||! /^[0-9a-f-]{36}$/.test(claims.uid)||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(claims.slug)||! /^[0-9a-f]{64}$/.test(claims.sha256)||!Number.isSafeInteger(claims.size)||claims.size<33||claims.size>40*1024*1024)throw Error();
  }catch{return json({error:"invalid_import_authorization"},403);}
+ return verifyImportObject(claims,env,json);
+}
+
+// Shared verifier for the existing signed import and the upcoming Neon-authenticated upload route.
+export async function verifyImportObject(claims,env,json){
+ if(!/^[0-9a-f-]{36}$/.test(claims.uid)||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(claims.slug)||! /^[0-9a-f]{64}$/.test(claims.sha256)||!Number.isSafeInteger(claims.size)||claims.size<33||claims.size>40*1024*1024)return json({error:"invalid_import_details"},400);
  const staging="_incoming/"+claims.uid+"/"+claims.sha256+".png";
  const destination="originals/catalog/"+claims.slug+".png";
  try{
@@ -72,6 +78,11 @@ async function verifyImport(request,env,json){
    if(!existing||existing.size!==claims.size){await existing?.body?.cancel();return json({error:"destination_conflict"},409);}
    if(hex(await crypto.subtle.digest("SHA-256",await existing.arrayBuffer()))!==claims.sha256)return json({error:"destination_conflict"},409);
   }
+  // Confirm the persisted original, not merely the staging bytes or successful PUT.
+  const persisted=await env.ASSETS.get(destination);
+  if(!persisted||persisted.size!==claims.size){await persisted?.body?.cancel();return json({error:"destination_verification_failed"},503);}
+  const readback=await persisted.arrayBuffer();
+  if(readback.byteLength!==claims.size||hex(await crypto.subtle.digest("SHA-256",readback))!==claims.sha256)return json({error:"destination_verification_failed"},503);
   let previewQa="pending",previewKey=null;
   try{
    const {renderPreview}=await import("./preview.mjs");
