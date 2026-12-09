@@ -52,6 +52,8 @@ jobs:
       - name: Probe deployed isolated Preview
         env:
           GH_TOKEN: ${{ github.token }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         shell: bash
         run: |
           set -euo pipefail
@@ -59,6 +61,27 @@ jobs:
           # Never probe a mutable branch alias or a different Worker.
           base=''
           for attempt in $(seq 1 18); do
+            # Prefer authenticated deployment metadata, only with an explicit exact commit identity.
+            metadata=$(curl -fsS --max-time 15 -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/workers/pop-peel-downloads/previews/integrate-pp-stripe-test-existing-worker-202/deployments/latest" || true)
+            base=$(printf '%s' "$metadata" | python3 -c '
+          import json,sys,os,re
+          try: d=json.load(sys.stdin)
+          except ValueError: sys.exit(0)
+          if d.get("success") is not True: sys.exit(0)
+          r=d.get("result") or {}
+          sha=os.environ["GITHUB_SHA"]
+          a=r.get("annotations") or {}
+          source=r.get("source") or {}
+          candidates=[a.get(k) for k in ("workers/commit_sha","commit_sha","commit_hash","git_commit_sha")] if isinstance(a,dict) else []
+          if isinstance(source,dict): candidates += [source.get(k) for k in ("commit_sha","commit_hash","git_commit_sha")]
+          if sha not in candidates: sys.exit(0)
+          urls=r.get("urls") or []
+          if isinstance(urls,dict): urls=list(urls.values())
+          for u in urls:
+            if isinstance(u,str) and re.fullmatch(r"https://[a-f0-9]{8,64}-pop-peel-downloads\.thelaunchera\.workers\.dev/?",u):
+              print(u.rstrip("/")); break
+          ')
+            if [ -n "$base" ]; then echo "Exact Preview confirmed via Cloudflare API"; break; fi
             comments=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/1007/comments" --slurp)
             base=$(printf '%s' "$comments" | python3 -c '
           import sys,json,re,base64,os
