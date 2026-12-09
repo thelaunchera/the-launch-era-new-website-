@@ -92,6 +92,13 @@ test("CORS is allowlisted, rejects unknown origin and unauthorized preflight",as
  const res=await handler(good,env(db()));
  assert.equal(res.status,204);
  assert.equal(res.headers.get("Access-Control-Allow-Origin"),"https://thelaunchera.com");
+ const workerPreview="https://qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev";
+ const previewReq=new Request(url+"settings",{method:"OPTIONS",headers:{Origin:workerPreview,"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"Authorization, Content-Type"}});
+ const previewRes=await handler(previewReq,env(db()));
+ assert.equal(previewRes.status,204);
+ assert.equal(previewRes.headers.get("Access-Control-Allow-Origin"),workerPreview);
+ const spoofed=new Request(url+"settings",{method:"OPTIONS",headers:{Origin:workerPreview+".untrusted.example","Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"Authorization, Content-Type"}});
+ assert.equal((await handler(spoofed,env(db()))).status,403);
 });
 test("draft writes are scoped to calendar/campaign/creative and never touch commerce",async()=>{
  const database=db(),handler=createStudioAdminD1Api({verifyAdmin:authorized});
