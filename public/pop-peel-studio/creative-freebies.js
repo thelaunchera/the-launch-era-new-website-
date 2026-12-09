@@ -1,6 +1,19 @@
 window.ppCreativeFreebiesAdmin=async function({sb,view,isCurrent,feedback=()=>{}}){
 const notify=(node,text,kind='error')=>{node.textContent=text;node.className=kind;node.setAttribute('role','status');if(isCurrent())feedback(text,kind)};
 const n=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
+// Owner-approved evergreen social campaign shortcut. Independent of database availability.
+if(isCurrent()){
+const campaignUrl="https://thelaunchera.com/pop-and-peel/surprise/";
+const campaign=n("section");campaign.className="item";campaign.style.cssText="padding:16px;margin:12px 0;display:grid;gap:10px;min-width:0";
+campaign.append(n("h2","Business Surprise"),n("p","Campaña reutilizable · 10 stickers gratuitos · Scratch & Reveal. Comparte el enlace de presentación en tus redes cuando quieras. Los regalos ya reclamados permanecen en la biblioteca."));
+const url=n("input");url.type="url";url.readOnly=true;url.value=campaignUrl;url.setAttribute("aria-label","Enlace público de Business Surprise");url.style.cssText="width:100%;min-width:0;box-sizing:border-box";
+const actions=n("div");actions.style.cssText="display:flex;flex-wrap:wrap;gap:8px;align-items:center";
+const copy=n("button","Copiar enlace para redes");copy.type="button";copy.style.minHeight="44px";
+const status=n("p");status.setAttribute("role","status");
+copy.onclick=async()=>{try{await navigator.clipboard.writeText(campaignUrl);status.textContent="Enlace copiado."}catch{url.focus();url.select();status.textContent="Selecciona y copia el enlace manualmente."}};
+const open=n("a","Abrir presentación");open.href=campaignUrl;open.target="_blank";open.rel="noopener noreferrer";open.style.cssText="display:inline-flex;align-items:center;min-height:44px";
+actions.append(copy,open);campaign.append(url,actions,status);view.append(campaign);
+}
 const panel=n("section");panel.className="item";panel.style.cssText="padding:16px;margin:12px 0;display:grid;gap:12px";
 panel.append(n("h2","The Creative Starter Kit"),n("p","Catálogo dinámico · enlaces, portadas, correos y solicitudes. No modifica el checkout."));
 const [rs,qs]=await Promise.all([sb.from("pp_creative_freebie_resources").select("*").order("product").order("language"),sb.from("pp_creative_freebie_requests").select("id,product,language,email,requested_at,delivery_status,provider_message_id,marketing_consent",{count:"exact"}).order("requested_at",{ascending:false}).limit(50)]);
