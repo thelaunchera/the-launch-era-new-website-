@@ -1,7 +1,7 @@
 // Independent gift view; does not read or modify private paid-order tokens.
 // The authenticated account UI must supply a fresh Neon Auth bearer token.
 const endpoint='https://downloads.thelaunchera.com/surprise/claim';
-export function mountBusinessSurpriseLibrary(root,{getSessionToken}={}){
+export function mountBusinessSurpriseLibrary(root,{getSessionToken,autoLoad=false}={}){
  if(!root||typeof getSessionToken!=='function')throw Error('Authenticated account adapter required');
  const es=()=>document.documentElement.lang==='es';
  const tr=(a,b)=>es()?b:a;
@@ -21,6 +21,8 @@ export function mountBusinessSurpriseLibrary(root,{getSessionToken}={}){
  const urls=gift.items.map(i=>{const u=new URL(i.downloadUrl);if(u.origin!=='https://downloads.thelaunchera.com'||u.pathname!=='/download'||!u.searchParams.get('token')||typeof i.id!=='string'||!/^[a-z0-9-]+$/.test(i.id))throw Error();return u.href});
  gift.items.forEach((item,i)=>{const li=document.createElement('li'),title=document.createElement('span'),a=document.createElement('a');title.textContent=item.id.replace(/^business-leaders-/,'').replace(/-/g,' ');a.textContent=tr('Download PNG','Descargar PNG');a.href=urls[i];a.rel='noreferrer';a.referrerPolicy='no-referrer';li.append(title,a);list.append(li)});
  status.textContent=tr('Your ten stickers are ready. Open your gift again to refresh expired links.','Tus diez stickers están listos. Abre tu regalo otra vez para renovar los enlaces vencidos.');
+ if(gift.emailStatus==='sent')status.textContent+=tr(' A recovery link was sent to your email.',' Enviamos un enlace de recuperación a tu correo.');
  }catch{status.textContent=tr('Gift temporarily unavailable. Try again later.','Regalo temporalmente no disponible. Intenta más tarde.')}finally{button.disabled=false}};
+ if(autoLoad)button.click();
  return ()=>{observer.disconnect();root.replaceChildren()};
 }
