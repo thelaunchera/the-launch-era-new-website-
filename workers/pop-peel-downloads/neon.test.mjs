@@ -102,3 +102,17 @@ test("diagnostic distinguishes missing binding, configuration and SQLSTATE failu
  for(const code of ["28P01","42501","08006","3D000"]) await logNeonConnectivity(env,{log,neonFactory:()=>({query:async()=>{throw Object.assign(Error("private password"),{code});}})});
  assert.deepEqual(logs,["missing_binding","configuration_error","authentication_error","permission_error","connection_error","database_not_found"].map(x=>"pp_neon_connectivity: "+x));
 });
+
+test("production detail header requires authentication and reports only fixed codes",async()=>{
+ const detailed=(t)=>new Request(req().url,{headers:{Authorization:"Bearer "+t,"X-PP-Neon-Diagnostic":"1"}});
+ let calls=0;
+ const factory=()=>{calls++;throw Error("private-fixture");};
+ const broken={...env,PP_NEON_DATABASE_URL:url.replace(":fixture-password","")};
+ const denied=await neonReadiness(detailed("wrong-token-that-is-longer-than-32-characters"),broken,reply,{neonFactory:factory});
+ assert.equal(denied.status,403);assert.deepEqual(await denied.json(),{error:"forbidden"});
+ const result=await neonReadiness(detailed(token),broken,reply,{neonFactory:factory});
+ assert.equal(result.status,503);assert.deepEqual(await result.json(),{service:"pop-peel",database:"unavailable",diagnostic:"config_password_missing"});
+ assert.equal(calls,0);
+ const failed=await neonReadiness(detailed(token),env,reply,{neonFactory:()=>({query:async()=>{throw Object.assign(Error("private-fixture"),{code:"28P01"});}})});
+ assert.deepEqual(await failed.json(),{service:"pop-peel",database:"unavailable",diagnostic:"authentication_error"});
+});
