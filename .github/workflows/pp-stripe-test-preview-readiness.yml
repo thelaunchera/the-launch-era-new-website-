@@ -1,10 +1,12 @@
 name: Pop & Peel Stripe TEST Preview readiness
 on:
+  workflow_dispatch:
   push:
     branches: [integrate/pp-stripe-test-existing-worker-20261208]
     paths: ['.github/workflows/pp-stripe-test-preview-readiness.yml']
 permissions:
   contents: read
+  id-token: write
 jobs:
   readiness:
     if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/integrate/pp-stripe-test-existing-worker-20261208'
@@ -20,22 +22,32 @@ jobs:
       - name: Install pinned Wrangler
         working-directory: workers/pop-peel-downloads
         run: npm install --ignore-scripts --no-audit --no-fund
-      - name: Reconcile only existing Stripe TEST Preview probe secret
-        working-directory: workers/pop-peel-downloads
+      - name: Diagnose Cloudflare Preview secret-management permission
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PROBE_TOKEN: ${{ secrets.PP_NEON_PROBE_TOKEN }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         shell: bash
         run: |
           set -euo pipefail
-          [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ "${#PROBE_TOKEN}" -ge 32 ]
-          preview='integrate/pp-stripe-test-existing-worker-20261208'
-          npx --no-install wrangler preview secret list --config wrangler.preview.json --worker-name pop-peel-downloads --name "$preview" --json >/dev/null
-          printf '%s' "$PROBE_TOKEN" | npx --no-install wrangler preview secret put PP_NEON_PROBE_TOKEN --config wrangler.preview.json --worker-name pop-peel-downloads --name "$preview"
+          [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]
+          umask 077
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          status=$(curl -sS --max-time 20 -o "$response" -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify)
+          echo "Cloudflare token verification HTTP $status"
+          [ "$status" = 200 ] && jq -e '.success==true and .result.status=="active"' "$response" >/dev/null
+          echo "Cloudflare token permission groups:"
+          jq -r '[.result.policies[]?.permission_groups[]?.name] | unique | .[]' "$response" | sed -E 's/(token|secret|credential|key)/permission\0/Ig' || true
+          endpoint="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/workers/pop-peel-downloads/previews/integrate-pp-stripe-test-existing-worker-202/deployments/latest"
+          status=$(curl -sS --max-time 20 -o "$response" -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" "$endpoint")
+          echo "Existing Preview deployment metadata HTTP $status"
+          if [ "$status" != 200 ]; then
+            jq -r '.errors[]? | "Cloudflare API error code: " + (.code|tostring) + "; message: " + .message' "$response" | head -5
+            echo "::error::The current API token can read the Worker but cannot read the Preview deployment resource. No secret mutation attempted."
+            exit 1
+          fi
+          echo "PASS: token can read the isolated Preview deployment resource"
       - name: Probe deployed isolated Preview
-        env:
-          PROBE_TOKEN: ${{ secrets.PP_NEON_PROBE_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
@@ -47,9 +59,16 @@ jobs:
           echo "Preview health HTTP $status"
           [ "$status" = 200 ]
           jq -e '.environment=="preview" and .storage=="disabled" and .status=="online"' "$response" >/dev/null
-          [ -n "$PROBE_TOKEN" ] || { echo "::error::Existing probe token unavailable"; exit 1; }
-          status=$(curl -sS --max-time 25 --proto '=https' -o "$response" -w '%{http_code}' -H "Authorization: Bearer $PROBE_TOKEN" "$base/internal/stripe-test-readiness")
+          [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] && [ -n "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]
+          oidc_response=$(mktemp)
+          trap 'rm -f "$response" "$oidc_response"' EXIT
+          oidc_status=$(curl -sS --max-time 20 -o "$oidc_response" -w '%{http_code}' -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=pop-peel-preview-readiness")
+          [ "$oidc_status" = 200 ]
+          oidc=$(jq -r '.value' "$oidc_response")
+          [ -n "$oidc" ] && [ "$oidc" != "null" ]
+          status=$(curl -sS --max-time 25 --proto '=https' -o "$response" -w '%{http_code}' -H "Authorization: Bearer $oidc" "$base/internal/stripe-test-readiness")
           echo "Stripe readiness HTTP $status"
+          if [ "$status" = 403 ]; then jq -r '.reason // "reason_unavailable"' "$response"; fi
           jq -r '(.missing // [])[] | select(.=="commerce_mode" or .=="staging_database" or .=="staging_webhook" or .=="stripe_test_signing_secret")' "$response" 2>/dev/null || true
           jq -r '.diagnostic // empty | select(IN("missing_binding","configuration_error","config_target","config_format","config_protocol","config_host","config_user","config_port","config_database","config_password_missing","config_tls","config_fragment","authentication_error","permission_error","database_not_found","identity_mismatch","connection_error","connection_or_driver_error"))' "$response" 2>/dev/null || true
           [ "$status" = 200 ]
