@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
 import {createPopPeelNeonQuery, logNeonConnectivity, neonReadiness, validatePopPeelNeonUrl} from "./neon.mjs";
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
-const url = "postgresql://pp_worker:fixture-password@ep-mute-hall-be5h4hlz-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require";
+const url = "postgresql://pp_worker:fixture-password@ep-mute-hall-be5h4hlz.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require";
 const previewUrl = "postgresql://pp_worker:fixture-password@ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require";
 const token = "fixture-token-stronger-than-thirty-two-characters";
 const reply=(body,status)=>Response.json(body,{status});
@@ -14,7 +14,8 @@ test("Neon production URL is pinned to Pop & Peel production only",()=>{
   assert.equal(validatePopPeelNeonUrl(url),url);
   for (const malformed of [
     "", "https://example.com/", "postgresql://test:pass@other.neon.tech/neondb?sslmode=require",
-    url.replace("ep-mute-hall-be5h4hlz-pooler","ep-slg-production-pooler"),
+    url.replace("ep-mute-hall-be5h4hlz","ep-slg-production"),
+    url.replace("ep-mute-hall-be5h4hlz.c-9","ep-mute-hall-be5h4hlz-pooler.c-9"),
     url.replace("/neondb","/gym"), url.replace("sslmode=require","sslmode=disable"),
     url.replace("fixture-password",""),url+"#anything"
   ]) assert.throws(()=>validatePopPeelNeonUrl(malformed));
