@@ -91,11 +91,13 @@ export async function authenticatedAdmin(request,http=defaultFetch,env,queryFact
   const userId=identity?.id,email=typeof identity?.email==="string"?identity.email.trim():"";
   const confirmed=identity?.email_confirmed_at||identity?.confirmed_at;
   if(!UUID.test(userId||"") || !email || email.length>320 || !confirmed || /[\r\n\0]/.test(email))return false;
-  const query=queryFactory(env);
-  const result=await query(
+  let query;
+  try { query=queryFactory(env); } catch { throw Error("admin_neon_configuration"); }
+  let result;
+  try { result=await query(
     "SELECT public.pp_studio_admin_allowed($1) AS allowed",
     [email]
-  );
+  ); } catch { throw Error("admin_neon_query"); }
   return result.rows?.length===1&&result.rows[0].allowed===true;
 }
 
@@ -116,7 +118,7 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
     if(env?.PP_STUDIO_D1_PREVIEW_ENABLED!=="true"||env?.PP_NEON_TARGET!=="preproduction"||!env.STUDIO_DB)
       return fail(503,"studio_d1_preview_disabled",cors);
     let authorized=false;
-    try{authorized=await verifyAdmin(request,fetchImpl,env);}catch{return fail(503,"admin_identity_unavailable",cors);}
+    try{authorized=await verifyAdmin(request,fetchImpl,env);}catch(error){const reason=["admin_neon_configuration","admin_neon_query"].includes(error?.message)?error.message:"admin_identity_provider";return fail(503,reason,cors);}
     if(!authorized)return fail(403,"admin_authorization_required",cors);
     const route=url.pathname.slice("/studio/api/v1/".length);
     const db=env.STUDIO_DB;
