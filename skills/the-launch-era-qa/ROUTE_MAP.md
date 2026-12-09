@@ -2094,3 +2094,13 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 ## 2026-12-07 — Interior storefront Back navigation
 - Main storefront and generated language aliases have no Back control. Cards and planners have a neutral Back link to `/pop-and-peel/?lang=en|es`; private Studio navigation is unchanged. Browser QA pending.
+
+
+## 2026-12-09 — Pop & Peel production commerce integration
+Mounted existing commerce router and signed LIVE webhook on pop-peel-downloads, preserving /surprise/claim and /download. LIVE release gates remain unchanged; deployment and provider QA pending.
+
+
+## 2026-12-09 — Pop & Peel production Neon recovery and PR #1008 reconciliation
+- Run 48371531451 established a mismatch between the stored GitHub URL password and the current Neon API credential; both native PostgreSQL and Neon HTTP authenticated successfully with the API credential. No password rotation was performed.
+- Production run 48372725219 certified both authentication methods, catalog identity, guarded synchronization to existing pop-peel-downloads and authenticated readiness HTTP 200. Workflow uses existing PP_NEON_API_KEY and production-specific probe token. The legacy GitHub database URL was not rewritten.
+- PR #1008 preserves direct-host production Neon policy, Business Surprise dependencies, private R2 authorization and purchase library compatibility; checkout activation, final integration QA and live delivery remain unverified. No new infrastructure or charges.
