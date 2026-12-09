@@ -122,3 +122,43 @@ export async function logNeonConnectivity(env, options = {}) {
     return fail(transport ? "connection_error" : "connection_or_driver_error");
   }
 }
+
+
+/** Authenticated, bounded, read-only physical commercial R2 audit. No keys or customer data returned. */
+export async function commercialR2Readiness(request, env, json, options = {}) {
+  if (env?.PP_NEON_TARGET !== "production" || env?.PP_NEON_READINESS_ENABLED !== "true") return json({error:"not_found"},404);
+  const supplied = request.headers.get("Authorization")?.replace(/^Bearer /, "") || "";
+  if (!await sameToken(supplied, env.PP_NEON_PROBE_TOKEN)) return json({error:"forbidden"},403);
+  const url = new URL(request.url);
+  const offset = Number(url.searchParams.get("offset") || "0");
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return json({error:"invalid_offset"},400);
+  if (!env.ASSETS) return json({error:"storage_unavailable"},503);
+  try {
+    const query = createPopPeelNeonQuery(env, options.neonFactory);
+    const result = await query("select public.pp_commercial_r2_audit_page($1::integer) as page",[offset]);
+    const raw = result.rows?.[0]?.page;
+    const page = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!Number.isSafeInteger(page?.total) || !Array.isArray(page?.items) || page.items.length > 10 ||
+        page.items.length !== Math.min(10,Math.max(0,page.total-offset))) throw Error("Invalid audit page");
+    let verified=0, failed=0;
+    for (const item of page.items) {
+      try {
+        const key=item.r2_key, size=Number(item.source_bytes);
+        if (typeof key !== "string" || !/^(?:originals\/catalog\/[a-z0-9][a-z0-9_./-]{0,200}|originals\/recovered-lab\/[0-9a-f]{64})\.png$/.test(key) ||
+            key.includes("..") || !Number.isSafeInteger(size) || size < 8 || size > 25*1024*1024 ||
+            !/^[a-f0-9]{64}$/.test(item.sha256 || "")) throw Error("Invalid ledger");
+        const head=await env.ASSETS.head(key);
+        if (!head || head.size !== size) throw Error("Missing or wrong size");
+        const object=await env.ASSETS.get(key);
+        if (!object || object.size !== size) { await object?.body?.cancel(); throw Error("Read failed"); }
+        const bytes=await object.arrayBuffer();
+        const sig=new Uint8Array(bytes,0,8);
+        if (bytes.byteLength !== size || sig.join(",") !== "137,80,78,71,13,10,26,10") throw Error("Invalid PNG");
+        const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
+        if (digest !== item.sha256) throw Error("Integrity mismatch");
+        verified++;
+      } catch { failed++; }
+    }
+    return json({total:page.total,offset,checked:page.items.length,verified,failed,next:offset+page.items.length<page.total?offset+page.items.length:null},failed?503:200);
+  } catch { return json({error:"audit_unavailable"},503); }
+}

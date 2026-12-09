@@ -83,7 +83,7 @@ async function paidLibrary(request,env,adapter,headers,url){
   const asset=url.searchParams.get("asset")||"";
   if(!assetPattern.test(asset))return json({error:"invalid_asset"},400,headers);
   const key=await adapter.authorizeAsset(token,asset);
-  if(typeof key!=="string"||!/^originals\/catalog\/[a-z0-9][a-z0-9_./-]{0,200}\.png$/.test(key)||key.includes(".."))
+  if(typeof key!=="string"||!(/^(?:originals\/catalog\/[a-z0-9][a-z0-9_./-]{0,200}|originals\/recovered-lab\/[0-9a-f]{64})\.png$/.test(key))||key.includes(".."))
     return json({error:"not_found"},404,headers);
   const object=await env.ASSETS.get(key);
   if(!object)return json({error:"not_found"},404,headers);
