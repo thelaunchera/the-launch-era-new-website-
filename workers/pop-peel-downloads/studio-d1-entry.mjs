@@ -1,5 +1,5 @@
 // Dedicated QA-only Worker. Never proxy download, R2, checkout or production routes.
-// Workers Builds preview trigger: preview config guard semantic validation b4afee1.
+// Workers Builds preview trigger: republish dedicated Neon Auth D1 entry after live 404.
 import {studioAdminD1Api} from "./studio-d1-api.mjs";
 export default {
   fetch(request,env){
