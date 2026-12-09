@@ -211,3 +211,18 @@ export async function commercialProviderReadiness(request,env,json) {
   }
   return json({...checks,diagnostic},Object.values(checks).every(Boolean)?200:503);
 }
+
+// One database call: the RPC owns authorization, serialization and atomic registration.
+// Call only after verifyImportObject confirms the persisted R2 bytes.
+export async function registerStudioSticker(env,subject,details,receipt,queryFactory=createPopPeelNeonQuery){
+ const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+ const slug=/^[a-z0-9][a-z0-9_-]{0,139}$/;
+ if(!uuid.test(subject||"")||!details||!slug.test(details.slug||"")||typeof details.title!=="string"||!details.title.trim()||details.title.length>180||!slug.test(details.category||"")||(details.collection_id!=null&&!uuid.test(details.collection_id))||typeof details.commercial!=="boolean")throw Error("invalid_import_details");
+ if(!receipt||receipt.ok!==true||receipt.r2_key!=="originals/catalog/"+details.slug+".png"||!(/^[a-f0-9]{64}$/).test(receipt.sha256||"")||receipt.sha256!==details.sha256||receipt.size!==details.size||!Number.isSafeInteger(receipt.size)||receipt.size<33||receipt.size>40*1024*1024||!Number.isSafeInteger(receipt.width)||receipt.width<1||!Number.isSafeInteger(receipt.height)||receipt.height<1||!["passed","pending","rejected"].includes(receipt.preview_qa)||(receipt.preview_qa==="passed"&&receipt.preview_key!=="previews/catalog-r2/v5/thumb/"+details.slug+".jpg"))throw Error("invalid_import_receipt");
+ const q=queryFactory(env);
+ const result=await q("select public.pp_studio_register_verified_sticker($1::uuid,$2::jsonb,$3::jsonb) as data",[subject,JSON.stringify(details),JSON.stringify(receipt)]);
+ const value=result.rows?.[0]?.data;
+ const data=typeof value==="string"?JSON.parse(value):value;
+ if(!data||data.ok!==true||!uuid.test(data.sticker_id||"")||data.storage_path!=="catalog/"+details.slug+".png"||data.r2_verified!==true)throw Error("sticker_registration_unverified");
+ return data;
+}
