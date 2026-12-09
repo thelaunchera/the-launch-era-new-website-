@@ -1,0 +1,9 @@
+name = "pop-peel-contingency"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+# No R2 or D1 production bindings. Existing download Worker owns private R2 delivery.
+# All LIVE flags and secrets must be configured privately per Cloudflare environment.
+# Fail-closed default: PP_COMMERCE_MODE unset, checkout/webhooks unavailable.
