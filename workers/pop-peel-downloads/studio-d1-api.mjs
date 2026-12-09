@@ -2,7 +2,7 @@ import {createPopPeelNeonQuery} from "./neon.mjs";
 import {permittedStudioSetting,importAdministrativeBatch,importNeonAdministrativeExport} from "./studio-d1-import.mjs";
 // Pop & Peel Studio administrative D1 API. No payments, customer records or delivery.
 // QA build trigger: calendar test now asserts recorded SQL and bound args 33f8011.
-const ALLOWED_ORIGINS = new Set(["https://thelaunchera.com","https://www.thelaunchera.com","https://qa-pp-d1-inventory-20261208.the-launch-era-new-website.pages.dev"]);
+const ALLOWED_ORIGINS = new Set(["https://thelaunchera.com","https://www.thelaunchera.com","https://qa-pp-d1-inventory-20261208.the-launch-era-new-website.pages.dev","https://qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev"]);
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const isoDay = /^\d{4}-\d{2}-\d{2}$/;
 const response = (data, status=200, headers={}) => Response.json(data,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff",...headers}});
