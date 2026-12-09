@@ -20,3 +20,5 @@ console.log("Preview config validated: existing pp-studio D1 binding, no R2/prod
 const qa=spawnSync(process.execPath,["--test","studio-d1-api.test.mjs","studio-d1-import.test.mjs","test.mjs"],{cwd:dir,stdio:"inherit"});
 if(qa.error||qa.status!==0)throw Error("Administrative and Worker Preview QA failed");
 console.log("Worker Preview validation passed. Cloudflare Workers Builds owns branch deployment; no Wrangler deployment API call was made.");
+
+// Preview deployment is performed by the Cloudflare Builds preview command; this validator remains read-only.
