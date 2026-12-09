@@ -4,7 +4,6 @@
 const NEON_HOSTS = {
   production: new Set([
     "ep-mute-hall-be5h4hlz.c-9.us-east-2.aws.neon.tech",
-    "ep-mute-hall-be5h4hlz-pooler.c-9.us-east-2.aws.neon.tech",
   ]),
   preproduction: new Set([
     "ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech",
