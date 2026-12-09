@@ -1,3 +1,4 @@
+import {sendGiftRecoveryEmail} from './business-surprise-email.mjs';
 import {claimBusinessSurprise} from './business-surprise-claims.mjs';
 const origins=new Set(['https://thelaunchera.com','https://www.thelaunchera.com']);
 const authBase='https://ep-mute-hall-be5h4hlz.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth';
@@ -11,7 +12,7 @@ export async function verifyBusinessSurpriseSession(request,fetcher=fetch){
  const data=await response.json();
  const user=data?.user,session=data?.session;
  if(!user||!session||typeof user.id!=='string'||!user.id||session.userId!==user.id||user.emailVerified!==true||!Number.isFinite(Date.parse(session.expiresAt))||Date.parse(session.expiresAt)<=Date.now())return null;
- return {subject:user.id,verified:true};
+ return {subject:user.id,verified:true,email:user.email};
 }
 export async function handleBusinessSurprise(request,env,options={}){
  const path=new URL(request.url).pathname;
@@ -28,6 +29,7 @@ export async function handleBusinessSurprise(request,env,options={}){
  const identity=await verifyBusinessSurpriseSession(request,options.fetcher??fetch);
  if(!identity)return json({error:'authorization_required'},401);
  const gift=await claimBusinessSurprise(env,identity,options);
- return json(gift,200);
+ let emailStatus='unavailable';try{emailStatus=await sendGiftRecoveryEmail(env,identity,options)}catch{}
+ return json({...gift,emailStatus},200);
  }catch{return json({error:'campaign_unavailable'},503);}
 }

@@ -21,6 +21,10 @@ enabled = false
 [triggers]
 crons = ["17 8 * * *"]
 
+[vars]
+PP_NEON_TARGET = "production"
+PP_BUSINESS_SURPRISE_ENABLED = "true"
+
 # Preview bindings deliberately omit R2, production routes and cron.
 [previews]
 r2_buckets = []
