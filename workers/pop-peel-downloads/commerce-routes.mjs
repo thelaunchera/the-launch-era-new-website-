@@ -115,8 +115,10 @@ export async function handlePopPeelCommerce(request,env){
   if(path==="/commerce/checkout"&&!liveCheckoutReady(env))return json({error:"checkout_unavailable"},503,headers);
   if((isCatalog||path.startsWith("/commerce/")&&!["/commerce/status"].includes(path))&&!catalogReady(env))
     return json({error:"commerce_unavailable"},503,headers);
+  let phase="connection_configuration";
   try{
     const query=validatedQuery(env),adapter=createNeonAdapter(query);
+    phase="database_operation";
     if(isCatalog){
       const table=path.slice("/commerce/catalog/".length);
       const limit=Number(url.searchParams.get("limit")||"500"),offset=Number(url.searchParams.get("offset")||"0");
@@ -170,5 +172,16 @@ export async function handlePopPeelCommerce(request,env){
       checkout_enabled:liveCheckoutReady(env)&&(!isMixed||mixedDeliveryReady(env))&&result.checkout_enabled===true,
       ...(path==="/commerce/planner-prices"&&!mixedDeliveryReady(env)?{wedding_bundle_enabled:false}:{})
     },200,headers);
-  }catch{return json({error:"commerce_backend_unavailable"},503,headers);}
+  }catch(error){
+    const code=error?.code;
+    const diagnostic=phase==="connection_configuration"
+      ? (!env.PP_NEON_DATABASE_URL?"missing_binding":"invalid_connection_configuration")
+      : code==="28P01"||code==="28000"?"database_authentication"
+      : code==="42501"?"database_permission"
+      : code==="42883"?"database_function_missing"
+      : typeof code==="string"&&code.startsWith("08")?"database_connection"
+      :"database_operation_failed";
+    console.error("pp_commerce_diagnostic: "+diagnostic);
+    return json({error:"commerce_backend_unavailable",diagnostic},503,headers);
+  }
 }
