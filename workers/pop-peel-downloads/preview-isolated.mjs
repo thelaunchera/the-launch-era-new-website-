@@ -22,3 +22,5 @@ if(qa.error||qa.status!==0)throw Error("Administrative and Worker Preview QA fai
 console.log("Worker Preview validation passed. Cloudflare Workers Builds owns branch deployment; no Wrangler deployment API call was made.");
 
 // Preview deployment is performed by the Cloudflare Builds preview command; this validator remains read-only.
+
+// Trigger branch Preview after owner saved isolated wrangler.preview.json deploy command.
