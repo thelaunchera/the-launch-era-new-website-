@@ -1,7 +1,34 @@
 import {handlePopPeelCommerce,handlePopPeelLiveWebhook} from './commerce-routes.mjs';
 import { handleBusinessSurprise } from './business-surprise-routes.mjs';
 import { neonReadiness, logNeonConnectivity } from './neon.mjs';
+import { handleStripeTestWebhook } from './stripe-test-webhook.mjs';
 const enc = new TextEncoder();
+async function verifyGitHubActionsIdentity(token){
+ const reject=reason=>({ok:false,reason});
+ if(typeof token!=="string"||token.length>8192)return reject("token_format");
+ const parts=token.split(".");if(parts.length!==3)return reject("jwt_parts");
+ let header,claims;
+ try{header=JSON.parse(new TextDecoder().decode(decode(parts[0])));claims=JSON.parse(new TextDecoder().decode(decode(parts[1])));}catch{return reject("jwt_decode");}
+ if(header.alg!=="RS256"||typeof header.kid!=="string")return reject("jwt_header");
+ if(claims.iss!=="https://token.actions.githubusercontent.com")return reject("issuer");
+ const aud=Array.isArray(claims.aud)?claims.aud:[claims.aud];
+ if(!aud.includes("pop-peel-preview-readiness"))return reject("audience");
+ if(claims.repository!=="thelaunchera/the-launch-era-new-website-")return reject("repository");
+ if(claims.ref!=="refs/heads/integrate/pp-stripe-test-existing-worker-20261208")return reject("ref");
+ if(typeof claims.exp!=="number"||claims.exp<=Date.now()/1000)return reject("expired");
+ if(typeof claims.workflow_ref!=="string"||!claims.workflow_ref.startsWith("thelaunchera/the-launch-era-new-website-/.github/workflows/pp-stripe-test-preview-readiness.yml@"))return reject("workflow_ref");
+ try{
+  const response=await fetch("https://token.actions.githubusercontent.com/.well-known/jwks",{headers:{Accept:"application/json"}});
+  if(!response.ok)return reject("jwks_http");
+  const jwks=await response.json();
+  const jwk=jwks.keys?.find(k=>k.kid===header.kid&&k.kty==="RSA");
+  if(!jwk)return reject("jwks_kid");
+  const key=await crypto.subtle.importKey("jwk",jwk,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
+  const valid=await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,decode(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1]));
+  return valid?{ok:true}:{ok:false,reason:"signature"};
+ }catch{return reject("jwks_or_crypto");}
+}
+
 const allowedOrigins = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
 function responseHeaders(request){
  const h=new Headers({"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Vary":"Origin"});
@@ -79,7 +106,7 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  if(url.pathname==='/surprise/claim')return handleBusinessSurprise(request,env);
  const commerce=await handlePopPeelCommerce(request,env);
  if(commerce)return commerce;
- if(url.pathname==='/stripe/webhook')return handlePopPeelLiveWebhook(request,env);
+ if(url.pathname==='/stripe/webhook')return env.PP_NEON_TARGET==='production'?handlePopPeelLiveWebhook(request,env):handleStripeTestWebhook(request,env);
  const headers=responseHeaders(request);
  const json=(data,status=200)=>Response.json(data,{status,headers});
  if(request.method==="OPTIONS"){
@@ -87,6 +114,34 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
   headers.set("Access-Control-Max-Age","600");
   return new Response(null,{status:204,headers});
  }
+ // Preview-only Stripe configuration diagnostic; reuse authenticated Neon probe.
+ if(url.pathname==="/internal/stripe-test-readiness" && request.method==="GET"){
+  if(env.PP_NEON_TARGET!=="preproduction")return json({error:"not_found"},404);
+  const bearer=request.headers.get("Authorization")?.replace(/^Bearer /,"")||"";
+  const identity=await verifyGitHubActionsIdentity(bearer);
+  if(!identity.ok)return json({error:"forbidden",reason:identity.reason},403);
+  let neonDiagnostic="connection_or_driver_error";
+  const result=await logNeonConnectivity(env,{detailed:true,log:line=>{
+   neonDiagnostic=line.slice("pp_neon_connectivity: ".length);
+   console.log(line);
+  }});
+  if(!result)return json({service:"pop-peel",database:"unavailable",diagnostic:neonDiagnostic},503);
+  const missing=[];
+  if(env.PP_COMMERCE_MODE!=="TEST")missing.push("commerce_mode");
+  if(env.PP_DATABASE_IS_STAGING!=="true")missing.push("staging_database");
+  if(env.PP_STAGING_WEBHOOK!=="true")missing.push("staging_webhook");
+  if(!/^whsec_[A-Za-z0-9_+-]+$/.test(env.STRIPE_TEST_WEBHOOK_SECRET||""))missing.push("stripe_test_signing_secret");
+  return json({service:"pop-peel",database:"connected",configuration:missing.length?"incomplete":"ready",missing},missing.length?503:200);
+ }
+ // Diagnostic is opt-in, Preview-only, and authenticated by the existing readiness endpoint.
+ if(env.PP_NEON_TARGET==="preproduction" && env.PP_NEON_READINESS_ENABLED==="true" && url.pathname==="/internal/neon-readiness" && request.method==="GET"){
+  const result=await neonReadiness(request,env,json);
+  // Log only the outcome of an authenticated query; never log headers, URLs, or errors.
+  if(result.status===200)console.log("pp_neon_connectivity: connected");
+  else if(result.status===503)console.log("pp_neon_connectivity: unavailable");
+  return result;
+ }
+ if(env.PP_NEON_TARGET==="preproduction" && url.pathname==="/health" && ["GET","HEAD"].includes(request.method))return json({service:"Pop & Peel Studio",status:"online",environment:"preview",storage:"disabled"});
  if(env.PP_NEON_TARGET==="preproduction" && url.pathname!=="/internal/neon-readiness")return json({error:"preview_storage_disabled"},503);
  if(url.pathname==="/internal/verify-import"&&request.method==="POST")return verifyImport(request,env,json);
  if(url.pathname==="/internal/neon-readiness"&&request.method==="GET")return neonReadiness(request,env,json);

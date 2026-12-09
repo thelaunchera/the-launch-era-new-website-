@@ -1,3 +1,4 @@
+import './business-surprise.test.mjs';
 import "./neon.test.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -60,5 +61,95 @@ test("Worker verifies valid transparent PNG, rejects checksum mismatch and prese
  const jpeg=(await import("jpeg-js")).default.decode(entries.get(preview).bytes);assert.equal(jpeg.width,640);assert.equal(jpeg.height,640);
 });
 
-// Include gift diagnostics in the existing Cloudflare build command and Worker CI.
-import './business-surprise.test.mjs';
+test("Neon Preview diagnostics distinguish configuration fields without leaking values",async()=>{
+ const {validatePopPeelNeonUrl,neonReadiness}=await import("./neon.mjs");
+ const base="postgresql://pp_worker:fixture-password@ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require";
+ assert.equal(validatePopPeelNeonUrl(base,"preproduction"),base);
+ const fixtures=[
+  ["config_format","not-a-url"],
+  ["config_protocol",base.replace("postgresql:","https:")],
+  ["config_host",base.replace("ep-lucky-haze-be1p3uwe","ep-mute-hall-be5h4hlz")],
+  ["config_user",base.replace("pp_worker","other")],
+  ["config_port",base.replace(".tech/",".tech:5432/")],
+  ["config_database",base.replace("/neondb","/other")],
+  ["config_password_missing",base.replace(":fixture-password","")],
+  ["config_tls",base.replace("sslmode=require","sslmode=disable")],
+  ["config_fragment",base+"#fragment"],
+ ];
+ const e={PP_NEON_TARGET:"preproduction",PP_NEON_READINESS_ENABLED:"true",PP_NEON_PROBE_TOKEN:secret};
+ const req=new Request("https://preview.example/internal/neon-readiness",{headers:{Authorization:"Bearer "+secret}});
+ const json=(d,status)=>Response.json(d,{status});
+ for(const [code,value] of fixtures){
+  assert.throws(()=>validatePopPeelNeonUrl(value,"preproduction"),err=>err.configCode===code&&!err.message.includes("fixture-password"));
+  const response=await neonReadiness(req,{...e,PP_NEON_DATABASE_URL:value},json,{neonFactory:()=>{throw Error("must not connect");}});
+  assert.equal(response.status,503);assert.deepEqual(await response.json(),{service:"pop-peel",database:"unavailable",diagnostic:code});
+ }
+ const denied=await neonReadiness(new Request(req.url),{...e,PP_NEON_DATABASE_URL:"not-a-url"},json);
+ assert.equal(denied.status,403);assert.deepEqual(await denied.json(),{error:"forbidden"});
+ const ok=await neonReadiness(req,{...e,PP_NEON_DATABASE_URL:base},json,{neonFactory:()=>({query:async()=>[{name:"neondb",role:"pp_worker"}]})});
+ assert.equal(ok.status,200);assert.deepEqual(await ok.json(),{service:"pop-peel",database:"connected"});
+});
+
+
+test("Stripe TEST webhook remains disabled on production and without staging flags",async()=>{
+ const {handleStripeTestWebhook}=await import("./stripe-test-webhook.mjs");
+ const connection="postgresql://pp_worker:fixture-only@ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require";
+ const e={PP_NEON_DATABASE_URL:connection,PP_NEON_TARGET:"preproduction",PP_COMMERCE_MODE:"TEST",PP_DATABASE_IS_STAGING:"true",PP_STAGING_WEBHOOK:"true",STRIPE_TEST_WEBHOOK_SECRET:"whsec_test_fixture_12345"};
+ const req=()=>new Request("https://test.example/stripe/webhook",{method:"POST",body:"{}"});
+ assert.equal((await worker.fetch(req(),{...e,PP_NEON_TARGET:"production"})).status,503);
+ assert.equal((await worker.fetch(req(),{...e,PP_STAGING_WEBHOOK:"false"})).status,503);
+ assert.equal((await worker.fetch(req(),{...e,STRIPE_TEST_WEBHOOK_SECRET:undefined})).status,503);
+ assert.equal((await worker.fetch(req(),{...e})).status,400);
+ assert.equal((await handleStripeTestWebhook(req(),{...e,PP_DATABASE_IS_STAGING:"false"})).status,503);
+});
+
+test("Stripe TEST signed webhook confirms only preproduction RPC; never sends email or grants R2",async()=>{
+ const {handleStripeTestWebhook}=await import("./stripe-test-webhook.mjs");
+ const order="12345678-1234-4234-8234-123456789abc";
+ const secret="whsec_test_fixture_12345";
+ const e={PP_NEON_DATABASE_URL:"postgresql://pp_worker:fixture-only@ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require",PP_NEON_TARGET:"preproduction",PP_COMMERCE_MODE:"TEST",PP_DATABASE_IS_STAGING:"true",PP_STAGING_WEBHOOK:"true",STRIPE_TEST_WEBHOOK_SECRET:secret,ASSETS:{get(){throw Error("R2 must not be touched")}}};
+ const event={id:"evt_testFixture123",type:"checkout.session.completed",livemode:false,data:{object:{object:"checkout.session",id:"cs_test_Fixture123",livemode:false,mode:"payment",payment_status:"paid",metadata:{store:"pop-peel",order_id:order},client_reference_id:order,customer_details:{email:"fixture@example.com"},amount_total:89,amount_subtotal:89,currency:"usd",total_details:{amount_tax:0},automatic_tax:{enabled:false},payment_intent:"pi_fixture123"}}};
+ const body=JSON.stringify(event),now=1796740000;
+ const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ const sign=async str=>Buffer.from(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(now+"."+str))).toString("hex");
+ const sig=await sign(body);
+ const request=(payload,signature=sig)=>new Request("https://test.example/stripe/webhook",{method:"POST",headers:{"Stripe-Signature":"t="+now+",v1="+signature},body:payload});
+ const recorded=[];
+ const factory=()=>({query:async(sql,params)=>{recorded.push({sql,params});return [{result:{paid:true,order_id:order,send:false,delivery_status:"test_suppressed"}}]}});
+ const config={neonFactory:factory,now:()=>now};
+ const wrong=await handleStripeTestWebhook(request(body,"0".repeat(64)),e,config);
+ assert.equal(wrong.status,400);assert.equal(recorded.length,0);
+ const valid=await handleStripeTestWebhook(request(body),e,config);
+ assert.equal(valid.status,200);assert.deepEqual(await valid.json(),{received:true,delivery:"test_suppressed"});
+ assert.equal(recorded.length,1);
+ assert.match(recorded[0].sql,/^select public\.pp_confirm_verified_test_checkout\(/);
+ assert.deepEqual(recorded[0].params,["evt_testFixture123",order,"cs_test_Fixture123","pi_fixture123",89,"usd","fixture@example.com"]);
+ const live=JSON.stringify({...event,livemode:true});
+ const rejected=await handleStripeTestWebhook(request(live,await sign(live)),e,config);
+ assert.equal(rejected.status,422);assert.equal(recorded.length,1);
+ const replay=await handleStripeTestWebhook(request(body),e,config);
+ assert.equal(replay.status,200);assert.equal(recorded.length,2);
+});
+
+ test("Preview health is independent of private storage and preserves isolation",async()=>{
+ const e={PP_NEON_TARGET:"preproduction",ASSETS:{list(){throw Error("must not access R2")}}};
+ const r=await worker.fetch(new Request("https://preview.example/health"),e);
+ assert.equal(r.status,200);assert.deepEqual(await r.json(),{service:"Pop & Peel Studio",status:"online",environment:"preview",storage:"disabled"});
+ assert.equal((await worker.fetch(new Request("https://preview.example/download"),e)).status,503);
+ });
+
+test("Stripe readiness is preview-only and rejects unauthenticated callers before configuration disclosure",async()=>{
+ const req=new Request("https://preview.example/internal/stripe-test-readiness");
+ assert.equal((await worker.fetch(req,{PP_NEON_TARGET:"production"})).status,404);
+ const e={PP_NEON_TARGET:"preproduction",PP_NEON_READINESS_ENABLED:"true",PP_NEON_PROBE_TOKEN:secret};
+ const r=await worker.fetch(req,e);assert.equal(r.status,403);assert.equal((await r.json()).error,"forbidden");
+ assert.equal((await worker.fetch(req,{...e,PP_NEON_READINESS_ENABLED:"false"})).status,403);
+});
+
+test("Stripe TEST readiness rejects static probe-token auth and accepts no unsigned identity",async()=>{
+ const e={PP_NEON_TARGET:"preproduction",PP_NEON_READINESS_ENABLED:"true",PP_NEON_PROBE_TOKEN:"a".repeat(40)};
+ const r=await worker.fetch(new Request("https://preview.example/internal/stripe-test-readiness",{headers:{Authorization:"Bearer "+"a".repeat(40)}}),e);
+ assert.equal(r.status,403);assert.equal((await r.json()).error,"forbidden");
+ const malformed=await worker.fetch(new Request("https://preview.example/internal/stripe-test-readiness",{headers:{Authorization:"Bearer abc.def.ghi"}}),e);
+ assert.equal(malformed.status,403);
+});

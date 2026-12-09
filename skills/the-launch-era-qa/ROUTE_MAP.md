@@ -1,3 +1,28 @@
+## 2026-12-08 — Replace brittle shared Preview probe secret with GitHub OIDC (PR #1007)
+- Root cause: Worker rejects the static bearer probe token with HTTP 403 even though Cloudflare token and Preview metadata are valid; GitHub secret and Preview binding can drift and Preview secret management API is not reliably accessible.
+- Durable change: `/internal/stripe-test-readiness` authenticates GitHub Actions OIDC JWT, verifies RS256 signature against GitHub's published JWKS and pins issuer, audience, repository, branch and workflow path. GitHub workflow requests OIDC token with `id-token: write`; no shared `PP_NEON_PROBE_TOKEN` copy or Preview secret update is required for this diagnostic.
+- This identity only authorizes the read-only readiness probe; it does not grant payment, email, R2 or database write permissions. Neon query still uses the existing least-privilege `pp_worker` binding. Runtime validation pending.
+
+## 2026-12-08 — Pop & Peel existing-Worker commercial route integration (PR #1008, NOT LIVE)
+
+- Canonical storefront remains `https://thelaunchera.com/pop-and-peel/`. It probes `GET https://downloads.thelaunchera.com/commerce/status` with a 3.5-second timeout and switches **all** commerce/catalog requests to `https://downloads.thelaunchera.com/commerce` only when the Worker returns `catalog_enabled=true`. Otherwise it keeps the prior Supabase path; never mix providers within an active checkout.
+- Same existing `pop-peel-downloads` Worker exposes gated `GET /commerce/{status,card-prices,planner-prices,game-prices}`, `GET /commerce/catalog/{shop_catalog,shop_size_prices,shop_categories,shop_packs,shop_pack_members}`, `POST /commerce/{discount-quote,checkout}`, `POST /stripe/webhook` LIVE and paid `GET /commerce/{library,asset}` with bearer access token. Existing `GET /download` HMAC and R2 imports remain unchanged.
+- Worker CORS permits only `https://thelaunchera.com` and `https://www.thelaunchera.com`. Commerce POSTs require approved browser Origin; payment sessions are quoted and persisted server-side with Neon `pp_worker`; Stripe webhook signs raw payload, checks LIVE mode, then invokes server-side Neon confirmation before Resend delivery.
+- Production checkout requires explicit `PP_NEON_TARGET=production`, `PP_PUBLIC_CATALOG_ENABLED=true`, `PP_COMMERCE_MODE=LIVE`, `PP_LIVE_CHECKOUT_ENABLED=true`, `PP_LIVE_WEBHOOK_ENABLED=true`, `PP_DELIVERY_R2_READY=true`, `PP_LIVE_ORIGIN=https://thelaunchera.com`, and existing private Neon/Stripe LIVE/webhook/Resend/R2 secrets. Defaults are disabled. Preview retains TEST-only webhook and no R2.
+- Paid sticker library/asset endpoints use server-only `pp_private_order_sticker_library` and `pp_authorize_paid_r2_asset`. They do not replace or certify the mixed cards/planners/games download library. Do not remove legacy access before full delivery migration.
+- **Release status:** code in PR #1008 stacked on #1007/#1005; source QA passed, not yet merged/deployed in production, not certified for Stripe LIVE or delivery. Coordinate #1000 Neon SQL and provider-side webhook before activation.
+
+## 2026-12-08 — Authenticated Stripe TEST readiness (PR #1007)
+- Preview-only GET `/internal/stripe-test-readiness` reuses existing bearer-authenticated Neon readiness and returns fixed missing configuration identifiers only after successful Neon identity verification. Production returns 404; no payment, email, R2 or database writes. Configuration readiness is not signed-event certification. Runtime pending.
+
+## 2026-12-08 — Stripe TEST Preview health isolation (PR #1007)
+- Preview GET/HEAD `/health` reports process availability without accessing R2; storage remains disabled. Production health and webhook signature gates unchanged. HTTP 200 is not proof of Neon or Stripe readiness. Runtime verification pending.
+
+## 2026-12-08 — Pop & Peel signed Stripe TEST webhook on existing Worker (stacked PR, not production)
+- Existing `pop-peel-downloads` Worker Preview only: `POST /stripe/webhook` forwards raw signed Stripe TEST event to `pp_confirm_verified_test_checkout` on Neon preproduction branch `br-steep-morning-bete4vig`. It uses the already-certified Preview `PP_NEON_DATABASE_URL` and existing `pp_worker` least-privilege account; preproduction hostname `ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech`. No new Worker, database branch, credentials or production secrets.
+- Route requires all Preview-only flags `PP_NEON_TARGET=preproduction`, `PP_COMMERCE_MODE=TEST`, `PP_DATABASE_IS_STAGING=true`, `PP_STAGING_WEBHOOK=true`, and private `STRIPE_TEST_WEBHOOK_SECRET`. It verifies Stripe signature, TEST mode, order, amount and currency and rejects unsigned/malformed events. TEST receives **no** send-email, fulfillment or R2 callbacks. If the private Stripe TEST signing secret is absent the endpoint remains HTTP 503; do not put the secret in Git.
+- Production `downloads.thelaunchera.com` retains `PP_NEON_TARGET=production`, signed R2 downloads and cleanup. Any call to `POST /stripe/webhook` in production is disabled HTTP 503. Cloudflare Worker Preview retains no R2 bindings, route or cron. Stacked integration PR must not merge before parent #1005 and genuine TEST signed runtime validation. No LIVE payment activation or production cutover.
+
 ## 2026-12-08 — Pop & Peel Neon environment isolation (PR pending)
 - Existing `pop-peel-downloads` Worker `GET /internal/neon-readiness` retains its bearer-authenticated, disabled-by-default probe. No checkout, R2 download, import, cleanup, routing, or production pricing logic changes.
 - `PP_NEON_TARGET` defaults to `production` and accepts only Pop & Peel production compute hosts; `PP_NEON_TARGET=preproduction` must be set **only in Cloudflare Previews Base** alongside the preproduction-only private `PP_NEON_DATABASE_URL`. Preview host is strictly pinned to `ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech`; production stays pinned to `ep-mute-hall-be5h4hlz`. Unknown targets and cross-target URLs fail closed.
@@ -2073,3 +2098,9 @@ On `/lead-private-preview.html` sample only, `tle-demo-enhancements-v12.js` owns
 
 ## 2026-12-09 — Pop & Peel production commerce integration
 Mounted existing commerce router and signed LIVE webhook on pop-peel-downloads, preserving /surprise/claim and /download. LIVE release gates remain unchanged; deployment and provider QA pending.
+
+
+## 2026-12-09 — Pop & Peel production Neon recovery and PR #1008 reconciliation
+- Run 48371531451 established a mismatch between the stored GitHub URL password and the current Neon API credential; both native PostgreSQL and Neon HTTP authenticated successfully with the API credential. No password rotation was performed.
+- Production run 48372725219 certified both authentication methods, catalog identity, guarded synchronization to existing pop-peel-downloads and authenticated readiness HTTP 200. Workflow uses existing PP_NEON_API_KEY and production-specific probe token. The legacy GitHub database URL was not rewritten.
+- PR #1008 preserves direct-host production Neon policy, Business Surprise dependencies, private R2 authorization and purchase library compatibility; checkout activation, final integration QA and live delivery remain unverified. No new infrastructure or charges.

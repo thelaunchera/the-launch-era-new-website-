@@ -1,0 +1,49 @@
+name: Pop & Peel Wrangler Preview isolation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "workers/pop-peel-downloads/**"
+      - ".github/workflows/pp-wrangler-preview-isolation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wrangler-preview-isolation:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workers/pop-peel-downloads
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Worker dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Verify pinned Wrangler version
+        run: |
+          npx --no-install wrangler --version
+          node -e "const {execFileSync}=require('node:child_process'); const v=execFileSync('npx',['--no-install','wrangler','--version'],{encoding:'utf8'}).trim(); if(v!=='4.135.0') throw new Error('Expected Wrangler 4.135.0, got '+v);"
+      - name: Verify Preview config excludes production resources
+        run: |
+          node --input-type=module -e '
+          import { readFileSync } from "node:fs";
+          const s = readFileSync("wrangler.toml", "utf8");
+          const marker = "[previews]";
+          const i = s.indexOf(marker);
+          if (i < 0) throw new Error("Missing [previews] block");
+          const block = s.slice(i);
+          if (!block.includes("r2_buckets = []")) throw new Error("Preview R2 bindings are not explicitly empty");
+          if (s.includes("[[previews.r2_buckets]]")) throw new Error("Preview R2 binding found");
+          if (block.includes("[previews.triggers]") || block.includes("[[previews.routes]]")) throw new Error("Preview cron or production route configured");
+          if (!s.includes("[[r2_buckets]]") || !s.includes("pop-peel-assets")) throw new Error("Production R2 binding unexpectedly changed");
+          if (!block.includes("PP_NEON_TARGET = ") || !block.includes("preproduction")) throw new Error("Preview Neon target is not preproduction");
+          console.log("PASS: production R2 stays top-level; Preview R2 is explicitly empty; Preview Neon target is preproduction.");
+          '
+      - name: Confirm Wrangler Preview command is available
+        run: npx --no-install wrangler preview --help
+      - name: Check isolated launcher without deployment
+        run: npm run preview:isolated -- --check
