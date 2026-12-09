@@ -23,3 +23,5 @@ process.exitCode = result.status ?? 1;
 
 // Trigger a fresh Workers Build after the Preview command configuration change.
 // Rebuild after updating the individual Preview command.
+
+// Rebuild isolated Preview after owner refreshed existing Neon binding (2026-12-09).
