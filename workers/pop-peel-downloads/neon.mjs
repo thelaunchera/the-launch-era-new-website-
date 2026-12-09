@@ -197,7 +197,16 @@ export async function commercialProviderReadiness(request,env,json) {
       const r=await get("https://api.resend.com/domains",env.RESEND_API_KEY);
       diagnostic.resend_http=r.status;
       if(r.ok){const b=await r.json();checks.resend=b.data?.some(d=>d.name==="thelaunchera.com"&&d.status==="verified")===true;}
-      // Sending-only keys may lack domain read permission; never equate a 403 with successful authentication.
+      // A sending-only key cannot list domains. Probe the send endpoint with no
+      // recipient, sender, subject or content: delivery is impossible.
+      if(!checks.resend && [401,403].includes(r.status)){
+        const probe=await fetch(new Request("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+env.RESEND_API_KEY.trim(),"Content-Type":"application/json"},body:"{}",redirect:"manual"}));
+        diagnostic.resend_send_probe_http=probe.status;
+        const error=await probe.json().catch(()=>null);
+        const name=String(error?.name||"");
+        diagnostic.resend_send_probe_validation=["validation_error","missing_required_field"].includes(name);
+        checks.resend=[400,422].includes(probe.status)&&diagnostic.resend_send_probe_validation;
+      }
     }catch(e){diagnostic.resend_failure=safeError(e);}
   }
   return json({...checks,diagnostic},Object.values(checks).every(Boolean)?200:503);
