@@ -1079,9 +1079,9 @@ async function load(reuseRecent=false){
 }
 $('#editform').addEventListener('submit',save);$('#cancel').addEventListener('click',()=>editor.close());$('#refresh').addEventListener('click',load);$('#notificationbell').addEventListener('click',()=>goStudio('notifications'));
 if(window.PPStudioApi?.enabled()){
- const authBase="https://ep-lucky-haze-be1p3uwe.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth";
+ const authBase="/api/pp-preview-auth";
  let pendingEmail="";
- async function neonRequest(path,body){const res=await fetch(authBase+path,{method:body?"POST":"GET",credentials:"include",cache:"no-store",redirect:"error",headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined});if(!res.ok){const data=await res.json().catch(()=>({}));const code=String(data.code||"");const labels={INVALID_OTP:"Código incorrecto",OTP_EXPIRED:"Código expirado",TOO_MANY_ATTEMPTS:"Demasiados intentos",USER_NOT_FOUND:"Cuenta no registrada en Neon Auth",SIGN_UP_DISABLED:"Registro desactivado",INVALID_EMAIL:"Correo inválido"};throw Error("Neon Auth: "+res.status+" — "+(labels[code]||(/^[A-Z_]{1,80}$/.test(code)?code:"Solicitud rechazada")));}return res;}
+ async function neonRequest(path,body){const res=await fetch(authBase+path,{method:body?"POST":"GET",credentials:"same-origin",cache:"no-store",redirect:"error",headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined});if(!res.ok){const data=await res.json().catch(()=>({}));const code=String(data.code||"");const labels={INVALID_OTP:"Código incorrecto",OTP_EXPIRED:"Código expirado",TOO_MANY_ATTEMPTS:"Demasiados intentos",USER_NOT_FOUND:"Cuenta no registrada en Neon Auth",SIGN_UP_DISABLED:"Registro desactivado",INVALID_EMAIL:"Correo inválido"};throw Error("Neon Auth: "+res.status+" — "+(labels[code]||(/^[A-Z_]{1,80}$/.test(code)?code:"Solicitud rechazada")));}return res;}
  async function neonSession(){const res=await neonRequest("/get-session");const data=await res.json();const token=res.headers.get("set-auth-jwt");if(!token||data?.user?.emailVerified!==true||!data?.session)return null;return {access_token:token,user:data.user};}
  window.PPStudioNeonAuth={token:async()=> (await neonSession())?.access_token};
  const unavailable=()=>{throw Error("Módulo todavía no migrado al entorno D1");};
