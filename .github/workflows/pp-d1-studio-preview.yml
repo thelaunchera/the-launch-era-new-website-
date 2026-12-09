@@ -234,3 +234,20 @@ jobs:
           [[ "$status" == "200" ]]
           jq -e '. == null or (.user == null and .session == null)' "$body" >/dev/null
           echo "Live same-origin proxy verified; no OTP sent and no authenticated session created."
+
+      - name: Inspect live Cloudflare to Neon JWKS response
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev/__pp_d1_jwks_probe'
+          for attempt in $(seq 1 18); do
+            result=$(curl -sS --max-time 20 "$url") || result=''
+            if jq -e 'has("upstreamStatus") or .error=="jwks_probe_failed"' <<< "$result" >/dev/null 2>&1; then
+              jq . <<< "$result"
+              jq -e '.upstreamStatus==200 and .redirect==false and .ed25519Count>0' <<< "$result"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo 'JWKS diagnostic deployment not available'
+          exit 1
