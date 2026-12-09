@@ -116,3 +116,14 @@ test("production detail header requires authentication and reports only fixed co
  const failed=await neonReadiness(detailed(token),env,reply,{neonFactory:()=>({query:async()=>{throw Object.assign(Error("private-fixture"),{code:"28P01"});}})});
  assert.deepEqual(await failed.json(),{service:"pop-peel",database:"unavailable",diagnostic:"authentication_error"});
 });
+
+
+test("nested driver errors are classified without leaking private messages",async()=>{
+ const cases=[["28P01","authentication_error"],["42501","permission_error"],["ENOTFOUND","connection_error"],["ETIMEDOUT","connection_error"],["UNKNOWN","connection_or_driver_error"]];
+ for(const [code,expected] of cases){
+  const logs=[];
+  const nested=Object.assign(new Error("private fixture"),{code});
+  await logNeonConnectivity(env,{log:v=>logs.push(v),neonFactory:()=>({query:async()=>{throw Object.assign(new Error("private wrapper"),{sourceError:nested});}})});
+  assert.deepEqual(logs,["pp_neon_connectivity: "+expected]);
+ }
+});
