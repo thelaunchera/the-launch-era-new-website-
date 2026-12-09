@@ -1,3 +1,5 @@
+import './business-surprise.test.mjs';
+import "./neon.test.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
