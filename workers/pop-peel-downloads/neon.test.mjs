@@ -116,3 +116,10 @@ test("production detail header requires authentication and reports only fixed co
  const failed=await neonReadiness(detailed(token),env,reply,{neonFactory:()=>({query:async()=>{throw Object.assign(Error("private-fixture"),{code:"28P01"});}})});
  assert.deepEqual(await failed.json(),{service:"pop-peel",database:"unavailable",diagnostic:"authentication_error"});
 });
+
+ test("pooled Preview endpoint remains isolated from production",()=>{
+  const pooled=previewUrl.replace("ep-lucky-haze-be1p3uwe.","ep-lucky-haze-be1p3uwe-pooler.");
+  assert.equal(validatePopPeelNeonUrl(pooled,"preproduction"),pooled);
+  assert.throws(()=>validatePopPeelNeonUrl(pooled,"production"));
+  assert.throws(()=>validatePopPeelNeonUrl(url,"preproduction"));
+});

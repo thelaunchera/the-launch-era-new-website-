@@ -1,3 +1,19 @@
+## 2026-12-08 — Replace brittle shared Preview probe secret with GitHub OIDC (PR #1007)
+- Root cause: Worker rejects the static bearer probe token with HTTP 403 even though Cloudflare token and Preview metadata are valid; GitHub secret and Preview binding can drift and Preview secret management API is not reliably accessible.
+- Durable change: `/internal/stripe-test-readiness` authenticates GitHub Actions OIDC JWT, verifies RS256 signature against GitHub's published JWKS and pins issuer, audience, repository, branch and workflow path. GitHub workflow requests OIDC token with `id-token: write`; no shared `PP_NEON_PROBE_TOKEN` copy or Preview secret update is required for this diagnostic.
+- This identity only authorizes the read-only readiness probe; it does not grant payment, email, R2 or database write permissions. Neon query still uses the existing least-privilege `pp_worker` binding. Runtime validation pending.
+
+## 2026-12-08 — Authenticated Stripe TEST readiness (PR #1007)
+- Preview-only GET `/internal/stripe-test-readiness` reuses existing bearer-authenticated Neon readiness and returns fixed missing configuration identifiers only after successful Neon identity verification. Production returns 404; no payment, email, R2 or database writes. Configuration readiness is not signed-event certification. Runtime pending.
+
+## 2026-12-08 — Stripe TEST Preview health isolation (PR #1007)
+- Preview GET/HEAD `/health` reports process availability without accessing R2; storage remains disabled. Production health and webhook signature gates unchanged. HTTP 200 is not proof of Neon or Stripe readiness. Runtime verification pending.
+
+## 2026-12-08 — Commerce webhook isolated on existing Worker instead of second contingency Worker (stacked PR)
+- **Observed:** Commerce candidate PR #1000 contains `pop-peel-contingency` config and a TEST host for migration rehearsal (`ep-mute-frost`). The certified existing Worker Preview (#1003/#1005) uses preproduction (`ep-lucky-haze`), where `pp_confirm_verified_test_checkout` exists. Deploying contingency as a separate Worker would unnecessarily duplicate infrastructure and target the wrong test branch.
+- **Controlled change:** Stacked branch based on #1005 uses the original signature verifier from #1000 at the same repository path and plugs only TEST confirmation into the existing `pop-peel-downloads` Worker. Adds explicit Preview-only TEST flags and independent `whsec_` secret gate; no production changes, separate Worker or new Neon functions. Private Stripe signing secret is not stored in repository.
+- **Checks:** Static/signature tests, CI and isolated Cloudflare Worker Preview runtime are required before declaring deployment. A successful build alone is not real Stripe TEST callback delivery. Verify valid signed webhook, rejection of unsigned/LIVE events, repeated event idempotence, Neon TEST order status and zero mail/delivery jobs. If Stripe TEST secret is missing, fail closed. No live emails, R2 paid entitlement, payments, or production merge.
+
 ## 2026-12-08 — Preview Neon host rejected by production-only Worker URL guard (PR pending)
 - **Observed:** GitHub `workers/pop-peel-downloads/neon.mjs` accepted only production Neon hosts. The owner configured Cloudflare Previews Base with `PP_NEON_DATABASE_URL`, `PP_NEON_PROBE_TOKEN`, `PP_NEON_READINESS_ENABLED=true` pointing to an existing Neon preproduction branch; worker URL guard would reject this correct isolated target.
 - **Scope:** Isolated branch updates only Neon URL validation, authentication identity check and unit tests. Production host remains permitted by default; preview host requires explicit `PP_NEON_TARGET=preproduction` preview-only variable and login `pp_worker`. Rejected wrong target/host, owner role, wrong database, invalid token. No R2 worker routes, bucket, signing, cron, storefront or Stripe code changes.

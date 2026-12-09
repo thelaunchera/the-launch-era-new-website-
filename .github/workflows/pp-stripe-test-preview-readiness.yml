@@ -1,0 +1,165 @@
+name: Pop & Peel Stripe TEST Preview readiness
+on:
+  workflow_dispatch:
+  push:
+    branches: [integrate/pp-stripe-test-existing-worker-20261208]
+    paths: ['.github/workflows/pp-stripe-test-preview-readiness.yml', 'workers/pop-peel-downloads/**']
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: read
+jobs:
+  readiness:
+    if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/integrate/pp-stripe-test-existing-worker-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned Wrangler
+        working-directory: workers/pop-peel-downloads
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Validate exact Preview route policy
+        working-directory: workers/pop-peel-downloads
+        run: node preview-isolated.mjs --check
+      - name: Validate latest GitHub Neon secret without disclosure
+        working-directory: workers/pop-peel-downloads
+        env:
+          PP_NEON_DATABASE_URL: ${{ secrets.PP_NEON_DATABASE_URL }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { validatePopPeelNeonUrl, logNeonConnectivity } from './neon.mjs';
+          const env = { PP_NEON_DATABASE_URL: process.env.PP_NEON_DATABASE_URL, PP_NEON_TARGET: 'preproduction' };
+          try { validatePopPeelNeonUrl(env.PP_NEON_DATABASE_URL, 'preproduction'); }
+          catch (error) { console.error('GitHub secret rejected: ' + (error.configCode || 'configuration_error')); process.exit(1); }
+          console.log('GitHub secret format valid for isolated pp_worker');
+          if (!await logNeonConnectivity(env, { detailed: true })) process.exit(1);
+          NODE
+      - name: Diagnose Cloudflare Preview secret-management permission
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]
+          umask 077
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          status=$(curl -sS --max-time 20 -o "$response" -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify)
+          echo "Cloudflare token verification HTTP $status"
+          [ "$status" = 200 ] && jq -e '.success==true and .result.status=="active"' "$response" >/dev/null
+          echo "Cloudflare token permission groups:"
+          jq -r '[.result.policies[]?.permission_groups[]?.name] | unique | .[]' "$response" | sed -E 's/(token|secret|credential|key)/permission\0/Ig' || true
+          endpoint="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/workers/pop-peel-downloads/previews/integrate-pp-stripe-test-existing-worker-202/deployments/latest"
+          status=$(curl -sS --max-time 20 -o "$response" -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" "$endpoint")
+          echo "Existing Preview deployment metadata HTTP $status"
+          if [ "$status" != 200 ]; then
+            jq -r '.errors[]? | "Cloudflare API error code: " + (.code|tostring) + "; message: " + .message' "$response" | head -5
+            echo "::error::The current API token can read the Worker but cannot read the Preview deployment resource. No secret mutation attempted."
+            exit 1
+          fi
+          echo "PASS: token can read the isolated Preview deployment resource"
+          jq -c '{result_keys:(.result|if type=="object" then keys else [] end),binding_metadata:[.result.bindings[]? | select(.name=="PP_NEON_DATABASE_URL") | {name,type}]}' "$response"
+      - name: Probe deployed isolated Preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Wait for the provider's authenticated PR deployment record for this exact SHA.
+          # Never probe a mutable branch alias or a different Worker.
+          base=''
+          for attempt in $(seq 1 48); do
+            # Prefer authenticated deployment metadata, only with an explicit exact commit identity.
+            metadata=$(curl -fsS --max-time 15 -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/workers/pop-peel-downloads/previews/integrate-pp-stripe-test-existing-worker-202/deployments/latest" || true)
+            base=$(printf '%s' "$metadata" | python3 -c '
+          import json,sys,os,re
+          try: d=json.load(sys.stdin)
+          except ValueError: sys.exit(0)
+          if d.get("success") is not True: sys.exit(0)
+          r=d.get("result") or {}
+          sha=os.environ["GITHUB_SHA"]
+          a=r.get("annotations") or {}
+          source=r.get("source") or {}
+          candidates=[a.get(k) for k in ("workers/commit_sha","commit_sha","commit_hash","git_commit_sha")] if isinstance(a,dict) else []
+          if isinstance(source,dict): candidates += [source.get(k) for k in ("commit_sha","commit_hash","git_commit_sha")]
+          if sha not in candidates: sys.exit(0)
+          urls=r.get("urls") or []
+          if isinstance(urls,dict): urls=list(urls.values())
+          for u in urls:
+            if isinstance(u,str) and re.fullmatch(r"https://[a-f0-9]{8,64}-pop-peel-downloads\.thelaunchera\.workers\.dev/?",u):
+              print(u.rstrip("/")); break
+          ')
+            if [ -n "$base" ]; then echo "Exact Preview confirmed via Cloudflare API"; break; fi
+            comments=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/1007/comments" --slurp)
+            deployment=$(printf '%s' "$comments" | python3 -c '
+          import sys,json,re,base64,os
+          for page in json.load(sys.stdin):
+            for c in page:
+              if c.get("user",{}).get("login") != "cloudflare-workers-and-pages[bot]": continue
+              m=re.search(r"\[cloudflare-bot-data\]: #([A-Za-z0-9+/=]+)",c.get("body",""))
+              if not m: continue
+              try: d=json.loads(base64.b64decode(m.group(1)))
+              except (ValueError,TypeError): continue
+              if d.get("worker_name") != "pop-peel-downloads": continue
+              for row in d.get("rows",[]):
+                if row.get("commit_hash") != os.environ["GITHUB_SHA"] or row.get("status") not in ("Deployed","Build succeeded"): continue
+                match=re.search(r"/previews/integrate-pp-stripe-test-existing-worker-202/deployments/([0-9a-f-]{36})$",row.get("logs_link",""))
+                if match: print(match.group(1)); sys.exit(0)
+          ')
+            if [ -n "$deployment" ]; then
+              echo "Exact commit linked to Cloudflare deployment $deployment"
+              exact=$(curl -fsS --max-time 15 -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/workers/pop-peel-downloads/previews/integrate-pp-stripe-test-existing-worker-202/deployments/$deployment" || true)
+              base=$(printf '%s' "$exact" | python3 -c '
+          import json,sys,re
+          try: d=json.load(sys.stdin)
+          except ValueError: sys.exit(0)
+          if d.get("success") is not True: sys.exit(0)
+          r=d.get("result") or {}
+          if r.get("id") != sys.argv[1]: sys.exit(0)
+          urls=r.get("urls") or []
+          if isinstance(urls,dict): urls=list(urls.values())
+          for u in urls:
+            if isinstance(u,str) and re.fullmatch(r"https://[a-f0-9]{8,64}-pop-peel-downloads\.thelaunchera\.workers\.dev/?",u):
+              print(u.rstrip("/")); break
+          ' "$deployment")
+              if [ -z "$base" ]; then echo "Exact deployment exists but no validated immutable URL is published"; fi
+            fi
+            if [ -n "$base" ]; then break; fi
+            echo "Waiting for exact Worker Preview deployment ($attempt/48)"
+            sleep 10
+          done
+          [ -n "$base" ] || { echo "::error::No immutable Preview URL reported for this commit after 8 minutes. Check Cloudflare Preview URL publication; Neon was not probed."; exit 1; }
+          echo "Confirmed commit-specific Preview: $base"
+          umask 077
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          status=$(curl -sS --max-time 25 --proto '=https' -o "$response" -w '%{http_code}' "$base/health")
+          echo "Preview health HTTP $status"
+          [ "$status" = 200 ]
+          jq -e '.environment=="preview" and .storage=="disabled" and .status=="online"' "$response" >/dev/null
+          [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] && [ -n "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]
+          oidc_response=$(mktemp)
+          trap 'rm -f "$response" "$oidc_response"' EXIT
+          oidc_status=$(curl -sS --max-time 20 -o "$oidc_response" -w '%{http_code}' -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=pop-peel-preview-readiness")
+          [ "$oidc_status" = 200 ]
+          oidc=$(jq -r '.value' "$oidc_response")
+          [ -n "$oidc" ] && [ "$oidc" != "null" ]
+          status=$(curl -sS --max-time 25 --proto '=https' -o "$response" -w '%{http_code}' -H "Authorization: Bearer $oidc" "$base/internal/stripe-test-readiness")
+          echo "Stripe readiness HTTP $status"
+          if [ "$status" = 403 ]; then jq -r '.reason // "reason_unavailable"' "$response"; fi
+          jq -r '(.missing // [])[] | select(.=="commerce_mode" or .=="staging_database" or .=="staging_webhook" or .=="stripe_test_signing_secret")' "$response" 2>/dev/null || true
+          jq -r '.diagnostic // empty | select(IN("missing_binding","configuration_error","config_target","config_format","config_protocol","config_host","config_user","config_port","config_database","config_password_missing","config_tls","config_fragment","authentication_error","permission_error","database_not_found","identity_mismatch","connection_error","connection_or_driver_error"))' "$response" 2>/dev/null || true
+          if [ "$status" != 200 ]; then
+            jq -c '{keys:(keys|map(select(IN("error","service","database","configuration","missing","diagnostic","reason")))),legacy_preview_storage:(.error=="preview_storage_disabled"),diagnostic_present:has("diagnostic"),missing_present:has("missing")}' "$response" 2>/dev/null || echo "Non-JSON readiness response"
+          fi
+          [ "$status" = 200 ]
+          jq -e '.database=="connected" and .configuration=="ready" and .missing==[]' "$response" >/dev/null
+          echo "PASS: authenticated configuration readiness; signed delivery not yet certified"
