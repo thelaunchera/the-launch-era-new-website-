@@ -175,7 +175,7 @@ export async function handlePopPeelCommerce(request,env){
   }catch(error){
     const code=error?.code;
     const diagnostic=phase==="connection_configuration"
-      ? (!env.PP_NEON_DATABASE_URL?"missing_binding":"invalid_connection_configuration")
+      ? (!env.PP_NEON_DATABASE_URL?"missing_binding":(/^config_(target|binding|url|protocol|host|role|port|database|password_missing|tls|fragment)$/.test(error?.configCode||"")?error.configCode:"invalid_connection_configuration"))
       : code==="28P01"||code==="28000"?"database_authentication"
       : code==="42501"?"database_permission"
       : code==="42883"?"database_function_missing"

@@ -13,16 +13,20 @@ const NEON_HOSTS = {
 const encoder = new TextEncoder();
 
 export function validatePopPeelNeonUrl(value, target = "production") {
+  const fail = configCode => { const error = Error("Neon connection configuration rejected"); error.configCode = configCode; throw error; };
   const hosts = NEON_HOSTS[target];
-  if (!hosts) throw Error("Neon target mismatch");
-  if (typeof value !== "string" || value.length > 4096) throw Error("Neon connection unavailable");
+  if (!hosts) fail("config_target");
+  if (typeof value !== "string" || !value || value.length > 4096) fail("config_binding");
   let url;
-  try { url = new URL(value); } catch { throw Error("Neon connection unavailable"); }
-  if (!["postgresql:", "postgres:"].includes(url.protocol) ||
-      !hosts.has(url.hostname) || url.username !== "pp_worker" || url.port ||
-      url.pathname !== "/neondb" || !url.username || !url.password ||
-      !["require", "verify-full"].includes(url.searchParams.get("sslmode") || "") ||
-      url.hash) throw Error("Neon target mismatch");
+  try { url = new URL(value); } catch { fail("config_url"); }
+  if (!["postgresql:", "postgres:"].includes(url.protocol)) fail("config_protocol");
+  if (!hosts.has(url.hostname)) fail("config_host");
+  if (url.username !== "pp_worker") fail("config_role");
+  if (url.port) fail("config_port");
+  if (url.pathname !== "/neondb") fail("config_database");
+  if (!url.password) fail("config_password_missing");
+  if (!["require", "verify-full"].includes(url.searchParams.get("sslmode") || "")) fail("config_tls");
+  if (url.hash) fail("config_fragment");
   return value;
 }
 
