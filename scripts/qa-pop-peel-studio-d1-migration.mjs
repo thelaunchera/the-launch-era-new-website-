@@ -31,3 +31,14 @@ test("invalid source selections and missing sessions cannot access data",async()
  await assert.rejects(window.PPStudioD1Migration.run(sb,{access_token:"fixture"},{collections:["orders"]}),/Invalid migration selection/);
  assert.equal(imports.length,2);
 });
+
+
+test("Preview OTP accepts six ASCII digits including leading zero",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const html=readFileSync(new URL("../public/pop-peel-studio/index.html",import.meta.url),"utf8");
+ const match=html.match(/const otp=pw\.value\.trim\(\);if\(!\/(.*?)\/\.test\(otp\)\)/);
+ assert.ok(match,"OTP validation must be present");
+ const pattern=new RegExp(match[1]);
+ for(const value of ["012345","123456","000000"])assert.equal(pattern.test(value),true);
+ for(const value of ["12345","1234567","abcdef","12 345","12345a"])assert.equal(pattern.test(value),false);
+});

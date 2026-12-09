@@ -1,3 +1,6 @@
+## 2026-12-09 — Preview OTP input rejected six valid digits
+- Owner iPhone screenshot showed six digits and local validation error. Source confirmed double-escaped digit regex in inline script. Replace with explicit ASCII digit class; add regression against actual HTML. No OTP provider or authorization changes. Live browser verification pending.
+
 ## 2026-12-09 — Studio Preview Neon Auth environment wiring (PR #1006)
 - Source confirmed hardcoded issuer/JWKS in API and probe. Preview-only patch consumes configured issuer, audience and JWKS, pins Pop & Peel provider origin, rejects redirects, retains Ed25519 and administrative DB checks. Wrangler preview config requests preservation of dashboard variables. r5 live probe and CORS are required; browser OTP/persistence remains unverified until exercised.
 
