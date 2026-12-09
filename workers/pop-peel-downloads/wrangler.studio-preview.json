@@ -19,5 +19,6 @@
       "PP_NEON_TARGET": "preproduction",
       "PP_STUDIO_D1_PREVIEW_ENABLED": "true"
     }
-  }
+  },
+  "keep_vars": true
 }

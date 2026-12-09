@@ -20,5 +20,6 @@
       "PP_STUDIO_D1_PREVIEW_ENABLED": "true"
     }
   },
-  "preview_urls": true
+  "preview_urls": true,
+  "keep_vars": true
 }

@@ -64,17 +64,26 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_e-XpnRQoCN0smH3mWH4oyQ_sFIdh_9u
  * No identity is created, modified, or granted access.
  */
 const PP_AUTH_ISSUER="https://ep-lucky-haze-be1p3uwe.neonauth.c-9.us-east-2.aws.neon.tech";
+export function studioAuthConfig(env){
+ const issuer=env?.PP_NEON_AUTH_ISSUER, audience=env?.PP_NEON_AUTH_AUDIENCE, jwks=env?.PP_NEON_AUTH_JWKS_URL;
+ if(env?.PP_NEON_TARGET!=="preproduction"||issuer!==PP_AUTH_ISSUER||typeof audience!=="string"||!audience.trim()||audience.length>512||typeof jwks!=="string")throw Error("admin_auth_configuration");
+ let u;try{u=new URL(jwks);}catch{throw Error("admin_auth_configuration");}
+ if(u.origin!==PP_AUTH_ISSUER||u.username||u.password||u.search||u.hash||!/^\/neondb\/auth\/(?:\.well-known\/jwks\.json|jwks)$/.test(u.pathname))throw Error("admin_auth_configuration");
+ return {issuer,audience,jwks};
+}
 const decodeJwtPart=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(s.length/4)*4,"=")),c=>c.charCodeAt(0));
 export async function authenticatedAdmin(request,http=defaultFetch,env,queryFactory=createPopPeelNeonQuery) {
  const token=request.headers.get("Authorization")?.match(/^Bearer ([-_A-Za-z0-9]+\.[-_A-Za-z0-9]+\.[-_A-Za-z0-9]+)$/)?.[1];
  if(!token||token.length>8192||env?.PP_NEON_TARGET!=="preproduction")return false;
  let header,payload,parts;
  try {parts=token.split(".");header=JSON.parse(new TextDecoder().decode(decodeJwtPart(parts[0])));payload=JSON.parse(new TextDecoder().decode(decodeJwtPart(parts[1])));}catch{return false;}
+ const {issuer,audience,jwks}=studioAuthConfig(env);
  const now=Math.floor(Date.now()/1000);
- if(header.alg!=="EdDSA"||typeof header.kid!=="string"||payload.iss!==PP_AUTH_ISSUER||!(payload.aud===PP_AUTH_ISSUER||Array.isArray(payload.aud)&&payload.aud.includes(PP_AUTH_ISSUER))||!UUID.test(payload.sub||"")||!Number.isFinite(payload.exp)||!Number.isFinite(payload.iat)||payload.exp<=now||payload.iat>now+5||now-payload.iat>960||(payload.nbf!==undefined&&(!Number.isFinite(payload.nbf)||payload.nbf>now+5)))return false;
- const res=await http(PP_AUTH_ISSUER+"/neondb/auth/.well-known/jwks.json",{redirect:"error",signal:AbortSignal.timeout(6000)});
- if(!res.ok)throw Error("admin_identity_provider");
- const keys=(await res.json()).keys;
+ if(header.alg!=="EdDSA"||typeof header.kid!=="string"||payload.iss!==issuer||!(payload.aud===audience||Array.isArray(payload.aud)&&payload.aud.includes(audience))||!UUID.test(payload.sub||"")||!Number.isFinite(payload.exp)||!Number.isFinite(payload.iat)||payload.exp<=now||payload.iat>now+5||now-payload.iat>960||(payload.nbf!==undefined&&(!Number.isFinite(payload.nbf)||payload.nbf>now+5)))return false;
+ let res;try{res=await http(jwks,{redirect:"error",signal:AbortSignal.timeout(6000)});}catch{throw Error("admin_auth_connectivity");}
+ if(!res.ok)throw Error("admin_auth_jwks");
+ let keys;try{keys=(await res.json()).keys;}catch{throw Error("admin_auth_jwks");}
+ if(!Array.isArray(keys)||!keys.some(k=>k?.kty==="OKP"&&k.crv==="Ed25519"&&typeof k.kid==="string"))throw Error("admin_auth_jwks");
  const matches=Array.isArray(keys)?keys.filter(k=>k.kid===header.kid&&k.kty==="OKP"&&k.crv==="Ed25519"):[];
  if(matches.length!==1)return false;
  try {const key=await crypto.subtle.importKey("jwk",matches[0],{name:"Ed25519"},false,["verify"]);if(!await crypto.subtle.verify("Ed25519",key,decodeJwtPart(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1])))return false;}catch{return false;}
@@ -100,7 +109,7 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
     if(env?.PP_STUDIO_D1_PREVIEW_ENABLED!=="true"||env?.PP_NEON_TARGET!=="preproduction"||!env.STUDIO_DB)
       return fail(503,"studio_d1_preview_disabled",cors);
     let authorized=false;
-    try{authorized=await verifyAdmin(request,fetchImpl,env);}catch(error){const reason=["admin_neon_configuration","admin_neon_query"].includes(error?.message)?error.message:"admin_identity_provider";return fail(503,reason,cors);}
+    try{authorized=await verifyAdmin(request,fetchImpl,env);}catch(error){const reason=["admin_neon_configuration","admin_neon_query","admin_auth_configuration","admin_auth_connectivity","admin_auth_jwks"].includes(error?.message)?error.message:"admin_identity_provider";return fail(503,reason,cors);}
     if(!authorized)return fail(403,"admin_authorization_required",cors);
     const route=url.pathname.slice("/studio/api/v1/".length);
     const db=env.STUDIO_DB;

@@ -151,15 +151,15 @@ jobs:
           ready=false
           for attempt in $(seq 1 18); do
             code=$(curl --silent --show-error --max-time 10 --output "$body" --write-out '%{http_code}' "$url/__pp_d1_preview_version") || code=network_error
-            if [[ "$code" == "200" ]] && jq -e '.service == "pop-peel-downloads-studio-d1-preview" and .revision == "pp-d1-preview-20261208-r4"' "$body" >/dev/null; then
+            if [[ "$code" == "200" ]] && jq -e '.service == "pop-peel-downloads-studio-d1-preview" and .revision == "pp-d1-preview-20261208-r5"' "$body" >/dev/null; then
               cors=$(curl --silent --show-error --max-time 10 --request OPTIONS --output "$body" --dump-header "$header" --write-out '%{http_code}' -H "Origin: $origin" -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: Authorization' "$url/studio/api/v1/setting?key=pp_calendar_probe") || cors=network_error
               if [[ "$cors" == "204" ]] && grep -Fiq "access-control-allow-origin: $origin" "$header"; then ready=true; break; fi
             fi
-            echo "Waiting for isolated r4 deployment and CORS: attempt $attempt, revision HTTP $code"
+            echo "Waiting for isolated r5 deployment and CORS: attempt $attempt, revision HTTP $code"
             if [[ "$attempt" != "18" ]]; then sleep 10; fi
           done
           if [[ "$ready" != "true" ]]; then
-            echo "::error::Correct isolated r4 Worker and CORS not published; inspect Cloudflare Workers Builds. Stale backend is not certified."
+            echo "::error::Correct isolated r5 Worker and CORS not published; inspect Cloudflare Workers Builds. Stale backend is not certified."
             exit 1
           fi
           auth_code=$(curl --silent --show-error --max-time 20 --output "$body" --write-out '%{http_code}' "$url/studio/api/v1/setting?key=pp_calendar_probe")
@@ -169,7 +169,10 @@ jobs:
             exit 1
           fi
           jq -e '.error == "admin_authorization_required"' "$body" >/dev/null
-          echo "Existing Workers Builds Preview is live at revision r4 and D1 admin API rejects unauthenticated access."
+          probe_code=$(curl --silent --show-error --max-time 20 --output "$body" --write-out '%{http_code}' "$url/__pp_d1_jwks_probe")
+          test "$probe_code" = 200
+          jq -e '.upstreamStatus == 200 and .redirect == false and .ed25519Count > 0' "$body" >/dev/null
+          echo "Existing Workers Builds Preview is live at revision r5 and D1 admin API rejects unauthenticated access."
       - name: Verify existing website Workers Preview serves actual Studio and admin assets
         shell: bash
         run: |

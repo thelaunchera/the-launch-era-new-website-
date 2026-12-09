@@ -1,12 +1,12 @@
 // Dedicated QA-only Worker. Never proxy download, R2, checkout or production routes.
 // Workers Builds preview trigger: republish dedicated Neon Auth D1 entry after live 404.
-import {studioAdminD1Api} from "./studio-d1-api.mjs";
+import {studioAdminD1Api,studioAuthConfig} from "./studio-d1-api.mjs";
 export default {
   async fetch(request,env){
     const url=new URL(request.url);
-    if(url.pathname==="/__pp_d1_preview_version") return Response.json({service:"pop-peel-downloads-studio-d1-preview",revision:"pp-d1-preview-20261208-r4"},{headers:{"Cache-Control":"no-store","X-PP-D1-Preview-Revision":"pp-d1-preview-20261208-r4"}});
+    if(url.pathname==="/__pp_d1_preview_version") return Response.json({service:"pop-peel-downloads-studio-d1-preview",revision:"pp-d1-preview-20261208-r5"},{headers:{"Cache-Control":"no-store","X-PP-D1-Preview-Revision":"pp-d1-preview-20261208-r5"}});
     if(url.pathname==="/__pp_d1_jwks_probe" && request.method==="GET" && env.PP_STUDIO_D1_PREVIEW_ENABLED==="true" && env.PP_NEON_TARGET==="preproduction"){
-      const target="https://ep-lucky-haze-be1p3uwe.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth/.well-known/jwks.json";
+      let target;try{target=studioAuthConfig(env).jwks;}catch{return Response.json({error:"admin_auth_configuration"},{status:503,headers:{"Cache-Control":"no-store"}});}
       try {
         const upstream=await fetch(target,{redirect:"manual",signal:AbortSignal.timeout(10000),headers:{Accept:"application/json"}});
         const location=upstream.headers.get("location");

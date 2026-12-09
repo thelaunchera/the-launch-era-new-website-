@@ -2,7 +2,9 @@
   "name": "qa-pp-d1-inventory-20261208",
   "main": "studio-d1-entry.mjs",
   "compatibility_date": "2026-11-30",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "workers_dev": true,
   "preview_urls": false,
   "d1_databases": [
@@ -15,5 +17,6 @@
   "vars": {
     "PP_NEON_TARGET": "preproduction",
     "PP_STUDIO_D1_PREVIEW_ENABLED": "true"
-  }
+  },
+  "keep_vars": true
 }

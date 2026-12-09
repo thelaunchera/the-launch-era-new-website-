@@ -1,3 +1,6 @@
+## 2026-12-09 — Studio Preview Neon Auth environment wiring (PR #1006)
+- Source confirmed hardcoded issuer/JWKS in API and probe. Preview-only patch consumes configured issuer, audience and JWKS, pins Pop & Peel provider origin, rejects redirects, retains Ed25519 and administrative DB checks. Wrangler preview config requests preservation of dashboard variables. r5 live probe and CORS are required; browser OTP/persistence remains unverified until exercised.
+
 ## 2026-12-09 — Wrong Studio Preview host: service landing / missing administrative static assets (PR #1006)
 - **Owner observation:** supposed D1 Studio Preview displayed the separate service-host landing rather than Pop & Peel admin login.
 - **Verified live:** GitHub QA run 48278991130 requested the branch Pages `/pop-peel-studio/` URL six times; all returned HTTP 404, while D1 schema, security and Worker Preview checks passed. Direct read-only host inspection found Pages root displays the service landing and `/pop-peel-studio/index.html` and `/pp-studio-api.js` are absent. Separate **website Workers Builds Preview** does serve the actual `Pop & Peel | Private Studio` HTML and the browser JS assets.

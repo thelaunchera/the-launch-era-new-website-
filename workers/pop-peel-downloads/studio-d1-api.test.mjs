@@ -20,7 +20,8 @@ const db=()=>{
   }
  };
 };
-const env=(database)=>({PP_NEON_TARGET:"preproduction",PP_STUDIO_D1_PREVIEW_ENABLED:"true",STUDIO_DB:database});
+const fixtureIssuer="https://ep-lucky-haze-be1p3uwe.neonauth.c-9.us-east-2.aws.neon.tech";
+const env=(database)=>({PP_NEON_AUTH_ISSUER:fixtureIssuer,PP_NEON_AUTH_AUDIENCE:fixtureIssuer,PP_NEON_AUTH_JWKS_URL:fixtureIssuer+"/neondb/auth/.well-known/jwks.json",PP_NEON_TARGET:"preproduction",PP_STUDIO_D1_PREVIEW_ENABLED:"true",STUDIO_DB:database});
 const authorized=async()=>true;
 test("unconfigured/production route fails before accessing D1",async()=>{
  const database=db(),handler=createStudioAdminD1Api({verifyAdmin:authorized});
@@ -54,6 +55,10 @@ test("Neon JWT signature, issuer, expiry and administrative subject are verified
   assert.equal(await authenticatedAdmin(req(invalid),http,env(db()),queryFactory),false);
  }
  assert.equal(queries,1);
+ await assert.rejects(authenticatedAdmin(req(valid),http,{...env(db()),PP_NEON_AUTH_JWKS_URL:"https://evil.example/jwks"},queryFactory),/admin_auth_configuration/);
+ await assert.rejects(authenticatedAdmin(req(valid),http,{...env(db()),PP_NEON_AUTH_AUDIENCE:undefined},queryFactory),/admin_auth_configuration/);
+ await assert.rejects(authenticatedAdmin(req(valid),async()=>{throw Error("network");},env(db()),queryFactory),/admin_auth_connectivity/);
+ await assert.rejects(authenticatedAdmin(req(valid),async()=>Response.json({keys:[]}),env(db()),queryFactory),/admin_auth_jwks/);
  assert.equal(await authenticatedAdmin(req(valid),http,env(db()),()=>async()=>({rows:[{allowed:false}]})),false);
  assert.equal(await authenticatedAdmin(req(valid),http,{...env(db()),PP_NEON_TARGET:"production"},queryFactory),false);
 });
