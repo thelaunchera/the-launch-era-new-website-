@@ -1,3 +1,5 @@
+import {authenticatedAdmin} from "./studio-neon-admin-auth.mjs";
+import {registerStudioSticker} from "./neon.mjs";
 import {handleStudioPricing} from "./studio-pricing.mjs";
 import {handleStudioPricingAuth} from "./studio-pricing-auth-relay.mjs";
 import {handlePopPeelCommerce,handlePopPeelLiveWebhook} from './commerce-routes.mjs';
@@ -97,6 +99,52 @@ export async function verifyImportObject(claims,env,json){
 }
 
 
+
+// Admin-only binary upload. Reuse the existing staging namespace and verifier.
+// Production storage is never reachable from preview environments.
+export async function handleStudioStickerUpload(request,env,{authorize=authenticatedAdmin,register=registerStudioSticker,verify=verifyImportObject}={}){
+ if(new URL(request.url).pathname!=="/studio/api/v1/sticker-upload")return null;
+ const origin=request.headers.get("Origin");
+ const headers={"Cache-Control":"private, no-store","Vary":"Origin","X-Content-Type-Options":"nosniff"};
+ const json=(body,status=200)=>Response.json(body,{status,headers});
+ if(origin!=="https://thelaunchera.com"&&origin!=="https://www.thelaunchera.com")return json({error:"origin_denied"},403);
+ headers["Access-Control-Allow-Origin"]=origin;
+ headers["Access-Control-Allow-Methods"]="POST, OPTIONS";
+ headers["Access-Control-Allow-Headers"]="Authorization, Content-Type";
+ if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(request.method!=="POST")return json({error:"method_not_allowed"},405);
+ if(env.PP_NEON_TARGET!=="production"||env.PP_STUDIO_PRICING_ENABLED!=="true"||!env.ASSETS)return json({error:"upload_unavailable"},503);
+ try{
+  if(!await authorize(request,undefined,env))return json({error:"forbidden"},403);
+  const subject=JSON.parse(new TextDecoder().decode(decode(request.headers.get("Authorization").split(".")[1]))).sub;
+  const url=new URL(request.url),p=url.searchParams;
+  const slug=p.get("slug"),title=p.get("title")?.trim(),category=p.get("category"),collection_id=p.get("collection_id")||null,commercial=p.get("commercial");
+  const sha256=p.get("sha256"),size=Number(p.get("size"));
+  const slugPattern=/^[a-z0-9][a-z0-9_-]{0,139}$/;
+  const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+  if(!uuid.test(subject||"")||!slugPattern.test(slug||"")||!title||title.length>180||!slugPattern.test(category||"")||(collection_id&&!uuid.test(collection_id))||!["true","false"].includes(commercial)||! /^[a-f0-9]{64}$/.test(sha256||"")||!Number.isSafeInteger(size)||size<33||size>40*1024*1024)return json({error:"invalid_import_details"},400);
+  if(request.headers.get("Content-Type")?.split(";")[0]!=="image/png"||!request.body)return json({error:"invalid_png"},415);
+  const length=request.headers.get("Content-Length");if(length!==null&&Number(length)!==size)return json({error:"size_mismatch"},422);
+  // Bound reads even when Content-Length is missing or false.
+  const reader=request.body.getReader(),bytes=new Uint8Array(size);let offset=0;
+  try{while(true){const {done,value}=await reader.read();if(done)break;if(offset+value.byteLength>size){await reader.cancel();return json({error:"size_mismatch"},422);}bytes.set(value,offset);offset+=value.byteLength;}}finally{reader.releaseLock();}
+  if(offset!==size||hex(await crypto.subtle.digest("SHA-256",bytes))!==sha256)return json({error:"checksum_mismatch"},422);
+  const view=new DataView(bytes.buffer);
+  if(view.getUint32(0)!==0x89504e47||view.getUint32(4)!==0x0d0a1a0a||view.getUint32(8)!==13||view.getUint32(12)!==0x49484452||!view.getUint32(16)||!view.getUint32(20))return json({error:"invalid_png"},422);
+  const details={slug,title,category,collection_id,commercial:commercial==="true",sha256,size};
+  const staging="_incoming/"+subject+"/"+sha256+".png";
+  await env.ASSETS.put(staging,bytes,{onlyIf:{etagDoesNotMatch:"*"},sha256,httpMetadata:{contentType:"image/png"}});
+  const response=await verify({uid:subject,slug,sha256,size},env,json);
+  if(!response.ok)return response;
+  const receipt=await response.json();
+  const registered=await register(env,subject,details,receipt);
+  return json(registered);
+ }catch(e){
+  const status=e?.code==="23505"?409:e?.code==="42501"?403:e?.code==="22023"?400:503;
+  return json({error:status===409?"already exists or conflicting record":status===403?"forbidden":status===400?"invalid_import_details":"upload_registration_unavailable"},status);
+ }
+}
+
 // Retain staging for retries; only the exact import namespace is eligible.
 // Signed upload URLs expire in five minutes, well before this retention window.
 export async function cleanupIncoming(bucket, now=Date.now()){
@@ -119,6 +167,7 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  if(url.pathname==='/surprise/claim')return handleBusinessSurprise(request,env);
  const pricingAuth=await handleStudioPricingAuth(request,env);if(pricingAuth)return pricingAuth;
  const studioPricing=await handleStudioPricing(request,env);if(studioPricing)return studioPricing;
+ const studioUpload=await handleStudioStickerUpload(request,env);if(studioUpload)return studioUpload;
  const commerce=await handlePopPeelCommerce(request,env);
  if(commerce)return commerce;
  if(url.pathname==='/stripe/webhook')return env.PP_NEON_TARGET==='production'?handlePopPeelLiveWebhook(request,env):handleStripeTestWebhook(request,env);
