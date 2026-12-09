@@ -7,11 +7,12 @@ on:
 permissions:
   contents: read
   id-token: write
+  pull-requests: read
 jobs:
   readiness:
     if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/integrate/pp-stripe-test-existing-worker-20261208'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,10 +49,40 @@ jobs:
           fi
           echo "PASS: token can read the isolated Preview deployment resource"
       - name: Probe deployed isolated Preview
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          base='https://integrate-pp-stripe-test-existing-worker-202-pop-peel-downloads.thelaunchera.workers.dev'
+          # Wait for the provider's authenticated PR deployment record for this exact SHA.
+          # Never probe a mutable branch alias or a different Worker.
+          base=''
+          for attempt in $(seq 1 45); do
+            comments=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/1007/comments" --slurp)
+            base=$(printf '%s' "$comments" | python3 -c '
+          import sys,json,re,base64,os
+          from urllib.parse import urlparse
+          for page in json.load(sys.stdin):
+            for c in page:
+              if c.get("user",{}).get("login") != "cloudflare-workers-and-pages[bot]": continue
+              m=re.search(r"\[cloudflare-bot-data\]: #([A-Za-z0-9+/=]+)",c.get("body",""))
+              if not m: continue
+              try: d=json.loads(base64.b64decode(m.group(1)))
+              except (ValueError,TypeError): continue
+              if d.get("worker_name") != "pop-peel-downloads": continue
+              for row in d.get("rows",[]):
+                if row.get("commit_hash") != os.environ["GITHUB_SHA"] or row.get("status") != "Deployed": continue
+                for u in row.get("deployment_urls",[]):
+                  p=urlparse(u)
+                  if p.scheme=="https" and re.fullmatch(r"[a-f0-9]{8,64}-pop-peel-downloads\.thelaunchera\.workers\.dev",p.netloc) and p.path in ("","/") and not p.query and not p.fragment:
+                    print(u.rstrip("/")); sys.exit(0)
+          ')
+            if [ -n "$base" ]; then break; fi
+            echo "Waiting for exact Worker Preview deployment ($attempt/45)"
+            sleep 20
+          done
+          [ -n "$base" ] || { echo "::error::No successful immutable pop-peel-downloads Preview for this commit; inspect Cloudflare build."; exit 1; }
+          echo "Confirmed commit-specific Preview: $base"
           umask 077
           response=$(mktemp)
           trap 'rm -f "$response"' EXIT
