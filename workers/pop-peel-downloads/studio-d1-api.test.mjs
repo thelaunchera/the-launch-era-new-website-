@@ -48,7 +48,7 @@ test("existing Supabase session is introspected and mapped to one verified Neon 
  const queryFactory=()=>async(sql,args)=>{
   queries++;seenEmail=args[0];
   assert.match(sql,/auth\.users/);
-  assert.match(sql,/public\.studio_admins/);
+  assert.equal(sql,'SELECT public.pp_studio_admin_allowed($1) AS allowed');
   assert.match(sql,/COUNT\(\*\)=1/);
   return {rows:[{allowed:true}]};
  };
