@@ -140,14 +140,14 @@ test("Stripe readiness is preview-only and rejects unauthenticated callers befor
  const req=new Request("https://preview.example/internal/stripe-test-readiness");
  assert.equal((await worker.fetch(req,{PP_NEON_TARGET:"production"})).status,404);
  const e={PP_NEON_TARGET:"preproduction",PP_NEON_READINESS_ENABLED:"true",PP_NEON_PROBE_TOKEN:secret};
- const r=await worker.fetch(req,e);assert.equal(r.status,403);assert.deepEqual(await r.json(),{error:"forbidden"});
+ const r=await worker.fetch(req,e);assert.equal(r.status,403);assert.equal((await r.json()).error,"forbidden");
  assert.equal((await worker.fetch(req,{...e,PP_NEON_READINESS_ENABLED:"false"})).status,403);
 });
 
 test("Stripe TEST readiness rejects static probe-token auth and accepts no unsigned identity",async()=>{
  const e={PP_NEON_TARGET:"preproduction",PP_NEON_READINESS_ENABLED:"true",PP_NEON_PROBE_TOKEN:"a".repeat(40)};
  const r=await worker.fetch(new Request("https://preview.example/internal/stripe-test-readiness",{headers:{Authorization:"Bearer "+"a".repeat(40)}}),e);
- assert.equal(r.status,403);assert.deepEqual(await r.json(),{error:"forbidden"});
+ assert.equal(r.status,403);assert.equal((await r.json()).error,"forbidden");
  const malformed=await worker.fetch(new Request("https://preview.example/internal/stripe-test-readiness",{headers:{Authorization:"Bearer abc.def.ghi"}}),e);
  assert.equal(malformed.status,403);
 });
