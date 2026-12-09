@@ -8,6 +8,7 @@ const NEON_HOSTS = {
   ]),
   preproduction: new Set([
     "ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech",
+    "ep-lucky-haze-be1p3uwe-pooler.c-9.us-east-2.aws.neon.tech",
   ]),
 };
 const encoder = new TextEncoder();
