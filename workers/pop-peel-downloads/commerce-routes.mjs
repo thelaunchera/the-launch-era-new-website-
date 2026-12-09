@@ -49,13 +49,13 @@ async function resendPaidOrder(env,{order_id,to,locale,html}){
   if(!liveCheckoutReady(env)||!/^[0-9a-f-]{36}$/i.test(order_id||"")||
     typeof to!=="string"||to.length>254||!/^\S+@\S+\.\S+$/.test(to)||
     typeof html!=="string"||!html||html.length>150000)throw Error("Unsafe delivery");
-  const result=await fetch("https://api.resend.com/emails",{
+  const result=await fetch(new Request("https://api.resend.com/emails",{
     method:"POST",
     headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pop-peel-purchase/"+order_id},
     body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",
       to:[to],subject:locale==="es"?"Tu pedido de Pop & Peel está listo":"Your Pop & Peel order is ready",html}),
-    signal:AbortSignal.timeout(8500)
-  });
+    redirect:"manual"
+  }));
   if(!result.ok)throw Error("Resend unavailable");
   const receipt=await result.json();
   if(!/^[A-Za-z0-9_-]{8,128}$/.test(receipt?.id||""))throw Error("Invalid delivery receipt");
