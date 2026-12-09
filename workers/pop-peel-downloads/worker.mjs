@@ -1,6 +1,6 @@
 import {handlePopPeelCommerce,handlePopPeelLiveWebhook} from './commerce-routes.mjs';
 import { handleBusinessSurprise } from './business-surprise-routes.mjs';
-import { neonReadiness, logNeonConnectivity, commercialR2Readiness } from './neon.mjs';
+import { neonReadiness, logNeonConnectivity, commercialR2Readiness, commercialProviderReadiness } from './neon.mjs';
 import { handleStripeTestWebhook } from './stripe-test-webhook.mjs';
 const enc = new TextEncoder();
 async function verifyGitHubActionsIdentity(token){
@@ -146,6 +146,7 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  if(url.pathname==="/internal/verify-import"&&request.method==="POST")return verifyImport(request,env,json);
  if(url.pathname==="/internal/neon-readiness"&&request.method==="GET")return neonReadiness(request,env,json);
  if(url.pathname==="/internal/commercial-r2-readiness"&&request.method==="GET")return commercialR2Readiness(request,env,json);
+ if(url.pathname==="/internal/commercial-provider-readiness"&&request.method==="GET")return commercialProviderReadiness(request,env,json);
  if(!["GET","HEAD"].includes(request.method)) return json({error:"method_not_allowed"},405);
  if(url.pathname==="/health"){
   try{await env.ASSETS.list({limit:1});return json({service:"Pop & Peel Studio",status:"online",storage:"connected"});}
