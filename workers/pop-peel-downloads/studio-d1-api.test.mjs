@@ -223,3 +223,22 @@ test("creative metadata listing is paginated, admin-only and excludes request/cu
  assert.equal((await blocked(new Request(url+"creative-resources",{headers:{Authorization:"Bearer invalid"}}),{...env(blockedDb),PP_STUDIO_D1_PREVIEW_ENABLED:"true"})).status,403);
  assert.equal(blockedDb.calls.length,0);
 });
+
+
+test("integration snapshots are brand-scoped, aggregate-only and isolate failures",async()=>{
+ const calls=[];
+ const database={prepare(sql){const entry={sql,args:[]};calls.push(entry);return {bind(...args){entry.args=args;return this;},async first(){if(sql.includes("pp_instagram_snapshot"))return {account:"popandpeelstudio",synced_at:"2026-12-08T12:00:00Z"};if(sql.includes("email_analytics_snapshot"))throw Error("fixture unavailable");if(sql.includes("studio_metricool_approvals"))return {total:12,queued:2};if(sql.includes("studio_metricool_posts"))return {total:8,scheduled:3,published:4,synced_at:"2026-12-08T12:00:00Z"};throw Error("unexpected query");}};}};
+ const handler=createStudioAdminD1Api({verifyAdmin:authorized});
+ const res=await handler(auth("integration-snapshots"),env(database));
+ assert.equal(res.status,200);
+ const result=await res.json();
+ assert.deepEqual(result.approvals,{data:{total:12,queued:2},error:false});
+ assert.deepEqual(result.posts,{data:{total:8,scheduled:3,published:4,synced_at:"2026-12-08T12:00:00Z"},error:false});
+ assert.equal(result.instagram.data.account,"popandpeelstudio");
+ assert.deepEqual(result.resend,{data:null,error:true});
+ assert.deepEqual(calls.map(x=>x.args),[["popandpeelstudio"],[],["pop_and_peel"],["pop_and_peel"]]);
+ assert.ok(calls.every(x=>x.sql.startsWith("SELECT")&&!x.sql.includes("SELECT *")));
+ const denied=createStudioAdminD1Api({verifyAdmin:async()=>false});
+ assert.equal((await denied(auth("integration-snapshots"),env(database))).status,403);
+ assert.equal(calls.length,4);
+});
