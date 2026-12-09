@@ -24,6 +24,7 @@ crons = ["17 8 * * *"]
 [vars]
 PP_BUSINESS_SURPRISE_ENABLED = "true"
 PP_NEON_TARGET = "production"
+PP_NEON_READINESS_ENABLED = "true"
 
 # Preview bindings deliberately omit R2, production routes and cron.
 [previews]
