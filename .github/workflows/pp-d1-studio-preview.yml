@@ -194,3 +194,15 @@ jobs:
             exit 1
           fi
           echo "Studio API browser client asset published."
+          header=$(mktemp)
+          trap 'rm -f "$body" "$header"' EXIT
+          cors_status=$(curl --silent --show-error --max-time 20 --request OPTIONS --output "$body" --dump-header "$header" --write-out '%{http_code}' \
+            -H 'Origin: https://qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev' \
+            -H 'Access-Control-Request-Method: GET' \
+            -H 'Access-Control-Request-Headers: Authorization' \
+            'https://qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev/studio/api/v1/setting?key=pp_calendar_probe')
+          if [[ "$cors_status" != "204" ]] || ! grep -Fiq 'access-control-allow-origin: https://qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev' "$header"; then
+            echo "::error::Existing D1 Worker Preview has not allowed the verified website Preview Origin (HTTP $cors_status). Check pop-peel-downloads Workers Builds before claiming authenticated browser QA."
+            exit 1
+          fi
+          echo "D1 Preview CORS is enabled for the exact isolated website Worker host."
