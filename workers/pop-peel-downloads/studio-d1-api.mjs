@@ -228,6 +228,17 @@ export function createStudioAdminD1Api({fetchImpl=defaultFetch,verifyAdmin=authe
         if(!verified||verified.product!==product||verified.language!==language||verified.title!==title||verified.source_url!==source||verified.cover_url!==cover||verified.email_template_id!==(template||null)||Number(verified.published)!==Number(published)||Number(verified.archived)!==Number(archived))throw Error("creative_write_unverified");
         return response({ok:true,item:verified},200,cors);
       }
+      if(route==="integration-snapshots"&&request.method==="GET"){
+        const statements=[
+          db.prepare("SELECT account,synced_at FROM pp_instagram_snapshot WHERE account=? ORDER BY synced_at DESC LIMIT 1").bind("popandpeelstudio"),
+          db.prepare("SELECT synced_at FROM email_analytics_snapshot WHERE id=1 LIMIT 1"),
+          db.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN notion_sync_status='queued' THEN 1 ELSE 0 END),0) AS queued FROM studio_metricool_approvals WHERE brand_key=?").bind("pop_and_peel"),
+          db.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN status='Scheduled' THEN 1 ELSE 0 END),0) AS scheduled, COALESCE(SUM(CASE WHEN status='Published' THEN 1 ELSE 0 END),0) AS published, MAX(synced_at) AS synced_at FROM studio_metricool_posts WHERE brand_key=?").bind("pop_and_peel")
+        ];
+        const result=await Promise.allSettled(statements.map(statement=>statement.first()));
+        const part=r=>r.status==="fulfilled"?{data:r.value,error:false}:{data:null,error:true};
+        return response({instagram:part(result[0]),resend:part(result[1]),approvals:part(result[2]),posts:part(result[3])},200,cors);
+      }
       if(route==="summaries"&&request.method==="GET"){
         const tables=["pp_instagram_snapshot","email_analytics_snapshot"];
         const results=await db.batch(tables.map(table=>db.prepare("SELECT * FROM "+table+" ORDER BY synced_at DESC LIMIT 1")));
