@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { validatePopPeelNeonUrl } from "./neon.mjs";
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const config = join(dir, "wrangler.preview.json");
@@ -14,6 +15,21 @@ if (pkg.version !== "4.135.0" || !existsSync(entry)) throw new Error("Wrong Wran
 const bin = join(dir, "node_modules/wrangler", typeof pkg.bin === "string" ? pkg.bin : pkg.bin.wrangler);
 const check = process.argv.includes("--check");
 if (process.argv.slice(2).some(a => a !== "--check")) throw new Error("Unexpected argument");
+// Build secrets and runtime bindings are distinct. Never serialize a database URL
+// into Wrangler vars, command arguments, source, or build logs.
+if (!check) {
+  const credential = process.env.PP_NEON_DATABASE_URL;
+  if (credential !== undefined) {
+    try { validatePopPeelNeonUrl(credential, "preproduction"); }
+    catch (error) {
+      const code = typeof error?.configCode === "string" && /^config_[a-z_]+$/.test(error.configCode) ? error.configCode : "configuration_error";
+      throw new Error("Preview build credential rejected: " + code);
+    }
+    console.log("Preview build credential format validated; runtime binding still requires authenticated readiness.");
+  } else {
+    console.log("Preview build credential not supplied; using Cloudflare-managed runtime binding only.");
+  }
+}
 console.log("Preview only: " + config + "; entry: " + entry + "; Wrangler: " + pkg.version);
 const args = [bin, "preview", "--config", config];
 if (check) args.push("--help");
