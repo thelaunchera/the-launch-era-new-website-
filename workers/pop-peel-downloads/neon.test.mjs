@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
 import {createPopPeelNeonQuery, logNeonConnectivity, neonReadiness, validatePopPeelNeonUrl} from "./neon.mjs";
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
-const url = "postgresql://pp_worker:fixture-password@ep-mute-hall-be5h4hlz-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require";
+const url = "postgresql://pp_worker:fixture-password@ep-mute-hall-be5h4hlz.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require";
 const previewUrl = "postgresql://pp_worker:fixture-password@ep-lucky-haze-be1p3uwe.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require";
 const token = "fixture-token-stronger-than-thirty-two-characters";
 const reply=(body,status)=>Response.json(body,{status});
@@ -14,7 +14,8 @@ test("Neon production URL is pinned to Pop & Peel production only",()=>{
   assert.equal(validatePopPeelNeonUrl(url),url);
   for (const malformed of [
     "", "https://example.com/", "postgresql://test:pass@other.neon.tech/neondb?sslmode=require",
-    url.replace("ep-mute-hall-be5h4hlz-pooler","ep-slg-production-pooler"),
+    url.replace("ep-mute-hall-be5h4hlz","ep-slg-production"),
+    url.replace("ep-mute-hall-be5h4hlz.c-9","ep-mute-hall-be5h4hlz-pooler.c-9"),
     url.replace("/neondb","/gym"), url.replace("sslmode=require","sslmode=disable"),
     url.replace("fixture-password",""),url+"#anything"
   ]) assert.throws(()=>validatePopPeelNeonUrl(malformed));
@@ -115,4 +116,15 @@ test("production detail header requires authentication and reports only fixed co
  assert.equal(calls,0);
  const failed=await neonReadiness(detailed(token),env,reply,{neonFactory:()=>({query:async()=>{throw Object.assign(Error("private-fixture"),{code:"28P01"});}})});
  assert.deepEqual(await failed.json(),{service:"pop-peel",database:"unavailable",diagnostic:"authentication_error"});
+});
+
+
+test("nested driver errors are classified without leaking private messages",async()=>{
+ const cases=[["28P01","authentication_error"],["42501","permission_error"],["ENOTFOUND","connection_error"],["ETIMEDOUT","connection_error"],["UNKNOWN","connection_or_driver_error"]];
+ for(const [code,expected] of cases){
+  const logs=[];
+  const nested=Object.assign(new Error("private fixture"),{code});
+  await logNeonConnectivity(env,{log:v=>logs.push(v),neonFactory:()=>({query:async()=>{throw Object.assign(new Error("private wrapper"),{sourceError:nested});}})});
+  assert.deepEqual(logs,["pp_neon_connectivity: "+expected]);
+ }
 });
