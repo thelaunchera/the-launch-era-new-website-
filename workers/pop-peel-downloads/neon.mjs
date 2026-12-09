@@ -169,14 +169,24 @@ export async function commercialProviderReadiness(request,env,json) {
   if(env?.PP_NEON_TARGET!=="production" || env?.PP_NEON_READINESS_ENABLED!=="true")return json({error:"not_found"},404);
   if(!await sameToken(request.headers.get("Authorization")?.replace(/^Bearer /,"")||"",env.PP_NEON_PROBE_TOKEN))return json({error:"forbidden"},403);
   const checks={stripe:false,webhook_endpoint:false,webhook_secret_present:/^whsec_/.test(env.STRIPE_WEBHOOK_SECRET||""),resend:false,download_signing:typeof env.DOWNLOAD_SIGNING_SECRET==="string"&&env.DOWNLOAD_SIGNING_SECRET.length>=32};
-  const diagnostic={stripe_key_present:typeof env.STRIPE_LIVE_SECRET_KEY==="string"&&env.STRIPE_LIVE_SECRET_KEY.length>0,stripe_key_live_format:/^sk_live_/.test(env.STRIPE_LIVE_SECRET_KEY||""),resend_key_present:typeof env.RESEND_API_KEY==="string"&&env.RESEND_API_KEY.length>0,resend_key_format:/^re_/.test(env.RESEND_API_KEY||""),stripe_http:0,webhook_http:0,resend_http:0,stripe_account_matches:false,stripe_charges_enabled:false,stripe_failure:"none",resend_failure:"none"};
+  const diagnostic={stripe_key_present:typeof env.STRIPE_LIVE_SECRET_KEY==="string"&&env.STRIPE_LIVE_SECRET_KEY.length>0,stripe_key_live_format:/^sk_live_/.test(env.STRIPE_LIVE_SECRET_KEY||""),resend_key_present:typeof env.RESEND_API_KEY==="string"&&env.RESEND_API_KEY.length>0,resend_key_format:/^re_/.test(env.RESEND_API_KEY||""),stripe_http:0,webhook_http:0,resend_http:0,stripe_account_matches:false,stripe_charges_enabled:false,stripe_failure:"none",resend_failure:"none",probe_revision:3,stripe_key_whitespace:/\s/.test(env.STRIPE_LIVE_SECRET_KEY||""),resend_key_whitespace:/\s/.test(env.RESEND_API_KEY||"")};
   const get=async(url,key)=>{
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),15000);
-    try{return await fetch(url,{headers:{Authorization:"Bearer "+key},redirect:"error",signal:controller.signal});}
+    try{const headers=new Headers();headers.set("Authorization","Bearer "+key.trim());return await globalThis.fetch(url,{headers,redirect:"error",signal:controller.signal});}
     finally{clearTimeout(timer);}
   };
-  const safeError=e=>e?.name==="AbortError"?"timeout":e?.name==="TypeError"?"transport_or_runtime":"other";
+  const safeError=e=>{
+    const m=String(e?.message||"");
+    if(/illegal invocation/i.test(m))return "illegal_invocation";
+    if(/header|invalid character|byte.?string|latin.?1/i.test(m))return "invalid_header";
+    if(/subrequest|limit/i.test(m))return "subrequest_limit";
+    if(/dns|resolve/i.test(m))return "dns";
+    if(/tls|ssl|certificate/i.test(m))return "tls";
+    if(e?.name==="AbortError")return "timeout";
+    if(e?.name==="TypeError")return "transport_or_runtime";
+    return "other";
+  };
   if(/^sk_live_/.test(env.STRIPE_LIVE_SECRET_KEY||"")){
     try {
       const account=await get("https://api.stripe.com/v1/account",env.STRIPE_LIVE_SECRET_KEY);
