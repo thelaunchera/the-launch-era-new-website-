@@ -71,6 +71,9 @@ jobs:
           if [ "$status" = 403 ]; then jq -r '.reason // "reason_unavailable"' "$response"; fi
           jq -r '(.missing // [])[] | select(.=="commerce_mode" or .=="staging_database" or .=="staging_webhook" or .=="stripe_test_signing_secret")' "$response" 2>/dev/null || true
           jq -r '.diagnostic // empty | select(IN("missing_binding","configuration_error","config_target","config_format","config_protocol","config_host","config_user","config_port","config_database","config_password_missing","config_tls","config_fragment","authentication_error","permission_error","database_not_found","identity_mismatch","connection_error","connection_or_driver_error"))' "$response" 2>/dev/null || true
+          if [ "$status" != 200 ]; then
+            jq -c '{keys:(keys|map(select(IN("error","service","database","configuration","missing","diagnostic","reason")))),legacy_preview_storage:(.error=="preview_storage_disabled"),diagnostic_present:has("diagnostic"),missing_present:has("missing")}' "$response" 2>/dev/null || echo "Non-JSON readiness response"
+          fi
           [ "$status" = 200 ]
           jq -e '.database=="connected" and .configuration=="ready" and .missing==[]' "$response" >/dev/null
           echo "PASS: authenticated configuration readiness; signed delivery not yet certified"
