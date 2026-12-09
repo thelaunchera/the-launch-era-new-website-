@@ -2354,3 +2354,9 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 
 ## 2026-12-09 — Pop & Peel production commerce integration
 Mounted existing commerce router and signed LIVE webhook on pop-peel-downloads, preserving /surprise/claim and /download. LIVE release gates remain unchanged; deployment and provider QA pending.
+
+
+## 2026-12-09 — Pop & Peel Worker build omitted Neon tests
+- **Observed:** Owner-provided Cloudflare Workers Builds log showed the configured build command still ran only `node --test test.mjs` and reported 13 passing tests; it did not invoke `neon.test.mjs`, despite the requested dashboard command update.
+- **Correction:** `workers/pop-peel-downloads/test.mjs` imports `./neon.test.mjs` so the existing build command executes both test suites even if the dashboard override remains stale. The intended dashboard command remains `node --test test.mjs neon.test.mjs`.
+- **Verification required:** Next Cloudflare build must show Neon test cases and zero failures. This is unit-test coverage only, not proof of live Neon connectivity. Do not change production credentials or activate checkout based on this test run alone.
