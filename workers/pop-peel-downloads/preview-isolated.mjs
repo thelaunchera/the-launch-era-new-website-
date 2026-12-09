@@ -25,3 +25,5 @@ process.exitCode = result.status ?? 1;
 // Rebuild after updating the individual Preview command.
 
 // Rebuild isolated Preview after owner refreshed existing Neon binding (2026-12-09).
+
+// Rebuild after owner enabled Preview URLs (2026-12-09).
