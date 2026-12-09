@@ -128,7 +128,8 @@
 <script>
 'use strict';
 const PP_STUDIO_D1_PAGES_PREVIEW='qa-pp-d1-inventory-20261208.the-launch-era-new-website.pages.dev';
-if(location.hostname===PP_STUDIO_D1_PAGES_PREVIEW){
+const PP_STUDIO_D1_WORKER_PREVIEW='qa-pp-d1-inventory-20261208-the-launch-era-new-website.thelaunchera.workers.dev';
+if(location.hostname===PP_STUDIO_D1_PAGES_PREVIEW||location.hostname===PP_STUDIO_D1_WORKER_PREVIEW){
  window.PP_STUDIO_D1_API_BASE='https://qa-pp-d1-inventory-20261208-pop-peel-downloads.thelaunchera.workers.dev/studio/api/v1/';
 }else{window.PP_STUDIO_D1_API_BASE='';}
 const URL_API='https://ulmjngflopipcradglno.supabase.co',KEY='sb_publishable_e-XpnRQoCN0smH3mWH4oyQ_sFIdh_9u';
