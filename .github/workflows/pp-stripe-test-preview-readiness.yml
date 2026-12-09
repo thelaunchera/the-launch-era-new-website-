@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [integrate/pp-stripe-test-existing-worker-20261208]
-    paths: ['.github/workflows/pp-stripe-test-preview-readiness.yml']
+    paths: ['.github/workflows/pp-stripe-test-preview-readiness.yml', 'workers/pop-peel-downloads/**']
 permissions:
   contents: read
   id-token: write
