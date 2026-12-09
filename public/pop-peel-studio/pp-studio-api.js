@@ -22,7 +22,7 @@
     const res=await fetch(url,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'});
     if(!res.ok){
       const data=await res.json().catch(()=>null);
-      const reasons={studio_d1_preview_disabled:'Configuración D1 no disponible',admin_identity_unavailable:'Validación de identidad administrativa no disponible',studio_d1_unavailable:'Consulta D1 no disponible',admin_authorization_required:'Permiso administrativo requerido'};
+      const reasons={studio_d1_preview_disabled:'Configuración D1 no disponible',admin_identity_unavailable:'Validación de identidad administrativa no disponible',admin_neon_configuration:'Configuración de conexión Neon no disponible',admin_neon_query:'Consulta de autorización Neon no disponible',admin_identity_provider:'Proveedor de identidad Supabase no disponible',studio_d1_unavailable:'Consulta D1 no disponible',admin_authorization_required:'Permiso administrativo requerido'};
       const reason=reasons[data?.error]||'Solicitud no completada';
       throw Error('Studio D1 API '+res.status+' — '+reason);
     }
