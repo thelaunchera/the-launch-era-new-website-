@@ -2378,3 +2378,6 @@ Date | Tenant(s) impacted | actual steps | expected vs observed URL/state | file
 ## 2026-12-08 — Internal Worker Neon connectivity diagnostic (QA pending)
 - Existing scheduled invocation now runs a separate read-only identity query using the existing Neon binding; logs only connected/unavailable. No new route, cron, R2 operation or payment action. Existing cleanup remains unchanged.
 - Runtime verification requires deployed Worker logs; unit tests use injected fixtures and do not certify live connectivity. Preview deployment remains blocked until R2 isolation is verified. Coordinate worker.mjs with PR #996 before merge.
+
+## 2026-12-08 — Studio preview opens storefront instead of private Studio
+- Owner reported incorrect destination. Source inspection found missing Studio exclusions in `public/_routes.json` and no explicit Studio copy in the static build guard. Added both exclusions, original directory copy and build assertions; no UI/auth/commerce changes. This is a proposed fix, not a verified deployment. QA and direct browser route verification pending.

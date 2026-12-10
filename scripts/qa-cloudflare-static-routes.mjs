@@ -41,3 +41,14 @@ for (const root of roots) {
  runInNewContext(code,{location:{search:"?source=legacy",hash:"#synthetic",replace:value=>{destination=value;}}});
  assert.equal(destination,"https://gym.thelaunchera.com/eating/?source=legacy#synthetic");
 }
+
+// The private Studio must never be swallowed by the storefront SSR fallback.
+for (const root of roots) {
+ const routes=JSON.parse(await readFile(resolve(root,"_routes.json"),"utf8"));
+ assert.ok(routes.exclude.includes("/pop-peel-studio"));
+ assert.ok(routes.exclude.includes("/pop-peel-studio/*"));
+ const studio=await readFile(resolve(root,"pop-peel-studio/index.html"),"utf8");
+ assert.ok(studio.includes("<title>Pop &amp; Peel | Private Studio</title>"));
+ assert.ok(studio.includes('id="loginform"'));
+ for(const asset of ["pp-studio-api.js","games-manager.js","creative-freebies.js","business-tools.js"]) await access(resolve(root,"pop-peel-studio",asset));
+}

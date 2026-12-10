@@ -34,6 +34,9 @@ for (const outputRoot of outputRoots) {
   for (const relativePath of ["email-preferences/index.html","eating/index.html","command-center/vendor/supabase-js-v2.57.0.umd.js"]) await readFile(resolve(outputRoot, relativePath));
   if (!deployedHtml.includes("<title>The Sticker Quest")) throw new Error(`Sticker Quest HTML verification failed in ${outputRoot}.`);
   const routes = JSON.parse(deployedRoutes);
+  if (!routes.exclude?.includes("/pop-peel-studio") || !routes.exclude?.includes("/pop-peel-studio/*")) throw new Error(`Private Studio static route exclusions missing in ${outputRoot}.`);
+  const studioHtml = await readFile(resolve(outputRoot, "pop-peel-studio/index.html"), "utf8");
+  if (!studioHtml.includes("<title>Pop &amp; Peel | Private Studio</title>") || !studioHtml.includes("id=\"loginform\"")) throw new Error(`Private Studio HTML verification failed in ${outputRoot}.`);
   if (!routes.exclude?.includes("/play/*")) throw new Error(`Cloudflare static route exclusion is missing in ${outputRoot}.`);
   const studio = await readFile(resolve(outputRoot, "pop-peel-studio/index.html"), "utf8");
   if (!studio.includes("PP_STUDIO_D1_PAGES_PREVIEW") || !routes.exclude?.includes("/pop-peel-studio") || !routes.exclude?.includes("/pop-peel-studio/*")) throw new Error(`Studio static route verification failed in ${outputRoot}`);
