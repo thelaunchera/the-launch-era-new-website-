@@ -147,6 +147,29 @@ export async function handleStudioStickerUpload(request,env,{authorize=authentic
 
 
 // Protected library reads use the same verified Neon identity as uploads and prices.
+export async function verifyStudioReviewOriginal(env,source,publicId){
+ if(!source||source.public_id!==publicId||!/^originals\/(?:catalog\/[a-zA-Z0-9_-]+|recovered-lab\/[a-f0-9]{64})\.png$/.test(source.r2_key)||! /^[a-f0-9]{64}$/.test(source.sha256)||!Number.isSafeInteger(source.size)||source.size<33||source.size>40*1024*1024)return null;
+ const obj=await env.ASSETS.get(source.r2_key);
+ if(!obj)return null;
+ if(obj.size!==source.size){await obj.body?.cancel();return null;}
+ const bytes=await obj.arrayBuffer();
+ if(bytes.byteLength!==source.size||hex(await crypto.subtle.digest("SHA-256",bytes))!==source.sha256)return null;
+ const v=new DataView(bytes);
+ if(v.getUint32(0)!==0x89504e47||v.getUint32(4)!==0x0d0a1a0a||v.getUint32(8)!==13||v.getUint32(12)!==0x49484452)return null;
+ const width=v.getUint32(16),height=v.getUint32(20);
+ if(!width||!height||width*height>16000000||width>8192||height>8192)return null;
+ const {renderPreview}=await import("./preview.mjs");
+ let jpg;try{jpg=renderPreview(new Uint8Array(bytes),width,height);}catch{return null;}
+ const key="previews/catalog-r2/v5/thumb/"+publicId+".jpg";
+ await env.ASSETS.put(key,jpg,{httpMetadata:{contentType:"image/jpeg",cacheControl:"private, no-store"}});
+ const saved=await env.ASSETS.get(key);
+ if(!saved)return null;
+ if(saved.size!==jpg.byteLength||saved.httpMetadata?.contentType!=="image/jpeg"){await saved.body?.cancel();return null;}
+ const readback=await saved.arrayBuffer();
+ if(hex(await crypto.subtle.digest("SHA-256",readback))!==hex(await crypto.subtle.digest("SHA-256",jpg)))return null;
+ return {r2_key:source.r2_key,sha256:source.sha256,size:source.size,preview_qa:"passed",preview_key:key};
+}
+
 export async function handleStudioLibrary(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery}={}){
  const url=new URL(request.url);
  if(url.pathname!=="/studio/api/v1/library")return null;
@@ -168,6 +191,22 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    const reader=request.body.getReader(),buffer=new Uint8Array(8192);let length=0;
    try{while(true){const {done,value}=await reader.read();if(done)break;if(length+value.byteLength>buffer.length){await reader.cancel();return json({error:"body_too_large"},413);}buffer.set(value,length);length+=value.byteLength;}}finally{reader.releaseLock();}
    let b;try{b=JSON.parse(new TextDecoder().decode(buffer.subarray(0,length)));}catch{return json({error:"invalid_json"},400);}
+   if(b?.kind==="commercial_review"){
+    const states=["pending","qualified","archived"];
+    if(typeof b.public_id!=="string"||b.public_id.length<1||b.public_id.length>200||!states.includes(b.previous)||!states.includes(b.target)||Object.keys(b).some(k=>!["kind","public_id","previous","target"].includes(k)))return json({error:"invalid_review"},400);
+    const q=queryFactory(env);let receipt=null;
+    if(b.target==="qualified"){
+     if(!env.ASSETS||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(b.public_id))return json({error:"physical_review_required"},422);
+     const lookup=await q("select public.pp_studio_commercial_review_source($1::uuid,$2::text,$3::text) as data",[subject,b.public_id,b.previous]);
+     const value=lookup.rows?.[0]?.data,source=typeof value==="string"?JSON.parse(value):value;
+     receipt=await verifyStudioReviewOriginal(env,source,b.public_id);
+     if(!receipt)return json({error:"physical_review_failed"},422);
+    }
+    const result=await q("select public.pp_studio_commercial_review($1::uuid,$2::text,$3::text,$4::text,$5::jsonb) as data",[subject,b.public_id,b.previous,b.target,receipt===null?null:JSON.stringify(receipt)]);
+    const value=result.rows?.[0]?.data,row=typeof value==="string"?JSON.parse(value):value;
+    if(!row||row.public_id!==b.public_id||row.review_state!==b.target||row.published!==(b.target==="qualified")||row.sale_enabled!==(b.target==="qualified"))return json({error:"write_unverified"},503);
+    return json({ok:true,row});
+   }
    const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
    if(!b||!["collections","shop_categories","stickers"].includes(b.kind)||(b.id!=null&&!uuid.test(b.id))||(b.kind==="shop_categories"&&b.id!=null)||!b.values||typeof b.values!=="object"||Array.isArray(b.values))return json({error:"invalid_values"},400);
    if(b.kind==="stickers"&&!uuid.test(b.id||""))return json({error:"invalid_values"},400);
