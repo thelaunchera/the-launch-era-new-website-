@@ -16,7 +16,7 @@ assert.match(html,/promoQuote\?\.total_cents===0/);
 const worker=readFileSync("workers/pop-peel-downloads/commerce-routes.mjs","utf8");
 assert.match(worker,/function freeCheckoutReady\(env\)/);
 assert.match(worker,/PP_FREE_CHECKOUT_ENABLED==="true"/);
-assert.match(worker,/if\(path==="/commerce\/free-checkout"\)/);
+assert.ok(worker.includes('if(path==="/commerce/free-checkout"){'));
 assert.match(worker,/adapter\.redeemFree\(s\)/);
 assert.match(worker,/resendFreeOrder\(env,order\)/);
 assert.match(worker,/Idempotency-Key":"pop-peel-free\//);
