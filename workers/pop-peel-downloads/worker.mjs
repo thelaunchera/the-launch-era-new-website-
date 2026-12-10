@@ -493,6 +493,7 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  const studioOriginal=await handleStudioPrivateOriginal(request,env);if(studioOriginal)return studioOriginal;
  const studioLibrary=await handleStudioLibrary(request,env);if(studioLibrary)return studioLibrary;
  const publicPreview=await handlePublicPreview(request,env);if(publicPreview)return publicPreview;
+ // Commercial card metadata and pinned artwork are handled before generic private downloads.
  const commerce=await handlePopPeelCommerce(request,env);
  if(commerce)return commerce;
  if(url.pathname==='/stripe/webhook')return env.PP_NEON_TARGET==='production'?handlePopPeelLiveWebhook(request,env):handleStripeTestWebhook(request,env);
