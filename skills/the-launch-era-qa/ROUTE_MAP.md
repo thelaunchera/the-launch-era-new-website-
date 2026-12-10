@@ -2143,3 +2143,7 @@ Mounted existing commerce router and signed LIVE webhook on pop-peel-downloads, 
 
 ## 2026-12-09 — Commercial R2 namespace reconciliation
 Production Neon read-only audit: 1186 eligible stickers; 963 catalog and 223 recovered-lab originals; all have verified ledger records, positive size and SHA-256. SQL and Worker previously rejected recovered-lab. Candidate allows exact recovered-lab SHA-256 PNG paths while preserving paid order, token, revocation, verified ledger and unique asset checks. No object copies, no production writes. Physical R2 checks and release flags remain pending.
+
+
+## 2026-12-10 — Card Club automatic bilingual draft previews (QA pending)
+- Private Studio route `/pop-peel-studio/` → Card Club · Crear tarjetas: select original EN and ES only. The browser derives two bounded JPEG previews before posting the same four-file multipart contract to the existing authenticated Worker `/studio/api/v1/card-draft-upload`. The publish endpoint, private R2 keys, receipt/hash checks and Neon readback are unchanged. No new public route.
