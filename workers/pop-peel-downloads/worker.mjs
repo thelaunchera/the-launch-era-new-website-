@@ -169,10 +169,12 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    try{while(true){const {done,value}=await reader.read();if(done)break;if(length+value.byteLength>buffer.length){await reader.cancel();return json({error:"body_too_large"},413);}buffer.set(value,length);length+=value.byteLength;}}finally{reader.releaseLock();}
    let b;try{b=JSON.parse(new TextDecoder().decode(buffer.subarray(0,length)));}catch{return json({error:"invalid_json"},400);}
    const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
-   if(!b||!["collections","shop_categories"].includes(b.kind)||(b.id!=null&&!uuid.test(b.id))||(b.kind==="shop_categories"&&b.id!=null)||!b.values||typeof b.values!=="object"||Array.isArray(b.values))return json({error:"invalid_values"},400);
-   const q=queryFactory(env),r=await q("select public.pp_studio_library_collection_write($1::uuid,$2::text,$3::uuid,$4::jsonb) as data",[subject,b.kind,b.id??null,JSON.stringify(b.values)]);
+   if(!b||!["collections","shop_categories","stickers"].includes(b.kind)||(b.id!=null&&!uuid.test(b.id))||(b.kind==="shop_categories"&&b.id!=null)||!b.values||typeof b.values!=="object"||Array.isArray(b.values))return json({error:"invalid_values"},400);
+   if(b.kind==="stickers"&&!uuid.test(b.id||""))return json({error:"invalid_values"},400);
+   const q=queryFactory(env);
+   const r=b.kind==="stickers"?await q("select public.pp_studio_sticker_edit($1::uuid,$2::uuid,$3::jsonb) as data",[subject,b.id,JSON.stringify(b.values)]):await q("select public.pp_studio_library_collection_write($1::uuid,$2::text,$3::uuid,$4::jsonb) as data",[subject,b.kind,b.id??null,JSON.stringify(b.values)]);
    const data=r.rows?.[0]?.data,row=typeof data==="string"?JSON.parse(data):data;
-   if(!row||row.slug!==String(b.values.slug||"").trim()||(b.kind==="collections"&&(!uuid.test(row.id||"")||(b.id&&row.id!==b.id))))return json({error:"write_unverified"},503);
+   if(!row||(b.kind==="stickers"?row.id!==b.id:row.slug!==String(b.values.slug||"").trim()||(b.kind==="collections"&&(!uuid.test(row.id||"")||(b.id&&row.id!==b.id)))))return json({error:"write_unverified"},503);
    return json({ok:true,row});
   }
   const kind=url.searchParams.get("kind"),offsetText=url.searchParams.get("offset")??"0",limitText=url.searchParams.get("limit")??"500";
