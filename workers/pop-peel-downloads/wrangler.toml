@@ -34,10 +34,10 @@ PP_NEON_AUTH_JWKS_URL = "https://ep-mute-hall-be5h4hlz.neonauth.c-9.us-east-2.aw
 PP_PUBLIC_CATALOG_ENABLED = "true"
 PP_COMMERCE_MODE = "LIVE"
 PP_LIVE_ORIGIN = "https://thelaunchera.com"
-# Keep payment and delivery gates closed until runtime readiness is certified.
-PP_LIVE_CHECKOUT_ENABLED = "false"
-PP_LIVE_WEBHOOK_ENABLED = "false"
-PP_DELIVERY_R2_READY = "false"
+# LIVE enablement remains fail-closed in commerce-routes.mjs: production Neon, Stripe LIVE credentials, signed webhook, Resend, R2 and download signing are all required. Mixed-product delivery stays disabled.
+PP_LIVE_CHECKOUT_ENABLED = "true"
+PP_LIVE_WEBHOOK_ENABLED = "true"
+PP_DELIVERY_R2_READY = "true"
 PP_DELIVERY_MIXED_READY = "false"
 
 # Preview bindings deliberately omit R2, production routes and cron.
