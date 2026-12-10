@@ -55,6 +55,12 @@ export function createNeonAdapter(query) {
       const r=await query("select public."+fn+"($1::text,$2::uuid,$3::text,$4::text,$5::integer,$6::text,$7::text) as result",[event_id,order_id,session_id,payment_intent,amount_total,currency,email]);
       const v=r.rows[0]?.result;return typeof v==="string"?JSON.parse(v):v;
     },
+    async revokeRefund({event_id,payment_intent}) {
+      if(!/^evt_[A-Za-z0-9]+$/.test(event_id||"")||!/^pi_[A-Za-z0-9]+$/.test(payment_intent||""))throw Error("Invalid refund event");
+      const r=await query("select public.pp_revoke_verified_refund($1::text,$2::text) as result",[event_id,payment_intent]);
+      const v=r.rows[0]?.result;
+      return typeof v==="string"?JSON.parse(v):v;
+    },
     async finish({order_id,message_id}) {
       const r=await query("select public.pp_finish_verified_live_delivery($1::uuid,$2::text) as finished",[order_id,message_id]);
       return [true,"true","t"].includes(r.rows[0]?.finished);

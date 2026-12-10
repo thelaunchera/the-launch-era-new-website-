@@ -1,3 +1,10 @@
+## 2026-12-08 — Stripe full-refund access revocation permission blocker
+
+- **Found:** `pp_worker` could not execute the existing `shop_make_revoke_refund` because it is SECURITY INVOKER and the role intentionally has no direct `orders` table privileges. The first non-mutating unmatched-order probe returned SQLSTATE 42501; no order was changed.
+- **Prepared and tested:** narrow `public.pp_revoke_verified_refund(text,text)` SECURITY DEFINER SQL wrapper, fixed search_path, strict Stripe event/payment-intent identifier validation, PUBLIC execute revoked, EXECUTE granted only to `pp_worker`. Tested on a temporary Neon branch: function ran under `pp_worker`, returned `matched=false` for an unmatched fixture, and ACL checks confirmed `pp_worker=true`, PUBLIC=false. Temporary branch discarded.
+- **Code candidate:** signed LIVE `charge.refunded` event handler revokes access only for full refunds; partial refunds, TEST events, malformed events and unrelated charges cannot revoke. Callback failures return 503 for Stripe retry. Unit tests added.
+- **Update:** PR #1015 comment 7534143867 records production migration applied and least-privilege probe passed. Keep LIVE webhook disabled until runtime QA passes.
+
 ## 2026-12-08 — Replace brittle shared Preview probe secret with GitHub OIDC (PR #1007)
 - Root cause: Worker rejects the static bearer probe token with HTTP 403 even though Cloudflare token and Preview metadata are valid; GitHub secret and Preview binding can drift and Preview secret management API is not reliably accessible.
 - Durable change: `/internal/stripe-test-readiness` authenticates GitHub Actions OIDC JWT, verifies RS256 signature against GitHub's published JWKS and pins issuer, audience, repository, branch and workflow path. GitHub workflow requests OIDC token with `id-token: write`; no shared `PP_NEON_PROBE_TOKEN` copy or Preview secret update is required for this diagnostic.

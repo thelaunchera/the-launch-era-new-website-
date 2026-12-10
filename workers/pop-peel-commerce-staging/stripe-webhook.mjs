@@ -14,7 +14,7 @@ export async function verifyStripeSignature(raw,header,secret,now=Math.floor(Dat
   for(const sig of sigs){if(await crypto.subtle.verify("HMAC",key,hexBytes(sig),payload))return true;}
   return false;
 }
-export function createStripeWebhook({confirm,finish,sendEmail,secret,now,live=true}){
+export function createStripeWebhook({confirm,finish,sendEmail,revokeRefund,secret,now,live=true}){
   return async request=>{
     if(request.method!=="POST")return json({error:"Method not allowed"},405);
     try{
@@ -22,6 +22,20 @@ export function createStripeWebhook({confirm,finish,sendEmail,secret,now,live=tr
       if(raw.length>131072)return json({error:"Payload too large"},413);
       if(!await verifyStripeSignature(raw,request.headers.get("Stripe-Signature"),secret,now?.()))return json({error:"Invalid signature"},400);
       const event=JSON.parse(raw);
+      if(typeof live!=="boolean"||event.livemode!==live)return json({error:"Wrong event mode"},422);
+      if(event.type==="charge.refunded"){
+        const charge=event.data?.object;
+        if(!live||!charge||charge.object!=="charge"||charge.livemode!==true||
+           !/^evt_[A-Za-z0-9]+$/.test(event.id||"")||!/^ch_[A-Za-z0-9]+$/.test(charge.id||"")||
+           !/^pi_[A-Za-z0-9]+$/.test(charge.payment_intent||"")||
+           charge.currency!=="usd"||!Number.isSafeInteger(charge.amount)||charge.amount<89||
+           !Number.isSafeInteger(charge.amount_refunded)||charge.amount_refunded!==charge.amount||
+           charge.refunded!==true)return json({received:true,ignored:true},200);
+        if(typeof revokeRefund!=="function")return json({error:"Refund revocation unavailable"},503);
+        const revoked=await revokeRefund({event_id:event.id,payment_intent:charge.payment_intent});
+        if(!revoked||typeof revoked.matched!=="boolean")return json({error:"Refund revocation pending"},503);
+        return json({received:true,refund:revoked.matched?"access_revoked":"no_matching_order"},200);
+      }
       if(!["checkout.session.completed","checkout.session.async_payment_succeeded"].includes(event.type))return json({received:true,ignored:true},200);
       const s=event.data?.object;
       if(typeof live!=="boolean"||event.livemode!==live)return json({error:"Wrong event mode"},422);
