@@ -135,7 +135,11 @@ export async function commercialR2Readiness(request, env, json, options = {}) {
   if (!env.ASSETS) return json({error:"storage_unavailable"},503);
   try {
     const query = createPopPeelNeonQuery(env, options.neonFactory);
-    const result = await query("select public.pp_commercial_r2_audit_page($1::integer) as page",[offset]);
+    const scope = url.searchParams.get("scope") ?? "commercial";
+    if (!["commercial","unpublished"].includes(scope)) return json({error:"invalid_scope"},400);
+    const result = scope === "unpublished"
+      ? await query("select public.pp_commercial_r2_audit_page($1::integer,$2::text) as page",[offset,scope])
+      : await query("select public.pp_commercial_r2_audit_page($1::integer) as page",[offset]);
     const raw = result.rows?.[0]?.page;
     const page = typeof raw === "string" ? JSON.parse(raw) : raw;
     if (!Number.isSafeInteger(page?.total) || !Array.isArray(page?.items) || page.items.length > 10 ||
