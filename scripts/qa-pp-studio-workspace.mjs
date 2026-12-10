@@ -156,3 +156,9 @@ assert.ok(!html.includes("sb.from('pp_purchase_bonus_resources')"));
 assert.ok(html.includes('?kind=bonus_resources')&&html.includes("kind:'bonus_resource_write'")&&html.includes('verified.updated_at!==saved.row.updated_at'));
 assert.ok(worker.includes('public.pp_studio_bonus_resources_read($1::uuid)')&&worker.includes('public.pp_studio_bonus_resource_write($1::uuid'));
 assert.ok(bonusSql.includes('FOR UPDATE')&&bonusSql.includes('pp_studio_neon_admin_allowed')&&bonusSql.includes('license_owner_confirmed')&&bonusSql.includes('FROM PUBLIC'));
+
+const cardReadSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261210-studio-card-reads.sql','utf8');
+assert.ok(!html.includes("sb.from('shop_card_design_catalog')")&&!html.includes("sb.rpc('studio_list_card_artwork')"));
+assert.ok(html.includes("neonCardRead('card_catalog')")&&html.includes("neonCardRead('card_artwork')"));
+assert.ok(worker.includes('public.pp_studio_card_catalog_read($1::uuid)')&&worker.includes('public.pp_studio_card_artwork_read($1::uuid)'));
+assert.ok(cardReadSql.includes('pp_studio_neon_admin_allowed')&&cardReadSql.includes('FROM PUBLIC')&&cardReadSql.includes('TO pp_worker'));

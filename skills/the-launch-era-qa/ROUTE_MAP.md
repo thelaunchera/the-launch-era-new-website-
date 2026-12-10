@@ -1,3 +1,6 @@
+## 2026-12-10 — Card Club administrative reads (PR #1040; candidate)
+- Existing private Worker GET /studio/api/v1/library?kind=card_catalog or card_artwork replaces direct legacy catalog and artwork reads in Studio and global search. Returns metadata only; artwork format is explicit, no private path, Drive ID or hash returned. Creation, uploads, publication, public readiness, gifts and delivery remain on existing routes pending separate migration.
+
 ## 2026-12-10 — Pop & Peel marketing summary and subscribers on Neon (PR #1040; candidate)
 - Existing owner-only Worker GET /studio/api/v1/library?kind=marketing_summary returns aggregate Freebie counts and up to 100 subscriber records; GET kind=marketing_subscribers&offset=100 returns subsequent bounded pages. Studio Marketing and Email Marketing consume the same private contract. No delivery, consent or public routes changed. Rehearsal functions installed; production installation and browser QA pending.
 

@@ -247,3 +247,20 @@ test("Marketing summary and subscriber pages are authenticated, bounded and read
  assert.equal((await get("?kind=marketing_summary",config,{...headers,Origin:"https://untrusted.example"})).status,403);
  assert.equal(calls,2);
 });
+
+test("Card Club catalog and artwork reads use owner-only Neon metadata",async()=>{
+ const subject="12345678-1234-4234-8234-123456789abc",jwt="x."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".x";
+ const e={PP_NEON_TARGET:"production",PP_STUDIO_PRICING_ENABLED:"true"},headers={Origin:"https://thelaunchera.com",Authorization:"Bearer "+jwt};
+ const row={design_id:"vintage-new-fixture",language:"en",file_format:"png",expected_bytes:10000,verified_at:null};
+ let calls=0;
+ const config={authorize:async()=>true,queryFactory:()=>async(sql,args)=>{calls++;assert.deepEqual(args,[subject]);return {rows:[{data:sql.includes("card_catalog_read")?[]:[row]}]};}};
+ const url="https://downloads.thelaunchera.com/studio/api/v1/library";
+ const get=(qs,c=config)=>handleStudioLibrary(new Request(url+qs,{headers}),e,c);
+ let res=await get("?kind=card_catalog");assert.equal(res.status,200);assert.deepEqual(await res.json(),{rows:[]});
+ res=await get("?kind=card_artwork");assert.equal(res.status,200);assert.deepEqual(await res.json(),{rows:[row]});
+ assert.equal((await get("?kind=card_artwork&offset=1")).status,400);
+ assert.equal((await get("?kind=card_catalog",{...config,authorize:async()=>false})).status,403);
+ assert.equal(calls,2);
+ const bad={...config,queryFactory:()=>async()=>({rows:[{data:[{...row,object_path:"private.png"}]}]})};
+ assert.equal((await get("?kind=card_artwork",bad)).status,503);
+});

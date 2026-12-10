@@ -1,3 +1,6 @@
+## 2026-12-10 — Card Club legacy catalog and artwork reads (PR #1040; candidate)
+- Neon and Supabase counts match: 0 dynamic designs, 74 artwork rows, 70 verified. Candidate reads through owner-only Neon RPCs, preserves UI, removes private artwork identifiers from response and rejects oversized lists. Rehearsal authorization and inventory QA passed. Production installation, CI and browser cutover pending; no business writes.
+
 ## 2026-12-10 — Marketing summary legacy reads (PR #1040; candidate)
 - Verified direct Supabase counts and subscriber reads in Marketing and Email Marketing. Candidate uses Neon admin-only summary and subscriber pagination, preserves consent, unsubscribe and verification fields plus subscriber ID for history linkage. No fake zero on API failure; no writes or sends. CI and production release pending.
 
