@@ -122,7 +122,8 @@ jobs:
           const browser = await chromium.launch({headless:true});
           const origin = 'http://127.0.0.1:8766';
           const share = '12345678-1234-4234-8234-123456789abc';
-          const card = {id:'birthday',format:'digital',lang:'es',bg:'',to:'QA',from:'Pop & Peel',message:'Tarjeta de prueba'};
+          const { cardArtwork } = await import('./supabase/functions/pop-peel-card-gift/card-art.mjs');
+          const card = {id:'birthday',format:'digital',lang:'es',bg:'',to:'QA',from:'Pop & Peel',message:'Tarjeta de prueba',...cardArtwork('birthday','es')};
           try {
             for (const [neonStatus,expectLegacy] of [[200,false],[404,true],[403,false]]) {
               const page = await browser.newPage({viewport:{width:390,height:844}});

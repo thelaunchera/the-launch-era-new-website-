@@ -1,5 +1,6 @@
 // Pop & Peel commercial routes mounted on the existing pop-peel-downloads Worker.
 // All LIVE mutation and delivery paths are disabled unless the complete release gate is configured.
+import { cardArtwork } from "../../supabase/functions/pop-peel-card-gift/card-art.mjs";
 import { createPopPeelNeonQuery } from "./neon.mjs";
 import { createCheckoutHandler } from "../pop-peel-commerce-staging/checkout-handler.mjs";
 import { createNeonAdapter } from "../pop-peel-commerce-staging/neon-adapter.mjs";
@@ -153,7 +154,10 @@ async function cardDelivery(request,env,query,headers,url){
   if(!delivery)return json({error:"not_found"},404,headers);
   if(delivery.unavailable)return json({error:"card_unavailable"},403,headers);
   if(delivery.has_extras)return json({error:"card_customization_unavailable"},409,headers);
-  return json({card:delivery.card,...(buyer?{share_id:delivery.share_id}:{})},200,headers);
+  const card=delivery.card;
+  if(!card||typeof card.id!=="string")return json({error:"card_unavailable"},503,headers);
+  const artwork=card.id.startsWith("vintage-")?{}:cardArtwork(card.id,card.lang);
+  return json({card:{...card,...artwork},...(buyer?{share_id:delivery.share_id}:{})},200,headers);
 }
 
 // Return null for unrelated R2 paths. No path reaches this router in Preview mode.
