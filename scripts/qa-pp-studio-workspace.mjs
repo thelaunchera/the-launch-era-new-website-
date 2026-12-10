@@ -194,3 +194,10 @@ assert.ok(storageSql.includes('public.pop_peel_r2_inventory_summary()')&&storage
 assert.ok(tools.includes('?kind=storage_read')&&tools.includes('Cloudflare R2 · Inventario registrado')&&tools.includes('Herramientas históricas de transferencia · migración pendiente'));
 assert.ok(!tools.includes("studioSetting('pop_peel_storage_audit')")&&!tools.includes("sb.from('pop_peel_asset_delivery_audit')")&&!tools.includes('Almacenamiento · alerta de cuota'));
 assert.ok(worker.includes('public.pp_studio_storage_read($1::uuid)')&&worker.includes('await env.ASSETS.list({limit:1})'));
+
+
+const physicalAuditSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261210-studio-physical-audit.sql','utf8');
+assert.ok(physicalAuditSql.includes('preview_path IS NULL AND preview_chunk IS NOT NULL')&&physicalAuditSql.includes('LIMIT 5 OFFSET p_offset')&&physicalAuditSql.includes('pp_studio_neon_admin_allowed(p_subject) IS DISTINCT FROM true')&&physicalAuditSql.includes('FROM PUBLIC')&&physicalAuditSql.includes('TO pp_worker'));
+assert.ok(tools.includes('?kind=storage_physical_audit&offset=')&&tools.includes('El catálogo cambió; vuelve a iniciar la auditoría.'));
+assert.ok(!tools.includes("sb.functions.invoke('pop-peel-r2-audit'")&&!tools.includes("sb.functions.invoke('pop-peel-r2-check'"));
+assert.ok(worker.includes('public.pp_studio_r2_audit_page($1::uuid,$2::integer)')&&worker.includes('auditStudioR2Page(env,data,offset)'));
