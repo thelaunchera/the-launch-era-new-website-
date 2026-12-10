@@ -27,6 +27,7 @@ PP_NEON_TARGET = "production"
 PP_NEON_READINESS_ENABLED = "true"
 
 PP_STUDIO_PRICING_ENABLED = "true"
+PP_STUDIO_CARD_REPLACEMENT_ENABLED = "true"
 PP_NEON_AUTH_ISSUER = "https://ep-mute-hall-be5h4hlz.neonauth.c-9.us-east-2.aws.neon.tech"
 PP_NEON_AUTH_AUDIENCE = "https://ep-mute-hall-be5h4hlz.neonauth.c-9.us-east-2.aws.neon.tech"
 PP_NEON_AUTH_JWKS_URL = "https://ep-mute-hall-be5h4hlz.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth/.well-known/jwks.json"
