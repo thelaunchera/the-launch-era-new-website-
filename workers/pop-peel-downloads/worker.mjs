@@ -205,34 +205,6 @@ export async function handleStudioPrivateOriginal(request,env,{authorize=authent
 }
 
 // Public delivery is limited to watermarked JPEGs for currently published catalog records.
-async function backfillVerifiedPublicPreview(publicId,env,json,queryFactory=createPopPeelNeonQuery){
-    if(!env.ASSETS)return json({error:"preview_unavailable"},503);
-    const q=queryFactory(env),lookup=await q("select public.pp_public_preview_source($1::text) as data",[publicId]);
-    const raw=lookup.rows?.[0]?.data,source=typeof raw==="string"?JSON.parse(raw):raw;
-    if(!source||source.public_id!==publicId)return json({error:"not_found"},404);
-    // Reuse existing public delivery checks; skip generation if a protected preview already works.
-    const check=()=>handlePublicPreview(new Request("https://downloads.thelaunchera.com/public/preview/"+publicId+"?check=1"),env,{queryFactory:()=>async()=>lookup});
-    const existing=await check();
-    if(existing.status===200)return json({ok:true,public_id:publicId,ready:true,generated:false});
-    if(existing.status!==503)return json({error:"preview_unavailable"},503);
-    // Conservative decompression budget for authenticated recovery; large files need offline processing.
-    if(!Number.isSafeInteger(source.original_size)||source.original_size>8*1024*1024)return json({error:"offline_preview_required"},422);
-    const key=source.original_key;
-    if(typeof key!=="string"||!/^originals\/(?:catalog\/[a-zA-Z0-9_-]+|recovered-lab\/[a-f0-9]{64})\.png$/.test(key))return json({error:"invalid_original"},422);
-    const head=await env.ASSETS.get(key,{range:{offset:0,length:33}});
-    if(!head)return json({error:"original_not_found"},404);
-    const prefix=await head.arrayBuffer();
-    if(prefix.byteLength!==33)return json({error:"invalid_original"},422);
-    const v=new DataView(prefix),width=v.getUint32(16),height=v.getUint32(20);
-    if(v.getUint32(0)!==0x89504e47||v.getUint32(4)!==0x0d0a1a0a||v.getUint32(8)!==13||v.getUint32(12)!==0x49484452||!width||!height||width*height>4000000||width>4096||height>4096)return json({error:"offline_preview_required"},422);
-    const receipt=await verifyStudioReviewOriginal(env,{public_id:publicId,r2_key:key,size:source.original_size,sha256:source.original_sha256},publicId);
-    if(!receipt)return json({error:"physical_review_failed"},422);
-    // Recheck current publication, not the earlier lookup, before reporting success.
-    const verified=await handlePublicPreview(new Request("https://downloads.thelaunchera.com/public/preview/"+publicId+"?check=1"),env,{queryFactory});
-    if(verified.status!==200)return json({error:"preview_unverified"},503);
-    return json({ok:true,public_id:publicId,ready:true,generated:true});
-}
-
 export async function handlePublicPreview(request,env,{queryFactory=createPopPeelNeonQuery}={}){
  const url=new URL(request.url);
  if(!url.pathname.startsWith("/public/preview/"))return null;
@@ -358,7 +330,31 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    if(b?.kind==="preview_backfill"){
     // One asset per authenticated request. Never alter commercial state or original bytes.
     if(typeof b.public_id!=="string"||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(b.public_id)||Object.keys(b).some(k=>!["kind","public_id"].includes(k)))return json({error:"invalid_preview"},400);
-    return backfillVerifiedPublicPreview(b.public_id,env,json,queryFactory);
+    if(!env.ASSETS)return json({error:"preview_unavailable"},503);
+    const q=queryFactory(env),lookup=await q("select public.pp_public_preview_source($1::text) as data",[b.public_id]);
+    const raw=lookup.rows?.[0]?.data,source=typeof raw==="string"?JSON.parse(raw):raw;
+    if(!source||source.public_id!==b.public_id)return json({error:"not_found"},404);
+    // Reuse existing public delivery checks; skip generation if a protected preview already works.
+    const check=()=>handlePublicPreview(new Request("https://downloads.thelaunchera.com/public/preview/"+b.public_id+"?check=1"),env,{queryFactory:()=>async()=>lookup});
+    const existing=await check();
+    if(existing.status===200)return json({ok:true,public_id:b.public_id,ready:true,generated:false});
+    if(existing.status!==503)return json({error:"preview_unavailable"},503);
+    // Conservative decompression budget for authenticated recovery; large files need offline processing.
+    if(!Number.isSafeInteger(source.original_size)||source.original_size>8*1024*1024)return json({error:"offline_preview_required"},422);
+    const key=source.original_key;
+    if(typeof key!=="string"||!/^originals\/(?:catalog\/[a-zA-Z0-9_-]+|recovered-lab\/[a-f0-9]{64})\.png$/.test(key))return json({error:"invalid_original"},422);
+    const head=await env.ASSETS.get(key,{range:{offset:0,length:33}});
+    if(!head)return json({error:"original_not_found"},404);
+    const prefix=await head.arrayBuffer();
+    if(prefix.byteLength!==33)return json({error:"invalid_original"},422);
+    const v=new DataView(prefix),width=v.getUint32(16),height=v.getUint32(20);
+    if(v.getUint32(0)!==0x89504e47||v.getUint32(4)!==0x0d0a1a0a||v.getUint32(8)!==13||v.getUint32(12)!==0x49484452||!width||!height||width*height>4000000||width>4096||height>4096)return json({error:"offline_preview_required"},422);
+    const receipt=await verifyStudioReviewOriginal(env,{public_id:b.public_id,r2_key:key,size:source.original_size,sha256:source.original_sha256},b.public_id);
+    if(!receipt)return json({error:"physical_review_failed"},422);
+    // Recheck current publication, not the earlier lookup, before reporting success.
+    const verified=await handlePublicPreview(new Request("https://downloads.thelaunchera.com/public/preview/"+b.public_id+"?check=1"),env,{queryFactory});
+    if(verified.status!==200)return json({error:"preview_unverified"},503);
+    return json({ok:true,public_id:b.public_id,ready:true,generated:true});
    }
    if(b?.kind==="organize"){
     const allowed=["kind","p_name_en","p_name_es","p_slug","p_category","p_collection","p_items","p_pack_price"];
@@ -537,12 +533,6 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  }
  if(env.PP_NEON_TARGET==="preproduction" && url.pathname==="/health" && ["GET","HEAD"].includes(request.method))return json({service:"Pop & Peel Studio",status:"online",environment:"preview",storage:"disabled"});
  if(env.PP_NEON_TARGET==="preproduction" && url.pathname!=="/internal/neon-readiness")return json({error:"preview_storage_disabled"},503);
- if(url.pathname==="/internal/recover-approved-preview"&&request.method==="POST"){
-  const authorized=await neonReadiness(request,env,json);
-  if(authorized.status!==200)return authorized;
-  try{return await backfillVerifiedPublicPreview("pp-786a24817432",env,json);}
-  catch{return json({error:"preview_recovery_unavailable"},503);}
- }
  if(url.pathname==="/internal/verify-import"&&request.method==="POST")return verifyImport(request,env,json);
  if(url.pathname==="/internal/neon-readiness"&&request.method==="GET")return neonReadiness(request,env,json);
  if(url.pathname==="/internal/commercial-r2-readiness"&&request.method==="GET")return commercialR2Readiness(request,env,json);
