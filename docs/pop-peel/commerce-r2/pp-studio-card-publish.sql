@@ -25,6 +25,23 @@ BEGIN
   expected:=expected||jsonb_build_array(jsonb_build_object('language',lang,'kind','preview','r2_key',o.r2_key,'sha256',o.sha256,'size',o.source_bytes,'mime_type',o.mime_type));
  END LOOP;
  IF NOT (expected @> p_verified_files AND p_verified_files @> expected) THEN RAISE EXCEPTION 'Physical receipts do not match' USING ERRCODE='22023'; END IF;
+ -- Published artwork must be versioned before a checkout can reference it.
+ INSERT INTO public.pp_card_artwork_versions
+  (design_id,language,version_no,bucket_id,object_path,r2_key,sha256,size_bytes,mime_type,verified_at)
+ SELECT a.design_id,a.language,1,o.bucket_id,o.object_path,o.r2_key,o.sha256,o.source_bytes,o.mime_type,o.verified_at
+ FROM public.shop_vintage_card_artwork a
+ JOIN public.pop_peel_r2_objects o
+   ON o.bucket_id='pop-peel-card-delivery' AND o.object_path=a.object_path
+ WHERE a.design_id=p_design_id AND a.language IN ('en','es')
+   AND o.status='verified' AND o.verified_at IS NOT NULL
+   AND o.sha256=a.verified_sha256 AND o.source_bytes=a.expected_bytes
+ ON CONFLICT (design_id,language,version_no) DO NOTHING;
+ IF (SELECT count(*) FROM public.shop_vintage_card_artwork a
+     JOIN public.pp_card_artwork_versions v ON v.design_id=a.design_id AND v.language=a.language
+       AND v.object_path=a.object_path AND v.sha256=a.verified_sha256 AND v.size_bytes=a.expected_bytes
+     WHERE a.design_id=p_design_id AND a.language IN ('en','es'))<>2 THEN
+  RAISE EXCEPTION 'Both artwork versions must be registered' USING ERRCODE='23514';
+ END IF;
  UPDATE public.shop_card_design_catalog SET status='published',updated_at=clock_timestamp() WHERE design_id=p_design_id AND status='draft';
  RETURN jsonb_build_object('design_id',p_design_id,'status','published');
 END;
