@@ -283,3 +283,22 @@ test("Card gifts read and atomic replacement use owner-only Neon contract",async
  assert.deepEqual(await (await read()).json(),{ids});
  assert.equal((await write(payload)).status,409);
 });
+
+
+test("Integration snapshots preserve #1029 aggregate-only brand-scoped contract",async()=>{
+ const subject="12345678-1234-4234-8234-123456789abc",jwt="x."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".x";
+ const e={PP_NEON_TARGET:"production",PP_STUDIO_PRICING_ENABLED:"true"},headers={Origin:"https://thelaunchera.com",Authorization:"Bearer "+jwt};
+ const at="2026-12-07T12:00:00Z",data={instagram:{data:{account:"popandpeelstudio",synced_at:at},error:false},resend:{data:null,error:true},approvals:{data:{total:1,queued:1},error:false},posts:{data:{total:44,scheduled:4,published:10,synced_at:at},error:false}};
+ let calls=0;
+ const config={authorize:async()=>true,queryFactory:()=>async(sql,args)=>{calls++;assert.match(sql,/pp_studio_integration_snapshots/);assert.deepEqual(args,[subject]);return {rows:[{data}]};}};
+ const url="https://downloads.thelaunchera.com/studio/api/v1/library?kind=integration_snapshots";
+ const get=(suffix="",c=config,h=headers)=>handleStudioLibrary(new Request(url+suffix,{headers:h}),e,c);
+ let res=await get();assert.equal(res.status,200);assert.deepEqual(await res.json(),data);
+ assert.equal((await get("&offset=1")).status,400);
+ assert.equal((await get("",{...config,authorize:async()=>false})).status,403);
+ assert.equal((await get("",config,{...headers,Origin:"https://untrusted.example"})).status,403);
+ assert.equal(calls,1);
+ for(const invalid of [{...data,instagram:{data:{account:"selflovegym",synced_at:at},error:false}},{...data,posts:{data:{...data.posts.data,total:1},error:false}},{...data,approvals:{data:{total:1,queued:1,email:"fixture@example.com"},error:false}}]){
+  res=await get("",{...config,queryFactory:()=>async()=>({rows:[{data:invalid}]})});assert.equal(res.status,503);
+ }
+});
