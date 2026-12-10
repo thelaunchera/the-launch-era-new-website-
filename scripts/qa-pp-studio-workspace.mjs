@@ -9,7 +9,7 @@ for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
  new vm.Script(m[2],{filename:'studio-inline-'+(++scripts)+'.js'});
 }
 assert.ok(scripts>0,'No inline scripts parsed');
-for(const phrase of ['Organizar seleccionados','Crear pack','Editar datos','Editar contenido','Calificar y publicar seleccionados','workspace-disclosure','white-space:nowrap','neonOrganizeStickers(payload)','pp_studio_update_pack_members',"form.append('category',pngCategory.value)","form.append('collection_id',pngCollection.value)"])assert.ok(html.includes(phrase),phrase);
+for(const phrase of ['Organizar seleccionados','Crear pack','Editar datos','Editar contenido','Calificar y publicar seleccionados','workspace-disclosure','white-space:nowrap','neonOrganizeStickers(payload)',"neonPackWrite(p,'members'","form.append('category',pngCategory.value)","form.append('collection_id',pngCollection.value)"])assert.ok(html.includes(phrase),phrase);
 assert.ok(sql.includes("auth.uid() is null"));
 assert.ok(sql.includes("p_pack_price,false,false"));
 assert.ok(sql.includes("and not published and not sale_enabled for update"));
@@ -23,11 +23,19 @@ assert.ok(/REVOKE ALL ON FUNCTION public\.pp_studio_organize_neon\([^;]+ FROM PU
 assert.ok(/GRANT EXECUTE ON FUNCTION public\.pp_studio_organize_neon\([^;]+ TO pp_worker;/i.test(neonOrganizeSql),'Restricted Worker execution');
 assert.ok(worker.includes('public.pp_studio_organize_neon($1::uuid')&&worker.includes('b.p_items.length>100'),'Bounded parameterized organization RPC');
 assert.ok(html.includes("kind:'organize',...payload")&&html.includes('data.updated!==payload.p_items.length'),'Confirmed Neon organization response');
+const packSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261210-studio-pack-write.sql','utf8');
+assert.ok(!html.includes("sb.rpc('pp_studio_update_pack_members'"),'No legacy Supabase pack member writes');
+assert.ok(!html.includes("sb.from('shop_packs').update"),'No legacy Supabase pack metadata/publication writes');
+assert.ok(html.includes("kind:'pack_write'")&&html.includes("await requirePricingToken()")&&html.includes("await neonPackWrite(p,'names',values)"),'Authenticated Neon pack writes');
+assert.ok(html.includes("await saveNeonPrice('pack',p.slug,p.price_cents,values.price_cents)")&&html.includes('data.row.price_cents!==p.price_cents'),'Preserve existing price path and verify unchanged price');
+assert.ok(worker.includes('public.pp_studio_pack_write($1::uuid')&&worker.includes('row.price_cents!==b.expected.price_cents')&&worker.includes('await authorize(request,undefined,env,queryFactory)'),'Parameterized authorized pack operations with price guard');
+assert.ok(packSql.includes('public.pp_studio_neon_admin_allowed(p_subject)')&&packSql.includes('FOR UPDATE')&&packSql.includes("p.published OR p.sale_enabled")&&packSql.includes('public.pp_public_preview_source(c.public_id) IS NOT NULL'),'Admin, locking, private editing and publication eligibility');
+assert.ok(/REVOKE ALL ON FUNCTION public\.pp_studio_pack_write\([^;]+ FROM PUBLIC;/i.test(packSql)&&/GRANT EXECUTE ON FUNCTION public\.pp_studio_pack_write\([^;]+ TO pp_worker;/i.test(packSql),'Worker-only pack RPC');
 console.log('Studio inline syntax and private pack/collection safeguards checked');
 
 const tools=fs.readFileSync('public/pop-peel-studio/business-tools.js','utf8');
 new vm.Script(tools,{filename:'business-tools.js'});
-for(const phrase of ["clearStudioReads();selection.clear()","currentMembers","Pack publicado y habilitado para venta","pp_metricool_approval_queue","Aprobaciones y sincronización","studioCommercialOrders(orders,checkoutAttempts)"])assert.ok(html.includes(phrase),phrase);
+for(const phrase of ["clearStudioReads();selection.clear()","neonPackWrite(p,p.published?'withdraw':'publish')","Pack publicado y habilitado para venta","pp_metricool_approval_queue","Aprobaciones y sincronización","studioCommercialOrders(orders,checkoutAttempts)"])assert.ok(html.includes(phrase),phrase);
 for(const phrase of ["Estado operativo","pop_peel_sticker_drop_campaign","pop_peel_promo_email_campaign","pp_instagram_snapshot","email_analytics_snapshot","En cola","Notion y Make"]) {
  if(phrase==="En cola")continue;
  assert.ok(tools.includes(phrase),phrase);
