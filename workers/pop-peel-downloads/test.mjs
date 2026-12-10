@@ -1,3 +1,4 @@
+import "./studio-card-draft-upload.test.mjs";
 import "./commerce-routes.test.mjs";
 import './business-surprise.test.mjs';
 import "./neon.test.mjs";

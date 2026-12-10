@@ -1,0 +1,78 @@
+import {authenticatedAdmin} from "./studio-neon-admin-auth.mjs";
+import {createPopPeelNeonQuery} from "./neon.mjs";
+const route="/studio/api/v1/card-draft-upload";
+const origins=new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
+const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+const categories=new Set(["birthday","friendship","thanks","love","encourage","holiday","baby","graduation","wedding","anniversary","housewarming","invitation","royal"]);
+const hash=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
+const fail=(status,message)=>{throw Object.assign(Error(message),{status});};
+function validImage(b,mime){
+ if(mime==="image/jpeg")return b[0]===255&&b[1]===216&&b[2]===255&&b[b.length-2]===255&&b[b.length-1]===217;
+ const sig=[137,80,78,71,13,10,26,10],end=[0,0,0,0,73,69,78,68,174,66,96,130];
+ if(b.length<33||!sig.every((v,i)=>b[i]===v)||!end.every((v,i)=>b[b.length-12+i]===v))return false;
+ const d=new DataView(b.buffer,b.byteOffset,b.byteLength);
+ return d.getUint32(8)===13&&d.getUint32(12)===0x49484452&&d.getUint32(16)>0&&d.getUint32(20)>0&&d.getUint32(16)*d.getUint32(20)<=40000000;
+}
+function metadata(form){
+ const card={};for(const k of ["design_id","title_en","title_es","category","collection","bg","ink"]){const values=form.getAll(k);if(values.length!==1||typeof values[0]!=="string")fail(400,"invalid_card_metadata");card[k]=values[0].trim();}
+ card.design_id="vintage-new-studio-"+card.design_id.toLowerCase().replace(/^vintage-new-studio-/,"").replace(/^vintage-new-/,"");
+ if(!/^vintage-new-studio-[a-z0-9]+(-[a-z0-9]+)*$/.test(card.design_id)||card.design_id.length>96||[card.title_en,card.title_es].some(t=>t.length<2||t.length>100)||card.collection.length<2||card.collection.length>80||!categories.has(card.category)||![card.bg,card.ink].every(c=>/^#[0-9a-fA-F]{6}$/.test(c)))fail(400,"invalid_card_metadata");
+ return card;
+}
+async function inspect(form,card){
+ const receipts=[];
+ for(const language of ["en","es"])for(const kind of ["original","preview"]){
+  const entries=form.getAll((kind==="original"?"art_":"preview_")+language);
+  const file=entries[0];if(entries.length!==1||!file||typeof file==="string"||typeof file.arrayBuffer!=="function")fail(400,"four_files_required");
+  const mime_type=file.type,size=file.size;
+  if(size<10000||size>(kind==="preview"?1048576:20971520)||!(kind==="preview"?mime_type==="image/jpeg":["image/png","image/jpeg"].includes(mime_type)))fail(422,"invalid_image_size_or_type");
+  const bytes=new Uint8Array(await file.arrayBuffer());if(bytes.length!==size||!validImage(bytes,mime_type))fail(422,"invalid_image");
+  const sha256=await hash(bytes),ext=mime_type==="image/png"?"png":"jpg";
+  const r2_key=kind==="original"?"card-delivery/vintage/"+language+"/"+card.design_id.slice(8)+"/"+sha256+"."+ext:"previews/card-catalog/"+card.design_id+"/"+language+"/"+sha256+".jpg";
+  receipts.push({file,receipt:{language,kind,mime_type,size,sha256,r2_key}});
+ }
+ return receipts;
+}
+async function persist(assets,file,receipt){
+ const {r2_key,size,sha256,mime_type}=receipt;
+ const bytes=await file.arrayBuffer();
+ if(bytes.byteLength!==size||await hash(bytes)!==sha256)fail(422,"upload_changed");
+ await assets.put(r2_key,bytes,{onlyIf:{etagDoesNotMatch:"*"},sha256,httpMetadata:{contentType:mime_type,cacheControl:"private, no-store"}});
+ const saved=await assets.get(r2_key);
+ if(!saved||saved.size!==size||saved.httpMetadata?.contentType!==mime_type){await saved?.body?.cancel();fail(409,"r2_verification_failed");}
+ const actual=await saved.arrayBuffer();
+ if(actual.byteLength!==size||await hash(actual)!==sha256)fail(409,"r2_verification_failed");
+}
+export async function handleStudioCardDraftUpload(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery}={}){
+ if(new URL(request.url).pathname!==route)return null;
+ const origin=request.headers.get("Origin"),headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Vary":"Origin"};
+ const json=(body,status=200)=>Response.json(body,{status,headers});
+ if(!origins.has(origin))return json({error:"origin_denied"},403);
+ Object.assign(headers,{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type"});
+ if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(request.method!=="POST")return json({error:"method_not_allowed"},405);
+ // Explicit opt-in; preview must never reach production R2.
+ if(env.PP_NEON_TARGET!=="production"||env.PP_STUDIO_CARD_UPLOAD_ENABLED!=="true"||!env.ASSETS)return json({error:"upload_unavailable"},503);
+ try{
+  if(!await authorize(request,undefined,env))return json({error:"forbidden"},403);
+  const subject=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(request.headers.get("Authorization").split(".")[1].replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)))).sub;
+  if(!uuid.test(subject||""))return json({error:"forbidden"},403);
+  if(!/^multipart\/form-data;\s*boundary=/i.test(request.headers.get("Content-Type")||"")||!request.body)return json({error:"multipart_required"},415);
+  const limit=2*20971520+2*1048576+65536,declared=request.headers.get("Content-Length");
+  if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>limit))return json({error:"upload_too_large"},413);
+  let total=0;const bounded=request.body.pipeThrough(new TransformStream({transform(chunk,controller){total+=chunk.byteLength;if(total>limit)fail(413,"upload_too_large");controller.enqueue(chunk);}}));
+  const form=await new Response(bounded,{headers:{"Content-Type":request.headers.get("Content-Type")}}).formData();
+  const allowed=new Set(["design_id","title_en","title_es","category","collection","bg","ink","art_en","art_es","preview_en","preview_es"]);
+  for(const k of form.keys())if(!allowed.has(k))fail(400,"unexpected_form_field");
+  const card=metadata(form),files=await inspect(form,card),q=queryFactory(env);
+  // Every file is verified before any receipt is registered. Immutable keys permit safe retries.
+  for(const entry of files)await persist(env.ASSETS,entry.file,entry.receipt);
+  for(const {receipt} of files){
+   const result=await q("SELECT public.pp_studio_card_register_verified_file($1::uuid,$2::text,$3::jsonb) AS data",[subject,card.design_id,JSON.stringify(receipt)]);
+   if(result.rows?.length!==1||result.rows[0].data?.registered!==true)fail(503,"receipt_registration_failed");
+  }
+  const result=await q("SELECT public.pp_studio_card_create_draft($1::uuid,$2::jsonb,$3::jsonb) AS data",[subject,JSON.stringify(card),JSON.stringify(files.map(x=>x.receipt))]);
+  const draft=result.rows?.[0]?.data;if(result.rows?.length!==1||draft?.design_id!==card.design_id||draft.status!=="draft"||draft.verified!==true||draft.file_count!==4)fail(503,"draft_registration_failed");
+  return json({success:true,design_id:card.design_id,status:"draft",verified:true,file_count:4});
+ }catch(e){const status=e?.status|| (e?.code==="23505"?409:e?.code==="42501"?403:e?.code==="22023"?400:503);return json({error:e?.status?e.message:status===409?"card_conflict":status===403?"forbidden":status===400?"invalid_card":"card_upload_unavailable"},status);}
+}
