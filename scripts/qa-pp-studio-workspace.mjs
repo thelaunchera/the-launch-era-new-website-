@@ -41,7 +41,7 @@ console.log('Studio inline syntax and private pack/collection safeguards checked
 const tools=fs.readFileSync('public/pop-peel-studio/business-tools.js','utf8');
 new vm.Script(tools,{filename:'business-tools.js'});
 for(const phrase of ["clearStudioReads();selection.clear()","neonPackWrite(p,p.published?'withdraw':'publish')","Pack publicado y habilitado para venta","pp_metricool_approval_queue","Aprobaciones y sincronización","studioCommercialOrders(orders,checkoutAttempts)"])assert.ok(html.includes(phrase),phrase);
-for(const phrase of ["Estado operativo","pop_peel_sticker_drop_campaign","pop_peel_promo_email_campaign","pp_instagram_snapshot","email_analytics_snapshot","En cola","Notion y Make"]) {
+for(const phrase of ["Estado operativo","pop_peel_sticker_drop_campaign","pop_peel_promo_email_campaign","neonIntegrationSnapshots","integration_snapshots","En cola","Notion · aprobaciones"]) {
  if(phrase==="En cola")continue;
  assert.ok(tools.includes(phrase),phrase);
 }
@@ -76,7 +76,12 @@ assert.equal((reply.match(/confirm\(/g)||[]).length,1,'Exactly one reply confirm
 assert.equal((follow.match(/confirm\(/g)||[]).length,1,'Exactly one follow-up confirmation');
 assert.ok(reply.includes("mode:'reply'")&&follow.includes("mode:'follow_up'")&&reply.includes("sendFollowUp.disabled=true")&&follow.includes("sendReply.disabled=true"));
 
-for(const phrase of ["pop_peel_operations_snapshot","Programadores y transferencias","Captura puntual, no conexión en directo","Crowdfire y PinPilot","pp_metricool_post_snapshot"])assert.ok(tools.includes(phrase),phrase);
+for(const phrase of ["pop_peel_operations_snapshot","Programadores y transferencias","Captura puntual, no conexión en directo","Crowdfire y PinPilot"])assert.ok(tools.includes(phrase),phrase);
+const integrationSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261210-studio-integration-snapshots.sql','utf8');
+assert.ok(integrationSql.includes("FROM public.pp_metricool_post_snapshot WHERE brand_key='pop_and_peel'"),'Metricool snapshot remains restricted to Pop & Peel in Neon');
+assert.ok(integrationSql.includes("FROM public.pp_metricool_approval_queue WHERE brand_key='pop_and_peel'")&&integrationSql.includes("WHERE s.account='popandpeelstudio'")&&integrationSql.includes("WHERE s.id=1 LIMIT 1"),'Preserve existing brand-scoped integration data sources');
+assert.ok(integrationSql.includes('pp_studio_neon_admin_allowed(p_subject) IS DISTINCT FROM true')&&integrationSql.includes('SECURITY DEFINER')&&integrationSql.includes("SET search_path TO 'pg_catalog', 'public', 'pg_temp'")&&integrationSql.includes('REVOKE ALL ON FUNCTION public.pp_studio_integration_snapshots(uuid) FROM PUBLIC')&&integrationSql.includes('GRANT EXECUTE ON FUNCTION public.pp_studio_integration_snapshots(uuid) TO pp_worker'),'Read-only snapshot RPC must remain administrator-gated and Worker-only');
+assert.ok(integrationSql.includes("count(*) FILTER (WHERE status='Scheduled')")&&integrationSql.includes("count(*) FILTER (WHERE status='Published')")&&integrationSql.includes('max(synced_at)'),'Preserve Metricool counts and snapshot freshness');
 for(const phrase of ["No se confirmó el guardado del borrador","Ya existe una aprobación con datos diferentes","Aprobación registrada y verificada","Publicado según Metricool"])assert.ok(html.includes(phrase),phrase);
 const metricoolPolicy=fs.readFileSync('supabase/migrations/20261206231117_pp_metricool_snapshot_admin_only.sql','utf8');
 assert.ok(metricoolPolicy.includes("public.studio_admins")&&metricoolPolicy.includes("select auth.uid()")&&metricoolPolicy.includes("brand_key = 'pop_and_peel'"));
@@ -177,3 +182,8 @@ assert.ok(cardPreviewSource.includes("canvas.toBlob(resolve,'image/jpeg',quality
 assert.equal((cardCreateSource.match(/=uploadField\(/g)||[]).length,2,'Only two original file pickers');
 assert.ok(cardCreateSource.includes("body.append('preview_en',await makeCardPreview(originalEn,'en'))")&&cardCreateSource.includes("body.append('preview_es',await makeCardPreview(originalEs,'es'))")&&cardCreateSource.includes('art_en:originalEn,art_es:originalEs')&&cardCreateSource.includes('data.file_count!==4')&&cardCreateSource.includes("data.verified!==true")&&cardCreateSource.includes("await neonCardRead('card_catalog')"));
 console.log('Automatic bilingual preview contract checked');
+
+const integrationsSource=tools.slice(tools.indexOf('async function neonIntegrationSnapshots()'),tools.indexOf(' const operational=section('));
+assert.ok(integrationsSource.includes('?kind=integration_snapshots')&&integrationsSource.includes('await requirePricingToken()')&&integrationsSource.includes('user?.id!==owner')&&integrationsSource.includes('neonIntegrationSnapshots()'));
+for(const table of ['pp_metricool_approval_queue','pp_instagram_snapshot','email_analytics_snapshot','pp_metricool_post_snapshot'])assert.ok(!integrationsSource.includes("sb.from('"+table+"'"),'Integration summary must not fall back to Supabase: '+table);
+assert.ok(integrationsSource.includes('histórica (más de 24 h)')&&worker.includes('public.pp_studio_integration_snapshots($1::uuid)'));
