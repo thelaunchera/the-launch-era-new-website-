@@ -223,6 +223,16 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    const reader=request.body.getReader(),buffer=new Uint8Array(8192);let length=0;
    try{while(true){const {done,value}=await reader.read();if(done)break;if(length+value.byteLength>buffer.length){await reader.cancel();return json({error:"body_too_large"},413);}buffer.set(value,length);length+=value.byteLength;}}finally{reader.releaseLock();}
    let b;try{b=JSON.parse(new TextDecoder().decode(buffer.subarray(0,length)));}catch{return json({error:"invalid_json"},400);}
+   if(b?.kind==="commercial_metadata"){
+    const plain=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+    const fields=["title","category"];
+    if(typeof b.public_id!=="string"||b.public_id.length<1||b.public_id.length>200||Object.keys(b).some(k=>!["kind","public_id","previous","values"].includes(k))||!plain(b.previous)||!plain(b.values)||Object.keys(b.previous).length!==2||!fields.every(k=>typeof b.previous[k]==="string")||!Object.keys(b.values).length||Object.keys(b.values).some(k=>!fields.includes(k)||typeof b.values[k]!=="string"||!b.values[k].trim()))return json({error:"invalid_metadata"},400);
+    const q=queryFactory(env);
+    const result=await q("select public.pp_studio_commercial_metadata($1::uuid,$2::text,$3::jsonb,$4::jsonb) as data",[subject,b.public_id,JSON.stringify(b.previous),JSON.stringify(b.values)]);
+    const value=result.rows?.[0]?.data,row=typeof value==="string"?JSON.parse(value):value;
+    if(!row||row.public_id!==b.public_id||!fields.every(k=>row[k]===(Object.hasOwn(b.values,k)?b.values[k].trim():b.previous[k])))return json({error:"write_unverified"},503);
+    return json({ok:true,row});
+   }
    if(b?.kind==="commercial_review"){
     const states=["pending","qualified","archived"];
     if(typeof b.public_id!=="string"||b.public_id.length<1||b.public_id.length>200||!states.includes(b.previous)||!states.includes(b.target)||Object.keys(b).some(k=>!["kind","public_id","previous","target"].includes(k)))return json({error:"invalid_review"},400);
