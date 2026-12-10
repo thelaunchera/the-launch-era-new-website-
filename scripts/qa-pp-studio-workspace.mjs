@@ -19,7 +19,8 @@ const worker=fs.readFileSync('workers/pop-peel-downloads/worker.mjs','utf8');
 const publicPreviewAudit=fs.readFileSync('scripts/qa-pp-public-preview-live.mjs','utf8');
 const productionWorkerWorkflow=fs.readFileSync('.github/workflows/pp-production-neon-secret-check.yml','utf8');
 for(const phrase of ["Public preview route is not deployed","Private preview did not fail closed","body?.width !== 640","cloudflare-r2-preview-cache","private_blocked"])assert.ok(publicPreviewAudit.includes(phrase),'Public preview live gate: '+phrase);
-assert.ok(productionWorkerWorkflow.includes('node ../../scripts/qa-pp-public-preview-live.mjs')&&productionWorkerWorkflow.includes("github.event_name == 'workflow_dispatch' && '0' || '12'"),'Existing production workflow runs sampled and full public preview certification');
+const previewAuditStep=productionWorkerWorkflow.slice(productionWorkerWorkflow.indexOf('- name: Certify public preview route and private isolation'),productionWorkerWorkflow.indexOf('- name: Clean up temporary preview audit credential'));
+assert.ok(previewAuditStep.includes("spawnSync(process.execPath,['../../scripts/qa-pp-public-preview-live.mjs']")&&previewAuditStep.includes("PP_PUBLIC_PREVIEW_AUDIT_LIMIT:")&&previewAuditStep.includes("github.event_name == 'workflow_dispatch' && '0' || '12'")&&previewAuditStep.includes('PP_NEON_TARGET: production')&&previewAuditStep.includes('PP_NEON_DATABASE_URL:uri')&&previewAuditStep.includes('process.exit(result.status??1)')&&previewAuditStep.includes('timeout:180000')&&previewAuditStep.includes('unlinkSync(temporary)'),'Existing production workflow runs sampled and full public preview certification with certified credential and fail-closed exit');
 assert.ok(!html.includes("sb.rpc('pp_studio_organize_stickers'"),'No legacy Supabase organization writes');
 assert.ok(neonOrganizeSql.includes('public.pp_studio_neon_admin_allowed(p_subject) is distinct from true'),'Neon admin required');
 assert.ok(neonOrganizeSql.includes('p_pack_price,false,false'),'New packs remain private and disabled');
@@ -168,3 +169,11 @@ assert.ok(!html.includes("sb.from('shop_card_bonus_catalog')")&&!html.includes("
 assert.ok(html.includes('?kind=card_gifts')&&html.includes("kind:'card_gifts_write'")&&html.includes('new Set(await neonCardGifts())'));
 assert.ok(worker.includes('public.pp_studio_card_gifts_read($1::uuid)')&&worker.includes('public.pp_studio_card_gifts_write($1::uuid,$2::text[],$3::text[])'));
 assert.ok(cardGiftSql.includes('SHARE ROW EXCLUSIVE')&&cardGiftSql.includes('FOR UPDATE')&&cardGiftSql.includes('FROM PUBLIC')&&cardGiftSql.includes('TO pp_worker'));
+
+// Automatic bilingual card previews retain the existing four-object upload gate.
+const cardPreviewSource=html.slice(html.indexOf('async function makeCardPreview('),html.indexOf('async function renderCardCatalogManager('));
+const cardCreateSource=html.slice(html.indexOf('async function renderCardCatalogManager('),html.indexOf('async function renderCardDesignManager('));
+assert.ok(cardPreviewSource.includes("canvas.toBlob(resolve,'image/jpeg',quality)")&&cardPreviewSource.includes('blob.size>=10000&&blob.size<=1048576')&&cardPreviewSource.includes('URL.revokeObjectURL(url)'));
+assert.equal((cardCreateSource.match(/=uploadField\(/g)||[]).length,2,'Only two original file pickers');
+assert.ok(cardCreateSource.includes("body.append('preview_en',await makeCardPreview(originalEn,'en'))")&&cardCreateSource.includes("body.append('preview_es',await makeCardPreview(originalEs,'es'))")&&cardCreateSource.includes('art_en:originalEn,art_es:originalEs')&&cardCreateSource.includes('data.file_count!==4')&&cardCreateSource.includes("data.verified!==true")&&cardCreateSource.includes("await neonCardRead('card_catalog')"));
+console.log('Automatic bilingual preview contract checked');
