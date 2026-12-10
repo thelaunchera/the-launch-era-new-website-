@@ -426,6 +426,21 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    if(!Array.isArray(rows)||rows.length>500||rows.some(x=>typeof x?.design_id!=="string"||(art?(!["en","es"].includes(x.language)||!["png","jpg"].includes(x.file_format)||!(x.expected_bytes===null||Number.isSafeInteger(Number(x.expected_bytes))&&Number(x.expected_bytes)>=0)||!(x.verified_at===null||typeof x.verified_at==="string")||Object.hasOwn(x,"object_path")||Object.hasOwn(x,"drive_file_id")||Object.hasOwn(x,"verified_sha256")):(!["title_en","title_es","category","collection","status"].every(k=>typeof x[k]==="string")||typeof x.created_at!=="string"))))return json({error:"library_unavailable"},503);
    return json({rows});
   }
+  if(kind==="integration_snapshots"){
+   if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);
+   const q=queryFactory(env),r=await q("select public.pp_studio_integration_snapshots($1::uuid) as data",[subject]);
+   const raw=r.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw;
+   const exact=(o,keys)=>o!==null&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+   const count=n=>Number.isSafeInteger(n)&&n>=0;
+   const stamp=v=>v===null||(typeof v==="string"&&Number.isFinite(Date.parse(v)));
+   const part=(p,valid,nullable=false)=>exact(p,["data","error"])&&typeof p.error==="boolean"&&(p.error?p.data===null:(p.data===null?nullable:valid(p.data)));
+   if(r.rows?.length!==1||!exact(data,["instagram","resend","approvals","posts"])||
+    !part(data.instagram,x=>exact(x,["account","synced_at"])&&x.account==="popandpeelstudio"&&stamp(x.synced_at),true)||
+    !part(data.resend,x=>exact(x,["synced_at"])&&stamp(x.synced_at),true)||
+    !part(data.approvals,x=>exact(x,["total","queued"])&&count(x.total)&&count(x.queued)&&x.queued<=x.total)||
+    !part(data.posts,x=>exact(x,["total","scheduled","published","synced_at"])&&count(x.total)&&count(x.scheduled)&&count(x.published)&&x.scheduled+x.published<=x.total&&stamp(x.synced_at)))return json({error:"library_unavailable"},503);
+   return json(data);
+  }
   if(kind==="marketing_summary"||kind==="marketing_subscribers"){
    const page=kind==="marketing_subscribers",params=page?["kind","offset"]:["kind"];
    if([...url.searchParams.keys()].some(k=>!params.includes(k)||url.searchParams.getAll(k).length!==1)||url.searchParams.getAll("kind").length!==1||(page&&(!/^\d{1,7}$/.test(offsetText)||Number(offsetText)>1000000)))return json({error:"invalid_page"},400);
