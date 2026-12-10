@@ -64,3 +64,27 @@ test("Mixed-product checkout must fail closed without delivery capability",async
  assert.equal(res.status,503);
  assert.equal((await res.json()).error,"mixed_product_delivery_unavailable");
 });
+
+test("Free checkout is separately gated, strict-origin and never accepts malformed or mixed orders",async()=>{
+  const disabled=await worker.fetch(req("/commerce/free-checkout","POST"),base);
+  assert.equal(disabled.status,503);
+  const enabled={...base,PP_FREE_CHECKOUT_ENABLED:"true"};
+  const hostile=await worker.fetch(req("/commerce/free-checkout","POST","https://untrusted.example"),enabled);
+  assert.equal(hostile.status,403);
+  const malformed=await worker.fetch(req("/commerce/free-checkout","POST"),enabled);
+  assert.equal(malformed.status,400);
+  assert.equal((await malformed.json()).error,"invalid_free_selection");
+  const preflight=new Request("https://downloads.thelaunchera.com/commerce/free-checkout",{
+    method:"OPTIONS",headers:{"Origin":"https://thelaunchera.com","Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"content-type"}
+  });
+  assert.equal((await worker.fetch(preflight,enabled)).status,204);
+  const denied=await worker.fetch(req("/commerce/free-checkout","POST"),{...enabled,PP_NEON_TARGET:"preproduction"});
+  assert.equal(denied.status,503);
+  const protectedPaid=new Request("https://downloads.thelaunchera.com/commerce/checkout",{
+    method:"POST",headers:{"Origin":"https://thelaunchera.com","Content-Type":"application/json"},
+    body:JSON.stringify({promo_code:"BUILDTEST100",singles:["fixture"],packs:[]})
+  });
+  const paid=await worker.fetch(protectedPaid,enabled);
+  assert.equal(paid.status,503);
+  assert.equal((await paid.json()).error,"mixed_product_delivery_unavailable");
+});
