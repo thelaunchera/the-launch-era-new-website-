@@ -162,3 +162,9 @@ assert.ok(!html.includes("sb.from('shop_card_design_catalog')")&&!html.includes(
 assert.ok(html.includes("neonCardRead('card_catalog')")&&html.includes("neonCardRead('card_artwork')"));
 assert.ok(worker.includes('public.pp_studio_card_catalog_read($1::uuid)')&&worker.includes('public.pp_studio_card_artwork_read($1::uuid)'));
 assert.ok(cardReadSql.includes('pp_studio_neon_admin_allowed')&&cardReadSql.includes('FROM PUBLIC')&&cardReadSql.includes('TO pp_worker'));
+
+const cardGiftSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261210-studio-card-gifts.sql','utf8');
+assert.ok(!html.includes("sb.from('shop_card_bonus_catalog')")&&!html.includes("sb.rpc('studio_set_card_bonus_catalog'"));
+assert.ok(html.includes('?kind=card_gifts')&&html.includes("kind:'card_gifts_write'")&&html.includes('new Set(await neonCardGifts())'));
+assert.ok(worker.includes('public.pp_studio_card_gifts_read($1::uuid)')&&worker.includes('public.pp_studio_card_gifts_write($1::uuid,$2::text[],$3::text[])'));
+assert.ok(cardGiftSql.includes('SHARE ROW EXCLUSIVE')&&cardGiftSql.includes('FOR UPDATE')&&cardGiftSql.includes('FROM PUBLIC')&&cardGiftSql.includes('TO pp_worker'));

@@ -1,3 +1,6 @@
+## 2026-12-10 — Card Club gift administration (PR #1040; candidate)
+- Owner-only GET library?kind=card_gifts and POST kind=card_gifts_write use Neon RPCs. Selection is exactly ten unique eligible IDs; optimistic expected selection, table lock and eligibility row locks; readback before success. Existing two-gift purchase and claim logic unchanged. Rehearsal replacement and rollback passed; release QA pending.
+
 ## 2026-12-10 — Card Club administrative reads (PR #1040; candidate)
 - Existing private Worker GET /studio/api/v1/library?kind=card_catalog or card_artwork replaces direct legacy catalog and artwork reads in Studio and global search. Returns metadata only; artwork format is explicit, no private path, Drive ID or hash returned. Creation, uploads, publication, public readiness, gifts and delivery remain on existing routes pending separate migration.
 

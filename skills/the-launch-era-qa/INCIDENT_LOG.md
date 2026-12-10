@@ -1,3 +1,6 @@
+## 2026-12-10 — Card Club gift legacy administration (PR #1040; candidate)
+- Confirmed ten selected eligible stickers and 1,186 eligible catalog entries. Replaced Studio direct Supabase reads/writes with existing Worker and Neon functions. Rehearsal replacement, stale write rejection, invalid count, authorization and rollback passed. No production gift selection or claims changed.
+
 ## 2026-12-10 — Card Club legacy catalog and artwork reads (PR #1040; candidate)
 - Neon and Supabase counts match: 0 dynamic designs, 74 artwork rows, 70 verified. Candidate reads through owner-only Neon RPCs, preserves UI, removes private artwork identifiers from response and rejects oversized lists. Rehearsal authorization and inventory QA passed. Production installation, CI and browser cutover pending; no business writes.
 

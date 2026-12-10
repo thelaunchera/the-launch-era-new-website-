@@ -801,11 +801,17 @@ async function renderCardDesignManager(run){
  const label=el('label','',r.verified_at?'Replace artwork':'Upload artwork');const input=el('input');input.type='file';input.accept=r.file_format==='png'?'image/png':'.jpg,.jpeg,image/jpeg';input.setAttribute('aria-label','Artwork for '+(n.en||r.design_id)+' '+r.language);label.append(input);const status=el('p','muted');const upload=button(r.verified_at?'Replace and verify':'Upload and verify',async()=>{const file=input.files?.[0];if(!file){status.textContent='Choose an artwork file first.';return}if(r.verified_at&&!confirm('Replace the verified artwork for '+(n.en||r.design_id)+' · '+r.language.toUpperCase()+'?'))return;upload.disabled=true;status.textContent='Uploading and verifying private artwork…';try{const body=new FormData();body.append('design_id',r.design_id);body.append('language',r.language);body.append('replace',String(!!r.verified_at));body.append('file',file,file.name);const {data,error}=await sb.functions.invoke('pop-peel-card-artwork-admin',{body});if(error)throw error;if(!data?.success||data.verified!==true)throw Error(data?.error||'Upload verification not confirmed');status.textContent='Artwork verified. Refreshing purchase readiness…';await renderCardDesignManager(epoch)}catch(e){status.textContent=e.message||'Artwork upload failed.';upload.disabled=false}},true);const edit=el('details');edit.append(el('summary','',r.verified_at?'Reemplazar arte':'Subir arte'),label,upload,status);c.append(edit);grid.append(c)}if(!grid.children.length)grid.append(empty('No hay tarjetas para este filtro.'))}
  search.oninput=readinessFilter.onchange=draw;draw();
 }
+async function neonCardGifts(body=null){
+ const owner=user?.id,token=await requirePricingToken();
+ if(!owner||user?.id!==owner||!token)throw Error('Sesión no disponible.');
+ const response=await fetch('https://downloads.thelaunchera.com/studio/api/v1/library'+(body?'':'?kind=card_gifts'),{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify({kind:'card_gifts_write',...body})}:{}),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+ const data=await response.json().catch(()=>null);
+ if(user?.id!==owner||!response.ok||!Array.isArray(data?.ids)||(body&&data.ok!==true))throw Error(response.status===409?'La selección cambió. Actualiza el Studio.':'No se pudo verificar la selección de regalos en Neon.');
+ return data.ids;
+}
 async function renderCardGifts(run){
- const [catalogResult,rows]=await Promise.all([sb.from('shop_card_bonus_catalog').select('public_id'),catalogRows('shop_catalog','public_id')]);
- if(catalogResult.error)throw catalogResult.error;
+ const [current,rows]=await Promise.all([neonCardGifts(),catalogRows('shop_catalog','public_id')]);
  if(run!==epoch||tab!=='card-gifts')return;
- const current=(catalogResult.data||[]).map(x=>x.public_id);
  const eligible=rows.filter(r=>r.published&&r.sale_enabled&&r.original_verified&&r.preview_qa==='passed'&&r.review_state==='qualified'&&r.storage_path).sort((a,b)=>a.title.localeCompare(b.title));
  const byId=new Map(rows.map(r=>[r.public_id,r]));const eligibleIds=new Set(eligible.map(r=>r.public_id));
  // Keep every currently-live ID visible in the editable selection, including IDs
@@ -824,7 +830,7 @@ async function renderCardGifts(run){
   if(ids.length!==10){message('#notice','Debes dejar exactamente 10 stickers seleccionados.');return}
   if(ids.some(id=>!eligibleIds.has(id))){message('#notice','Quita los stickers marcados como no elegibles y sustitúyelos por diseños aprobados.');return}
   save.disabled=true;saveStatus.className='muted';saveStatus.textContent='Guardando los 10 regalos…';
-  try{const {data,error}=await sb.rpc('studio_set_card_bonus_catalog',{p_public_ids:ids});if(error)throw error;if(Number(data)!==10)throw Error('La base de datos no confirmó los 10 stickers.');const {data:verified,error:verifyError}=await sb.from('shop_card_bonus_catalog').select('public_id');if(verifyError)throw verifyError;const saved=new Set((verified||[]).map(x=>x.public_id));if(saved.size!==10||ids.some(id=>!saved.has(id)))throw Error('El guardado no coincide con tu selección. Vuelve a intentarlo.');saveStatus.className='ok';saveStatus.textContent='¡Listo! Los 10 regalos se guardaron y se verificaron en el catálogo público.';message('#notice','Los 10 stickers de regalo se actualizaron.','ok');await renderCardGifts(epoch)}
+  try{const verified=await neonCardGifts({expected:current,ids});if(verified.length!==10||ids.some(id=>!verified.includes(id)))throw Error('La base de datos no confirmó los 10 stickers.');const saved=new Set(await neonCardGifts());if(saved.size!==10||ids.some(id=>!saved.has(id)))throw Error('El guardado no coincide con tu selección. Vuelve a intentarlo.');saveStatus.className='ok';saveStatus.textContent='¡Listo! Los 10 regalos se guardaron y se verificaron en el catálogo público.';message('#notice','Los 10 stickers de regalo se actualizaron.','ok');await renderCardGifts(epoch)}
   catch(e){saveStatus.className='error';saveStatus.textContent='No se guardaron los cambios: '+(e.message||'Error desconocido.');message('#notice','No se guardaron los cambios: '+(e.message||'Inténtalo otra vez.'))}
   finally{if(save.isConnected)save.disabled=false}
  },true);

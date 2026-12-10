@@ -276,6 +276,16 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
     if(data?.ok!==true||(data.id===null?b.id!==null:typeof data.id!=="string"||data.id.toLowerCase()!==b.id?.toLowerCase())||!Number.isSafeInteger(data.updated)||data.updated<0||(b.id!==null&&data.updated>1)||!Number.isSafeInteger(data.unread)||data.unread<0)return json({error:"write_unverified"},503);
     return json(data);
    }
+   if(b?.kind==="card_gifts_write"){
+    const valid=(ids,max)=>Array.isArray(ids)&&ids.length<=max&&ids.every(x=>typeof x==="string"&&x.length>0&&x.length<=200)&&new Set(ids).size===ids.length;
+    if(Object.keys(b).length!==3||!valid(b.expected,100)||!valid(b.ids,10)||b.ids.length!==10)return json({error:"invalid_gifts"},400);
+    const q=queryFactory(env);let result;
+    try{result=await q("select public.pp_studio_card_gifts_write($1::uuid,$2::text[],$3::text[]) as data",[subject,b.expected,b.ids]);}
+    catch(e){if(e?.code==="40001")return json({error:"resource_changed"},409);if(e?.code==="22023")return json({error:"invalid_gifts"},400);throw e;}
+    const raw=result.rows?.[0]?.data,ids=typeof raw==="string"?JSON.parse(raw):raw;
+    if(!valid(ids,10)||ids.length!==10||b.ids.some(x=>!ids.includes(x)))return json({error:"write_unverified"},503);
+    return json({ok:true,ids});
+   }
    if(b?.kind==="bonus_resource_write"){
     const keys=["kind","resource_key","language","expected","updated_at","enabled"];
     if(Object.keys(b).length!==keys.length||!keys.every(k=>Object.hasOwn(b,k))||typeof b.resource_key!=="string"||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(b.resource_key)||!["en","es"].includes(b.language)||typeof b.expected!=="boolean"||typeof b.enabled!=="boolean"||typeof b.updated_at!=="string"||b.updated_at.length>64||!Number.isFinite(Date.parse(b.updated_at)))return json({error:"invalid_bonus"},400);
@@ -400,6 +410,13 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    const raw=r.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw;
    if(!data||!Number.isSafeInteger(data.unread)||data.unread<0||!Array.isArray(data.rows)||data.rows.length>100||data.unread<data.rows.filter(x=>x?.read_at===null).length)return json({error:"library_unavailable"},503);
    return json({rows:data.rows,unread:data.unread});
+  }
+  if(kind==="card_gifts"){
+   if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);
+   const q=queryFactory(env),r=await q("select public.pp_studio_card_gifts_read($1::uuid) as data",[subject]);
+   const raw=r.rows?.[0]?.data,ids=typeof raw==="string"?JSON.parse(raw):raw;
+   if(!Array.isArray(ids)||ids.length>100||ids.some(x=>typeof x!=="string"||!x.length||x.length>200)||new Set(ids).size!==ids.length)return json({error:"library_unavailable"},503);
+   return json({ids});
   }
   if(kind==="card_catalog"||kind==="card_artwork"){
    if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);

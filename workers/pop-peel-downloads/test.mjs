@@ -264,3 +264,21 @@ test("Card Club catalog and artwork reads use owner-only Neon metadata",async()=
  const bad={...config,queryFactory:()=>async()=>({rows:[{data:[{...row,object_path:"private.png"}]}]})};
  assert.equal((await get("?kind=card_artwork",bad)).status,503);
 });
+
+test("Card gifts read and atomic replacement use owner-only Neon contract",async()=>{
+ const subject="12345678-1234-4234-8234-123456789abc",jwt="x."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".x";
+ const e={PP_NEON_TARGET:"production",PP_STUDIO_PRICING_ENABLED:"true"},headers={Origin:"https://thelaunchera.com",Authorization:"Bearer "+jwt};
+ const original=Array.from({length:10},(_,i)=>"gift-"+i);let current=[...original];
+ const cfg={authorize:async()=>true,queryFactory:()=>async(sql,args)=>{assert.equal(args[0],subject);if(sql.includes("gifts_read"))return {rows:[{data:current}]};assert.match(sql,/gifts_write/);if(JSON.stringify(args[1])!==JSON.stringify(current))throw Object.assign(Error("stale"),{code:"40001"});current=[...args[2]];return {rows:[{data:current}]};}};
+ const url="https://downloads.thelaunchera.com/studio/api/v1/library";
+ const read=()=>handleStudioLibrary(new Request(url+"?kind=card_gifts",{headers}),e,cfg);
+ const write=(body,c=cfg)=>handleStudioLibrary(new Request(url,{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(body)}),e,c);
+ const ids=[...original.slice(0,9),"gift-new"],payload={kind:"card_gifts_write",expected:original,ids};
+ assert.deepEqual(await (await read()).json(),{ids:original});
+ assert.equal((await write(payload,{...cfg,authorize:async()=>false})).status,403);
+ assert.equal((await write({...payload,ids:ids.slice(0,9)})).status,400);
+ assert.equal((await write({...payload,ids:Array(10).fill("duplicate")})).status,400);
+ assert.equal((await write(payload)).status,200);
+ assert.deepEqual(await (await read()).json(),{ids});
+ assert.equal((await write(payload)).status,409);
+});
