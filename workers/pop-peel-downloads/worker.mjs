@@ -202,6 +202,50 @@ export async function handleStudioPrivateOriginal(request,env,{authorize=authent
  }catch(e){return json({error:e?.code==="42501"?"forbidden":"original_unavailable"},e?.code==="42501"?403:503);}
 }
 
+// Public delivery is limited to watermarked JPEGs for currently published catalog records.
+export async function handlePublicPreview(request,env,{queryFactory=createPopPeelNeonQuery}={}){
+ const url=new URL(request.url);
+ if(!url.pathname.startsWith("/public/preview/"))return null;
+ const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, HEAD, OPTIONS","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
+ const json=(body,status)=>Response.json(body,{status,headers});
+ if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(!["GET","HEAD"].includes(request.method))return json({error:"method_not_allowed"},405);
+ const id=url.pathname.slice("/public/preview/".length);
+ if(!/^[a-z0-9][a-z0-9_-]{0,139}$/.test(id)||url.searchParams.has("review"))return json({error:"not_found"},404);
+ if(env.PP_NEON_TARGET!=="production"||env.PP_PUBLIC_CATALOG_ENABLED!=="true"||!env.ASSETS)return json({error:"preview_unavailable"},503);
+ try{
+  const q=queryFactory(env),r=await q("select public.pp_public_preview_source($1::text) as data",[id]);
+  const raw=r.rows?.[0]?.data,source=typeof raw==="string"?JSON.parse(raw):raw;
+  if(!source||source.public_id!==id)return json({error:"not_found"},404);
+  const max=5*1024*1024,cacheKey="previews/catalog-r2/v5/thumb/"+id+".jpg",legacyKey="previews/v4/thumb/"+id+".jpg";
+  let jpg=null,kind=null;
+  // Accept only the established watermarked cache namespace or checksummed v4 thumbnails.
+  const cached=await env.ASSETS.get(cacheKey);
+  if(cached){
+   if(cached.size>=4&&cached.size<=max&&cached.httpMetadata?.contentType==="image/jpeg"){
+    const bytes=new Uint8Array(await cached.arrayBuffer());
+    if(bytes.length===cached.size&&bytes[0]===255&&bytes[1]===216&&bytes.at(-2)===255&&bytes.at(-1)===217){jpg=bytes;kind="cloudflare-r2-preview-cache";}
+   }else await cached.body?.cancel();
+  }
+  if(!jpg&&source.legacy_key===legacyKey&&Number.isSafeInteger(source.legacy_size)&&source.legacy_size>=4&&source.legacy_size<=max&&/^[a-f0-9]{64}$/.test(source.legacy_sha256||"")){
+   const legacy=await env.ASSETS.get(legacyKey);
+   if(legacy){
+    if(legacy.size===source.legacy_size&&legacy.httpMetadata?.contentType==="image/jpeg"){
+     const bytes=new Uint8Array(await legacy.arrayBuffer());
+     if(bytes.length===source.legacy_size&&bytes[0]===255&&bytes[1]===216&&bytes.at(-2)===255&&bytes.at(-1)===217&&hex(await crypto.subtle.digest("SHA-256",bytes))===source.legacy_sha256){jpg=bytes;kind="cloudflare-r2-legacy-preview";}
+    }else await legacy.body?.cancel();
+   }
+  }
+  if(!jpg){
+   // Do not perform unrestricted PNG decompression on anonymous requests.
+   // Missing previews are prepared through authenticated review/backfill before cutover.
+   return json({error:"preview_not_ready"},503);
+  }
+  if(url.searchParams.get("check")==="1")return request.method==="HEAD"?new Response(null,{status:200,headers}):json({ready:true,format:"jpeg",width:640,height:640,version:5,source:kind},200);
+  return new Response(request.method==="HEAD"?null:jpg,{status:200,headers:{...headers,"Content-Type":"image/jpeg","Content-Length":String(jpg.byteLength),"Content-Security-Policy":"default-src 'none'; sandbox","X-Asset-Source":kind}});
+ }catch{return json({error:"preview_unavailable"},503);}
+}
+
 export async function handleStudioLibrary(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery}={}){
  const url=new URL(request.url);
  if(url.pathname!=="/studio/api/v1/library")return null;
@@ -307,6 +351,7 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  const studioUpload=await handleStudioStickerUpload(request,env);if(studioUpload)return studioUpload;
  const studioOriginal=await handleStudioPrivateOriginal(request,env);if(studioOriginal)return studioOriginal;
  const studioLibrary=await handleStudioLibrary(request,env);if(studioLibrary)return studioLibrary;
+ const publicPreview=await handlePublicPreview(request,env);if(publicPreview)return publicPreview;
  const commerce=await handlePopPeelCommerce(request,env);
  if(commerce)return commerce;
  if(url.pathname==='/stripe/webhook')return env.PP_NEON_TARGET==='production'?handlePopPeelLiveWebhook(request,env):handleStripeTestWebhook(request,env);
