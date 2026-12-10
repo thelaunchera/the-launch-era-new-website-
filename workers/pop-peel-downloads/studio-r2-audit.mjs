@@ -15,7 +15,7 @@ export async function auditStudioR2Page(env,page,offset){
  for(const item of page.items){
   let status="audit_error";
   const r=item.receipt,original=item.kind==="original",mime=original?"image/png":"image/jpeg";
-  const validPath=original?/^(catalog\/[a-zA-Z0-9_-]+|recovered-lab\/[a-f0-9]{64})\.png$/.test(item.path||""):item.path==="v5/thumb/"+item.id+".jpg";
+  const validPath=original?/^(catalog\/[a-zA-Z0-9_-]+|recovered-lab\/[a-f0-9]{64})\.png$/.test(item.path||""):["v5/thumb/"+item.id+".jpg","v4/thumb/"+item.id+".jpg"].includes(item.path);
   if(!r)status="missing_ledger";
   else if(!validPath||r.verified!==true||r.key!==(original?"originals/":"previews/")+item.path||r.mime!==mime||!Number.isSafeInteger(r.size)||r.size<(original?33:4)||r.size>(original?40*1024*1024:5*1024*1024)||!/^[a-f0-9]{64}$/.test(r.sha256||""))status="invalid_ledger";
   else try{
@@ -29,7 +29,7 @@ export async function auditStudioR2Page(env,page,offset){
      const bytes=await object.arrayBuffer(),b=new Uint8Array(bytes);
      const signature=original?b.length>=33&&b.slice(0,8).join(",")==="137,80,78,71,13,10,26,10"&&new DataView(bytes).getUint32(8)===13&&new DataView(bytes).getUint32(12)===0x49484452:b.length>=4&&b[0]===255&&b[1]===216&&b.at(-2)===255&&b.at(-1)===217;
      const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
-     status=b.length===r.size&&signature&&digest===r.sha256?"verified_physical":"integrity_mismatch";
+     status=b.length===r.size&&signature&&digest===r.sha256?(!original&&item.path==="v4/thumb/"+item.id+".jpg"?"verified_legacy_v4":"verified_physical"):"integrity_mismatch";
     }
    }
   }catch{status="audit_error";}
