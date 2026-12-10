@@ -1,6 +1,33 @@
 // Isolated Cloudflare Pages staging artifact. Never copies the entire public/ directory.
 import {cpSync,copyFileSync,existsSync,mkdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 const out='dist-client-bookings';
+// The existing Pages project uses this output directory for every branch.
+// Give the Studio integration branch its own static preview without copying booking data.
+if (process.env.CF_PAGES === '1' &&
+    process.env.CF_PAGES_BRANCH === 'integrate/pp-studio-neon-uploads-20261209' &&
+    !process.env.BOOKING_CLIENT) {
+ rmSync(out, {recursive:true, force:true});
+ cpSync('public/pop-peel-studio', out+'/pop-peel-studio', {recursive:true});
+ for (const file of [
+  'pop-and-peel/assets/studio-favicon.svg',
+  'pop-and-peel/assets/logo.svg',
+  'pop-and-peel/cards/paper-catalog.js',
+  'pop-and-peel/cards/approved-preview-catalog.js',
+  'command-center/vendor/supabase-js-v2.57.0.umd.js',
+ ]) {
+  mkdirSync(out+'/'+file.slice(0,file.lastIndexOf('/')), {recursive:true});
+  copyFileSync('public/'+file, out+'/'+file);
+ }
+ const studio = readFileSync(out+'/pop-peel-studio/index.html','utf8');
+ if (!studio.includes('Activate version') || !studio.includes('card-artwork-replacement')) {
+  throw new Error('Studio preview is missing the artwork activation interface');
+ }
+ writeFileSync(out+'/index.html','<!doctype html><html lang="en"><meta name="robots" content="noindex,nofollow"><title>Pop &amp; Peel Studio Preview</title><a href="/pop-peel-studio/">Open Pop &amp; Peel Studio</a></html>');
+ writeFileSync(out+'/_headers','/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n');
+ console.log('Pop & Peel Studio preview generated at '+out);
+ process.exit(0);
+}
+
 rmSync(out,{recursive:true,force:true});mkdirSync(out+'/assets',{recursive:true});mkdirSync(out+'/assets/clients/cb-depot',{recursive:true});
 for(const f of ['booking-base.css','booking-base.js','booking-smart-welcome.css','booking-smart-welcome.js','booking-template-live.js','booking-template-language.js','cb-depot-experience.js','cb-depot-premium.css'])copyFileSync('public/assets/'+f,out+'/assets/'+f);
 cpSync('public/assets/clients/cb-depot',out+'/assets/clients/cb-depot',{recursive:true});
