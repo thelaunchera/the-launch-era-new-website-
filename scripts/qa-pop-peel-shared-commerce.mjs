@@ -91,14 +91,16 @@ const s=Object.fromEntries(Object.entries(paths).map(([key,path])=>[key,readFile
 const results=check(s);
 
  // Exercise the actual readiness refresh with isolated server fixtures, not a live purchase.
- const refresh=s.cards.match(/async function refreshCardPrices\(\)\{[\s\S]*?(?=const usd=)/)?.[0];
- const valid={currency:'usd',prices:{digital:100,print:200,animated:300},checkout_enabled:true,vintage_ready:true};
+ const refresh=s.cards.match(/let cardPriceRefreshRun=0,cardCatalogSignature='';\s*async function refreshCardPrices\(\)\{[\s\S]*?(?=const usd=)/)?.[0];
+ const valid={currency:'usd',prices:{digital:100,print:200,animated:300},checkout_enabled:true,vintage_ready:true,new_cards_ready:[],catalog:[]};
  const fixtures=[
   ['ready originals and enabled checkout permit purchase',valid,true,true],
   ['missing originals block purchase',{...valid,vintage_ready:false},true,false],
   ['missing readiness flag blocks purchase',{...valid,vintage_ready:undefined},true,false],
   ['non-boolean readiness cannot enable purchase',{...valid,vintage_ready:'true'},true,false],
   ['disabled checkout blocks purchase',{...valid,checkout_enabled:false},true,false],
+  ['missing catalog blocks purchase',{...valid,catalog:undefined},true,false],
+  ['missing language readiness list blocks purchase',{...valid,new_cards_ready:undefined},true,false],
   ['invalid server price blocks purchase',{...valid,prices:{...valid.prices,digital:0}},true,false],
   ['HTTP failure blocks purchase',valid,false,false],
   ['network failure blocks purchase',null,true,false]
@@ -106,9 +108,9 @@ const results=check(s);
  for(const [name,payload,httpOk,expected] of fixtures){
   try{
    if(!refresh)throw Error('Card readiness refresh not found');
-   const code="(async()=>{const prices={digital:null,print:null,animated:null};let vintageSaleReady=false,cardPricesReady=false,cardCheckoutReady=false;const readyNewCards=new Set();const drawFormats=()=>{},drawBag=()=>{},updateVintageNotice=()=>{},drawGallery=()=>{};"+refresh+";await refreshCardPrices();const initial=vintageSaleReady&&cardPricesReady&&cardCheckoutReady;await refreshCardPrices();return {initial,after:vintageSaleReady&&cardPricesReady&&cardCheckoutReady};})()";
+   const code="(async()=>{const prices={digital:null,print:null,animated:null};let vintageSaleReady=false,cardPricesReady=false,cardCheckoutReady=false;const readyNewCards=new Set(),vintageCache=new Map(),D=[];let ppCustomCoverReady=false;const drawFormats=()=>{},drawBag=()=>{},updateVintageNotice=()=>{},drawGallery=()=>{};"+refresh+";await refreshCardPrices();const initial=vintageSaleReady&&cardPricesReady&&cardCheckoutReady;await refreshCardPrices();return {initial,after:vintageSaleReady&&cardPricesReady&&cardCheckoutReady};})()";
    let calls=0;
-   const actual=await new Script(code).runInNewContext({fetch:async()=>{calls++;if(calls===2||payload===null)throw Error('mock network failure');return {ok:httpOk,json:async()=>payload};}});
+   const actual=await new Script(code).runInNewContext({URLSearchParams,fetch:async(url)=>{if(url!=='https://downloads.thelaunchera.com/commerce/card-prices')throw Error('unexpected endpoint');calls++;if(calls===2||payload===null)throw Error('mock network failure');return {ok:httpOk,json:async()=>payload};}});
    results.push({name:'mock: '+name+'; subsequent failure revokes access',ok:actual.initial===expected&&actual.after===false&&calls===2});
   }catch(e){results.push({name:'mock: '+name+': '+e.message,ok:false});}
  }

@@ -797,13 +797,15 @@ async function renderCardCatalogManager(run){
  if(!grid.children.length)grid.append(empty('Todavía no has creado tarjetas nuevas.'));list.append(grid);view.append(list);
 }
 async function renderCardDesignManager(run){
- const data=await neonCardRead('card_artwork');
+ const [data,dynamicCatalog]=await Promise.all([neonCardRead('card_artwork'),neonCardRead('card_catalog')]);
  if(run!==epoch||tab!=='card-designs')return;
  const meta=Array.isArray(window.PopPeelApprovedPreviewCatalog)?window.PopPeelApprovedPreviewCatalog:[];
  const names=new Map(meta.map(x=>[x.id,{en:x.en,es:x.es,cat:x.cat}]));
+ for(const x of dynamicCatalog.filter(x=>x.status==='published'))names.set(x.design_id,{en:x.title_en,es:x.title_es,cat:x.category});
  const excluded=new Set(['vintage-new-housewarming-navy','vintage-new-mothers-day-01','vintage-new-mothers-day-02','vintage-new-mothers-day-03']);
  let readiness=new Set(),commerceReady=false;
- try{const r=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/card-prices',{cache:'no-store'}),d=await r.json();if(r.ok&&Array.isArray(d.new_cards_ready))for(const x of d.new_cards_ready)readiness.add(x.id+'|'+x.lang);commerceReady=d.checkout_enabled===true&&d.vintage_ready===true}catch{}
+ try{const r=await fetch('https://downloads.thelaunchera.com/commerce/card-prices',{cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'}),d=await r.json();if(r.ok&&Array.isArray(d.new_cards_ready)){for(const x of d.new_cards_ready)readiness.add(x.id+'|'+x.lang);commerceReady=d.checkout_enabled===true&&d.vintage_ready===true}}catch{}
+ if(run!==epoch||tab!=='card-designs')return;
  const rows=(data||[]).filter(x=>x.design_id.startsWith('vintage-new-')&&!excluded.has(x.design_id)&&names.has(x.design_id));
  view.replaceChildren();header('Card Club · Manage Cards','Consulta disponibilidad comercial y reemplaza los originales verificados.');studioQuick(view,[['Crear tarjeta','card-catalog'],['Fondos','card-papers'],['Sobres','card-envelopes'],['Regalos','card-gifts']]);
  const metrics=el('div','metrics');for(const [n,l] of [[new Set(rows.map(x=>x.design_id)).size,'Diseños preparados'],[rows.filter(x=>commerceReady&&readiness.has(x.design_id+'|'+x.language)).length,'Versiones listas para comprar'],[rows.filter(x=>!commerceReady||!readiness.has(x.design_id+'|'+x.language)).length,'Versiones pendientes'],[rows.filter(x=>x.verified_at).length,'Archivos verificados']]){const m=el('div','metric');m.append(el('strong','',n),el('small','',l));metrics.append(m)}view.append(metrics);

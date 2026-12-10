@@ -4,6 +4,7 @@ import { cardArtwork } from "../../supabase/functions/pop-peel-card-gift/card-ar
 import { createPopPeelNeonQuery } from "./neon.mjs";
 import { createCheckoutHandler } from "../pop-peel-commerce-staging/checkout-handler.mjs";
 import { createNeonAdapter } from "../pop-peel-commerce-staging/neon-adapter.mjs";
+import { publicCardClubCatalog, publicCardClubPreview } from "./card-club-public.mjs";
 import { createStripeWebhook } from "../pop-peel-commerce-staging/stripe-webhook.mjs";
 
 const ORIGINS = new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
@@ -166,7 +167,7 @@ export async function handlePopPeelCommerce(request,env){
   const isCatalog=path.startsWith("/commerce/catalog/");
   const isCommerce=isCatalog||new Set(["/commerce/status","/commerce/card-prices","/commerce/planner-prices",
     "/commerce/game-prices","/commerce/discount-quote","/commerce/checkout","/commerce/free-checkout",
-    "/commerce/library","/commerce/asset","/commerce/card-original","/commerce/shared-card-original","/commerce/card-delivery"]).has(path);
+    "/commerce/library","/commerce/asset","/commerce/card-original","/commerce/shared-card-original","/commerce/card-delivery","/commerce/card-preview"]).has(path);
   if(!isCommerce)return null;
   const headers=cors(request);
   const origin=request.headers.get("Origin");
@@ -198,6 +199,7 @@ export async function handlePopPeelCommerce(request,env){
       if(!Array.isArray(page))throw Error("Invalid catalog");
       return json(page,200,headers);
     }
+    if(path==="/commerce/card-preview")return await publicCardClubPreview(url,env,query,headers);
     if(path==="/commerce/card-delivery")return await cardDelivery(request,env,query,headers,url);
     if(path==="/commerce/shared-card-original")return await sharedHistoricalCardAsset(request,env,query,headers);
     if(path==="/commerce/card-original")return await historicalCardAsset(request,env,query,headers,url);
@@ -283,8 +285,9 @@ export async function handlePopPeelCommerce(request,env){
     const result=snapshot[mapping[path]];
     if(!result||typeof result!=="object")return json({error:"not_found"},404,headers);
     const isMixed=path==="/commerce/card-prices"||path==="/commerce/planner-prices"||path==="/commerce/game-prices";
-    return json({...result,
-      checkout_enabled:liveCheckoutReady(env)&&(!isMixed||mixedDeliveryReady(env))&&result.checkout_enabled===true,
+    const cardMetadata=path==="/commerce/card-prices"?await publicCardClubCatalog(query):{};
+    return json({...result,...cardMetadata,
+      checkout_enabled:liveCheckoutReady(env)&&(!isMixed||mixedDeliveryReady(env))&&result.checkout_enabled===true&&(path!=="/commerce/card-prices"||env.PP_CARD_HISTORICAL_DELIVERY_ENABLED==="true"),
       ...(path==="/commerce/planner-prices"&&!mixedDeliveryReady(env)?{wedding_bundle_enabled:false}:{})
     },200,headers);
   }catch(error){

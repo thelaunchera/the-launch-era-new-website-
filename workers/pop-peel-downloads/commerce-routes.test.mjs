@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { liveCheckoutReady, handlePopPeelCommerce, handlePopPeelLiveWebhook } from "./commerce-routes.mjs";
 import worker from "./worker.mjs";
+import { publicCardClubCatalog, publicCardClubPreview } from "./card-club-public.mjs";
+import jpeg from "jpeg-js";
 
 const base={
   PP_NEON_TARGET:"production",PP_NEON_DATABASE_URL:"postgresql://pp_worker:fixture@ep-mute-hall-be5h4hlz.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require",
@@ -87,4 +89,31 @@ test("Free checkout is separately gated, strict-origin and never accepts malform
   const paid=await worker.fetch(protectedPaid,enabled);
   assert.equal(paid.status,503);
   assert.equal((await paid.json()).error,"mixed_product_delivery_unavailable");
+});
+
+test("Card Club public catalog exposes approved bilingual metadata, never original keys",async()=>{
+ const id="vintage-new-studio-fixture",row={id,en:"Birthday",es:"Cumpleaños",cat:"birthday",collection:"Studio",bg:"#f2e6dd",ink:"#754358",r2_key:"card-delivery/private-original.png"};
+ const data={vintage_ready:true,new_cards_ready:[{id,lang:"en"},{id,lang:"es"},{id:"vintage-new-birthday-gold-cake",lang:"en"}],catalog:[row]};
+ const q=async(sql,args)=>{assert.match(sql,/pp_public_card_club_catalog/);assert.deepEqual(args,[]);return {rows:[{data}]};};
+ const result=await publicCardClubCatalog(q);assert.equal(result.new_cards_ready.length,3);assert.equal(result.catalog[0].id,id);
+ assert.equal(result.catalog[0].previewUrlEn,"https://downloads.thelaunchera.com/commerce/card-preview?design_id="+id+"&lang=en");
+ assert.ok(!JSON.stringify(result).includes("private-original"));
+ await assert.rejects(()=>publicCardClubCatalog(async()=>({rows:[{data:{...data,new_cards_ready:[{id,lang:"en"}]}}]})),/Invalid card metadata/);
+});
+test("Card Club preview reads only verified reduced JPEG, not draft, original, preview environment or corrupted bytes",async()=>{
+ const id="vintage-new-studio-fixture",lang="en",url=new URL("https://downloads.thelaunchera.com/commerce/card-preview?design_id="+id+"&lang="+lang);
+ const pixels=Buffer.alloc(256*256*4);let seed=17;for(let i=0;i<pixels.length;i+=4){seed=(seed*1664525+1013904223)>>>0;pixels[i]=seed&255;pixels[i+1]=(seed>>>8)&255;pixels[i+2]=(seed>>>16)&255;pixels[i+3]=255;}
+ const bytes=jpeg.encode({data:pixels,width:256,height:256},85).data;assert.ok(bytes.length>=10000&&bytes.length<=1048576);
+ const sha256=Buffer.from(await crypto.subtle.digest("SHA-256",bytes)).toString("hex");
+ const receipt={r2_key:"previews/card-catalog/"+id+"/"+lang+"/"+sha256+".jpg",sha256,size:bytes.length};
+ let reads=0;const env={...base,ASSETS:{async get(k){reads++;assert.equal(k,receipt.r2_key);return {size:bytes.length,httpMetadata:{contentType:"image/jpeg"},arrayBuffer:async()=>bytes};}}};
+ const q=async(sql,args)=>{assert.match(sql,/pp_public_card_preview_source/);assert.deepEqual(args,[id,lang]);return {rows:[{data:receipt}]};};
+ let result=await publicCardClubPreview(url,env,q,{});assert.equal(result.status,200);assert.equal(result.headers.get("Content-Type"),"image/jpeg");
+ assert.equal((await publicCardClubPreview(url,env,async()=>({rows:[{data:null}]}),{})).status,404);
+ assert.equal((await publicCardClubPreview(url,env,async()=>({rows:[{data:{...receipt,r2_key:"card-delivery/private.png"}}]}),{})).status,404);
+ assert.equal((await publicCardClubPreview(url,{...env,PP_NEON_TARGET:"preproduction"},q,{})).status,503);
+ assert.equal((await publicCardClubPreview(new URL(url+"&lang=es"),env,q,{})).status,404);
+ assert.equal(reads,1);
+ const bad=Buffer.from(bytes);bad[50]^=255;
+ assert.equal((await publicCardClubPreview(url,{...env,ASSETS:{async get(){return {size:bad.length,httpMetadata:{contentType:"image/jpeg"},arrayBuffer:async()=>bad};}}},q,{})).status,404);
 });

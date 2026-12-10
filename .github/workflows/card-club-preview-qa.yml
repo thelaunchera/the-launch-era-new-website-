@@ -68,7 +68,7 @@ jobs:
                 assert.equal(await page.locator('#add').isDisabled(),true);
                 if(lang==='en'){
                   const ready=Array.from({length:14},(_,i)=>({id:'vintage-new-love-20261129-'+String(i+1).padStart(2,'0'),lang:'en'}));
-                  await page.route('**/pop-peel-commerce/card-prices',route=>route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({currency:'usd',prices:{digital:149,print:249,animated:499},checkout_enabled:true,vintage_ready:true,new_cards_ready:ready})}));
+                  await page.route('https://downloads.thelaunchera.com/commerce/card-prices',route=>route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({currency:'usd',prices:{digital:149,print:249,animated:499},checkout_enabled:true,vintage_ready:true,new_cards_ready:ready,catalog:[]})}));
                   await page.evaluate(()=>refreshCardPrices());
                   assert.equal(await page.locator('#designs').isHidden(),true,'catalog collapses after selection');
                   await page.locator('#browse').click();
