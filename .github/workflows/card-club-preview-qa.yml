@@ -149,7 +149,9 @@ jobs:
               if(neonStatus===403){
                 await page.getByText('No hemos podido abrir esta tarjeta.',{exact:false}).waitFor();
               }else{
-                await page.getByRole('button',{name:'Descargar PNG'}).waitFor({state:'attached'});
+                await page.locator('#downloads button').filter({hasText:'Descargar PNG'}).waitFor({state:'attached'}).catch(async error=>{
+                  throw new Error('Recipient render: '+await page.locator('#status').textContent(),{cause:error});
+                });
               }
               assert.equal(neonReads,1);
               assert.equal(legacyReads,Number(expectLegacy));
