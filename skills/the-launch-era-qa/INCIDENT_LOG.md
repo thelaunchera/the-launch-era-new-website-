@@ -2437,3 +2437,9 @@ Mounted existing commerce router and signed LIVE webhook on pop-peel-downloads, 
 
 ## 2026-12-09 — Commercial R2 namespace reconciliation
 Production Neon read-only audit: 1186 eligible stickers; 963 catalog and 223 recovered-lab originals; all have verified ledger records, positive size and SHA-256. SQL and Worker previously rejected recovered-lab. Candidate allows exact recovered-lab SHA-256 PNG paths while preserving paid order, token, revocation, verified ledger and unique asset checks. No object copies, no production writes. Physical R2 checks and release flags remain pending.
+
+
+## 2026-12-10 — Card Club draft requires manual preview uploads (proposed fix; QA pending)
+- Owner iPhone screenshot and main source confirmed two additional required preview file inputs. The existing Worker requires four verified objects, not four manually selected files.
+- Fix: derive JPEGs in the browser from the unchanged EN/ES originals, preserve aspect ratio, white background for transparency, enforce the existing 10,000–1,048,576 byte preview bounds, submit the same multipart fields, and fail closed on encoding errors. No change to Worker, Neon, pricing or previous orders.
+- Local mocked-canvas helper test passed sizing, quality retry, input rejection and URL cleanup. Full route integrity, actual browser image encoding, authenticated R2/Neon draft and publish QA and production deployment remain pending. No customer data written.
