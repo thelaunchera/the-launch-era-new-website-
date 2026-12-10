@@ -38,7 +38,9 @@ for (const value of ['file.size > 6_000_000', 'width < 1024', 'width > 4096', '1
 console.log('Pop & Peel unrestricted sticker import and library visibility checks passed.');
 
 const helper = await readFile(new URL('../public/pop-peel-studio/sticker-r2-import.js', import.meta.url), 'utf8');
-assert.ok(studio.indexOf('sticker-r2-import.js?v=20261207a') >= 0 && studio.indexOf('sticker-r2-import.js?v=20261207a') < studio.indexOf('sticker-sheet-splitter.js?v=20261207-r2'), 'Shared uploader must load before splitter');
+const sharedUploadScript=studio.match(/<script\s+src="[^"]*\/sticker-r2-import\.js\?v=[a-z0-9-]+"\s*><\/script>/i)?.index;
+const splitterScript=studio.match(/<script\s+src="[^"]*\/sticker-sheet-splitter\.js\?v=[a-z0-9-]+"\s*><\/script>/i)?.index;
+assert.ok(Number.isInteger(sharedUploadScript)&&Number.isInteger(splitterScript)&&sharedUploadScript<splitterScript,'Shared uploader must load before splitter (regardless of cache-bust version)');
 assert.equal((studio.match(/window\.ppImportSticker\(/g)||[]).length,2,'PNG and ZIP must both use shared uploader');
 for(const source of [studio,splitter]) assert.ok(!source.includes('/functions/v1/pop-peel-sticker-import'),'No direct multipart import from Studio');
 for(const value of ['crypto.subtle.digest("SHA-256"', 'call("prepare")', 'call("confirm")', 'method:"PUT"', 'r2_verified!==true', 'If-None-Match']) assert.ok(helper.includes(value),'Missing direct R2 behavior: '+value);
