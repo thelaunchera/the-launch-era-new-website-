@@ -202,6 +202,15 @@ async function neonLibraryWrite(kind,id,values){
  clearStudioReads();
  return data.row;
 }
+async function neonOrganizeStickers(payload){
+ if(!Array.isArray(payload.p_items)||payload.p_items.length<1||payload.p_items.length>100)throw Error('Selecciona entre 1 y 100 diseños por operación.');
+ const token=await requirePricingToken();
+ const response=await fetch('https://downloads.thelaunchera.com/studio/api/v1/library',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({kind:'organize',...payload}),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+ const data=await response.json().catch(()=>null);
+ if(!response.ok)throw Error(response.status===409?'Ya existe el identificador de colección o pack. Actualiza antes de reintentar.':response.status===403?'Acceso administrativo no autorizado.':response.status===400?'Revisa los diseños, la colección, la categoría y el precio del pack.':'No se pudo guardar en Neon ('+response.status+').');
+ if(data?.ok!==true||data.updated!==payload.p_items.length||data.pack_slug!==(payload.p_pack_price===null?null:payload.p_slug)||(payload.p_collection==='__keep'?data.collection_id!==null:!data.collection_id||(payload.p_collection!=='__new'&&data.collection_id!==payload.p_collection)))throw Error('Neon no confirmó el guardado completo.');
+ clearStudioReads();return data;
+}
 async function neonCommercialMetadata(row,values){
  if(!row?.public_id||!values||!Object.keys(values).length||Object.keys(values).some(k=>!['title','category'].includes(k)))throw Error('Datos comerciales no permitidos.');
  const previous={title:row.title,category:row.category},token=await requirePricingToken();
@@ -577,7 +586,7 @@ async function renderQuality(run){
    const slug=normalize(en.value.trim()).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60);
    if(!slug||!es.value.trim()||!category.value||titles.some(x=>!x.t.value.trim()))throw Error('Completa los campos.');
    const payload={p_name_en:en.value.trim(),p_name_es:es.value.trim(),p_slug:slug,p_category:category.value,p_collection:collection.value,p_items:titles.map(x=>({public_id:x.r.public_id,title:x.t.value.trim()})),p_pack_price:price?Math.round(Number(price.value)*100):null};
-   const {data,error}=await sb.rpc('pp_studio_organize_stickers',payload);if(error)throw error;if(!data?.ok||data.updated!==items.length)throw Error('No se confirmó el guardado completo.');
+   const data=await neonOrganizeStickers(payload);if(!data?.ok||data.updated!==items.length)throw Error('No se confirmó el guardado completo.');
    modal.close();selection.clear();await load();message('#notice',pack?'Pack privado creado. Todavía no está en venta.':'Cambios guardados. Los estados de publicación no cambiaron.','ok');
   }catch(e){notice.textContent=e.message||'No se pudo guardar';save.disabled=cancel.disabled=false;}};
  }
