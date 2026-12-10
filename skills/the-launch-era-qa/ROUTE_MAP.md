@@ -1,3 +1,6 @@
+## 2026-12-10 — Bonus Vault admin migration (PR #1040; candidate)
+- Existing private Studio Bonus Vault uses GET /studio/api/v1/library?kind=bonus_resources and POST kind=bonus_resource_write with Neon authorization and optimistic state/version checks. No public claim or checkout changes. Rehearsal RPC installation confirmed; production and browser certification pending.
+
 ## 2026-12-10 — Pop & Peel Creative Starter Kit admin on Neon (PR #1040; Worker code NOT live)
 - Candidate route in the existing Worker: owner-only `GET /studio/api/v1/library?kind=creative_freebies` and `POST /studio/api/v1/library` with `kind=creative_freebie_write`. The external `creative-freebies.js` no longer reads or writes Supabase; it receives the existing Neon token getter explicitly, uses no credentials/cookies, and performs a separate read after every write before confirming success.
 - Production Neon functions `pp_studio_creative_freebies_read(uuid)` and `pp_studio_creative_freebie_write(uuid,text,text,text,jsonb,jsonb)` are installed with `PUBLIC` denied and execution granted only to `pp_worker`. Reads are limited to 50 recent requests; writes require the mapped Neon owner, lock the resource, compare `updated_at`, validate allowed hosts and preserve publish requirements.

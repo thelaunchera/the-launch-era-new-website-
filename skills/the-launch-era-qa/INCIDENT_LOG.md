@@ -1,3 +1,6 @@
+## 2026-12-10 — Bonus Vault direct legacy access (PR #1040; candidate)
+- Verified six bilingual rows in production Neon; the Studio still used direct Supabase select/update. Candidate replaces both operations through existing Worker and owner-only RPCs; only enabled and updated_at may change. Activation requires all rights/access checks and Canva HTTPS link. No orders, claims or delivery modifications. Rehearsal installation confirmed; release QA pending.
+
 ## 2026-12-10 — Creative Freebies admin still used direct Supabase reads/writes (PR #1040)
 - Root cause **verified**: the external `public/pop-peel-studio/creative-freebies.js` still performed direct Supabase reads of resource/request records plus direct insert/update operations, despite the same five resources and eight requests already being present in Neon.
 - Correction in PR: route the module through the existing authenticated Worker and two Worker-only Neon RPCs. Server-side controls now enforce mapped Neon admin authorization, bounded PII reads, row locking, optimistic `updated_at`, URL host allowlists, publish prerequisites and read-after-write confirmation. No Supabase fallback remains inside this external module.

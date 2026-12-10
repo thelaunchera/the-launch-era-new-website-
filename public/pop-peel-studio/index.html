@@ -849,9 +849,16 @@ async function renderCardGifts(run){
  search.oninput=draw;draw();
 }
 
+async function neonBonusRequest(body=null){
+ const owner=user?.id,token=await requirePricingToken();
+ if(!owner||user?.id!==owner||!token)throw Error('Sesión no disponible.');
+ const response=await fetch('https://downloads.thelaunchera.com/studio/api/v1/library'+(body?'':'?kind=bonus_resources'),{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify({kind:'bonus_resource_write',...body})}:{}),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+ const data=await response.json().catch(()=>null);
+ if(user?.id!==owner||!response.ok||(body?(data?.ok!==true||!data.row):!Array.isArray(data?.rows)))throw Error('No se confirmó el cambio del Bonus Vault. Actualiza antes de reintentar.');
+ return data;
+}
 async function renderPurchaseBonuses(run){
- const {data,error}=await sb.from('pp_purchase_bonus_resources').select('*').order('resource_key').order('language');
- if(error)throw error;
+ const {rows:data}=await neonBonusRequest();
  if(run!==epoch||tab!=='bonuses')return;
  view.replaceChildren();
  header('Bonus Vault','Administra los regalos digitales que acompañan cada compra pagada. Un bono por pedido; los freebies no activan regalos.');
@@ -879,8 +886,11 @@ async function renderPurchaseBonuses(run){
   const state=button(r.enabled?'Pausar regalo':'Activar regalo',async()=>{
    state.disabled=true;
    const next=!r.enabled;
-   if(!confirm(next?'¿Activar este regalo para pedidos futuros?':'¿Pausar este regalo para pedidos futuros?')){state.disabled=false;return}const {data:verified,error}=await sb.from('pp_purchase_bonus_resources').update({enabled:next,updated_at:new Date().toISOString()}).eq('resource_key',r.resource_key).eq('language',r.language).eq('enabled',r.enabled).select('enabled').single();
-   if(error||verified?.enabled!==next){state.disabled=false;message('#notice','No se confirmó el cambio del Bonus Vault. Actualiza antes de reintentar.');return;}
+   if(!confirm(next?'¿Activar este regalo para pedidos futuros?':'¿Pausar este regalo para pedidos futuros?')){state.disabled=false;return}try{
+    const saved=await neonBonusRequest({resource_key:r.resource_key,language:r.language,expected:r.enabled,updated_at:r.updated_at,enabled:next});
+    const fresh=await neonBonusRequest(),verified=fresh.rows.find(x=>x.resource_key===r.resource_key&&x.language===r.language);
+    if(!verified||verified.enabled!==next||verified.updated_at!==saved.row.updated_at)throw Error('No se confirmó el cambio del Bonus Vault.');
+   }catch{state.disabled=false;message('#notice','No se confirmó el cambio del Bonus Vault. Actualiza antes de reintentar.');return;}
    message('#notice',next?'Regalo activado.':'Regalo pausado.','ok');
    await load();
   },true);

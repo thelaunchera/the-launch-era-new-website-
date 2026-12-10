@@ -41,6 +41,25 @@ test("Creative freebies use owner-only Neon reads and optimistic writes",async()
  assert.equal(denied.status,403);
 });
 
+test("Bonus Vault admin read, pause, activation and authorization",async()=>{
+ const subject="12345678-1234-4234-8234-123456789abc",jwt="x."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".x";
+ const e={PP_NEON_TARGET:"production",PP_STUDIO_PRICING_ENABLED:"true"},headers={Origin:"https://thelaunchera.com",Authorization:"Bearer "+jwt};
+ let row={resource_key:"matcha-carousels",language:"en",title:"Fixture",source_page_count:50,enabled:true,license_owner_confirmed:true,adaptation_reviewed:true,copy_access_verified:true,updated_at:"2026-12-10T14:00:00Z"};
+ const config={authorize:async()=>true,queryFactory:()=>async(sql,args)=>{assert.equal(args[0],subject);if(sql.includes("bonus_resources_read"))return {rows:[{data:[row]}]};assert.match(sql,/bonus_resource_write/);if(args[3]!==row.enabled||args[4]!==row.updated_at)throw Object.assign(Error("stale"),{code:"40001"});row={...row,enabled:args[5],updated_at:args[5]?"2026-12-10T14:02:00Z":"2026-12-10T14:01:00Z"};return {rows:[{data:row}]};}};
+ const url="https://downloads.thelaunchera.com/studio/api/v1/library";
+ const read=()=>handleStudioLibrary(new Request(url+"?kind=bonus_resources",{headers}),e,config);
+ const write=(body,c=config)=>handleStudioLibrary(new Request(url,{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(body)}),e,c);
+ assert.equal((await (await read()).json()).rows[0].enabled,true);
+ const payload={kind:"bonus_resource_write",resource_key:row.resource_key,language:"en",expected:true,updated_at:row.updated_at,enabled:false};
+ assert.equal((await write(payload,{...config,authorize:async()=>false})).status,403);
+ assert.equal((await write({...payload,extra:true})).status,400);
+ assert.equal((await write(payload)).status,200);
+ assert.equal((await (await read()).json()).rows[0].enabled,false);
+ assert.equal((await write(payload)).status,409);
+ assert.equal((await write({...payload,expected:false,updated_at:row.updated_at,enabled:true})).status,200);
+ assert.equal((await (await read()).json()).rows[0].enabled,true);
+});
+
 test("cleanup removes only expired exact staging paths, including later pages",async()=>{
  const now=Date.UTC(2026,11,7),old=new Date(now-49*3600000),fresh=new Date(now-3600000);
  const key=(n)=>"_incoming/12345678-1234-1234-1234-123456789abc/"+n.repeat(64)+".png";

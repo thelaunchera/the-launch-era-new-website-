@@ -276,6 +276,16 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
     if(data?.ok!==true||(data.id===null?b.id!==null:typeof data.id!=="string"||data.id.toLowerCase()!==b.id?.toLowerCase())||!Number.isSafeInteger(data.updated)||data.updated<0||(b.id!==null&&data.updated>1)||!Number.isSafeInteger(data.unread)||data.unread<0)return json({error:"write_unverified"},503);
     return json(data);
    }
+   if(b?.kind==="bonus_resource_write"){
+    const keys=["kind","resource_key","language","expected","updated_at","enabled"];
+    if(Object.keys(b).length!==keys.length||!keys.every(k=>Object.hasOwn(b,k))||typeof b.resource_key!=="string"||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(b.resource_key)||!["en","es"].includes(b.language)||typeof b.expected!=="boolean"||typeof b.enabled!=="boolean"||typeof b.updated_at!=="string"||b.updated_at.length>64||!Number.isFinite(Date.parse(b.updated_at)))return json({error:"invalid_bonus"},400);
+    const q=queryFactory(env);let result;
+    try{result=await q("select public.pp_studio_bonus_resource_write($1::uuid,$2::text,$3::text,$4::boolean,$5::text,$6::boolean) as data",[subject,b.resource_key,b.language,b.expected,b.updated_at,b.enabled]);}
+    catch(e){if(e?.code==="40001")return json({error:"resource_changed"},409);if(e?.code==="P0002")return json({error:"not_found"},404);if(e?.code==="22023"||e?.code==="22007")return json({error:"invalid_bonus"},400);throw e;}
+    const raw=result.rows?.[0]?.data,row=typeof raw==="string"?JSON.parse(raw):raw;
+    if(!row||row.resource_key!==b.resource_key||row.language!==b.language||row.enabled!==b.enabled||typeof row.updated_at!=="string")return json({error:"write_unverified"},503);
+    return json({ok:true,row});
+   }
    if(b?.kind==="creative_freebie_write"){
     const plain=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
     const allowedUpdate=["title","source_url","cover_url","description","category","email_template_id","access_verified","rights_verified","published","archived"];
@@ -390,6 +400,13 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    const raw=r.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw;
    if(!data||!Number.isSafeInteger(data.unread)||data.unread<0||!Array.isArray(data.rows)||data.rows.length>100||data.unread<data.rows.filter(x=>x?.read_at===null).length)return json({error:"library_unavailable"},503);
    return json({rows:data.rows,unread:data.unread});
+  }
+  if(kind==="bonus_resources"){
+   if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);
+   const q=queryFactory(env),r=await q("select public.pp_studio_bonus_resources_read($1::uuid) as data",[subject]);
+   const raw=r.rows?.[0]?.data,rows=typeof raw==="string"?JSON.parse(raw):raw;
+   if(!Array.isArray(rows)||rows.length>500||rows.some(x=>typeof x?.resource_key!=="string"||!["en","es"].includes(x.language)||typeof x.title!=="string"||!Number.isSafeInteger(x.source_page_count)||typeof x.updated_at!=="string"||!["enabled","license_owner_confirmed","adaptation_reviewed","copy_access_verified"].every(k=>typeof x[k]==="boolean")))return json({error:"library_unavailable"},503);
+   return json({rows});
   }
   if(kind==="creative_freebies"){
    if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);
