@@ -360,6 +360,14 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    return json({ok:true,row});
   }
   const kind=url.searchParams.get("kind"),offsetText=url.searchParams.get("offset")??"0",limitText=url.searchParams.get("limit")??"500";
+  if(kind==="notifications"){
+   if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);
+   const q=queryFactory(env);
+   const r=await q("select public.pp_studio_notifications_read($1::uuid) as data",[subject]);
+   const raw=r.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw;
+   if(!data||!Number.isSafeInteger(data.unread)||data.unread<0||!Array.isArray(data.rows)||data.rows.length>100||data.unread<data.rows.filter(x=>x?.read_at===null).length)return json({error:"library_unavailable"},503);
+   return json({rows:data.rows,unread:data.unread});
+  }
   if(!["stickers","collections","shop_categories","shop_catalog","shop_packs","shop_pack_members"].includes(kind)||!/^\d{1,7}$/.test(offsetText)||!/^\d{1,3}$/.test(limitText))return json({error:"invalid_page"},400);
   const offset=Number(offsetText),limit=Number(limitText);
   if(offset>1000000||limit<1||limit>500)return json({error:"invalid_page"},400);
