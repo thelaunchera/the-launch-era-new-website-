@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
 import {PNG} from "pngjs";
 import jpeg from "jpeg-js";
-import {handleStudioCardDraftUpload,handleStudioCardPublish} from "./studio-card-draft-upload.mjs";
+import {handleStudioCardDraftUpload,handleStudioCardPublish,handleStudioCardReplacement} from "./studio-card-draft-upload.mjs";
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const subject="12345678-1234-4234-8234-123456789abc";
 const jwt="x."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".x";
@@ -35,3 +35,16 @@ function publicationRequest(){return new Request("https://downloads.thelaunchera
 test("publication verifies all four stored bytes before Neon mutation",async()=>{const f=await publicationFixture();const reads=[];const get=f.env.ASSETS.get;f.env.ASSETS.get=async k=>{reads.push(k);return get(k)};const res=await handleStudioCardPublish(publicationRequest(),f.env,f.deps);assert.equal(res.status,200);assert.equal((await res.json()).file_count,4);assert.equal(reads.length,4);assert.equal(f.calls.length,2);assert.match(f.calls[1].sql,/pp_studio_card_publish\(/);});
 test("publication rejects missing or corrupted fourth file before mutation",async()=>{for(const corrupt of [false,true]){const f=await publicationFixture();const k=f.files[3].r2_key;if(corrupt)new Uint8Array(f.objects.get(k).bytes)[50]^=255;else f.objects.delete(k);assert.equal((await handleStudioCardPublish(publicationRequest(),f.env,f.deps)).status,409);assert.equal(f.calls.length,1);}});
 test("publication rejects cross-card key, duplicate slot, disabled and non-admin",async()=>{for(const mode of ["key","duplicate","disabled","auth"]){const f=await publicationFixture();if(mode==="key")f.files[0].r2_key="private/other";if(mode==="duplicate")f.files[1]=f.files[0];if(mode==="disabled")delete f.env.PP_STUDIO_CARD_PUBLISH_ENABLED;if(mode==="auth")f.deps.authorize=async()=>false;const res=await handleStudioCardPublish(publicationRequest(),f.env,f.deps);assert.equal(res.status,mode==="disabled"?503:mode==="auth"?403:409);assert.ok(f.calls.length<=1);}});
+
+const replacementId="vintage-new-qa-card",replacementUrl="https://downloads.thelaunchera.com/studio/api/v1/card-artwork-replacement";
+function replacementRequest(version=1,mime="image/png"){
+ const form=new FormData();form.append("design_id",replacementId);form.append("language","en");form.append("expected_version",String(version));form.append("file",new Blob([mime==="image/png"?png:jpg],{type:mime}),"original");
+ return new Request(replacementUrl,{method:"POST",headers:{Origin:"https://thelaunchera.com",Authorization:"Bearer "+jwt},body:form});
+}
+function replacementFixture(){
+ const f=fixture();f.env.PP_STUDIO_CARD_REPLACEMENT_ENABLED="true";
+ f.deps.queryFactory=()=>async(sql,params)=>{f.calls.push({sql,params});return {rows:[{data:sql.includes("replacement_state")?{design_id:replacementId,language:"en",latest_version:1,active_version:1,mime_type:"image/png"}:{registered:true,design_id:replacementId,language:"en",version_no:2,active:false,reused:false}}]};};
+ return f;
+}
+test("replacement reads back private immutable bytes and stages new version",async()=>{const f=replacementFixture();const res=await handleStudioCardReplacement(replacementRequest(),f.env,f.deps);assert.equal(res.status,200);assert.equal((await res.json()).active,false);assert.equal(f.objects.size,1);assert.equal(f.calls.length,2);const receipt=JSON.parse(f.calls[1].params[4]);assert.equal(receipt.sha256,Buffer.from(await crypto.subtle.digest("SHA-256",f.objects.get(receipt.r2_key).bytes)).toString("hex"));});
+test("replacement rejects stale version, mismatched format and corrupt storage",async()=>{for(const mode of ["stale","format","corrupt","disabled","auth"]){const f=replacementFixture();if(mode==="corrupt")f.env.ASSETS.get=async()=>null;if(mode==="disabled")delete f.env.PP_STUDIO_CARD_REPLACEMENT_ENABLED;if(mode==="auth")f.deps.authorize=async()=>false;const res=await handleStudioCardReplacement(replacementRequest(mode==="stale"?2:1,mode==="format"?"image/jpeg":"image/png"),f.env,f.deps);assert.equal(res.status,mode==="format"?422:mode==="disabled"?503:mode==="auth"?403:409);assert.ok(f.calls.length<=1);}});

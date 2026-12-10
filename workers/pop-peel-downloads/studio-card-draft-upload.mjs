@@ -117,3 +117,45 @@ export async function handleStudioCardPublish(request,env,{authorize=authenticat
   return json({success:true,design_id:id,status:"published",file_count:4,verified:true});
  }catch(e){const status=e?.status||(e?.code==="23505"?409:e?.code==="42501"?403:e?.code==="22023"?409:503);return json({error:e?.status?e.message:status===403?"forbidden":status===409?"publication_conflict":"publication_unavailable"},status);}
 }
+
+export async function handleStudioCardReplacement(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery}={}){
+ const url=new URL(request.url);if(url.pathname!=="/studio/api/v1/card-artwork-replacement")return null;
+ const origin=request.headers.get("Origin"),headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Vary":"Origin"};
+ const json=(body,status=200)=>Response.json(body,{status,headers});
+ if(!origins.has(origin))return json({error:"origin_denied"},403);
+ Object.assign(headers,{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type"});
+ if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(!["GET","POST"].includes(request.method))return json({error:"method_not_allowed"},405);
+ if(env.PP_NEON_TARGET!=="production"||env.PP_STUDIO_CARD_REPLACEMENT_ENABLED!=="true"||!env.ASSETS)return json({error:"replacement_unavailable"},503);
+ try{
+  if(!await authorize(request,undefined,env))return json({error:"forbidden"},403);
+  const subject=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(request.headers.get("Authorization").split(".")[1].replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)))).sub;
+  if(!uuid.test(subject||""))return json({error:"forbidden"},403);
+  let id,language,expected,file;
+  if(request.method==="GET"){id=url.searchParams.get("design_id");language=url.searchParams.get("language");}
+  else{
+   if(!/^multipart\/form-data;\s*boundary=/i.test(request.headers.get("Content-Type")||"")||!request.body)fail(415,"multipart_required");
+   const limit=20971520+65536,declared=request.headers.get("Content-Length");
+   if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>limit))fail(413,"upload_too_large");
+   let total=0;const bounded=request.body.pipeThrough(new TransformStream({transform(chunk,controller){total+=chunk.byteLength;if(total>limit)fail(413,"upload_too_large");controller.enqueue(chunk);}}));
+   const form=await new Response(bounded,{headers:{"Content-Type":request.headers.get("Content-Type")}}).formData();
+   const allowed=["design_id","language","expected_version","file"];
+   if(Array.from(form.keys()).some(k=>!allowed.includes(k))||allowed.some(k=>form.getAll(k).length!==1))fail(400,"invalid_fields");
+   id=form.get("design_id");language=form.get("language");const raw=form.get("expected_version");file=form.get("file");
+   if(typeof raw!=="string"||!/^\d{1,9}$/.test(raw)||Number(raw)<1)fail(400,"invalid_version");expected=Number(raw);
+  }
+  if(typeof id!=="string"||id.length>96||!/^vintage-new-[a-z0-9]+(-[a-z0-9]+)*$/.test(id)||!["en","es"].includes(language))fail(400,"invalid_card_slot");
+  const q=queryFactory(env),src=await q("SELECT public.pp_studio_card_replacement_state($1::uuid,$2::text,$3::text) AS data",[subject,id,language]),state=src.rows?.[0]?.data;
+  if(src.rows?.length!==1||state?.design_id!==id||state.language!==language||!Number.isSafeInteger(state.latest_version)||state.latest_version<1||!Number.isSafeInteger(state.active_version)||state.active_version<1||state.active_version>state.latest_version||!["image/png","image/jpeg"].includes(state.mime_type))fail(409,"verified_baseline_required");
+  if(request.method==="GET")return json({success:true,design_id:id,language,latest_version:state.latest_version,active_version:state.active_version,mime_type:state.mime_type});
+  if(expected!==state.latest_version)fail(409,"version_conflict");
+  if(!file||typeof file.arrayBuffer!=="function"||file.type!==state.mime_type||file.size<10000||file.size>20971520)fail(422,"invalid_image_size_or_type");
+  const bytes=new Uint8Array(await file.arrayBuffer());if(bytes.length!==file.size||!validImage(bytes,file.type))fail(422,"invalid_image");
+  const sha256=await hash(bytes),ext=file.type==="image/png"?"png":"jpg",r2_key="card-delivery/vintage/"+language+"/"+id.slice(8)+"/"+sha256+"."+ext;
+  const receipt={language,kind:"original",mime_type:file.type,size:file.size,sha256,r2_key};
+  await persist(env.ASSETS,file,receipt);
+  const result=await q("SELECT public.pp_studio_card_register_replacement($1::uuid,$2::text,$3::text,$4::integer,$5::jsonb) AS data",[subject,id,language,expected,JSON.stringify(receipt)]);
+  const v=result.rows?.[0]?.data;if(result.rows?.length!==1||v?.registered!==true||v.design_id!==id||v.language!==language||!Number.isSafeInteger(v.version_no)||v.version_no<1||v.active!==false)fail(503,"replacement_not_confirmed");
+  return json({success:true,verified:true,design_id:id,language,version_no:v.version_no,active:false,reused:v.reused===true});
+ }catch(e){const status=e?.status||(e?.code==="23505"?409:e?.code==="42501"?403:e?.code==="22023"?409:503);return json({error:e?.status?e.message:status===403?"forbidden":status===409?"replacement_conflict":"replacement_unavailable"},status);}
+}

@@ -1,4 +1,4 @@
-import {handleStudioCardDraftUpload,handleStudioCardPublish} from "./studio-card-draft-upload.mjs";
+import {handleStudioCardDraftUpload,handleStudioCardPublish,handleStudioCardReplacement} from "./studio-card-draft-upload.mjs";
 import {authenticatedAdmin} from "./studio-neon-admin-auth.mjs";
 import {registerStudioSticker,createPopPeelNeonQuery} from "./neon.mjs";
 import {handleStudioPricing} from "./studio-pricing.mjs";
@@ -486,6 +486,7 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  const pricingAuth=await handleStudioPricingAuth(request,env);if(pricingAuth)return pricingAuth;
  const studioPricing=await handleStudioPricing(request,env);if(studioPricing)return studioPricing;
  const studioCommerceAdmin=await handleStudioCommerceAdmin(request,env);if(studioCommerceAdmin)return studioCommerceAdmin;
+ const cardReplacement=await handleStudioCardReplacement(request,env);if(cardReplacement)return cardReplacement;
  const cardPublish=await handleStudioCardPublish(request,env);if(cardPublish)return cardPublish;
  const cardDraftUpload=await handleStudioCardDraftUpload(request,env);if(cardDraftUpload)return cardDraftUpload;
  const studioUpload=await handleStudioStickerUpload(request,env);if(studioUpload)return studioUpload;
