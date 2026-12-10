@@ -128,3 +128,25 @@ test("nested driver errors are classified without leaking private messages",asyn
   assert.deepEqual(logs,["pp_neon_connectivity: "+expected]);
  }
 });
+
+const scanReq=(query="",auth=token,method="GET")=>new Request("https://downloads.thelaunchera.com/internal/commercial-r2-readiness?scope=candidate-scan&sizes=8"+query,{method,headers:{Authorization:"Bearer "+auth}});
+test("candidate scan traverses alternate keys, filters sizes and returns only hashes",async()=>{
+ const {commercialR2Readiness}=await import("./neon.mjs");
+ const bytes=new Uint8Array(8); const expected=Buffer.from(await crypto.subtle.digest("SHA-256",bytes)).toString("hex");
+ const calls=[];
+ const ASSETS={list:async opts=>{calls.push(opts);return opts.cursor?{objects:[],truncated:false}:{objects:[{key:"private/alternate.bin",size:8,etag:"a"},{key:"skip",size:9,etag:"b"}],truncated:true,cursor:"next"};},get:async(key,opts)=>{assert.equal(key,"private/alternate.bin");assert.equal(opts.onlyIf.etagMatches,"a");return {size:8,etag:"a",body:{},arrayBuffer:async()=>bytes.buffer};}};
+ const e={...env,PP_NEON_TARGET:"production",ASSETS};
+ const first=await commercialR2Readiness(scanReq(),e,reply);
+ assert.equal(first.status,200);assert.deepEqual(await first.json(),{scope:"candidate-scan",listed:2,hashed:1,digests:[{size:8,sha256:expected}],next:"next"});
+ const second=await commercialR2Readiness(scanReq("&cursor=next"),e,reply);
+ assert.equal((await second.json()).next,null);assert.deepEqual(calls,[{limit:10},{limit:10,cursor:"next"}]);
+});
+test("candidate scan rejects unauthorized, non-GET, invalid sizes and changed objects",async()=>{
+ const {commercialR2Readiness}=await import("./neon.mjs");
+ let calls=0;const e={...env,PP_NEON_TARGET:"production",ASSETS:{list:async()=>{calls++;return {objects:[{key:"x",size:8,etag:"a"}],truncated:false};},get:async()=>({size:8,etag:"b",body:{cancel:async()=>{}}})}};
+ assert.equal((await commercialR2Readiness(scanReq("","bad"),e,reply)).status,403);
+ assert.equal((await commercialR2Readiness(scanReq("",token,"POST"),e,reply)).status,405);
+ assert.equal((await commercialR2Readiness(scanReq(",0"),e,reply)).status,400);
+ assert.equal(calls,0);
+ assert.equal((await commercialR2Readiness(scanReq(),e,reply)).status,503);
+});
