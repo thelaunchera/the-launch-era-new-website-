@@ -276,15 +276,11 @@ async function renderIntegrations(run){
   const auto=el('p','ok','Estas acciones antiguas todavía dependen de Supabase. No representan el flujo actual de carga directa a R2. Se conservan para reconciliación histórica hasta certificar sus reemplazos.');
   a.append(auto);
   let syncActive=false,syncFinished=false;
-  const check=button('Verificar lectura y escritura R2',async()=>{
+  const check=button('Verificar acceso de lectura R2',async()=>{
    if(syncActive||auditActive)return;
-   check.disabled=true;status.textContent='Probando un archivo temporal…';
-   try{
-    const {data,error}=await sb.functions.invoke('pop-peel-r2-check',{body:{action:'test'}});
-    if(error)throw Error(await peelAIError(error));
-    if(!data?.verified)throw Error('Prueba incompleta.');
-    status.textContent='R2 conectado · lectura y escritura verificadas. Archivo temporal eliminado. Esta prueba no migra diseños.';message('#notice',status.textContent,'ok');
-   }catch(e){status.textContent=e.message||'No se pudo verificar R2.'}
+   check.disabled=true;status.textContent='Comprobando listado privado de R2…';
+   try{const data=await neonStorageRead();if(run!==epoch||tab!=='integrations')return;status.textContent=data.r2_readable?'Acceso de listado R2 confirmado · sin escritura.':'No se pudo confirmar acceso R2.';message('#notice',status.textContent,data.r2_readable?'ok':'pending');}
+   catch(e){status.textContent=e.message||'No se pudo verificar R2.'}
    finally{check.disabled=false}
   });
   a.append(check);
@@ -349,50 +345,37 @@ async function renderIntegrations(run){
   let auditActive=false;
   const auditR2=button('Auditar stickers con previews pendientes de migración',async()=>{
    if(auditActive||syncActive||check.disabled)return;
-   auditActive=true;auditR2.disabled=true;retry.disabled=true;check.disabled=true;
-   status.textContent='Preparando auditoría física de Cloudflare R2…';
-   progress.textContent='Se comprobarán originales y previews por SHA-256. Esta auditoría no copia, elimina ni modifica archivos.';
-   const totals={verified_physical:0,missing_ledger:0,missing_object:0,integrity_mismatch:0,invalid_ledger:0,r2_http_error:0,audit_error:0};
-   const issueRows=[];let checked=0,batches=0;
+   auditActive=true;auditR2.disabled=true;retry.disabled=true;check.disabled=true;nataliaImport.disabled=true;
+   const owner=user?.id,issues=[],labels={missing_ledger:'Sin registro de integridad',missing_object:'Objeto ausente en R2',integrity_mismatch:'Tamaño, formato o SHA-256 distinto',invalid_ledger:'Registro inconsistente',audit_error:'Error de lectura'};
+   let checked=0,verified=0,total=null,revision=null,offset=0,batches=0;
+   auditDetails.replaceChildren();
+   status.textContent='Auditoría física de R2 · solo lectura';
+   progress.textContent='Comprobando originales y previews v5; no se modifica ningún archivo.';
    try{
-    const {data:catalog,error:catalogError}=await sb.from('shop_catalog').select('public_id,storage_path').eq('published',true).eq('sale_enabled',true).is('preview_path',null).not('preview_chunk','is',null).order('public_id');
-    if(catalogError)throw catalogError;
-    if(!Array.isArray(catalog))throw Error('El catálogo no devolvió una lista válida.');
-    if(!catalog.length){status.textContent='No hay stickers que coincidan con este filtro.';progress.textContent='No se modificó ningún archivo.';return;}
-    const tasks=[
-     {bucket:'pop-peel-originals',paths:catalog.map(x=>x.storage_path).filter(Boolean)},
-     {bucket:'pop-peel-previews',paths:catalog.map(x=>'v5/thumb/'+x.public_id+'.jpg')}
-    ];
-    for(const task of tasks){
-     for(let offset=0;offset<task.paths.length;offset+=12){
-      const object_paths=task.paths.slice(offset,offset+12);
-      status.textContent='Auditoría R2 · '+(task.bucket==='pop-peel-originals'?'Originales':'Previews')+' · '+Math.min(offset+object_paths.length,task.paths.length)+'/'+task.paths.length;
-      const {data,error}=await sb.functions.invoke('pop-peel-r2-audit',{body:{bucket:task.bucket,object_paths}});
-      if(error)throw Error(await peelAIError(error));
-      if(!data||!Array.isArray(data.results))throw Error('La auditoría no devolvió resultados válidos.');
-      checked+=Number(data.checked||0);batches++;
-      for(const item of data.results){totals[item.status]=(totals[item.status]||0)+1;if(item.status!=='verified_physical')issueRows.push({bucket:task.bucket,path:item.path,status:item.status,http_status:item.http_status||null});}
-      progress.textContent='Comprobados: '+checked+' · Coincidencia física SHA-256: '+totals.verified_physical+' · Sin registro: '+totals.missing_ledger+' · Ausentes: '+totals.missing_object+' · Integridad distinta: '+totals.integrity_mismatch+'.';
-      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-     }
+    const token=await requirePricingToken();if(!owner||user?.id!==owner||!token)throw Error('Sesión no disponible.');
+    while(true){
+     if(run!==epoch||tab!=='integrations'||user?.id!==owner)return;
+     const response=await fetch('https://downloads.thelaunchera.com/studio/api/v1/library?kind=storage_physical_audit&offset='+offset,{headers:{Authorization:'Bearer '+token},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+     const data=await response.json().catch(()=>null);
+     if(run!==epoch||tab!=='integrations'||user?.id!==owner)return;
+     if(!response.ok||!Number.isSafeInteger(data?.total)||data.total<0||data.total>100000||data.offset!==offset||!/^[a-f0-9]{32}$/.test(data.revision||'')||!Array.isArray(data.results)||data.checked!==data.results.length||data.checked!==2*Math.min(5,Math.max(0,data.total-offset))||data.next!==(offset+5<data.total?offset+5:null))throw Error('Página de auditoría no confirmada.');
+     if(total!==null&&(total!==data.total||revision!==data.revision))throw Error('El catálogo cambió; vuelve a iniciar la auditoría.');
+     total=data.total;revision=data.revision;batches++;
+     for(const item of data.results){if(typeof item.id!=='string'||!['original','preview'].includes(item.kind)||!(item.status==='verified_physical'||Object.hasOwn(labels,item.status)))throw Error('Resultado de auditoría inválido.');checked++;if(item.status==='verified_physical')verified++;else issues.push(item);}
+     progress.textContent='Comprobados: '+checked+'/'+(total*2)+' · SHA-256 confirmado: '+verified+' · Incidencias: '+issues.length;
+     if(data.next===null)break;offset=data.next;
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     }
-    const issues=checked-totals.verified_physical;
-    status.textContent='Auditoría física terminada · '+totals.verified_physical+' objetos confirmados · '+issues+' incidencias que requieren revisión.';message('#notice',status.textContent,issues?'pending':'ok');
-    progress.textContent='Objetos revisados: '+checked+' · SHA-256 correcto: '+totals.verified_physical+' · Sin ledger: '+totals.missing_ledger+' · Objeto ausente: '+totals.missing_object+' · Diferencia de integridad: '+totals.integrity_mismatch+' · Errores de lectura: '+(totals.audit_error+totals.r2_http_error)+'. No se modificó ningún archivo ni estado del catálogo.';
-    auditDetails.replaceChildren();
-    if(issueRows.length){const details=el('details','studio-audit-issues');details.open=true;details.append(el('summary','','Ver detalle de '+issueRows.length+' incidencias'));const list=el('div','studio-list');const labels={missing_ledger:'Sin ledger · no existe un registro verificado',missing_object:'Objeto ausente en R2',integrity_mismatch:'SHA-256 o tamaño no coincide',invalid_ledger:'Registro de ledger inconsistente',r2_http_error:'Error HTTP al leer R2',audit_error:'Error durante la comprobación'};for(const item of issueRows){const row=el('div','studio-row');row.append(el('strong','',item.path),el('p','muted',(item.bucket==='pop-peel-originals'?'Original':'Preview')+' · '+(labels[item.status]||item.status)+(item.http_status?' · HTTP '+item.http_status:'')));list.append(row)}details.append(list);auditDetails.append(details,studioCopy('Copiar las '+issueRows.length+' rutas',issueRows.map(x=>x.bucket+' / '+x.path+' · '+x.status).join('\\n')))}else auditDetails.append(el('p','ok','No hay incidencias en esta auditoría.'));
-   }catch(e){
-    status.textContent='Auditoría detenida · '+(e.message||'error desconocido');
-    progress.textContent='Avance parcial: '+checked+' objetos comprobados en '+batches+' lotes. No se modificó ningún archivo ni estado del catálogo.';
-   }finally{
-    auditActive=false;auditR2.disabled=false;retry.disabled=false;check.disabled=false;
-   }
+    if(checked!==total*2)throw Error('Auditoría incompleta.');
+    status.textContent='Auditoría terminada · '+verified+' objetos confirmados · '+issues.length+' incidencias.';
+    message('#notice',status.textContent,issues.length?'pending':'ok');
+    if(issues.length){const details=el('details','studio-audit-issues');details.open=true;details.append(el('summary','','Ver '+issues.length+' incidencias'));for(const item of issues){const row=el('div','studio-row');row.append(el('strong','',item.id),el('p','muted',(item.kind==='original'?'Original':'Preview v5')+' · '+labels[item.status]));details.append(row);}auditDetails.append(details,studioCopy('Copiar incidencias',issues.map(x=>x.id+' / '+x.kind+' · '+x.status).join('\n')));}
+    else auditDetails.append(el('p','ok','No hay incidencias en el filtro auditado.'));
+   }catch(e){status.textContent='Auditoría detenida · '+(e.message||'error');progress.textContent='Avance parcial: '+checked+' objetos · '+batches+' lotes. No se modificaron archivos.';}
+   finally{auditActive=false;auditR2.disabled=false;retry.disabled=false;check.disabled=false;nataliaImport.disabled=false;}
   });
-  a.append(auditR2);
-  sb.functions.invoke('pop-peel-r2-check',{body:{action:'status'}}).then(async({data,error})=>{
-   if(run!==epoch||syncActive||syncFinished)return;
-   status.textContent=error?await peelAIError(error):data?.read?'Credenciales correctas y bucket accesible. Pulsa verificar lectura y escritura.':'Conexión pendiente.';
-  }).catch(()=>{if(run===epoch&&!syncActive&&!syncFinished)status.textContent='No se pudo consultar R2.'});
+  inventorySection.append(auditR2,status,progress,auditDetails);
+  neonStorageRead().then(data=>{if(run===epoch&&!syncActive&&!syncFinished&&!auditActive&&!check.disabled)status.textContent=data.r2_readable?'Acceso de listado R2 confirmado.':'Conexión R2 no confirmada.';}).catch(()=>{if(run===epoch&&!syncActive&&!syncFinished&&!auditActive)status.textContent='No se pudo consultar R2.';});
  }
  {
   const auditSection=section('Trazabilidad de archivos · origen real');
