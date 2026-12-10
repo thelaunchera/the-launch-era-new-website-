@@ -40,7 +40,7 @@ PP_LIVE_WEBHOOK_ENABLED = "true"
 PP_DELIVERY_R2_READY = "true"
 PP_DELIVERY_MIXED_READY = "false"
 # Free sticker checkout is gated until Neon, R2, Resend and frontend certification.
-PP_FREE_CHECKOUT_ENABLED = "false"
+PP_FREE_CHECKOUT_ENABLED = "true"
 
 # Preview bindings deliberately omit R2, production routes and cron.
 [previews]
