@@ -7,7 +7,12 @@ const required=["pop-peel-studio/index.html","pop-peel-studio/sticker-r2-import.
 for(const root of roots){
  for(const path of required){try{await access(resolve(root,path));}catch{throw new Error(`Cloudflare canonical static asset missing from ${root}: ${path}`);}}
  const routes = JSON.parse(await readFile(resolve(root,"_routes.json"),"utf8"));
+ assert.ok(routes.exclude?.includes("/pop-peel-studio"), "Studio entry must not fall through to storefront SSR");
  assert.ok(routes.exclude?.includes("/pop-peel-studio/*"), "Studio assets must be served directly by Cloudflare Pages");
+ const studio=await readFile(resolve(root,"pop-peel-studio/index.html"),"utf8");
+ assert.ok(studio.includes("<title>Pop &amp; Peel | Private Studio</title>"),"Private Studio title, not storefront");
+ assert.ok(studio.includes('id="loginform"'),"Private Studio login exists");
+ for(const asset of ["sticker-r2-import.js","games-manager.js","creative-freebies.js","business-tools.js"]) await access(resolve(root,"pop-peel-studio",asset));
  let legacyRouteExists=true;
  try{await access(resolve(root,"apps/self-love-gym-coaching"));}catch{legacyRouteExists=false;}
  if(legacyRouteExists)throw new Error(`Retired Coach Desk route must not be published in ${root}.`);
