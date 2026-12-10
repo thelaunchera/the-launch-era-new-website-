@@ -215,9 +215,17 @@ async function neonIntegrationSnapshots(){
   return data;
  }catch{return unavailable();}
 }
+async function neonStorageRead(){
+ const owner=user?.id,token=await requirePricingToken();
+ if(!owner||user?.id!==owner||!token)throw Error('Sesión no disponible.');
+ const response=await fetch('https://downloads.thelaunchera.com/studio/api/v1/library?kind=storage_read',{headers:{Authorization:'Bearer '+token},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+ const data=await response.json().catch(()=>null);
+ if(!response.ok||user?.id!==owner||!Array.isArray(data?.inventory)||!Array.isArray(data?.events)||typeof data.r2_readable!=='boolean')throw Error('Inventario privado no disponible.');
+ return data;
+}
 async function renderIntegrations(run){
  const legacySetting=fn=>Promise.resolve().then(fn).catch(()=>null);
- const [plan,storageAudit,welcome,promo,drop,snapshot,ops]=await Promise.all([legacySetting(()=>studioSettingFresh('pop_peel_instagram_calendar')),legacySetting(()=>studioSetting('pop_peel_storage_audit')),legacySetting(()=>studioSetting('pop_peel_email_campaign')),legacySetting(()=>studioSetting('pop_peel_promo_email_campaign')),legacySetting(()=>studioSetting('pop_peel_sticker_drop_campaign')),neonIntegrationSnapshots(),legacySetting(()=>studioSettingFresh('pop_peel_operations_snapshot'))]);
+ const [plan,welcome,promo,drop,snapshot,ops]=await Promise.all([legacySetting(()=>studioSettingFresh('pop_peel_instagram_calendar')),legacySetting(()=>studioSetting('pop_peel_email_campaign')),legacySetting(()=>studioSetting('pop_peel_promo_email_campaign')),legacySetting(()=>studioSetting('pop_peel_sticker_drop_campaign')),neonIntegrationSnapshots(),legacySetting(()=>studioSettingFresh('pop_peel_operations_snapshot'))]);
  const {approvals:queue,instagram:ig,resend:email,posts:postSnapshot}=snapshot;
  const stamp=at=>!at?'Sin fecha de captura':'Captura en Neon: '+date(at)+(Date.now()-Date.parse(at)>86400000?' · histórica (más de 24 h)':'');
  const flag=(setting,on,off)=>typeof setting?.send_enabled!=='boolean'?'sin confirmar':setting.send_enabled?on:off;
@@ -244,12 +252,28 @@ async function renderIntegrations(run){
 
 
  {
-  const a=section('Cloudflare R2 · Almacenamiento privado');
+  const inventorySection=section('Cloudflare R2 · Inventario registrado');
+  const inventoryStatus=el('p','muted','Consultando Neon y acceso al bucket…'),inventoryRows=el('div','studio-list');
+  const refresh=button('Actualizar inventario',loadInventory);
+  async function loadInventory(){
+   refresh.disabled=true;
+   try{
+    const data=await neonStorageRead();if(run!==epoch||tab!=='integrations')return;
+    inventoryStatus.textContent=(data.r2_readable?'Acceso de listado R2 confirmado.':'No se pudo confirmar acceso de listado R2.')+' Inventario de Neon · no es facturación ni auditoría física de todos los objetos.';
+    inventoryRows.replaceChildren();
+    const labels={'pop-peel-originals':'Originales','pop-peel-previews':'Previews','pop-peel-card-delivery':'Tarjetas','pop-peel-games':'Juegos','pop-peel-planner-delivery':'Planners'};
+    for(const x of data.inventory){const item=card(labels[x.bucket]||x.bucket,x.verified+' / '+x.total+' registros verificados · '+(x.verified_bytes/1048576).toFixed(2)+' MiB registrados');item.append(el('p','muted','Pendientes: '+x.pending+' · Copiados: '+x.copied+' · Fallidos: '+x.failed));inventoryRows.append(item);}
+    if(!data.inventory.length)inventoryRows.append(el('p','muted','No hay registros disponibles.'));
+   }catch(e){if(run===epoch&&tab==='integrations'){inventoryRows.replaceChildren();inventoryStatus.textContent=e.message||'Inventario no disponible.';}}
+   finally{refresh.disabled=false;}
+  }
+  inventorySection.append(inventoryStatus,refresh,inventoryRows);loadInventory();
+  const a=section('Herramientas históricas de transferencia · migración pendiente');
   const status=el('p','muted','Comprobando credenciales y acceso de lectura…');
   const progress=el('div','studio-note','La sincronización mostrará el avance de cada lote aquí. Puedes salir de esta pestaña; el proceso de esta pantalla se detendrá si se cierra o recarga.');
   a.append(el('p','','Conexión de archivos originales y previews. Las claves no se muestran; esta prueba no mueve ni elimina diseños.'),status,progress);
   const auditDetails=el('div','studio-list');a.append(auditDetails);
-  const auto=el('p','ok','Sincronización automática de stickers activada. Cada PNG que importes desde la Biblioteca se guarda primero en Supabase y se copia a R2 con verificación SHA-256. La acción manual sincroniza originales y previews pendientes; si R2 no responde, el archivo de Supabase se conserva para reintento.');
+  const auto=el('p','ok','Estas acciones antiguas todavía dependen de Supabase. No representan el flujo actual de carga directa a R2. Se conservan para reconciliación histórica hasta certificar sus reemplazos.');
   a.append(auto);
   let syncActive=false,syncFinished=false;
   const check=button('Verificar lectura y escritura R2',async()=>{
@@ -381,8 +405,8 @@ async function renderIntegrations(run){
    refreshAudit.disabled=true;
    if(!auditList.childElementCount)auditList.replaceChildren(el('p','muted','Consultando entregas…'));
    try{
-    const {data,error}=await sb.from('pop_peel_asset_delivery_audit').select('created_at,consumer,asset_path,source,input_source,outcome,bytes,status_code,trace_id').order('created_at',{ascending:false}).limit(30);
-    if(error)throw error;
+    const snapshot=await neonStorageRead(),data=snapshot.events;
+    if(run!==epoch||tab!=='integrations')return;
     auditList.replaceChildren();
     if(!data?.length){auditList.append(el('p','muted','Todavía no hay entregas registradas por los endpoints instrumentados.'));auditMeta.textContent='Sin registros · próxima actualización en 12 horas';return}
     const groups=new Map();
@@ -407,7 +431,7 @@ async function renderIntegrations(run){
      }
      auditList.append(row);
     }
-    auditMeta.textContent=groups.size+' archivos · '+data.length+' entregas recientes agrupadas · Actualizado: '+new Date().toLocaleString('es-US')+' · Automático cada 12 horas';
+    auditMeta.textContent=groups.size+' archivos · '+data.length+' eventos mostrados de '+snapshot.event_count+' registrados en Neon · Último evento: '+(snapshot.latest_event?date(snapshot.latest_event):'sin fecha')+' · Historial registrado, no actividad en directo';
    }catch(e){auditList.replaceChildren(el('p','error','No se pudo cargar el historial: '+(e.message||'error')));auditMeta.textContent='No se pudo actualizar. Puedes volver a intentarlo.'}
    finally{refreshAudit.disabled=false}
   }
@@ -417,12 +441,6 @@ async function renderIntegrations(run){
   auditSection.append(auditMeta,refreshAudit,auditList);view.append(auditSection);
   loadAudit();
   auditRefreshTimer=setInterval(()=>{if(run===epoch&&tab==='integrations')loadAudit()},12*60*60*1000);
- }
- if(storageAudit){
-  const a=section('Almacenamiento · alerta de cuota');
-  a.append(el('p','studio-note','Supabase avisó de una posible restricción desde el 8 de diciembre de 2026. Esta es una auditoría puntual, no el consumo facturado en tiempo real.'),el('p','', 'Revisión: '+new Date(storageAudit.checked_at).toLocaleString('es-US')));
-  studioMetrics([[storageAudit.original_mib.toFixed(2)+' MiB','Originales'],[storageAudit.preview_mib.toFixed(2)+' MiB','Previews'],[storageAudit.other_project_mib.toFixed(2)+' MiB','Otro proyecto activo'],[storageAudit.originals_without_reference,'Originales sin referencia']],a);
-  a.append(el('p','',storageAudit.sellable+' diseños autorizados; '+storageAudit.missing_sellable_original_rows+' rutas de originales faltantes según registros. No se eliminaron archivos. La sincronización automática de nuevas cargas manuales está activa; la migración histórica pendiente se ejecuta por separado.'),link('Consultar uso y cuota de Supabase ↗','https://supabase.com/dashboard/org/sagigqnlyuhswslzysnm/usage'));
  }
  for(const [name,desc,url] of [['Notion','Plan importado: '+(plan?.posts?.length||0)+' publicaciones. Aprobaciones en cola privada con estado de entrega a Make; la escritura en Notion necesita confirmación independiente.',plan?.calendar_url],['Metricool','Usa exclusivamente la cuenta Instagram @popandpeelstudio; verifica la red conectada antes de programar. El ID de la cola no implica publicación.','https://app.metricool.com/'],['Stripe','Checkout existente. Los códigos promocionales se validan en Supabase y el total final llega a Stripe. Las comisiones se revisan por separado.','https://dashboard.stripe.com/'],['Tráfico y búsquedas','Consulta Estadísticas para visitas, fuentes, búsquedas y ventas disponibles; los datos parciales se identifican allí.',''],['Peel Assistant','Motor por reglas y backend privado compatible con Groq y OpenAI.','https://supabase.com/dashboard/project/ulmjngflopipcradglno/functions/secrets']]){
   const p=section(name);p.append(el('p','',desc));if(url)p.append(link('Abrir '+name,url));

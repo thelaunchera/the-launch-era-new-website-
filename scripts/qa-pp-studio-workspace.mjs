@@ -187,3 +187,10 @@ const integrationsSource=tools.slice(tools.indexOf('async function neonIntegrati
 assert.ok(integrationsSource.includes('?kind=integration_snapshots')&&integrationsSource.includes('await requirePricingToken()')&&integrationsSource.includes('user?.id!==owner')&&integrationsSource.includes('neonIntegrationSnapshots()'));
 for(const table of ['pp_metricool_approval_queue','pp_instagram_snapshot','email_analytics_snapshot','pp_metricool_post_snapshot'])assert.ok(!integrationsSource.includes("sb.from('"+table+"'"),'Integration summary must not fall back to Supabase: '+table);
 assert.ok(integrationsSource.includes('histórica (más de 24 h)')&&worker.includes('public.pp_studio_integration_snapshots($1::uuid)'));
+
+
+const storageSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261210-studio-storage-read.sql','utf8');
+assert.ok(storageSql.includes('public.pop_peel_r2_inventory_summary()')&&storageSql.includes('public.pop_peel_asset_delivery_audit')&&storageSql.includes('LIMIT 30')&&storageSql.includes('pp_studio_neon_admin_allowed(p_subject) IS DISTINCT FROM true')&&storageSql.includes('FROM PUBLIC')&&storageSql.includes('TO pp_worker'));
+assert.ok(tools.includes('?kind=storage_read')&&tools.includes('Cloudflare R2 · Inventario registrado')&&tools.includes('Herramientas históricas de transferencia · migración pendiente'));
+assert.ok(!tools.includes("studioSetting('pop_peel_storage_audit')")&&!tools.includes("sb.from('pop_peel_asset_delivery_audit')")&&!tools.includes('Almacenamiento · alerta de cuota'));
+assert.ok(worker.includes('public.pp_studio_storage_read($1::uuid)')&&worker.includes('await env.ASSETS.list({limit:1})'));
