@@ -130,6 +130,38 @@ export async function commercialR2Readiness(request, env, json, options = {}) {
   const supplied = request.headers.get("Authorization")?.replace(/^Bearer /, "") || "";
   if (!await sameToken(supplied, env.PP_NEON_PROBE_TOKEN)) return json({error:"forbidden"},403);
   const url = new URL(request.url);
+  // Whole-bucket candidate scan: no prefix restriction, no writes, no key disclosure.
+  if (url.searchParams.get("scope") === "candidate-scan") {
+    if (request.method !== "GET") return json({error:"method_not_allowed"},405);
+    const sizesRaw = url.searchParams.get("sizes") || "";
+    const cursor = url.searchParams.get("cursor") || undefined;
+    if (sizesRaw.length > 1024 || (cursor && cursor.length > 4096) ||
+        !/^[0-9]+(?:,[0-9]+)*$/.test(sizesRaw)) return json({error:"invalid_scan"},400);
+    const sizes = new Set(sizesRaw.split(",").map(Number));
+    if (sizes.size > 100 || [...sizes].some(n => !Number.isSafeInteger(n) || n < 8 || n > 25*1024*1024))
+      return json({error:"invalid_scan"},400);
+    if (!env.ASSETS) return json({error:"storage_unavailable"},503);
+    try {
+      const page = await env.ASSETS.list({limit:10, ...(cursor ? {cursor} : {})});
+      if (!Array.isArray(page.objects) || page.objects.length > 10 ||
+          typeof page.truncated !== "boolean" ||
+          (page.truncated && (!page.cursor || page.cursor === cursor))) throw Error("Invalid listing");
+      const digests = [];
+      for (const entry of page.objects) {
+        if (!sizes.has(entry.size)) continue;
+        const object = await env.ASSETS.get(entry.key, {onlyIf:{etagMatches:entry.etag}});
+        if (!object || !object.body || object.size !== entry.size || object.etag !== entry.etag) {
+          await object?.body?.cancel();
+          throw Error("Object changed during scan");
+        }
+        const bytes = await object.arrayBuffer();
+        if (bytes.byteLength !== entry.size) throw Error("Incomplete read");
+        const sha256 = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
+        digests.push({size:entry.size,sha256});
+      }
+      return json({scope:"candidate-scan",listed:page.objects.length,hashed:digests.length,digests,next:page.truncated?page.cursor:null},200);
+    } catch { return json({error:"candidate_scan_unavailable"},503); }
+  }
   const offset = Number(url.searchParams.get("offset") || "0");
   if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return json({error:"invalid_offset"},400);
   if (!env.ASSETS) return json({error:"storage_unavailable"},503);
