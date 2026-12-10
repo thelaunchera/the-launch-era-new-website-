@@ -155,7 +155,7 @@ export async function handlePopPeelCommerce(request,env){
       if(raw.length>8192)return json({error:"request_too_large"},413,headers);
       let s;
       try{s=JSON.parse(raw);}catch{return json({error:"invalid_selection"},400,headers);}
-      if(!s||typeof s!=="object"||s.promo_code!=="BUILDTEST100"||
+      if(!s||typeof s!=="object"||Object.keys(s).some(k=>!["request_id","promo_code","singles","packs","expected_total","email","locale"].includes(k))||s.promo_code!=="BUILDTEST100"||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s.request_id||"")||
         !Array.isArray(s.singles)||s.singles.length<1||s.singles.length>10||
         s.singles.some(id=>typeof id!=="string"||!/^[a-z0-9][a-z0-9_-]{0,159}$/.test(id))||
