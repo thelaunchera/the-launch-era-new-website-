@@ -351,9 +351,9 @@
     importButton.addEventListener('click', async () => {
       const chosen = items.filter(x => x.selected);
       if (!chosen.length || busy) return;
-      const sessionResult = await options.sb.auth.getSession();
-      const session = sessionResult.data && sessionResult.data.session;
-      if (sessionResult.error || !session) { progress.textContent = 'Tu sesión expiró. Vuelve a entrar al Studio.'; progress.className = 'error'; return; }
+      if (typeof options.requireToken !== 'function') { progress.textContent = 'Actualiza el Studio para verificar tu sesión Neon.'; progress.className = 'error'; return; }
+      busy = true;
+      try { await options.requireToken(); } catch (error) { progress.textContent = error.message || 'Verifica tu sesión Neon.'; progress.className = 'error'; busy = false; return; }
       busy = true; importButton.disabled = true; detect.disabled = true; input.disabled = true;
       let imported = 0, skipped = 0, failed = 0, firstError = '';
       for (let i = 0; i < chosen.length; i++) {
@@ -382,7 +382,7 @@
           form.append('slug', baseName);
           form.append('category', categorySelect.value);
           form.append('collection_id', collectionSelect.value);
-          const response = await window.ppImportSticker(apiUrl, apiKey, session.access_token, form);
+          const response = await window.ppImportSticker(null, null, null, form);
           const result = await response.json().catch(() => ({}));
           if (response.ok && result.ok) imported++;
           else if (response.status === 409 && /already exists/i.test(result.error || '')) skipped++;
