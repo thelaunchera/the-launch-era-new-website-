@@ -7,7 +7,7 @@ for (const value of [
   'sticker-sheet-splitter.js?v=20261207-r2',
   'window.ppStickerSheetSplitter.mount',
   'container: splitterHost, requireToken: requirePricingToken',
-  "['catalog','quality','packs','products','stickers'].includes(current)"
+  "['catalog','quality','packs','products','stickers','notifications'].includes(current)"
 ]) assert.ok(studio.includes(value), 'Missing Studio integration: ' + value);
 for (const value of [
   'getImageData',
