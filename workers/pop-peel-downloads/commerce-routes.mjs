@@ -244,7 +244,7 @@ export async function handlePopPeelCommerce(request,env){
     if(path==="/commerce/status")return json({...(snapshot.status||{}),
       checkout_enabled:liveCheckoutReady(env)&&snapshot.status?.checkout_enabled===true,
       free_checkout_enabled:freeCheckoutReady(env)&&snapshot.status?.checkout_enabled===true,
-      catalog_enabled:catalogReady(env)},200,headers);
+      catalog_enabled:catalogReady(env),card_historical_delivery_enabled:liveCheckoutReady(env)&&env.PP_CARD_HISTORICAL_DELIVERY_ENABLED==='true'},200,headers);
     const mapping={"/commerce/card-prices":"card_prices",
       "/commerce/planner-prices":"planner_prices","/commerce/game-prices":"game_prices"};
     const result=snapshot[mapping[path]];
