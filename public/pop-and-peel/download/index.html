@@ -63,7 +63,7 @@ async function getCard(v){
  if(cardCache.has(cacheKey))return cardCache.get(cacheKey);
  const opts={cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'};
  let response=await fetch(workerLibrary+'/card-delivery?'+new URLSearchParams({card_key:v.key}),{...opts,headers:{Authorization:'Bearer '+purchaseToken}});
- const legacy=[404,405].includes(response.status);
+ const legacy=[404,405].includes(response.status)||(response.status===403&&(await response.clone().json().catch(()=>null))?.error==='authorization_required');
  if(legacy)response=await fetch(api,{...opts,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:purchaseToken,card_key:v.key,delivery:'signed-link'})});
  const d=await response.json();
  if(!response.ok||!d.card||d.card.key!==v.key||token!==purchaseToken)throw Error('Card unavailable');
