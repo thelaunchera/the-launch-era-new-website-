@@ -112,6 +112,51 @@ jobs:
           } finally { await browser.close(); }
           JS
 
+      - name: Neon and legacy recipient links on mobile
+        run: |
+          python3 -m http.server 8766 --directory public >/tmp/card-recipient-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8766/pop-and-peel/cards/receive/ >/dev/null && break; sleep 1; done
+          node --input-type=module <<'JS'
+          const { chromium } = await import('file://'+process.env.RUNNER_TEMP+'/card-club-qa/node_modules/playwright/index.mjs');
+          import assert from 'node:assert/strict';
+          const browser = await chromium.launch({headless:true});
+          const origin = 'http://127.0.0.1:8766';
+          const share = '12345678-1234-4234-8234-123456789abc';
+          const card = {id:'birthday',format:'digital',lang:'es',bg:'',to:'QA',from:'Pop & Peel',message:'Tarjeta de prueba'};
+          try {
+            for (const [neonStatus,expectLegacy] of [[200,false],[404,true],[403,false]]) {
+              const page = await browser.newPage({viewport:{width:390,height:844}});
+              let neonReads=0, legacyReads=0;
+              await page.route('**/*', async route => {
+                const req=route.request(), url=new URL(req.url());
+                if(url.origin===origin)return route.continue();
+                const isNeon=url.origin==='https://downloads.thelaunchera.com'&&url.pathname==='/commerce/card-delivery';
+                const isLegacy=url.hostname.endsWith('.supabase.co')&&url.pathname.endsWith('/pop-peel-card-gift');
+                if(!isNeon&&!isLegacy)return route.abort();
+                const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type'};
+                if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+                if(isNeon){
+                  neonReads++;
+                  assert.equal(req.headers().authorization,'Bearer '+share);
+                  assert.equal(url.search,'');
+                }else{
+                  legacyReads++;
+                  assert.deepEqual(req.postDataJSON(),{action:'open',id:share,delivery:'signed-link'});
+                }
+                return route.fulfill({status:isNeon?neonStatus:200,headers,json:{card}});
+              });
+              await page.goto(origin+'/pop-and-peel/cards/receive/?lang=es#'+share);
+              if(neonStatus===403){
+                await page.getByText('No hemos podido abrir esta tarjeta.',{exact:false}).waitFor();
+              }else{
+                await page.getByRole('button',{name:'Descargar PNG'}).waitFor({state:'attached'});
+              }
+              assert.equal(neonReads,1);
+              assert.equal(legacyReads,Number(expectLegacy));
+              await page.close();
+            }
+          } finally { await browser.close(); }
+          JS
   webkit-atelier:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
