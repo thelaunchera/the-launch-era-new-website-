@@ -1,3 +1,6 @@
+## 2026-12-10 — Marketing summary legacy reads (PR #1040; candidate)
+- Verified direct Supabase counts and subscriber reads in Marketing and Email Marketing. Candidate uses Neon admin-only summary and subscriber pagination, preserves consent, unsubscribe and verification fields plus subscriber ID for history linkage. No fake zero on API failure; no writes or sends. CI and production release pending.
+
 ## 2026-12-10 — Bonus Vault direct legacy access (PR #1040; candidate)
 - Verified six bilingual rows in production Neon; the Studio still used direct Supabase select/update. Candidate replaces both operations through existing Worker and owner-only RPCs; only enabled and updated_at may change. Activation requires all rights/access checks and Canva HTTPS link. No orders, claims or delivery modifications. Rehearsal installation confirmed; release QA pending.
 

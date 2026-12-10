@@ -134,7 +134,11 @@ assert.ok(games.includes("window.ppGamesAdmin({sb,view,isCurrent,feedback})"));
 
 const freebieCountsSql=fs.readFileSync('supabase/migrations/20261207000311_pp_studio_freebie_counts.sql','utf8');
 assert.ok(freebieCountsSql.includes("security definer set search_path=''")&&freebieCountsSql.includes("public.studio_admins")&&freebieCountsSql.includes("auth.uid() is null")&&freebieCountsSql.includes("from public,anon,authenticated"));
-assert.ok(html.includes("sb.rpc('pp_studio_freebie_counts')")&&html.includes("freebieResult.error?'No disponible'"));
+assert.ok(!html.includes("sb.rpc('pp_studio_freebie_counts')")&&!html.includes("read('shop_subscribers'"));
+assert.ok(html.includes("neonMarketingRead('marketing_summary')")&&html.includes("neonMarketingSubscribers()")&&html.includes("freebieResult.error?'No disponible'"));
+assert.ok(worker.includes('public.pp_studio_marketing_read($1::uuid)')&&worker.includes('public.pp_studio_subscribers_read($1::uuid,$2::integer)'));
+const marketingSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261210-studio-marketing-read.sql','utf8');
+assert.ok(marketingSql.includes('pp_studio_neon_admin_allowed')&&marketingSql.includes('LIMIT 100')&&marketingSql.includes('FROM PUBLIC')&&marketingSql.includes('TO pp_worker'));
 for(const field of ['fitness_members','mini_requests','mini_confirmed','creative_products','creative_variants','creative_requests'])assert.ok(html.includes('freebieResult.data?.'+field));
 assert.ok(!html.includes("[2,'Freebies disponibles']")&&!html.includes("[5,'Diseños del Fitness Sticker Pack']"));
 assert.ok(html.includes("Instagram & Pinterest · Archivo de ideas")&&html.includes("Abrir calendario vigente"));

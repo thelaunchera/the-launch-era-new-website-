@@ -1,3 +1,6 @@
+## 2026-12-10 — Pop & Peel marketing summary and subscribers on Neon (PR #1040; candidate)
+- Existing owner-only Worker GET /studio/api/v1/library?kind=marketing_summary returns aggregate Freebie counts and up to 100 subscriber records; GET kind=marketing_subscribers&offset=100 returns subsequent bounded pages. Studio Marketing and Email Marketing consume the same private contract. No delivery, consent or public routes changed. Rehearsal functions installed; production installation and browser QA pending.
+
 ## 2026-12-10 — Bonus Vault admin migration (PR #1040; candidate)
 - Existing private Studio Bonus Vault uses GET /studio/api/v1/library?kind=bonus_resources and POST kind=bonus_resource_write with Neon authorization and optimistic state/version checks. No public claim or checkout changes. Rehearsal RPC installation confirmed; production and browser certification pending.
 

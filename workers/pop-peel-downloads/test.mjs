@@ -228,3 +228,22 @@ test("Public preview returns watermarked JPEG only, supports HEAD and check, fai
  source.legacy_sha256="0".repeat(64);r=await call();assert.equal(r.status,503);assert.equal((await r.json()).error,"preview_not_ready");
  legacyOn=false;r=await call();assert.equal(r.status,503);
 });
+
+test("Marketing summary and subscriber pages are authenticated, bounded and read-only",async()=>{
+ const subject="12345678-1234-4234-8234-123456789abc",jwt="x."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".x";
+ const e={PP_NEON_TARGET:"production",PP_STUDIO_PRICING_ENABLED:"true"},headers={Origin:"https://thelaunchera.com",Authorization:"Bearer "+jwt};
+ const row={id:subject,email:"fixture@example.com",language:"en",consent_at:"2026-12-10T12:00:00Z",unsubscribed_at:null,email_verified_at:null};
+ const summary={counts:{fitness_members:5,mini_requests:5,mini_confirmed:4,creative_products:3,creative_variants:5,creative_requests:8},total_subscribers:1,active_consent:1,subscribers:[row]};
+ let calls=0;
+ const config={authorize:async()=>true,queryFactory:()=>async(sql,args)=>{calls++;assert.equal(args[0],subject);if(sql.includes("marketing_read"))return {rows:[{data:summary}]};assert.match(sql,/subscribers_read/);assert.equal(args[1],100);return {rows:[{data:[]}]};}};
+ const url="https://downloads.thelaunchera.com/studio/api/v1/library";
+ const get=(qs,c=config,h=headers)=>handleStudioLibrary(new Request(url+qs,{headers:h}),e,c);
+ let res=await get("?kind=marketing_summary");assert.equal(res.status,200);assert.deepEqual(await res.json(),summary);
+ res=await get("?kind=marketing_subscribers&offset=100");assert.equal(res.status,200);assert.deepEqual(await res.json(),{rows:[],offset:100});
+ assert.equal((await get("?kind=marketing_summary&offset=1")).status,400);
+ assert.equal((await get("?kind=marketing_subscribers&offset=-1")).status,400);
+ assert.equal((await get("?kind=marketing_subscribers&offset=1000001")).status,400);
+ assert.equal((await get("?kind=marketing_summary",{...config,authorize:async()=>false})).status,403);
+ assert.equal((await get("?kind=marketing_summary",config,{...headers,Origin:"https://untrusted.example"})).status,403);
+ assert.equal(calls,2);
+});

@@ -401,6 +401,18 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    if(!data||!Number.isSafeInteger(data.unread)||data.unread<0||!Array.isArray(data.rows)||data.rows.length>100||data.unread<data.rows.filter(x=>x?.read_at===null).length)return json({error:"library_unavailable"},503);
    return json({rows:data.rows,unread:data.unread});
   }
+  if(kind==="marketing_summary"||kind==="marketing_subscribers"){
+   const page=kind==="marketing_subscribers",params=page?["kind","offset"]:["kind"];
+   if([...url.searchParams.keys()].some(k=>!params.includes(k)||url.searchParams.getAll(k).length!==1)||url.searchParams.getAll("kind").length!==1||(page&&(!/^\d{1,7}$/.test(offsetText)||Number(offsetText)>1000000)))return json({error:"invalid_page"},400);
+   const q=queryFactory(env),r=page?await q("select public.pp_studio_subscribers_read($1::uuid,$2::integer) as data",[subject,Number(offsetText)]):await q("select public.pp_studio_marketing_read($1::uuid) as data",[subject]);
+   const raw=r.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw;
+   const validRows=rows=>Array.isArray(rows)&&rows.length<=100&&rows.every(x=>typeof x?.id==="string"&&typeof x.email==="string"&&["en","es"].includes(x.language)&&["consent_at","unsubscribed_at","email_verified_at"].every(k=>x[k]===null||typeof x[k]==="string"))&&new Set(rows.map(x=>x.id)).size===rows.length;
+   const countKeys=["fitness_members","mini_requests","mini_confirmed","creative_products","creative_variants","creative_requests"];
+   const nonnegative=n=>Number.isSafeInteger(n)&&n>=0;
+   if(page){if(!validRows(data))return json({error:"library_unavailable"},503);return json({rows:data,offset:Number(offsetText)});}
+   if(!data||!validRows(data.subscribers)||!nonnegative(data.total_subscribers)||!nonnegative(data.active_consent)||data.active_consent>data.total_subscribers||data.subscribers.length!==Math.min(100,data.total_subscribers)||!countKeys.every(k=>nonnegative(data.counts?.[k]))||data.counts.mini_confirmed>data.counts.mini_requests||data.counts.creative_products>data.counts.creative_variants)return json({error:"library_unavailable"},503);
+   return json(data);
+  }
   if(kind==="bonus_resources"){
    if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);
    const q=queryFactory(env),r=await q("select public.pp_studio_bonus_resources_read($1::uuid) as data",[subject]);
