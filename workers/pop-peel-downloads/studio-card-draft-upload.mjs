@@ -131,6 +131,43 @@ export async function handleStudioCardReplacement(request,env,{authorize=authent
   if(!await authorize(request,undefined,env))return json({error:"forbidden"},403);
   const subject=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(request.headers.get("Authorization").split(".")[1].replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)))).sub;
   if(!uuid.test(subject||""))return json({error:"forbidden"},403);
+  if(request.method==="POST" && /^application\/json(?:;|$)/i.test(request.headers.get("Content-Type")||"")){
+   if(!request.body)fail(400,"invalid_activation");
+   let total=0;
+   const bounded=request.body.pipeThrough(new TransformStream({transform(chunk,controller){
+    total+=chunk.byteLength;
+    if(total>2048)fail(413,"request_too_large");
+    controller.enqueue(chunk);
+   }}));
+   let payload;
+   try{payload=await new Response(bounded).json();}catch(e){if(e?.status)throw e;fail(400,"invalid_json");}
+   const {design_id:id,language,expected_active:expected,target_version:target,confirm}=payload||{};
+   if(Object.keys(payload||{}).length!==5||confirm!==true||typeof id!=="string"||id.length>96||
+    !/^vintage-new-[a-z0-9]+(-[a-z0-9]+)*$/.test(id)||!["en","es"].includes(language)||
+    !Number.isInteger(expected)||expected<1||!Number.isInteger(target)||target<=expected||target>2147483647)fail(400,"invalid_activation");
+   const q=queryFactory(env);
+   const source=await q("SELECT public.pp_studio_card_activation_source($1::uuid,$2::text,$3::text,$4::integer) AS data",[subject,id,language,target]);
+   const receipt=source.rows?.[0]?.data;
+   if(source.rows?.length!==1||!receipt||!["image/png","image/jpeg"].includes(receipt.mime_type)||
+    !Number.isSafeInteger(receipt.size)||receipt.size<10000||receipt.size>20971520||
+    !/^[a-f0-9]{64}$/.test(receipt.sha256||""))fail(409,"invalid_file_receipt");
+   const ext=receipt.mime_type==="image/png"?"png":"jpg";
+   const key="card-delivery/vintage/"+language+"/"+id.slice(8)+"/"+receipt.sha256+"."+ext;
+   if(receipt.r2_key!==key)fail(409,"invalid_file_key");
+   const saved=await env.ASSETS.get(key);
+   if(!saved||saved.size!==receipt.size||saved.httpMetadata?.contentType!==receipt.mime_type){
+    await saved?.body?.cancel();
+    fail(409,"r2_verification_failed");
+   }
+   const bytes=new Uint8Array(await saved.arrayBuffer());
+   if(bytes.length!==receipt.size||!validImage(bytes,receipt.mime_type)||await hash(bytes)!==receipt.sha256)fail(409,"r2_verification_failed");
+   const result=await q("SELECT public.pp_studio_card_activate_version($1::uuid,$2::text,$3::text,$4::integer,$5::integer,$6::text) AS data",
+    [subject,id,language,expected,target,receipt.sha256]);
+   const active=result.rows?.[0]?.data;
+   if(result.rows?.length!==1||active?.design_id!==id||active.language!==language||
+    active.previous_version!==expected||active.active_version!==target)fail(503,"activation_not_confirmed");
+   return json({success:true,design_id:id,language,active_version:target});
+  }
   let id,language,expected,file;
   if(request.method==="GET"){id=url.searchParams.get("design_id");language=url.searchParams.get("language");}
   else{
@@ -157,5 +194,5 @@ export async function handleStudioCardReplacement(request,env,{authorize=authent
   const result=await q("SELECT public.pp_studio_card_register_replacement($1::uuid,$2::text,$3::text,$4::integer,$5::jsonb) AS data",[subject,id,language,expected,JSON.stringify(receipt)]);
   const v=result.rows?.[0]?.data;if(result.rows?.length!==1||v?.registered!==true||v.design_id!==id||v.language!==language||!Number.isSafeInteger(v.version_no)||v.version_no<1||v.active!==false)fail(503,"replacement_not_confirmed");
   return json({success:true,verified:true,design_id:id,language,version_no:v.version_no,active:false,reused:v.reused===true});
- }catch(e){const status=e?.status||(e?.code==="23505"?409:e?.code==="42501"?403:e?.code==="22023"?409:503);return json({error:e?.status?e.message:status===403?"forbidden":status===409?"replacement_conflict":"replacement_unavailable"},status);}
+ }catch(e){const status=e?.status||(e?.code==="23505"?409:e?.code==="42501"?403:["22023","23514"].includes(e?.code)?409:503);return json({error:e?.status?e.message:status===403?"forbidden":status===409?"replacement_conflict":"replacement_unavailable"},status);}
 }
