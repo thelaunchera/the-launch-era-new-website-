@@ -22,7 +22,7 @@ All 112 individual Drive URLs were resolved to accessible PNG file metadata, wit
 - **47 of the 61** have no `shop_lab_recovery` record.
 - No errors were returned for the 112 Google file metadata lookups.
 
-**Integrity semantics:** Google Drive SHA-256 is provider-computed file metadata, not independently rehashed local bytes. The R2 comparison is against the stored object ledger, not a direct R2 HEAD/GET for these 61. Absence from the ledger alone does **not** establish physical absence from the bucket. A candidate remains unverified for transfer until physical bytes, SHA-256, media type/transparency, and existing alternate R2 keys are checked.
+**Integrity semantics:** Initial Drive SHA-256 is provider-computed metadata. On 2026-12-10, **all 61 candidate original PNG bytes were also downloaded privately and independently rehashed with SHA-256**. The 61 downloaded file hashes match 61 Google checksums exactly; all 61 independently decode as valid PNG, all expose an alpha channel, and their combined size is **33,132,105 bytes**. None was transferred to Cloudflare R2. The R2 comparison is still against the stored object ledger, not a direct R2 HEAD/GET for these 61. Absence from the ledger alone does **not** establish physical absence from the bucket. A candidate remains unverified for transfer until physical bytes, SHA-256, media type/transparency, and existing alternate R2 keys are checked.
 
 Example exact duplicate across different file names: Drive `15_checklist_rosa.png` (ID `1QNrML_rkk88TpJSepa6sydPyWoblzadP`) SHA-256 `54d12ba2edafe2f0ce744f478442ee6c92976abf55ae01aff0b34b5a4cbaa865` = R2 `originals/catalog/creator-pink-checklist.png`.
 
