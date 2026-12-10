@@ -3,7 +3,6 @@ import {mkdtempSync,writeFileSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createHash,randomUUID} from "node:crypto";
-import {spawnSync} from "node:child_process";
 import {PNG} from "pngjs";
 import jpeg from "jpeg-js";
 const remote=process.argv.includes("--remote");
@@ -22,11 +21,27 @@ function make(mime,seed){
  for(let i=0;i<data.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=i%4===3?255:seed>>>24;}
  return mime==="image/png"?PNG.sync.write({width,height,data}):jpeg.encode({width,height,data},90).data;
 }
-function wrangler(args){
- const p=spawnSync("npx",["--no-install","wrangler","r2","object",...args,"--remote"],{encoding:"utf8",timeout:60000});
- if(p.status!==0)throw Error("R2 operation failed: "+args[0]+" (exit "+p.status+")");
+// Use the documented Cloudflare R2 REST object API with existing authorized credentials.
+async function objectRequest(method,key,body,mime){
+ if(!/^_qa\/card-club\/[0-9a-f-]{36}\/qa-card-(original|preview)-(en|es)\.(png|jpg)$/.test(key))throw Error("Unexpected QA key");
+ const account=process.env.CLOUDFLARE_ACCOUNT_ID;
+ if(!/^[0-9a-f]{32}$/i.test(account||""))throw Error("Invalid Cloudflare account configuration");
+ const url="https://api.cloudflare.com/client/v4/accounts/"+account+"/r2/buckets/"+bucket+"/objects/"+key.split("/").map(encodeURIComponent).join("/");
+ const headers={Authorization:"Bearer "+process.env.CLOUDFLARE_API_TOKEN};
+ if(method==="PUT"){headers["Content-Type"]=mime;headers["Cache-Control"]="private, no-store";}
+ let response;
+ try{response=await fetch(url,{method,headers,body,redirect:"error",signal:AbortSignal.timeout(30000)});}catch{throw Error("R2 "+method+" transport failure");}
+ if(method==="DELETE"&&response.status===404)return null;
+ if(!response.ok){
+  const result=await response.json().catch(()=>null);
+  const codes=(Array.isArray(result?.errors)?result.errors:[]).map(e=>e.code).filter(Number.isSafeInteger).slice(0,8);
+  throw Error("R2 "+method+" HTTP "+response.status+(codes.length?" Cloudflare codes "+codes.join(","):""));
+ }
+ if(method==="GET")return Buffer.from(await response.arrayBuffer());
+ await response.arrayBuffer();return null;
 }
 const uploaded=[];
+let primaryError=null;
 try{
  const hashes=new Set(),manifest=[];
  for(const [name,mime,seed] of fixtures){
@@ -42,21 +57,21 @@ try{
   if(process.env.PP_CARD_R2_QA_APPROVED!=="true")throw Error("Explicit QA approval required");
   if(!process.env.CLOUDFLARE_ACCOUNT_ID||!process.env.CLOUDFLARE_API_TOKEN)throw Error("Cloudflare access unavailable");
   for(const f of manifest){
-   const key=prefix+f.name,target=bucket+"/"+key,download=join(dir,"readback-"+f.name);
+   const key=prefix+f.name;
    if(!/^_qa\/card-club\/[0-9a-f-]{36}\/qa-card-(original|preview)-(en|es)\.(png|jpg)$/.test(key))throw Error("Unexpected QA key");
-   // Random run prefix isolates every object from commercial paths and previous runs.
-   uploaded.push(target);
-   wrangler(["put",target,"--file",join(dir,f.name),"--content-type",f.mime,"--cache-control","private, no-store"]);
-   wrangler(["get",target,"--file",download]);
-   const actual=readFileSync(download);
+   // A failed PUT may be ambiguous; track only our unique, reserved QA object.
+   uploaded.push(key);
+   await objectRequest("PUT",key,readFileSync(join(dir,f.name)),f.mime);
+   const actual=await objectRequest("GET",key);
    if(actual.length!==f.bytes||hash(actual)!==f.sha256)throw Error("Physical checksum mismatch: "+f.name);
    console.log("Verified physical R2: "+f.name+" "+f.bytes+" bytes "+f.sha256);
   }
   console.log("PHYSICAL R2 READBACK 4/4 PASSED");
  }else console.log("LOCAL IMAGE GENERATION 4/4 PASSED; no remote operation");
-}finally{
+}catch(e){primaryError=e;console.error("QA primary failure: "+e.message);throw e;}
+finally{
  let cleanupFailed=false;
- for(const target of uploaded){try{wrangler(["delete",target]);}catch{cleanupFailed=true;console.error("QA cleanup failed: "+target);}}
+ for(const key of uploaded){try{await objectRequest("DELETE",key);console.log("QA object removed: "+key);}catch(e){cleanupFailed=true;console.error("QA cleanup failed: "+key+" — "+e.message);}}
  rmSync(dir,{recursive:true,force:true});
- if(cleanupFailed)throw Error("QA cleanup incomplete");
+ if(cleanupFailed&&!primaryError)throw Error("QA cleanup incomplete");
 }
