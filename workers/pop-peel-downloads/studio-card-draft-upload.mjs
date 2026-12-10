@@ -76,3 +76,44 @@ export async function handleStudioCardDraftUpload(request,env,{authorize=authent
   return json({success:true,design_id:card.design_id,status:"draft",verified:true,file_count:4});
  }catch(e){const status=e?.status|| (e?.code==="23505"?409:e?.code==="42501"?403:e?.code==="22023"?400:503);return json({error:e?.status?e.message:status===409?"card_conflict":status===403?"forbidden":status===400?"invalid_card":"card_upload_unavailable"},status);}
 }
+
+export async function handleStudioCardPublish(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery}={}){
+ if(new URL(request.url).pathname!=="/studio/api/v1/card-publish")return null;
+ const origin=request.headers.get("Origin"),headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Vary":"Origin"};
+ const json=(body,status=200)=>Response.json(body,{status,headers});
+ if(!origins.has(origin))return json({error:"origin_denied"},403);
+ Object.assign(headers,{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type"});
+ if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(request.method!=="POST")return json({error:"method_not_allowed"},405);
+ if(env.PP_NEON_TARGET!=="production"||env.PP_STUDIO_CARD_PUBLISH_ENABLED!=="true"||!env.ASSETS)return json({error:"publish_unavailable"},503);
+ try{
+  if(!await authorize(request,undefined,env))return json({error:"forbidden"},403);
+  const subject=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(request.headers.get("Authorization").split(".")[1].replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)))).sub;
+  if(!uuid.test(subject||""))return json({error:"forbidden"},403);
+  if(!/^application\/json(?:;|$)/i.test(request.headers.get("Content-Type")||"")||!request.body)return json({error:"json_required"},415);
+  let total=0;const bounded=request.body.pipeThrough(new TransformStream({transform(chunk,controller){total+=chunk.byteLength;if(total>2048)fail(413,"request_too_large");controller.enqueue(chunk);}}));
+  let payload;try{payload=await new Response(bounded).json();}catch(e){if(e?.status)throw e;fail(400,"invalid_json");}
+  const id=payload?.design_id;
+  if(!payload||Object.keys(payload).length!==1||typeof id!=="string"||id.length>96||!/^vintage-new-studio-[a-z0-9]+(-[a-z0-9]+)*$/.test(id))fail(400,"invalid_card");
+  const q=queryFactory(env);
+  const src=await q("SELECT public.pp_studio_card_publish_source($1::uuid,$2::text) AS data",[subject,id]);
+  const files=src.rows?.[0]?.data;
+  if(src.rows?.length!==1||!Array.isArray(files)||files.length!==4)fail(409,"four_verified_files_required");
+  const slots=new Set();
+  for(const f of files){
+   if(!f||!["en","es"].includes(f.language)||!["original","preview"].includes(f.kind)||typeof f.sha256!=="string"||!/^[a-f0-9]{64}$/.test(f.sha256)||!Number.isSafeInteger(f.size)||f.size<10000||f.size>(f.kind==="preview"?1048576:20971520)||!(f.kind==="preview"?f.mime_type==="image/jpeg":["image/png","image/jpeg"].includes(f.mime_type)))fail(409,"invalid_file_receipt");
+   const slot=f.kind+":"+f.language;if(slots.has(slot))fail(409,"duplicate_file_slot");slots.add(slot);
+   const ext=f.mime_type==="image/png"?"png":"jpg";
+   const key=f.kind==="original"?"card-delivery/vintage/"+f.language+"/"+id.slice(8)+"/"+f.sha256+"."+ext:"previews/card-catalog/"+id+"/"+f.language+"/"+f.sha256+".jpg";
+   if(f.r2_key!==key)fail(409,"invalid_file_key");
+   const saved=await env.ASSETS.get(key);
+   if(!saved||saved.size!==f.size||saved.httpMetadata?.contentType!==f.mime_type){await saved?.body?.cancel();fail(409,"r2_verification_failed");}
+   const bytes=new Uint8Array(await saved.arrayBuffer());
+   if(bytes.length!==f.size||!validImage(bytes,f.mime_type)||await hash(bytes)!==f.sha256)fail(409,"r2_verification_failed");
+  }
+  const result=await q("SELECT public.pp_studio_card_publish($1::uuid,$2::text,$3::jsonb) AS data",[subject,id,JSON.stringify(files)]);
+  const published=result.rows?.[0]?.data;
+  if(result.rows?.length!==1||published?.design_id!==id||published.status!=="published")fail(503,"publication_not_confirmed");
+  return json({success:true,design_id:id,status:"published",file_count:4,verified:true});
+ }catch(e){const status=e?.status||(e?.code==="23505"?409:e?.code==="42501"?403:e?.code==="22023"?409:503);return json({error:e?.status?e.message:status===403?"forbidden":status===409?"publication_conflict":"publication_unavailable"},status);}
+}

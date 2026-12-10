@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
 import {PNG} from "pngjs";
 import jpeg from "jpeg-js";
-import {handleStudioCardDraftUpload} from "./studio-card-draft-upload.mjs";
+import {handleStudioCardDraftUpload,handleStudioCardPublish} from "./studio-card-draft-upload.mjs";
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const subject="12345678-1234-4234-8234-123456789abc";
 const jwt="x."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".x";
@@ -23,3 +23,15 @@ test("existing binding: repeat immutable upload reads existing bytes without rep
  assert.equal(f.objects.size,4);
  assert.deepEqual(Array.from(f.objects,([k,v])=>[k,Buffer.from(v.bytes).toString("hex")]),snapshot);
 });
+
+async function publicationFixture(){
+ const f=fixture();assert.equal((await handleStudioCardDraftUpload(request(),f.env,f.deps)).status,200);
+ const files=JSON.parse(f.calls[4].params[2]);f.calls.length=0;
+ f.env.PP_STUDIO_CARD_PUBLISH_ENABLED="true";
+ f.deps.queryFactory=()=>async(sql,params)=>{f.calls.push({sql,params});return {rows:[{data:sql.includes("publish_source")?files:{design_id:"vintage-new-studio-qa-card",status:"published"}}]};};
+ return {...f,files};
+}
+function publicationRequest(){return new Request("https://downloads.thelaunchera.com/studio/api/v1/card-publish",{method:"POST",headers:{Origin:"https://thelaunchera.com",Authorization:"Bearer "+jwt,"Content-Type":"application/json"},body:JSON.stringify({design_id:"vintage-new-studio-qa-card"})});}
+test("publication verifies all four stored bytes before Neon mutation",async()=>{const f=await publicationFixture();const reads=[];const get=f.env.ASSETS.get;f.env.ASSETS.get=async k=>{reads.push(k);return get(k)};const res=await handleStudioCardPublish(publicationRequest(),f.env,f.deps);assert.equal(res.status,200);assert.equal((await res.json()).file_count,4);assert.equal(reads.length,4);assert.equal(f.calls.length,2);assert.match(f.calls[1].sql,/pp_studio_card_publish\(/);});
+test("publication rejects missing or corrupted fourth file before mutation",async()=>{for(const corrupt of [false,true]){const f=await publicationFixture();const k=f.files[3].r2_key;if(corrupt)new Uint8Array(f.objects.get(k).bytes)[50]^=255;else f.objects.delete(k);assert.equal((await handleStudioCardPublish(publicationRequest(),f.env,f.deps)).status,409);assert.equal(f.calls.length,1);}});
+test("publication rejects cross-card key, duplicate slot, disabled and non-admin",async()=>{for(const mode of ["key","duplicate","disabled","auth"]){const f=await publicationFixture();if(mode==="key")f.files[0].r2_key="private/other";if(mode==="duplicate")f.files[1]=f.files[0];if(mode==="disabled")delete f.env.PP_STUDIO_CARD_PUBLISH_ENABLED;if(mode==="auth")f.deps.authorize=async()=>false;const res=await handleStudioCardPublish(publicationRequest(),f.env,f.deps);assert.equal(res.status,mode==="disabled"?503:mode==="auth"?403:409);assert.ok(f.calls.length<=1);}});
