@@ -57,7 +57,7 @@ assert.ok(email.includes('family=d.family??"welcome"')&&email.includes('source=f
 
 for(const phrase of ['--pp-action:#79425c','--pp-soft:#f8d4e5','id="notificationbell"','id="pp-action-feedback"','Acción confirmada','Revisa esta acción','prefers-reduced-motion:reduce','customer-order-history','studioCommercialOrders(rows,attempts)','Notificación marcada como leída','Respuesta aceptada para procesamiento'])assert.ok(html.includes(phrase),phrase);
 assert.ok(html.includes("if(a?.payment_confirmed_at&&!a?.access_revoked_at&&(!j||j.status==='failed'))"),'Do not retry pending/sent orders');
-assert.ok(html.includes("select('read_at').single()"),'Verify read status before confirming');
+assert.ok(html.includes("await neonNotificationRequest(true,r.id)")&&html.includes("await neonNotificationRequest(true,null)")&&html.includes("data.ok!==true||data.id!==id")&&html.includes("!Number.isSafeInteger(data?.unread)")&&html.includes("await load();await refreshNotificationBadge()"),'Verify authenticated Neon notification acknowledgement and refreshed unread count before confirming');
 const reply=html.slice(html.indexOf("const sendReply=button('Send reply'"),html.indexOf("const sendFollowUp=button('Send follow-up'"));
 const follow=html.slice(html.indexOf("const sendFollowUp=button('Send follow-up'"),html.indexOf("replyPanel.append(el('h3','','Reply from Studio')"));
 assert.equal((reply.match(/confirm\(/g)||[]).length,1,'Exactly one reply confirmation');
