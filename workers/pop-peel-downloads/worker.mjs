@@ -267,6 +267,35 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    const reader=request.body.getReader(),buffer=new Uint8Array(262144);let length=0;
    try{while(true){const {done,value}=await reader.read();if(done)break;if(length+value.byteLength>buffer.length){await reader.cancel();return json({error:"body_too_large"},413);}buffer.set(value,length);length+=value.byteLength;}}finally{reader.releaseLock();}
    let b;try{b=JSON.parse(new TextDecoder().decode(buffer.subarray(0,length)));}catch{return json({error:"invalid_json"},400);}
+   if(b?.kind==="preview_backfill"){
+    // One asset per authenticated request. Never alter commercial state or original bytes.
+    if(typeof b.public_id!=="string"||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(b.public_id)||Object.keys(b).some(k=>!["kind","public_id"].includes(k)))return json({error:"invalid_preview"},400);
+    if(!env.ASSETS)return json({error:"preview_unavailable"},503);
+    const q=queryFactory(env),lookup=await q("select public.pp_public_preview_source($1::text) as data",[b.public_id]);
+    const raw=lookup.rows?.[0]?.data,source=typeof raw==="string"?JSON.parse(raw):raw;
+    if(!source||source.public_id!==b.public_id)return json({error:"not_found"},404);
+    // Reuse existing public delivery checks; skip generation if a protected preview already works.
+    const check=()=>handlePublicPreview(new Request("https://downloads.thelaunchera.com/public/preview/"+b.public_id+"?check=1"),env,{queryFactory:()=>async()=>lookup});
+    const existing=await check();
+    if(existing.status===200)return json({ok:true,public_id:b.public_id,ready:true,generated:false});
+    if(existing.status!==503)return json({error:"preview_unavailable"},503);
+    // Conservative decompression budget for authenticated recovery; large files need offline processing.
+    if(!Number.isSafeInteger(source.original_size)||source.original_size>8*1024*1024)return json({error:"offline_preview_required"},422);
+    const key=source.original_key;
+    if(typeof key!=="string"||!/^originals\/(?:catalog\/[a-zA-Z0-9_-]+|recovered-lab\/[a-f0-9]{64})\.png$/.test(key))return json({error:"invalid_original"},422);
+    const head=await env.ASSETS.get(key,{range:{offset:0,length:33}});
+    if(!head)return json({error:"original_not_found"},404);
+    const prefix=await head.arrayBuffer();
+    if(prefix.byteLength!==33)return json({error:"invalid_original"},422);
+    const v=new DataView(prefix),width=v.getUint32(16),height=v.getUint32(20);
+    if(v.getUint32(0)!==0x89504e47||v.getUint32(4)!==0x0d0a1a0a||v.getUint32(8)!==13||v.getUint32(12)!==0x49484452||!width||!height||width*height>4000000||width>4096||height>4096)return json({error:"offline_preview_required"},422);
+    const receipt=await verifyStudioReviewOriginal(env,{public_id:b.public_id,r2_key:key,size:source.original_size,sha256:source.original_sha256},b.public_id);
+    if(!receipt)return json({error:"physical_review_failed"},422);
+    // Recheck current publication, not the earlier lookup, before reporting success.
+    const verified=await handlePublicPreview(new Request("https://downloads.thelaunchera.com/public/preview/"+b.public_id+"?check=1"),env,{queryFactory});
+    if(verified.status!==200)return json({error:"preview_unverified"},503);
+    return json({ok:true,public_id:b.public_id,ready:true,generated:true});
+   }
    if(b?.kind==="organize"){
     const allowed=["kind","p_name_en","p_name_es","p_slug","p_category","p_collection","p_items","p_pack_price"];
     const validText=(v,max)=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=max;
