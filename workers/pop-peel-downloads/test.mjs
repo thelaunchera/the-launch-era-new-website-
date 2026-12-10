@@ -153,3 +153,41 @@ test("Stripe TEST readiness rejects static probe-token auth and accepts no unsig
  const malformed=await worker.fetch(new Request("https://preview.example/internal/stripe-test-readiness",{headers:{Authorization:"Bearer abc.def.ghi"}}),e);
  assert.equal(malformed.status,403);
 });
+
+
+test("Public preview authorizes through Neon before storage; private and invalid IDs never read R2",async()=>{
+ const {handlePublicPreview}=await import("./worker.mjs");
+ let queries=0,reads=0;
+ const e={PP_NEON_TARGET:"production",PP_PUBLIC_CATALOG_ENABLED:"true",ASSETS:{get:async()=>{reads++;throw Error("must not read")}}};
+ const factory=()=>async(sql,params)=>{queries++;assert.equal(sql,"select public.pp_public_preview_source($1::text) as data");assert.deepEqual(params,["private-fixture"]);return {rows:[{data:null}]};};
+ const call=(path,method="GET",config=e)=>handlePublicPreview(new Request("https://downloads.thelaunchera.com"+path,{method}),config,{queryFactory:factory});
+ assert.equal((await call("/public/preview/private-fixture")).status,404);
+ assert.equal((await call("/public/preview/private-fixture?review=1")).status,404);
+ assert.equal((await call("/public/preview/%2e%2e%2fprivate-fixture")).status,404);
+ assert.equal((await call("/public/preview/private-fixture","POST")).status,405);
+ assert.equal((await call("/public/preview/private-fixture","GET",{...e,PP_NEON_TARGET:"preproduction"})).status,503);
+ assert.equal((await call("/public/preview/private-fixture","GET",{...e,PP_PUBLIC_CATALOG_ENABLED:"false"})).status,503);
+ assert.equal(queries,1);assert.equal(reads,0);
+});
+
+test("Public preview returns watermarked JPEG only, supports HEAD and check, fails closed on missing cache or bad legacy digest",async()=>{
+ const {handlePublicPreview}=await import("./worker.mjs");
+ const {renderPreview}=await import("./preview.mjs");
+ const {PNG}=await import("pngjs");
+ const png=new PNG({width:32,height:32});
+ for(let y=8;y<24;y++)for(let x=8;x<24;x++){const p=(y*32+x)*4;png.data[p]=220;png.data[p+1]=80;png.data[p+2]=140;png.data[p+3]=255;}
+ const jpg=renderPreview(PNG.sync.write(png),32,32);
+ const sha=Buffer.from(await crypto.subtle.digest("SHA-256",jpg)).toString("hex");
+ const cache="previews/catalog-r2/v5/thumb/fixture.jpg",legacy="previews/v4/thumb/fixture.jpg";
+ let cacheOn=true,legacyOn=true,reads=[];
+ const object=bytes=>({size:bytes.length,httpMetadata:{contentType:"image/jpeg"},arrayBuffer:async()=>Uint8Array.from(bytes).buffer});
+ const e={PP_NEON_TARGET:"production",PP_PUBLIC_CATALOG_ENABLED:"true",ASSETS:{get:async k=>{reads.push(k);assert.ok([cache,legacy].includes(k),"Never read a private original for public requests");return k===cache&&cacheOn?object(jpg):k===legacy&&legacyOn?object(jpg):null;}}};
+ const source={public_id:"fixture",legacy_key:legacy,legacy_size:jpg.length,legacy_sha256:sha};
+ const call=(suffix="",method="GET")=>handlePublicPreview(new Request("https://downloads.thelaunchera.com/public/preview/fixture"+suffix,{method}),e,{queryFactory:()=>async()=>({rows:[{data:source}]})});
+ let r=await call();assert.equal(r.status,200);assert.equal(r.headers.get("content-type"),"image/jpeg");assert.equal(r.headers.get("cache-control"),"no-store");assert.equal(r.headers.get("access-control-allow-origin"),"*");assert.deepEqual(Buffer.from(await r.arrayBuffer()),Buffer.from(jpg));assert.deepEqual(reads,[cache]);
+ r=await call("","HEAD");assert.equal(r.status,200);assert.equal((await r.arrayBuffer()).byteLength,0);
+ r=await call("?check=1");assert.equal((await r.json()).ready,true);
+ cacheOn=false;r=await call();assert.equal(r.status,200);assert.equal(r.headers.get("x-asset-source"),"cloudflare-r2-legacy-preview");
+ source.legacy_sha256="0".repeat(64);r=await call();assert.equal(r.status,503);assert.equal((await r.json()).error,"preview_not_ready");
+ legacyOn=false;r=await call();assert.equal(r.status,503);
+});
