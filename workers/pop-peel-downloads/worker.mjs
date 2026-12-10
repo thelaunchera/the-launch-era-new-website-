@@ -170,7 +170,39 @@ export async function verifyStudioReviewOriginal(env,source,publicId){
  return {r2_key:source.r2_key,sha256:source.sha256,size:source.size,preview_qa:"passed",preview_key:key};
 }
 
-export async function handleStudioLibrary(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery}={}){
+// Return private originals only after Neon admin authorization and verified ledger lookup.
+export async function handleStudioPrivateOriginal(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery}={}){
+ const url=new URL(request.url);
+ if(url.pathname!=="/studio/api/v1/private-original")return null;
+ const origin=request.headers.get("Origin"),headers={"Cache-Control":"private, no-store","Vary":"Origin","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
+ const json=(body,status)=>Response.json(body,{status,headers});
+ if(origin!=="https://thelaunchera.com"&&origin!=="https://www.thelaunchera.com")return json({error:"origin_denied"},403);
+ headers["Access-Control-Allow-Origin"]=origin;
+ headers["Access-Control-Allow-Methods"]="GET, OPTIONS";
+ headers["Access-Control-Allow-Headers"]="Authorization";
+ if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(request.method!=="GET")return json({error:"method_not_allowed"},405);
+ if(env.PP_NEON_TARGET!=="production"||env.PP_STUDIO_PRICING_ENABLED!=="true"||!env.ASSETS)return json({error:"original_unavailable"},503);
+ try{
+  if(!await authorize(request,undefined,env,queryFactory))return json({error:"forbidden"},403);
+  const path=url.searchParams.get("storage_path");
+  if(!path||path.length>250||! /^(catalog\/[a-zA-Z0-9_-]+|recovered-lab\/[a-f0-9]{64})\.png$/.test(path))return json({error:"invalid_path"},400);
+  const subject=JSON.parse(new TextDecoder().decode(decode(request.headers.get("Authorization").split(".")[1]))).sub;
+  const q=queryFactory(env),r=await q("select public.pp_studio_private_original($1::uuid,$2::text) as data",[subject,path]);
+  const value=r.rows?.[0]?.data,source=typeof value==="string"?JSON.parse(value):value;
+  if(!source||source.r2_key!=="originals/"+path||!Number.isSafeInteger(source.size)||source.size<33||source.size>40*1024*1024||! /^[a-f0-9]{64}$/.test(source.sha256))return json({error:"original_not_found"},404);
+  const object=await env.ASSETS.get(source.r2_key);
+  if(!object)return json({error:"original_not_found"},404);
+  if(object.size!==source.size){await object.body?.cancel();return json({error:"original_unverified"},422);}
+  const bytes=await object.arrayBuffer();
+  if(bytes.byteLength!==source.size||hex(await crypto.subtle.digest("SHA-256",bytes))!==source.sha256)return json({error:"original_unverified"},422);
+  const v=new DataView(bytes);
+  if(v.getUint32(0)!==0x89504e47||v.getUint32(4)!==0x0d0a1a0a||v.getUint32(8)!==13||v.getUint32(12)!==0x49484452)return json({error:"original_unverified"},422);
+  return new Response(bytes,{status:200,headers:{...headers,"Content-Type":"image/png","Content-Length":String(source.size),"Content-Disposition":"inline","Content-Security-Policy":"default-src 'none'; sandbox"}});
+ }catch(e){return json({error:e?.code==="42501"?"forbidden":"original_unavailable"},e?.code==="42501"?403:503);}
+}
+
+request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery}={}){
  const url=new URL(request.url);
  if(url.pathname!=="/studio/api/v1/library")return null;
  const origin=request.headers.get("Origin");
@@ -251,6 +283,7 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  const pricingAuth=await handleStudioPricingAuth(request,env);if(pricingAuth)return pricingAuth;
  const studioPricing=await handleStudioPricing(request,env);if(studioPricing)return studioPricing;
  const studioUpload=await handleStudioStickerUpload(request,env);if(studioUpload)return studioUpload;
+ const studioOriginal=await handleStudioPrivateOriginal(request,env);if(studioOriginal)return studioOriginal;
  const studioLibrary=await handleStudioLibrary(request,env);if(studioLibrary)return studioLibrary;
  const commerce=await handlePopPeelCommerce(request,env);
  if(commerce)return commerce;
