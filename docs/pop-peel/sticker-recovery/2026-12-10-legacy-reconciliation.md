@@ -53,6 +53,8 @@ Historical GitHub commits prove that **some** earlier Pilates designs were delib
 - [b69d8037](https://github.com/thelaunchera/the-launch-era-new-website-/commit/b69d8037e493777c6af5d3446dd330ff51e4b18b) — remove three rejected Pilates accents.
 - [06d0b7f8](https://github.com/thelaunchera/the-launch-era-new-website-/commit/06d0b7f826d07e19fc8342f3cf4a5b857430c9dd) — hide archived sticker records by default in Studio.
 
+Exact-slug comparison found **5 of the 111 current unreferenced archived records** within the 50 distinct Pilates manifest IDs removed across the three commits above: `pilates-princess-01`, `pilates-princess-05`, `pilates-princess-43`, `pilates-princess-44`, and `pilates-princess-48`. This is documentary evidence of intentional removal, not evidence that binaries exist. **The other 106 records did not match those 50 removed manifest IDs.**
+
 These historical removed-manifest entries **must not** be assumed to map one-to-one to the 80 current unreferenced Pilates rows. Some current titles describe sheets/sets rather than a single original. Source paths and bytes remain unverified; keep archived status.
 
 ## Follow-up gates — do not bypass
