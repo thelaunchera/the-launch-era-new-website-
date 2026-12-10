@@ -14,3 +14,12 @@ function fixture(){const objects=new Map(),calls=[];const env={PP_NEON_TARGET:"p
 test("card draft upload: four actual encoded PNG/JPEG images, verified immutable R2 reads and draft RPC",async()=>{const f=fixture();assert.ok(png.length>=10000&&jpg.length>=10000);const res=await handleStudioCardDraftUpload(request(),f.env,f.deps);assert.equal(res.status,200);assert.equal((await res.json()).file_count,4);assert.equal(f.objects.size,4);assert.equal(f.calls.length,5);assert.ok(f.calls.slice(0,4).every(x=>x.sql.includes("register_verified_file")));assert.match(f.calls[4].sql,/create_draft/);const receipts=JSON.parse(f.calls[4].params[2]);for(const x of receipts){const obj=f.objects.get(x.r2_key);assert.equal(x.size,obj.bytes.byteLength);assert.equal(x.sha256,Buffer.from(await crypto.subtle.digest("SHA-256",obj.bytes)).toString("hex"));}});
 test("card upload rejects invalid fourth image before storage or SQL",async()=>{const f=fixture();assert.equal((await handleStudioCardDraftUpload(request(true),f.env,f.deps)).status,422);assert.equal(f.objects.size,0);assert.equal(f.calls.length,0);});
 test("card upload rejects corrupt readback, non-admin, preview and disabled flag",async()=>{const f=fixture();f.env.ASSETS.get=async()=>({size:1});assert.equal((await handleStudioCardDraftUpload(request(),f.env,f.deps)).status,409);assert.equal(f.calls.length,0);const a=fixture();assert.equal((await handleStudioCardDraftUpload(request(),a.env,{...a.deps,authorize:async()=>false})).status,403);assert.equal((await handleStudioCardDraftUpload(request(),{...a.env,PP_NEON_TARGET:"preproduction"},a.deps)).status,503);assert.equal((await handleStudioCardDraftUpload(request(),{...a.env,PP_STUDIO_CARD_UPLOAD_ENABLED:"false"},a.deps)).status,503);assert.equal(a.objects.size,0);});
+
+test("existing binding: repeat immutable upload reads existing bytes without replacing originals",async()=>{
+ const f=fixture();
+ assert.equal((await handleStudioCardDraftUpload(request(),f.env,f.deps)).status,200);
+ const snapshot=Array.from(f.objects,([k,v])=>[k,Buffer.from(v.bytes).toString("hex")]);
+ assert.equal((await handleStudioCardDraftUpload(request(),f.env,f.deps)).status,200);
+ assert.equal(f.objects.size,4);
+ assert.deepEqual(Array.from(f.objects,([k,v])=>[k,Buffer.from(v.bytes).toString("hex")]),snapshot);
+});
