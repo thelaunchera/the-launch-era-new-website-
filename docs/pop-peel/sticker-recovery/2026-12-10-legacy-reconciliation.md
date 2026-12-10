@@ -67,3 +67,16 @@ These historical removed-manifest entries **must not** be assumed to map one-to-
 6. No automatic sale_enabled, published, price, collection, checkout, Worker, or production changes. The open PR #1040 has its own integration owner.
 
 No sensitive credentials or personal details are included. This forensic document is a source-pointer and recovery backlog, not certification of the missing physical objects.
+
+## Additional historical recovery evidence: embedded WebP previews
+
+The **current** main branch contains source-embedded `data:image/webp;base64` previews at `public/digital-stickers/assets/data/{wellness,seasonal,creator,cuban,cleaning}-*.js`. Cross-checking exact `stickers.slug` strings confirms that some rows with no Drive or storage URL still have a Git-hosted **WebP preview**. These previews are useful provenance evidence **but are not original lossless transparent PNG assets and must never trigger commercial publication or be counted as restored originals**.
+
+Verified exact-slug matches include:
+- Pilates & Wellness: `coquette-pilates-reformer-with-hibiscus` (wellness-1), `pastel-pilates-princess-sticker-collection` (wellness-7), `pilates-princess-01` (wellness-9), `pilates-princess-05` (wellness-10), `pilates-princess-43`, `pilates-princess-44`, `pilates-princess-48` (wellness-16). **7 matches**.
+- Cleaning Business: `freshly-reset-cleaning-sticker-set` (cleaning-2). **1 match**.
+- Seasons & Celebrations / Christmas: `cozy-christmas-sticker-collection`, `cozy-pink-christmas-sticker-sheet`, `lucky-st-patricks-day-sticker-set`, `pastel-christmas-sticker-collection`, `pastel-coquette-halloween-sticker-collection`, `pastel-easter-sticker-sheet`, `pastel-mothers-day-sticker-collage`, `pastel-spring-sticker-sheet`, `patriotic-summer-sticker-collection`, `patriotic-summer-sticker-sheet`, `pink-and-gold-new-year-sticker-set`, `valentines-day-sticker-collection`. **12 matches**.
+- Business & Creator: `friendly-robot-assistant-sticker-set`, `kawaii-kitten-marketing-sticker-set` (creator-1). **2 matches**.
+- Cuban Kitchen & Culture: `cuban-cafe-con-leche-and-toast` (cuban-1), `golden-cuban-arroz-con-pollo` (cuban-6), `homemade-cuban-vanilla-flan` (cuban-9), `homestyle-cuban-black-beans-and-rice`, `homestyle-cuban-ropa-vieja-plate` (cuban-10). **5 matches**.
+
+**Total 27 distinct archival records with exact-slug evidence of existing embedded WebP previews**, across inspected current modules. This can supplement image review, but the other 84 archival records require independent source tracing. Where old artwork was rejected, retain archived status regardless of preview availability. No preview has been extracted or imported.
