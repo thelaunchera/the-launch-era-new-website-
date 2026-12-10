@@ -202,7 +202,7 @@ export async function handleStudioPrivateOriginal(request,env,{authorize=authent
  }catch(e){return json({error:e?.code==="42501"?"forbidden":"original_unavailable"},e?.code==="42501"?403:503);}
 }
 
-request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery}={}){
+export async function handleStudioLibrary(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery}={}){
  const url=new URL(request.url);
  if(url.pathname!=="/studio/api/v1/library")return null;
  const origin=request.headers.get("Origin");
