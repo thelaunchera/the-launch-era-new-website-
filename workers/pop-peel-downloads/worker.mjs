@@ -1,3 +1,4 @@
+import {auditStudioR2Page} from "./studio-r2-audit.mjs";
 import {handleStudioCardDraftUpload,handleStudioCardPublish,handleStudioCardReplacement} from "./studio-card-draft-upload.mjs";
 import {authenticatedAdmin} from "./studio-neon-admin-auth.mjs";
 import {registerStudioSticker,createPopPeelNeonQuery} from "./neon.mjs";
@@ -425,6 +426,13 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    const raw=r.rows?.[0]?.data,rows=typeof raw==="string"?JSON.parse(raw):raw;
    if(!Array.isArray(rows)||rows.length>500||rows.some(x=>typeof x?.design_id!=="string"||(art?(!["en","es"].includes(x.language)||!["png","jpg"].includes(x.file_format)||!(x.expected_bytes===null||Number.isSafeInteger(Number(x.expected_bytes))&&Number(x.expected_bytes)>=0)||!(x.verified_at===null||typeof x.verified_at==="string")||Object.hasOwn(x,"object_path")||Object.hasOwn(x,"drive_file_id")||Object.hasOwn(x,"verified_sha256")):(!["title_en","title_es","category","collection","status"].every(k=>typeof x[k]==="string")||typeof x.created_at!=="string"))))return json({error:"library_unavailable"},503);
    return json({rows});
+  }
+  if(kind==="storage_physical_audit"){
+   if([...url.searchParams.keys()].some(k=>!["kind","offset"].includes(k)||url.searchParams.getAll(k).length!==1)||url.searchParams.getAll("kind").length!==1||url.searchParams.getAll("offset").length!==1||!/^\d{1,6}$/.test(offsetText)||Number(offsetText)>100000||Number(offsetText)%5!==0)return json({error:"invalid_page"},400);
+   const offset=Number(offsetText),q=queryFactory(env),r=await q("select public.pp_studio_r2_audit_page($1::uuid,$2::integer) as data",[subject,offset]);
+   const raw=r.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw;
+   if(r.rows?.length!==1)return json({error:"library_unavailable"},503);
+   return json(await auditStudioR2Page(env,data,offset));
   }
   if(kind==="storage_read"){
    if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);

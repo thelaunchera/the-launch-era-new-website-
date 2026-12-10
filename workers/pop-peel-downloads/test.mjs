@@ -318,3 +318,38 @@ test("Storage inventory uses existing ledger, read-only R2 access and admin gate
  res=await get("",{...env,ASSETS:{async list(){throw Error("unavailable");}}});assert.equal(res.status,200);assert.equal((await res.json()).r2_readable,false);
  res=await get("",env,{...opts,queryFactory:()=>async()=>({rows:[{data:{...data,inventory:[{...data.inventory[0],bucket:"other-project"}]}}]})});assert.equal(res.status,503);
 });
+
+
+test("Studio physical audit reads exact original and preview receipts without writes",async()=>{
+ const {auditStudioR2Page}=await import("./studio-r2-audit.mjs");
+ const {createHash}=await import("node:crypto");
+ const original=new Uint8Array(33);original.set([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82]);
+ const preview=new Uint8Array([255,216,255,217]);
+ const hash=b=>createHash("sha256").update(b).digest("hex");
+ const id="fixture",revision="a".repeat(32),originalKey="originals/catalog/fixture.png",previewKey="previews/v5/thumb/fixture.jpg";
+ const item=(kind,path,key,b,mime)=>({id,kind,path,receipt:{key,sha256:hash(b),size:b.length,mime,verified:true}});
+ const items=[item("original","catalog/fixture.png",originalKey,original,"image/png"),item("preview","v5/thumb/fixture.jpg",previewKey,preview,"image/jpeg")];
+ const page={total:1,revision,items};
+ const objects=new Map([[originalKey,{b:original,mime:"image/png"}],[previewKey,{b:preview,mime:"image/jpeg"}]]);
+ let reads=0;
+ const env={ASSETS:{async head(k){const x=objects.get(k);return x?{size:x.b.length,etag:"stable",httpMetadata:{contentType:x.mime}}:null;},async get(k,p){reads++;assert.deepEqual(p,{onlyIf:{etagMatches:"stable"}});const x=objects.get(k);return {size:x.b.length,etag:"stable",body:{},httpMetadata:{contentType:x.mime},arrayBuffer:async()=>x.b.buffer};}}};
+ let out=await auditStudioR2Page(env,page,0);
+ assert.equal(out.checked,2);assert.equal(out.next,null);assert.deepEqual(out.results.map(x=>x.status),["verified_physical","verified_physical"]);assert.ok(!JSON.stringify(out).includes(originalKey));assert.equal(reads,2);
+ out=await auditStudioR2Page(env,{...page,items:[items[0],{...items[1],receipt:null}]},0);assert.equal(out.results[1].status,"missing_ledger");
+ out=await auditStudioR2Page(env,{...page,items:[{...items[0],receipt:{...items[0].receipt,key:"private/other.png"}},items[1]]},0);assert.equal(out.results[0].status,"invalid_ledger");
+ objects.delete(previewKey);out=await auditStudioR2Page(env,page,0);assert.equal(out.results[1].status,"missing_object");
+ original[32]=1;out=await auditStudioR2Page(env,page,0);assert.equal(out.results[0].status,"integrity_mismatch");
+ await assert.rejects(()=>auditStudioR2Page(env,{...page,items:[items[0],items[0]]},0));
+});
+test("Studio physical audit rejects non-admin, duplicate offset and preview before SQL",async()=>{
+ const subject="12345678-1234-4234-8234-123456789abc",jwt="x."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".x";
+ const headers={Origin:"https://thelaunchera.com",Authorization:"Bearer "+jwt},url="https://downloads.thelaunchera.com/studio/api/v1/library?kind=storage_physical_audit&offset=0";
+ const env={PP_NEON_TARGET:"production",PP_STUDIO_PRICING_ENABLED:"true",ASSETS:{}};
+ let calls=0;const opts={authorize:async()=>true,queryFactory:()=>async(sql,args)=>{calls++;assert.match(sql,/pp_studio_r2_audit_page/);assert.deepEqual(args,[subject,0]);return {rows:[{data:{total:0,revision:"a".repeat(32),items:[]}}]};}};
+ const get=(suffix="",e=env,o=opts)=>handleStudioLibrary(new Request(url+suffix,{headers}),e,o);
+ assert.equal((await get("",env,{...opts,authorize:async()=>false})).status,403);
+ assert.equal((await get("&offset=5")).status,400);
+ assert.equal((await get("",{...env,PP_NEON_TARGET:"preproduction"})).status,503);
+ assert.equal(calls,0);
+ const res=await get();assert.equal(res.status,200);assert.equal((await res.json()).checked,0);assert.equal(calls,1);
+});
