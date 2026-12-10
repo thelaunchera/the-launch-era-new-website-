@@ -426,6 +426,24 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    if(!Array.isArray(rows)||rows.length>500||rows.some(x=>typeof x?.design_id!=="string"||(art?(!["en","es"].includes(x.language)||!["png","jpg"].includes(x.file_format)||!(x.expected_bytes===null||Number.isSafeInteger(Number(x.expected_bytes))&&Number(x.expected_bytes)>=0)||!(x.verified_at===null||typeof x.verified_at==="string")||Object.hasOwn(x,"object_path")||Object.hasOwn(x,"drive_file_id")||Object.hasOwn(x,"verified_sha256")):(!["title_en","title_es","category","collection","status"].every(k=>typeof x[k]==="string")||typeof x.created_at!=="string"))))return json({error:"library_unavailable"},503);
    return json({rows});
   }
+  if(kind==="storage_read"){
+   if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);
+   const q=queryFactory(env),r=await q("select public.pp_studio_storage_read($1::uuid) as data",[subject]);
+   const raw=r.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw;
+   const exact=(o,keys)=>o!==null&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+   const count=n=>Number.isSafeInteger(n)&&n>=0;
+   const stamp=v=>v===null||(typeof v==="string"&&Number.isFinite(Date.parse(v)));
+   const allowed=new Set(["pop-peel-originals","pop-peel-previews","pop-peel-card-delivery","pop-peel-games","pop-peel-planner-delivery"]);
+   const fields=["total","verified","pending","copied","failed","verified_bytes"];
+   const eventFields=["created_at","consumer","asset_path","source","input_source","outcome","bytes","status_code","trace_id"];
+   if(r.rows?.length!==1||!exact(data,["inventory","events","event_count","latest_event"])||!Array.isArray(data.inventory)||data.inventory.length>allowed.size||new Set(data.inventory.map(x=>x?.bucket)).size!==data.inventory.length||
+    !data.inventory.every(x=>exact(x,["bucket",...fields])&&allowed.has(x.bucket)&&fields.every(k=>count(x[k]))&&x.verified+x.pending+x.copied+x.failed<=x.total)||
+    !Array.isArray(data.events)||data.events.length>30||!count(data.event_count)||data.event_count<data.events.length||!stamp(data.latest_event)||
+    !data.events.every(x=>exact(x,eventFields)&&stamp(x.created_at)&&x.created_at!==null&&["consumer","asset_path","source","input_source","outcome","trace_id"].every(k=>x[k]===null||typeof x[k]==="string"&&x[k].length<=4096)&&(x.bytes===null||count(x.bytes))&&(x.status_code===null||count(x.status_code))))return json({error:"library_unavailable"},503);
+   let r2_readable=false;
+   try{if(env.ASSETS){await env.ASSETS.list({limit:1});r2_readable=true;}}catch{}
+   return json({...data,r2_readable});
+  }
   if(kind==="integration_snapshots"){
    if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);
    const q=queryFactory(env),r=await q("select public.pp_studio_integration_snapshots($1::uuid) as data",[subject]);
