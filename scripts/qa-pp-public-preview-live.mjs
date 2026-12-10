@@ -10,78 +10,19 @@ if (process.env.PP_NEON_TARGET !== 'production') throw new Error('Public preview
 if (!process.env.PP_NEON_DATABASE_URL) throw new Error('PP_NEON_DATABASE_URL is required');
 
 const query = createPopPeelNeonQuery(process.env);
-const eligibility = `
-  c.published
-  AND c.review_state='qualified'
-  AND c.preview_qa IN ('passed','legacy')
-  AND c.original_verified
-  AND (c.preview_path=c.public_id||'.jpg' OR c.preview_chunk IS NOT NULL)
-  AND c.storage_path ~ '^(catalog/[a-zA-Z0-9_-]+|recovered-lab/[a-f0-9]{64})[.]png$'
-`;
-const verifiedJoin = `
-  JOIN public.pop_peel_r2_objects r
-    ON r.bucket_id='pop-peel-originals'
-   AND r.object_path=c.storage_path
-   AND r.status='verified'
-   AND r.verified_at IS NOT NULL
-   AND r.r2_key='originals/'||c.storage_path
-   AND r.sha256 ~ '^[a-f0-9]{64}$'
-   AND r.source_bytes BETWEEN 33 AND 41943040
-`;
-
-const countsResult = await query(`
-  WITH verified_originals AS (
-    SELECT DISTINCT r.r2_key
-    FROM public.pop_peel_r2_objects r
-    WHERE r.bucket_id='pop-peel-originals'
-      AND r.status='verified'
-      AND r.verified_at IS NOT NULL
-      AND r.r2_key='originals/'||r.object_path
-      AND r.sha256 ~ '^[a-f0-9]{64}$'
-      AND r.source_bytes BETWEEN 33 AND 41943040
-      AND r.object_path ~ '^(catalog/[a-zA-Z0-9_-]+|recovered-lab/[a-f0-9]{64})[.]png$'
-  ), public_authorized AS (
-    SELECT DISTINCT r.r2_key
-    FROM public.shop_catalog c
-    JOIN public.stickers s ON s.id=c.sticker_id AND s.status<>'archived'
-    ${verifiedJoin}
-    WHERE ${eligibility}
-  )
-  SELECT
-    (SELECT count(*)::int FROM verified_originals) AS verified_originals,
-    (SELECT count(*)::int FROM public_authorized) AS public_authorized,
-    (SELECT count(*)::int FROM verified_originals v
-      WHERE NOT EXISTS (SELECT 1 FROM public_authorized p WHERE p.r2_key=v.r2_key)) AS private_blocked
-`);
-const counts = countsResult.rows?.[0];
+const inventory = await query('SELECT public.pp_public_preview_audit_inventory() AS inventory');
+const counts = inventory.rows?.[0]?.inventory;
 if (!Number.isSafeInteger(counts?.verified_originals) || !Number.isSafeInteger(counts?.public_authorized) ||
     !Number.isSafeInteger(counts?.private_blocked) || counts.verified_originals !== counts.public_authorized + counts.private_blocked) {
   throw new Error('Neon preview inventory classification is invalid');
 }
-
-const publicResult = await query(`
-  SELECT c.public_id
-  FROM public.shop_catalog c
-  JOIN public.stickers s ON s.id=c.sticker_id AND s.status<>'archived'
-  ${verifiedJoin}
-  WHERE ${eligibility}
-  ORDER BY c.public_id
-`);
-const publicIds = publicResult.rows.map(row => row.public_id);
-if (publicIds.length !== counts.public_authorized || publicIds.some(id => typeof id !== 'string')) {
+const { public_ids: publicIds, private_ids: privateIds } = counts;
+if (!Array.isArray(publicIds) || publicIds.length !== counts.public_authorized || publicIds.some(id => typeof id !== 'string')) {
   throw new Error('Neon public preview identifiers do not match the classified total');
 }
-
-const privateResult = await query(`
-  SELECT c.public_id
-  FROM public.shop_catalog c
-  ${verifiedJoin}
-  WHERE NOT (${eligibility})
-  ORDER BY c.public_id
-  LIMIT 10
-`);
-const privateIds = privateResult.rows.map(row => row.public_id).filter(id => typeof id === 'string');
-if (!privateIds.length) throw new Error('No private catalog sample is available for fail-closed verification');
+if (!Array.isArray(privateIds) || !privateIds.length || privateIds.length > 10 || privateIds.some(id => typeof id !== 'string')) {
+  throw new Error('No valid private catalog sample is available for fail-closed verification');
+}
 
 function evenlySpaced(values, wanted) {
   if (!wanted || wanted >= values.length) return values;
