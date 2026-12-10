@@ -54,6 +54,13 @@ for(const p of ['Imagen guardada y vista pública comprobada','No se confirmó e
 for(const p of ['productReady','Bundle pendiente de verificación','No se confirmó el guardado del catálogo','Guía de instalación en el teléfono'])assert.ok(games.includes(p),p);
 
 const freebies=fs.readFileSync('public/pop-peel-studio/creative-freebies.js','utf8');new vm.Script(freebies,{filename:'creative-freebies.js'});
+const freebiesSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261210-studio-creative-freebies.sql','utf8');
+assert.ok(!/\bsb[.]/.test(freebies),'Creative freebies must not read or write Supabase');
+for(const phrase of ["kind:'creative_freebie_write'","?kind=creative_freebies",'writeAndConfirm','La lectura posterior no confirmó el guardado'])assert.ok(freebies.includes(phrase),'Neon freebie module: '+phrase);
+assert.ok(html.includes('creative-freebies.js?v=20261210-neon')&&html.includes('ppCreativeFreebiesAdmin({getToken:requirePricingToken'),'Fresh Neon freebie module receives the existing authenticated token getter explicitly');
+assert.ok(worker.includes('public.pp_studio_creative_freebies_read($1::uuid)')&&worker.includes('public.pp_studio_creative_freebie_write($1::uuid')&&worker.includes('resource_changed'),'Worker owns bounded freebie reads and optimistic writes');
+assert.ok(freebiesSql.includes('public.pp_studio_neon_admin_allowed(p_subject)')&&freebiesSql.includes('FOR UPDATE')&&freebiesSql.includes("p_expected->>'updated_at'")&&freebiesSql.includes('LIMIT 50'),'Freebie RPC enforces owner, locking, concurrency and bounded PII');
+assert.ok(/REVOKE ALL ON FUNCTION public[.]pp_studio_creative_freebies_read\([^;]+ FROM PUBLIC;/i.test(freebiesSql)&&/GRANT EXECUTE ON FUNCTION public[.]pp_studio_creative_freebie_write\([^;]+ TO pp_worker;/i.test(freebiesSql),'Freebie RPC is Worker-only');
 const email=fs.readFileSync('supabase/functions/pop-peel-email/index.ts','utf8');
 for(const phrase of ["families=['welcome','buyer','creative']","templateKey(family,initial.day,initial.language)","familyFilter.onchange=draw","No se confirmó el cambio del Bonus Vault","Pausa las promociones antes de modificar una plantilla activa."])assert.ok(html.includes(phrase),phrase);
 for(const phrase of ['Borrador creado y verificado','Guardado y verificado en el servidor'])assert.ok(freebies.includes(phrase),phrase);

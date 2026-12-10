@@ -276,6 +276,20 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
     if(data?.ok!==true||(data.id===null?b.id!==null:typeof data.id!=="string"||data.id.toLowerCase()!==b.id?.toLowerCase())||!Number.isSafeInteger(data.updated)||data.updated<0||(b.id!==null&&data.updated>1)||!Number.isSafeInteger(data.unread)||data.unread<0)return json({error:"write_unverified"},503);
     return json(data);
    }
+   if(b?.kind==="creative_freebie_write"){
+    const plain=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+    const allowedUpdate=["title","source_url","cover_url","description","category","email_template_id","access_verified","rights_verified","published","archived"];
+    if(Object.keys(b).some(k=>!["kind","action","product","language","expected","values"].includes(k))||!["create","update"].includes(b.action)||typeof b.product!=="string"||! /^[a-z0-9][a-z0-9-]{0,79}$/.test(b.product)||!["en","es"].includes(b.language)||!plain(b.values))return json({error:"invalid_freebie"},400);
+    if(b.action==="create"){
+     if(b.expected!==null||Object.keys(b.values).length!==2||typeof b.values.title!=="string"||typeof b.values.source_url!=="string")return json({error:"invalid_freebie"},400);
+    }else if(!plain(b.expected)||Object.keys(b.expected).length!==1||typeof b.expected.updated_at!=="string"||Object.keys(b.values).length!==allowedUpdate.length||!allowedUpdate.every(k=>Object.hasOwn(b.values,k))||typeof b.values.title!=="string"||typeof b.values.source_url!=="string"||!(b.values.cover_url===null||typeof b.values.cover_url==="string")||typeof b.values.description!=="string"||typeof b.values.category!=="string"||!(b.values.email_template_id===null||typeof b.values.email_template_id==="string")||!["access_verified","rights_verified","published","archived"].every(k=>typeof b.values[k]==="boolean"))return json({error:"invalid_freebie"},400);
+    const q=queryFactory(env);let result;
+    try{result=await q("select public.pp_studio_creative_freebie_write($1::uuid,$2::text,$3::text,$4::text,$5::jsonb,$6::jsonb) as data",[subject,b.action,b.product,b.language,b.expected===null?null:JSON.stringify(b.expected),JSON.stringify(b.values)]);}
+    catch(e){if(e?.code==="40001")return json({error:"resource_changed"},409);if(e?.code==="23505")return json({error:"already_exists"},409);if(e?.code==="P0002")return json({error:"not_found"},404);if(e?.code==="22023")return json({error:"invalid_freebie"},400);throw e;}
+    const raw=result.rows?.[0]?.data,row=typeof raw==="string"?JSON.parse(raw):raw;
+    if(!row||row.product!==b.product||row.language!==b.language||typeof row.updated_at!=="string"||row.title!==b.values.title.trim()||row.source_url!==b.values.source_url.trim()||(b.action==="create"?(row.published!==false||row.archived!==false):allowedUpdate.some(k=>!["title","source_url"].includes(k)&&row[k]!==b.values[k])))return json({error:"write_unverified"},503);
+    return json({ok:true,row});
+   }
    if(b?.kind==="pack_write"){
     const plain=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
     const slug=/^[a-z0-9][a-z0-9_-]{0,139}$/;
@@ -376,6 +390,13 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    const raw=r.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw;
    if(!data||!Number.isSafeInteger(data.unread)||data.unread<0||!Array.isArray(data.rows)||data.rows.length>100||data.unread<data.rows.filter(x=>x?.read_at===null).length)return json({error:"library_unavailable"},503);
    return json({rows:data.rows,unread:data.unread});
+  }
+  if(kind==="creative_freebies"){
+   if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);
+   const q=queryFactory(env),r=await q("select public.pp_studio_creative_freebies_read($1::uuid) as data",[subject]);
+   const raw=r.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw;
+   if(!data||!Array.isArray(data.resources)||data.resources.length>500||!Array.isArray(data.requests)||data.requests.length>50||!Number.isSafeInteger(data.total_requests)||data.total_requests<data.requests.length||data.resources.some(x=>typeof x?.product!=="string"||!["en","es"].includes(x.language)||!Number.isSafeInteger(x.request_count)||!Number.isSafeInteger(x.delivered_count))||data.requests.some(x=>typeof x?.id!=="string"||typeof x.email!=="string"))return json({error:"library_unavailable"},503);
+   return json(data);
   }
   if(!["stickers","collections","shop_categories","shop_catalog","shop_packs","shop_pack_members"].includes(kind)||!/^\d{1,7}$/.test(offsetText)||!/^\d{1,3}$/.test(limitText))return json({error:"invalid_page"},400);
   const offset=Number(offsetText),limit=Number(limitText);

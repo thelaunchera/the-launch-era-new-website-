@@ -5,7 +5,7 @@ import "./studio-commerce-admin.test.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
-import worker, {cleanupIncoming} from "./worker.mjs";
+import worker, {cleanupIncoming,handleStudioLibrary} from "./worker.mjs";
 if(!globalThis.crypto) globalThis.crypto=webcrypto;
 const secret="fixture-only-secret-not-for-production-123";
 let reads=0;
@@ -24,6 +24,22 @@ test("expired, wrong audience, tampered and missing secret",async()=>{const befo
 test("missing object and unsupported method",async()=>{assert.equal((await call("/download?token="+await token({...claims(),key:"missing.png"}))).status,404);assert.equal((await call("/download",env,"POST")).status,405);});
 
 test("CORS allowlist and private signed GET and HEAD",async()=>{const t=await token(claims());for(const origin of ["https://thelaunchera.com","https://www.thelaunchera.com","https://untrusted.example"]){const req=(method,path,extra={})=>worker.fetch(new Request("https://downloads.thelaunchera.com"+path,{method,headers:{Origin:origin,...extra}}),env);const allowed=!origin.includes("untrusted");const pre=await req("OPTIONS","/download",{"Access-Control-Request-Method":"GET"});assert.equal(pre.status,allowed?204:403);const r=await req("GET","/download?token="+t);assert.equal(r.status,200);assert.equal(r.headers.get("Access-Control-Allow-Origin"),allowed?origin:null);assert.equal(r.headers.get("Vary"),"Origin");assert.equal(await r.text(),"fixture");const h=await req("HEAD","/download?token="+t);assert.equal(h.status,200);assert.equal(await h.text(),"");assert.equal((await req("GET","/download")).status,403);}});
+
+test("Creative freebies use owner-only Neon reads and optimistic writes",async()=>{
+ const subject="12345678-1234-4234-8234-123456789abc",jwt="x."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".x";
+ const resource={product:"canva",language:"en",title:"Fixture",source_url:"https://www.canva.com/design/fixture",cover_url:null,description:"",category:"Creative resources",email_template_id:null,access_verified:false,rights_verified:false,published:false,archived:false,updated_at:"2026-12-10T14:00:00.000Z",request_count:1,delivered_count:0};
+ const registry={resources:[resource],requests:[{id:"22345678-1234-4234-8234-123456789abc",product:"canva",language:"en",email:"owner@example.com",requested_at:"2026-12-10T13:00:00.000Z",delivery_status:"accepted",provider_message_id:"fixture",marketing_consent:false}],total_requests:1};
+ const calls=[],queryFactory=()=>async(sql,params)=>{calls.push({sql,params});return {rows:[{data:sql.includes("creative_freebies_read")?registry:resource}]};};
+ const config={authorize:async()=>true,queryFactory},e={PP_NEON_TARGET:"production",PP_STUDIO_PRICING_ENABLED:"true"};
+ const headers={Origin:"https://thelaunchera.com",Authorization:"Bearer "+jwt};
+ let response=await handleStudioLibrary(new Request("https://downloads.thelaunchera.com/studio/api/v1/library?kind=creative_freebies",{headers}),e,config);
+ assert.equal(response.status,200);assert.deepEqual(await response.json(),registry);assert.match(calls[0].sql,/pp_studio_creative_freebies_read/);assert.deepEqual(calls[0].params,[subject]);
+ const values={title:"Fixture",source_url:resource.source_url,cover_url:null,description:"",category:"Creative resources",email_template_id:null,access_verified:false,rights_verified:false,published:false,archived:false};
+ response=await handleStudioLibrary(new Request("https://downloads.thelaunchera.com/studio/api/v1/library",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({kind:"creative_freebie_write",action:"update",product:"canva",language:"en",expected:{updated_at:resource.updated_at},values})}),e,config);
+ assert.equal(response.status,200);assert.equal((await response.json()).ok,true);assert.match(calls[1].sql,/pp_studio_creative_freebie_write/);assert.equal(calls[1].params[0],subject);assert.equal(calls[1].params[1],"update");
+ const denied=await handleStudioLibrary(new Request("https://downloads.thelaunchera.com/studio/api/v1/library?kind=creative_freebies",{headers:{...headers,Origin:"https://untrusted.example"}}),e,{...config,queryFactory:()=>async()=>{throw Error("must not query")}});
+ assert.equal(denied.status,403);
+});
 
 test("cleanup removes only expired exact staging paths, including later pages",async()=>{
  const now=Date.UTC(2026,11,7),old=new Date(now-49*3600000),fresh=new Date(now-3600000);
