@@ -9,11 +9,20 @@ for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
  new vm.Script(m[2],{filename:'studio-inline-'+(++scripts)+'.js'});
 }
 assert.ok(scripts>0,'No inline scripts parsed');
-for(const phrase of ['Organizar seleccionados','Crear pack','Editar datos','Editar contenido','Calificar y publicar seleccionados','workspace-disclosure','white-space:nowrap','pp_studio_organize_stickers','pp_studio_update_pack_members',"form.append('category',pngCategory.value)","form.append('collection_id',pngCollection.value)"])assert.ok(html.includes(phrase),phrase);
+for(const phrase of ['Organizar seleccionados','Crear pack','Editar datos','Editar contenido','Calificar y publicar seleccionados','workspace-disclosure','white-space:nowrap','neonOrganizeStickers(payload)','pp_studio_update_pack_members',"form.append('category',pngCategory.value)","form.append('collection_id',pngCollection.value)"])assert.ok(html.includes(phrase),phrase);
 assert.ok(sql.includes("auth.uid() is null"));
 assert.ok(sql.includes("p_pack_price,false,false"));
 assert.ok(sql.includes("and not published and not sale_enabled for update"));
 assert.ok(sql.includes("revoke all on function"));
+const neonOrganizeSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261209-studio-organize.sql','utf8');
+const worker=fs.readFileSync('workers/pop-peel-downloads/worker.mjs','utf8');
+assert.ok(!html.includes("sb.rpc('pp_studio_organize_stickers'"),'No legacy Supabase organization writes');
+assert.ok(neonOrganizeSql.includes('public.pp_studio_neon_admin_allowed(p_subject) is distinct from true'),'Neon admin required');
+assert.ok(neonOrganizeSql.includes('p_pack_price,false,false'),'New packs remain private and disabled');
+assert.ok(/REVOKE ALL ON FUNCTION public\.pp_studio_organize_neon\([^;]+ FROM PUBLIC;/i.test(neonOrganizeSql),'No public execution');
+assert.ok(/GRANT EXECUTE ON FUNCTION public\.pp_studio_organize_neon\([^;]+ TO pp_worker;/i.test(neonOrganizeSql),'Restricted Worker execution');
+assert.ok(worker.includes('public.pp_studio_organize_neon($1::uuid')&&worker.includes('b.p_items.length>100'),'Bounded parameterized organization RPC');
+assert.ok(html.includes("kind:'organize',...payload")&&html.includes('data.updated!==payload.p_items.length'),'Confirmed Neon organization response');
 console.log('Studio inline syntax and private pack/collection safeguards checked');
 
 const tools=fs.readFileSync('public/pop-peel-studio/business-tools.js','utf8');
