@@ -76,7 +76,12 @@ assert.equal((reply.match(/confirm\(/g)||[]).length,1,'Exactly one reply confirm
 assert.equal((follow.match(/confirm\(/g)||[]).length,1,'Exactly one follow-up confirmation');
 assert.ok(reply.includes("mode:'reply'")&&follow.includes("mode:'follow_up'")&&reply.includes("sendFollowUp.disabled=true")&&follow.includes("sendReply.disabled=true"));
 
-for(const phrase of ["pop_peel_operations_snapshot","Programadores y transferencias","Captura puntual, no conexión en directo","Crowdfire y PinPilot","pp_metricool_post_snapshot"])assert.ok(tools.includes(phrase),phrase);
+for(const phrase of ["pop_peel_operations_snapshot","Programadores y transferencias","Captura puntual, no conexión en directo","Crowdfire y PinPilot"])assert.ok(tools.includes(phrase),phrase);
+const integrationSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261210-studio-integration-snapshots.sql','utf8');
+assert.ok(integrationSql.includes("FROM public.pp_metricool_post_snapshot WHERE brand_key='pop_and_peel'"),'Metricool snapshot remains restricted to Pop & Peel in Neon');
+assert.ok(integrationSql.includes("FROM public.pp_metricool_approval_queue WHERE brand_key='pop_and_peel'")&&integrationSql.includes("WHERE s.account='popandpeelstudio'")&&integrationSql.includes("WHERE s.id=1 LIMIT 1"),'Preserve existing brand-scoped integration data sources');
+assert.ok(integrationSql.includes('pp_studio_neon_admin_allowed(p_subject) IS DISTINCT FROM true')&&integrationSql.includes('SECURITY DEFINER')&&integrationSql.includes("SET search_path TO 'pg_catalog', 'public', 'pg_temp'")&&integrationSql.includes('REVOKE ALL ON FUNCTION public.pp_studio_integration_snapshots(uuid) FROM PUBLIC')&&integrationSql.includes('GRANT EXECUTE ON FUNCTION public.pp_studio_integration_snapshots(uuid) TO pp_worker'),'Read-only snapshot RPC must remain administrator-gated and Worker-only');
+assert.ok(integrationSql.includes("count(*) FILTER (WHERE status='Scheduled')")&&integrationSql.includes("count(*) FILTER (WHERE status='Published')")&&integrationSql.includes('max(synced_at)'),'Preserve Metricool counts and snapshot freshness');
 for(const phrase of ["No se confirmó el guardado del borrador","Ya existe una aprobación con datos diferentes","Aprobación registrada y verificada","Publicado según Metricool"])assert.ok(html.includes(phrase),phrase);
 const metricoolPolicy=fs.readFileSync('supabase/migrations/20261206231117_pp_metricool_snapshot_admin_only.sql','utf8');
 assert.ok(metricoolPolicy.includes("public.studio_admins")&&metricoolPolicy.includes("select auth.uid()")&&metricoolPolicy.includes("brand_key = 'pop_and_peel'"));
