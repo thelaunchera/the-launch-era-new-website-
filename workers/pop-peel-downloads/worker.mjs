@@ -267,6 +267,22 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    const reader=request.body.getReader(),buffer=new Uint8Array(262144);let length=0;
    try{while(true){const {done,value}=await reader.read();if(done)break;if(length+value.byteLength>buffer.length){await reader.cancel();return json({error:"body_too_large"},413);}buffer.set(value,length);length+=value.byteLength;}}finally{reader.releaseLock();}
    let b;try{b=JSON.parse(new TextDecoder().decode(buffer.subarray(0,length)));}catch{return json({error:"invalid_json"},400);}
+   if(b?.kind==="pack_write"){
+    const plain=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+    const slug=/^[a-z0-9][a-z0-9_-]{0,139}$/;
+    const expectedKeys=["price_cents","published","sale_enabled","name_en","name_es","members"];
+    const ids=x=>Array.isArray(x)&&x.length<=100&&x.every(v=>typeof v==="string"&&slug.test(v))&&new Set(x).size===x.length;
+    const names=x=>typeof x==="string"&&x.trim().length>0&&x.trim().length<=200;
+    if(Object.keys(b).some(k=>!["kind","slug","action","expected","values"].includes(k))||typeof b.slug!=="string"||!slug.test(b.slug)||!["members","names","publish","withdraw"].includes(b.action)||!plain(b.expected)||!plain(b.values)||Object.keys(b.expected).length!==expectedKeys.length||!expectedKeys.every(k=>Object.hasOwn(b.expected,k))||!(b.expected.price_cents===null||Number.isSafeInteger(b.expected.price_cents))||typeof b.expected.published!=="boolean"||typeof b.expected.sale_enabled!=="boolean"||typeof b.expected.name_en!=="string"||typeof b.expected.name_es!=="string"||!ids(b.expected.members))return json({error:"invalid_pack"},400);
+    if(b.action==="members"?(Object.keys(b.values).length!==1||!ids(b.values.members)||b.values.members.length<2):b.action==="names"?(Object.keys(b.values).length!==2||!names(b.values.name_en)||!names(b.values.name_es)):Object.keys(b.values).length!==0)return json({error:"invalid_pack"},400);
+    const q=queryFactory(env);let result;
+    try{result=await q("select public.pp_studio_pack_write($1::uuid,$2::text,$3::text,$4::jsonb,$5::jsonb) as data",[subject,b.slug,b.action,JSON.stringify(b.expected),JSON.stringify(b.values)]);}
+    catch(e){if(e?.code==="40001")return json({error:"pack_changed"},409);if(e?.code==="P0002")return json({error:"not_found"},404);if(e?.code==="22023")return json({error:"pack_not_eligible"},422);throw e;}
+    const raw=result.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw,row=data?.row;
+    const wantedMembers=b.action==="members"?b.values.members:b.expected.members;
+    if(data?.ok!==true||row?.slug!==b.slug||row.price_cents!==b.expected.price_cents||!ids(data.members)||JSON.stringify([...data.members].sort())!==JSON.stringify([...wantedMembers].sort())||row.name_en!==(b.action==="names"?b.values.name_en.trim():b.expected.name_en)||row.name_es!==(b.action==="names"?b.values.name_es.trim():b.expected.name_es)||row.published!==(b.action==="publish"?true:b.action==="withdraw"?false:b.expected.published)||row.sale_enabled!==(b.action==="publish"?true:b.action==="withdraw"?false:b.expected.sale_enabled))return json({error:"write_unverified"},503);
+    return json(data);
+   }
    if(b?.kind==="preview_backfill"){
     // One asset per authenticated request. Never alter commercial state or original bytes.
     if(typeof b.public_id!=="string"||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(b.public_id)||Object.keys(b).some(k=>!["kind","public_id"].includes(k)))return json({error:"invalid_preview"},400);
