@@ -22,6 +22,10 @@ if (process.env.CF_PAGES === '1' &&
  if (!studio.includes('Activate version') || !studio.includes('card-artwork-replacement')) {
   throw new Error('Studio preview is missing the artwork activation interface');
  }
+ const loginForm = '<form id="loginform">';
+ if (!studio.includes(loginForm)) throw new Error('Studio preview login form missing');
+ const previewLogin = '<p>La verificación por correo está disponible en el dominio oficial del Studio.</p><a href="https://thelaunchera.com/pop-peel-studio/">Abrir el Studio oficial</a><form id="loginform" hidden>';
+ writeFileSync(out+'/pop-peel-studio/index.html', studio.replace(loginForm, previewLogin));
  writeFileSync(out+'/index.html','<!doctype html><html lang="en"><meta name="robots" content="noindex,nofollow"><title>Pop &amp; Peel Studio Preview</title><a href="/pop-peel-studio/">Open Pop &amp; Peel Studio</a></html>');
  writeFileSync(out+'/_headers','/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n');
  console.log('Pop & Peel Studio preview generated at '+out);
