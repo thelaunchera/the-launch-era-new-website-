@@ -3,9 +3,11 @@ import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 const roots=[resolve(process.cwd(),"dist"),resolve(process.cwd(),"dist/client"),resolve(process.cwd(),".output/public")];
-const required=["email-preferences/index.html","eating/index.html","command-center/vendor/supabase-js-v2.57.0.umd.js","_routes.json"];
+const required=["pop-peel-studio/index.html","pop-peel-studio/sticker-r2-import.js","email-preferences/index.html","eating/index.html","command-center/vendor/supabase-js-v2.57.0.umd.js","_routes.json"];
 for(const root of roots){
  for(const path of required){try{await access(resolve(root,path));}catch{throw new Error(`Cloudflare canonical static asset missing from ${root}: ${path}`);}}
+ const routes = JSON.parse(await readFile(resolve(root,"_routes.json"),"utf8"));
+ assert.ok(routes.exclude?.includes("/pop-peel-studio/*"), "Studio assets must be served directly by Cloudflare Pages");
  let legacyRouteExists=true;
  try{await access(resolve(root,"apps/self-love-gym-coaching"));}catch{legacyRouteExists=false;}
  if(legacyRouteExists)throw new Error(`Retired Coach Desk route must not be published in ${root}.`);

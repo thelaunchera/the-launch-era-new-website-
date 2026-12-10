@@ -1,4 +1,8 @@
+import {handleStudioCardDraftUpload,handleStudioCardPublish,handleStudioCardReplacement} from "./studio-card-draft-upload.mjs";
+import {authenticatedAdmin} from "./studio-neon-admin-auth.mjs";
+import {registerStudioSticker,createPopPeelNeonQuery} from "./neon.mjs";
 import {handleStudioPricing} from "./studio-pricing.mjs";
+import {handleStudioCommerceAdmin} from "./studio-commerce-admin.mjs";
 import {handleStudioPricingAuth} from "./studio-pricing-auth-relay.mjs";
 import {handlePopPeelCommerce,handlePopPeelLiveWebhook} from './commerce-routes.mjs';
 import { handleBusinessSurprise } from './business-surprise-routes.mjs';
@@ -54,6 +58,12 @@ async function verifyImport(request,env,json){
   const now=Math.floor(Date.now()/1000);
   if(claims.aud!=="pp-import-v1"||!Number.isSafeInteger(claims.exp)||claims.exp<=now||claims.exp>now+300||! /^[0-9a-f-]{36}$/.test(claims.uid)||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(claims.slug)||! /^[0-9a-f]{64}$/.test(claims.sha256)||!Number.isSafeInteger(claims.size)||claims.size<33||claims.size>40*1024*1024)throw Error();
  }catch{return json({error:"invalid_import_authorization"},403);}
+ return verifyImportObject(claims,env,json);
+}
+
+// Shared verifier for the existing signed import and the upcoming Neon-authenticated upload route.
+export async function verifyImportObject(claims,env,json){
+ if(!/^[0-9a-f-]{36}$/.test(claims.uid)||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(claims.slug)||! /^[0-9a-f]{64}$/.test(claims.sha256)||!Number.isSafeInteger(claims.size)||claims.size<33||claims.size>40*1024*1024)return json({error:"invalid_import_details"},400);
  const staging="_incoming/"+claims.uid+"/"+claims.sha256+".png";
  const destination="originals/catalog/"+claims.slug+".png";
  try{
@@ -72,6 +82,11 @@ async function verifyImport(request,env,json){
    if(!existing||existing.size!==claims.size){await existing?.body?.cancel();return json({error:"destination_conflict"},409);}
    if(hex(await crypto.subtle.digest("SHA-256",await existing.arrayBuffer()))!==claims.sha256)return json({error:"destination_conflict"},409);
   }
+  // Confirm the persisted original, not merely the staging bytes or successful PUT.
+  const persisted=await env.ASSETS.get(destination);
+  if(!persisted||persisted.size!==claims.size){await persisted?.body?.cancel();return json({error:"destination_verification_failed"},503);}
+  const readback=await persisted.arrayBuffer();
+  if(readback.byteLength!==claims.size||hex(await crypto.subtle.digest("SHA-256",readback))!==claims.sha256)return json({error:"destination_verification_failed"},503);
   let previewQa="pending",previewKey=null;
   try{
    const {renderPreview}=await import("./preview.mjs");
@@ -85,6 +100,368 @@ async function verifyImport(request,env,json){
  }catch{return json({error:"import_storage_unavailable"},503);}
 }
 
+
+
+// Admin-only binary upload. Reuse the existing staging namespace and verifier.
+// Production storage is never reachable from preview environments.
+export async function handleStudioStickerUpload(request,env,{authorize=authenticatedAdmin,register=registerStudioSticker,verify=verifyImportObject}={}){
+ if(new URL(request.url).pathname!=="/studio/api/v1/sticker-upload")return null;
+ const origin=request.headers.get("Origin");
+ const headers={"Cache-Control":"private, no-store","Vary":"Origin","X-Content-Type-Options":"nosniff"};
+ const json=(body,status=200)=>Response.json(body,{status,headers});
+ if(origin!=="https://thelaunchera.com"&&origin!=="https://www.thelaunchera.com")return json({error:"origin_denied"},403);
+ headers["Access-Control-Allow-Origin"]=origin;
+ headers["Access-Control-Allow-Methods"]="POST, OPTIONS";
+ headers["Access-Control-Allow-Headers"]="Authorization, Content-Type";
+ if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(request.method!=="POST")return json({error:"method_not_allowed"},405);
+ if(env.PP_NEON_TARGET!=="production"||env.PP_STUDIO_PRICING_ENABLED!=="true"||!env.ASSETS)return json({error:"upload_unavailable"},503);
+ try{
+  if(!await authorize(request,undefined,env))return json({error:"forbidden"},403);
+  const subject=JSON.parse(new TextDecoder().decode(decode(request.headers.get("Authorization").split(".")[1]))).sub;
+  const url=new URL(request.url),p=url.searchParams;
+  const slug=p.get("slug"),title=p.get("title")?.trim(),category=p.get("category"),collection_id=p.get("collection_id")||null,commercial=p.get("commercial");
+  const sha256=p.get("sha256"),size=Number(p.get("size"));
+  const slugPattern=/^[a-z0-9][a-z0-9_-]{0,139}$/;
+  const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+  if(!uuid.test(subject||"")||!slugPattern.test(slug||"")||!title||title.length>180||!slugPattern.test(category||"")||(collection_id&&!uuid.test(collection_id))||!["true","false"].includes(commercial)||! /^[a-f0-9]{64}$/.test(sha256||"")||!Number.isSafeInteger(size)||size<33||size>40*1024*1024)return json({error:"invalid_import_details"},400);
+  if(request.headers.get("Content-Type")?.split(";")[0]!=="image/png"||!request.body)return json({error:"invalid_png"},415);
+  const length=request.headers.get("Content-Length");if(length!==null&&Number(length)!==size)return json({error:"size_mismatch"},422);
+  // Bound reads even when Content-Length is missing or false.
+  const reader=request.body.getReader(),bytes=new Uint8Array(size);let offset=0;
+  try{while(true){const {done,value}=await reader.read();if(done)break;if(offset+value.byteLength>size){await reader.cancel();return json({error:"size_mismatch"},422);}bytes.set(value,offset);offset+=value.byteLength;}}finally{reader.releaseLock();}
+  if(offset!==size||hex(await crypto.subtle.digest("SHA-256",bytes))!==sha256)return json({error:"checksum_mismatch"},422);
+  const view=new DataView(bytes.buffer);
+  if(view.getUint32(0)!==0x89504e47||view.getUint32(4)!==0x0d0a1a0a||view.getUint32(8)!==13||view.getUint32(12)!==0x49484452||!view.getUint32(16)||!view.getUint32(20))return json({error:"invalid_png"},422);
+  const details={slug,title,category,collection_id,commercial:commercial==="true",sha256,size};
+  const staging="_incoming/"+subject+"/"+sha256+".png";
+  await env.ASSETS.put(staging,bytes,{onlyIf:{etagDoesNotMatch:"*"},sha256,httpMetadata:{contentType:"image/png"}});
+  const response=await verify({uid:subject,slug,sha256,size},env,json);
+  if(!response.ok)return response;
+  const receipt=await response.json();
+  const registered=await register(env,subject,details,receipt);
+  return json(registered);
+ }catch(e){
+  const status=e?.code==="23505"?409:e?.code==="42501"?403:e?.code==="22023"?400:503;
+  return json({error:status===409?"already exists or conflicting record":status===403?"forbidden":status===400?"invalid_import_details":"upload_registration_unavailable"},status);
+ }
+}
+
+
+// Protected library reads use the same verified Neon identity as uploads and prices.
+export async function verifyStudioReviewOriginal(env,source,publicId){
+ if(!source||source.public_id!==publicId||!/^originals\/(?:catalog\/[a-zA-Z0-9_-]+|recovered-lab\/[a-f0-9]{64})\.png$/.test(source.r2_key)||! /^[a-f0-9]{64}$/.test(source.sha256)||!Number.isSafeInteger(source.size)||source.size<33||source.size>40*1024*1024)return null;
+ const obj=await env.ASSETS.get(source.r2_key);
+ if(!obj)return null;
+ if(obj.size!==source.size){await obj.body?.cancel();return null;}
+ const bytes=await obj.arrayBuffer();
+ if(bytes.byteLength!==source.size||hex(await crypto.subtle.digest("SHA-256",bytes))!==source.sha256)return null;
+ const v=new DataView(bytes);
+ if(v.getUint32(0)!==0x89504e47||v.getUint32(4)!==0x0d0a1a0a||v.getUint32(8)!==13||v.getUint32(12)!==0x49484452)return null;
+ const width=v.getUint32(16),height=v.getUint32(20);
+ if(!width||!height||width*height>16000000||width>8192||height>8192)return null;
+ const {renderPreview}=await import("./preview.mjs");
+ let jpg;try{jpg=renderPreview(new Uint8Array(bytes),width,height);}catch{return null;}
+ const key="previews/catalog-r2/v5/thumb/"+publicId+".jpg";
+ await env.ASSETS.put(key,jpg,{httpMetadata:{contentType:"image/jpeg",cacheControl:"private, no-store"}});
+ const saved=await env.ASSETS.get(key);
+ if(!saved)return null;
+ if(saved.size!==jpg.byteLength||saved.httpMetadata?.contentType!=="image/jpeg"){await saved.body?.cancel();return null;}
+ const readback=await saved.arrayBuffer();
+ if(hex(await crypto.subtle.digest("SHA-256",readback))!==hex(await crypto.subtle.digest("SHA-256",jpg)))return null;
+ return {r2_key:source.r2_key,sha256:source.sha256,size:source.size,preview_qa:"passed",preview_key:key};
+}
+
+// Return private originals only after Neon admin authorization and verified ledger lookup.
+export async function handleStudioPrivateOriginal(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery}={}){
+ const url=new URL(request.url);
+ if(url.pathname!=="/studio/api/v1/private-original")return null;
+ const origin=request.headers.get("Origin"),headers={"Cache-Control":"private, no-store","Vary":"Origin","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
+ const json=(body,status)=>Response.json(body,{status,headers});
+ if(origin!=="https://thelaunchera.com"&&origin!=="https://www.thelaunchera.com")return json({error:"origin_denied"},403);
+ headers["Access-Control-Allow-Origin"]=origin;
+ headers["Access-Control-Allow-Methods"]="GET, OPTIONS";
+ headers["Access-Control-Allow-Headers"]="Authorization";
+ if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(request.method!=="GET")return json({error:"method_not_allowed"},405);
+ if(env.PP_NEON_TARGET!=="production"||env.PP_STUDIO_PRICING_ENABLED!=="true"||!env.ASSETS)return json({error:"original_unavailable"},503);
+ try{
+  if(!await authorize(request,undefined,env,queryFactory))return json({error:"forbidden"},403);
+  const path=url.searchParams.get("storage_path");
+  if(!path||path.length>250||! /^(catalog\/[a-zA-Z0-9_-]+|recovered-lab\/[a-f0-9]{64})\.png$/.test(path))return json({error:"invalid_path"},400);
+  const subject=JSON.parse(new TextDecoder().decode(decode(request.headers.get("Authorization").split(".")[1]))).sub;
+  const q=queryFactory(env),r=await q("select public.pp_studio_private_original($1::uuid,$2::text) as data",[subject,path]);
+  const value=r.rows?.[0]?.data,source=typeof value==="string"?JSON.parse(value):value;
+  if(!source||source.r2_key!=="originals/"+path||!Number.isSafeInteger(source.size)||source.size<33||source.size>40*1024*1024||! /^[a-f0-9]{64}$/.test(source.sha256))return json({error:"original_not_found"},404);
+  const object=await env.ASSETS.get(source.r2_key);
+  if(!object)return json({error:"original_not_found"},404);
+  if(object.size!==source.size){await object.body?.cancel();return json({error:"original_unverified"},422);}
+  const bytes=await object.arrayBuffer();
+  if(bytes.byteLength!==source.size||hex(await crypto.subtle.digest("SHA-256",bytes))!==source.sha256)return json({error:"original_unverified"},422);
+  const v=new DataView(bytes);
+  if(v.getUint32(0)!==0x89504e47||v.getUint32(4)!==0x0d0a1a0a||v.getUint32(8)!==13||v.getUint32(12)!==0x49484452)return json({error:"original_unverified"},422);
+  return new Response(bytes,{status:200,headers:{...headers,"Content-Type":"image/png","Content-Length":String(source.size),"Content-Disposition":"inline","Content-Security-Policy":"default-src 'none'; sandbox"}});
+ }catch(e){return json({error:e?.code==="42501"?"forbidden":"original_unavailable"},e?.code==="42501"?403:503);}
+}
+
+// Public delivery is limited to watermarked JPEGs for currently published catalog records.
+export async function handlePublicPreview(request,env,{queryFactory=createPopPeelNeonQuery}={}){
+ const url=new URL(request.url);
+ if(!url.pathname.startsWith("/public/preview/"))return null;
+ const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, HEAD, OPTIONS","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
+ const json=(body,status)=>Response.json(body,{status,headers});
+ if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(!["GET","HEAD"].includes(request.method))return json({error:"method_not_allowed"},405);
+ const id=url.pathname.slice("/public/preview/".length);
+ if(!/^[a-z0-9][a-z0-9_-]{0,139}$/.test(id)||url.searchParams.has("review"))return json({error:"not_found"},404);
+ if(env.PP_NEON_TARGET!=="production"||env.PP_PUBLIC_CATALOG_ENABLED!=="true"||!env.ASSETS)return json({error:"preview_unavailable"},503);
+ try{
+  const q=queryFactory(env),r=await q("select public.pp_public_preview_source($1::text) as data",[id]);
+  const raw=r.rows?.[0]?.data,source=typeof raw==="string"?JSON.parse(raw):raw;
+  if(!source||source.public_id!==id)return json({error:"not_found"},404);
+  const max=5*1024*1024,cacheKey="previews/catalog-r2/v5/thumb/"+id+".jpg",legacyKey="previews/v4/thumb/"+id+".jpg";
+  let jpg=null,kind=null;
+  // Accept only the established watermarked cache namespace or checksummed v4 thumbnails.
+  const cached=await env.ASSETS.get(cacheKey);
+  if(cached){
+   if(cached.size>=4&&cached.size<=max&&cached.httpMetadata?.contentType==="image/jpeg"){
+    const bytes=new Uint8Array(await cached.arrayBuffer());
+    if(bytes.length===cached.size&&bytes[0]===255&&bytes[1]===216&&bytes.at(-2)===255&&bytes.at(-1)===217){jpg=bytes;kind="cloudflare-r2-preview-cache";}
+   }else await cached.body?.cancel();
+  }
+  if(!jpg&&source.legacy_key===legacyKey&&Number.isSafeInteger(source.legacy_size)&&source.legacy_size>=4&&source.legacy_size<=max&&/^[a-f0-9]{64}$/.test(source.legacy_sha256||"")){
+   const legacy=await env.ASSETS.get(legacyKey);
+   if(legacy){
+    if(legacy.size===source.legacy_size&&legacy.httpMetadata?.contentType==="image/jpeg"){
+     const bytes=new Uint8Array(await legacy.arrayBuffer());
+     if(bytes.length===source.legacy_size&&bytes[0]===255&&bytes[1]===216&&bytes.at(-2)===255&&bytes.at(-1)===217&&hex(await crypto.subtle.digest("SHA-256",bytes))===source.legacy_sha256){jpg=bytes;kind="cloudflare-r2-legacy-preview";}
+    }else await legacy.body?.cancel();
+   }
+  }
+  if(!jpg){
+   // Do not perform unrestricted PNG decompression on anonymous requests.
+   // Missing previews are prepared through authenticated review/backfill before cutover.
+   return json({error:"preview_not_ready"},503);
+  }
+  if(url.searchParams.get("check")==="1")return request.method==="HEAD"?new Response(null,{status:200,headers}):json({ready:true,format:"jpeg",width:640,height:640,version:5,source:kind},200);
+  return new Response(request.method==="HEAD"?null:jpg,{status:200,headers:{...headers,"Content-Type":"image/jpeg","Content-Length":String(jpg.byteLength),"Content-Security-Policy":"default-src 'none'; sandbox","X-Asset-Source":kind}});
+ }catch{return json({error:"preview_unavailable"},503);}
+}
+
+export async function handleStudioLibrary(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery}={}){
+ const url=new URL(request.url);
+ if(url.pathname!=="/studio/api/v1/library")return null;
+ const origin=request.headers.get("Origin");
+ const headers={"Cache-Control":"private, no-store","Vary":"Origin","X-Content-Type-Options":"nosniff"};
+ const json=(body,status=200)=>Response.json(body,{status,headers});
+ if(origin!=="https://thelaunchera.com"&&origin!=="https://www.thelaunchera.com")return json({error:"origin_denied"},403);
+ headers["Access-Control-Allow-Origin"]=origin;
+ headers["Access-Control-Allow-Methods"]="GET, POST, OPTIONS";
+ headers["Access-Control-Allow-Headers"]="Authorization, Content-Type";
+ if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(!["GET","POST"].includes(request.method))return json({error:"method_not_allowed"},405);
+ if(env.PP_NEON_TARGET!=="production"||env.PP_STUDIO_PRICING_ENABLED!=="true")return json({error:"library_unavailable"},503);
+ try{
+  if(!await authorize(request,undefined,env,queryFactory))return json({error:"forbidden"},403);
+  const subject=JSON.parse(new TextDecoder().decode(decode(request.headers.get("Authorization").split(".")[1]))).sub;
+  if(request.method==="POST"){
+   if(request.headers.get("Content-Type")?.split(";")[0]!=="application/json"||!request.body)return json({error:"invalid_values"},415);
+   const reader=request.body.getReader(),buffer=new Uint8Array(262144);let length=0;
+   try{while(true){const {done,value}=await reader.read();if(done)break;if(length+value.byteLength>buffer.length){await reader.cancel();return json({error:"body_too_large"},413);}buffer.set(value,length);length+=value.byteLength;}}finally{reader.releaseLock();}
+   let b;try{b=JSON.parse(new TextDecoder().decode(buffer.subarray(0,length)));}catch{return json({error:"invalid_json"},400);}
+   if(b?.kind==="notifications_mark_read"){
+    if(Object.keys(b).length!==2||!Object.hasOwn(b,"id")||(b.id!==null&&(typeof b.id!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.id))))return json({error:"invalid_values"},400);
+    const q=queryFactory(env),r=await q("select public.pp_studio_notifications_mark_read($1::uuid,$2::uuid) as data",[subject,b.id]);
+    const raw=r.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw;
+    if(data?.ok===false&&data.reason==="not_found")return json({error:"not_found"},404);
+    if(data?.ok!==true||(data.id===null?b.id!==null:typeof data.id!=="string"||data.id.toLowerCase()!==b.id?.toLowerCase())||!Number.isSafeInteger(data.updated)||data.updated<0||(b.id!==null&&data.updated>1)||!Number.isSafeInteger(data.unread)||data.unread<0)return json({error:"write_unverified"},503);
+    return json(data);
+   }
+   if(b?.kind==="card_gifts_write"){
+    const valid=(ids,max)=>Array.isArray(ids)&&ids.length<=max&&ids.every(x=>typeof x==="string"&&x.length>0&&x.length<=200)&&new Set(ids).size===ids.length;
+    if(Object.keys(b).length!==3||!valid(b.expected,100)||!valid(b.ids,10)||b.ids.length!==10)return json({error:"invalid_gifts"},400);
+    const q=queryFactory(env);let result;
+    try{result=await q("select public.pp_studio_card_gifts_write($1::uuid,$2::text[],$3::text[]) as data",[subject,b.expected,b.ids]);}
+    catch(e){if(e?.code==="40001")return json({error:"resource_changed"},409);if(e?.code==="22023")return json({error:"invalid_gifts"},400);throw e;}
+    const raw=result.rows?.[0]?.data,ids=typeof raw==="string"?JSON.parse(raw):raw;
+    if(!valid(ids,10)||ids.length!==10||b.ids.some(x=>!ids.includes(x)))return json({error:"write_unverified"},503);
+    return json({ok:true,ids});
+   }
+   if(b?.kind==="bonus_resource_write"){
+    const keys=["kind","resource_key","language","expected","updated_at","enabled"];
+    if(Object.keys(b).length!==keys.length||!keys.every(k=>Object.hasOwn(b,k))||typeof b.resource_key!=="string"||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(b.resource_key)||!["en","es"].includes(b.language)||typeof b.expected!=="boolean"||typeof b.enabled!=="boolean"||typeof b.updated_at!=="string"||b.updated_at.length>64||!Number.isFinite(Date.parse(b.updated_at)))return json({error:"invalid_bonus"},400);
+    const q=queryFactory(env);let result;
+    try{result=await q("select public.pp_studio_bonus_resource_write($1::uuid,$2::text,$3::text,$4::boolean,$5::text,$6::boolean) as data",[subject,b.resource_key,b.language,b.expected,b.updated_at,b.enabled]);}
+    catch(e){if(e?.code==="40001")return json({error:"resource_changed"},409);if(e?.code==="P0002")return json({error:"not_found"},404);if(e?.code==="22023"||e?.code==="22007")return json({error:"invalid_bonus"},400);throw e;}
+    const raw=result.rows?.[0]?.data,row=typeof raw==="string"?JSON.parse(raw):raw;
+    if(!row||row.resource_key!==b.resource_key||row.language!==b.language||row.enabled!==b.enabled||typeof row.updated_at!=="string")return json({error:"write_unverified"},503);
+    return json({ok:true,row});
+   }
+   if(b?.kind==="creative_freebie_write"){
+    const plain=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+    const allowedUpdate=["title","source_url","cover_url","description","category","email_template_id","access_verified","rights_verified","published","archived"];
+    if(Object.keys(b).some(k=>!["kind","action","product","language","expected","values"].includes(k))||!["create","update"].includes(b.action)||typeof b.product!=="string"||! /^[a-z0-9][a-z0-9-]{0,79}$/.test(b.product)||!["en","es"].includes(b.language)||!plain(b.values))return json({error:"invalid_freebie"},400);
+    if(b.action==="create"){
+     if(b.expected!==null||Object.keys(b.values).length!==2||typeof b.values.title!=="string"||typeof b.values.source_url!=="string")return json({error:"invalid_freebie"},400);
+    }else if(!plain(b.expected)||Object.keys(b.expected).length!==1||typeof b.expected.updated_at!=="string"||Object.keys(b.values).length!==allowedUpdate.length||!allowedUpdate.every(k=>Object.hasOwn(b.values,k))||typeof b.values.title!=="string"||typeof b.values.source_url!=="string"||!(b.values.cover_url===null||typeof b.values.cover_url==="string")||typeof b.values.description!=="string"||typeof b.values.category!=="string"||!(b.values.email_template_id===null||typeof b.values.email_template_id==="string")||!["access_verified","rights_verified","published","archived"].every(k=>typeof b.values[k]==="boolean"))return json({error:"invalid_freebie"},400);
+    const q=queryFactory(env);let result;
+    try{result=await q("select public.pp_studio_creative_freebie_write($1::uuid,$2::text,$3::text,$4::text,$5::jsonb,$6::jsonb) as data",[subject,b.action,b.product,b.language,b.expected===null?null:JSON.stringify(b.expected),JSON.stringify(b.values)]);}
+    catch(e){if(e?.code==="40001")return json({error:"resource_changed"},409);if(e?.code==="23505")return json({error:"already_exists"},409);if(e?.code==="P0002")return json({error:"not_found"},404);if(e?.code==="22023")return json({error:"invalid_freebie"},400);throw e;}
+    const raw=result.rows?.[0]?.data,row=typeof raw==="string"?JSON.parse(raw):raw;
+    if(!row||row.product!==b.product||row.language!==b.language||typeof row.updated_at!=="string"||row.title!==b.values.title.trim()||row.source_url!==b.values.source_url.trim()||(b.action==="create"?(row.published!==false||row.archived!==false):allowedUpdate.some(k=>!["title","source_url"].includes(k)&&row[k]!==b.values[k])))return json({error:"write_unverified"},503);
+    return json({ok:true,row});
+   }
+   if(b?.kind==="pack_write"){
+    const plain=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+    const slug=/^[a-z0-9][a-z0-9_-]{0,139}$/;
+    const expectedKeys=["price_cents","published","sale_enabled","name_en","name_es","members"];
+    const ids=x=>Array.isArray(x)&&x.length<=100&&x.every(v=>typeof v==="string"&&slug.test(v))&&new Set(x).size===x.length;
+    const names=x=>typeof x==="string"&&x.trim().length>0&&x.trim().length<=200;
+    if(Object.keys(b).some(k=>!["kind","slug","action","expected","values"].includes(k))||typeof b.slug!=="string"||!slug.test(b.slug)||!["members","names","publish","withdraw"].includes(b.action)||!plain(b.expected)||!plain(b.values)||Object.keys(b.expected).length!==expectedKeys.length||!expectedKeys.every(k=>Object.hasOwn(b.expected,k))||!(b.expected.price_cents===null||Number.isSafeInteger(b.expected.price_cents))||typeof b.expected.published!=="boolean"||typeof b.expected.sale_enabled!=="boolean"||typeof b.expected.name_en!=="string"||typeof b.expected.name_es!=="string"||!ids(b.expected.members))return json({error:"invalid_pack"},400);
+    if(b.action==="members"?(Object.keys(b.values).length!==1||!ids(b.values.members)||b.values.members.length<2):b.action==="names"?(Object.keys(b.values).length!==2||!names(b.values.name_en)||!names(b.values.name_es)):Object.keys(b.values).length!==0)return json({error:"invalid_pack"},400);
+    const q=queryFactory(env);let result;
+    try{result=await q("select public.pp_studio_pack_write($1::uuid,$2::text,$3::text,$4::jsonb,$5::jsonb) as data",[subject,b.slug,b.action,JSON.stringify(b.expected),JSON.stringify(b.values)]);}
+    catch(e){if(e?.code==="40001")return json({error:"pack_changed"},409);if(e?.code==="P0002")return json({error:"not_found"},404);if(e?.code==="22023")return json({error:"pack_not_eligible"},422);throw e;}
+    const raw=result.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw,row=data?.row;
+    const wantedMembers=b.action==="members"?b.values.members:b.expected.members;
+    if(data?.ok!==true||row?.slug!==b.slug||row.price_cents!==b.expected.price_cents||!ids(data.members)||JSON.stringify([...data.members].sort())!==JSON.stringify([...wantedMembers].sort())||row.name_en!==(b.action==="names"?b.values.name_en.trim():b.expected.name_en)||row.name_es!==(b.action==="names"?b.values.name_es.trim():b.expected.name_es)||row.published!==(b.action==="publish"?true:b.action==="withdraw"?false:b.expected.published)||row.sale_enabled!==(b.action==="publish"?true:b.action==="withdraw"?false:b.expected.sale_enabled))return json({error:"write_unverified"},503);
+    return json(data);
+   }
+   if(b?.kind==="preview_backfill"){
+    // One asset per authenticated request. Never alter commercial state or original bytes.
+    if(typeof b.public_id!=="string"||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(b.public_id)||Object.keys(b).some(k=>!["kind","public_id"].includes(k)))return json({error:"invalid_preview"},400);
+    if(!env.ASSETS)return json({error:"preview_unavailable"},503);
+    const q=queryFactory(env),lookup=await q("select public.pp_public_preview_source($1::text) as data",[b.public_id]);
+    const raw=lookup.rows?.[0]?.data,source=typeof raw==="string"?JSON.parse(raw):raw;
+    if(!source||source.public_id!==b.public_id)return json({error:"not_found"},404);
+    // Reuse existing public delivery checks; skip generation if a protected preview already works.
+    const check=()=>handlePublicPreview(new Request("https://downloads.thelaunchera.com/public/preview/"+b.public_id+"?check=1"),env,{queryFactory:()=>async()=>lookup});
+    const existing=await check();
+    if(existing.status===200)return json({ok:true,public_id:b.public_id,ready:true,generated:false});
+    if(existing.status!==503)return json({error:"preview_unavailable"},503);
+    // Conservative decompression budget for authenticated recovery; large files need offline processing.
+    if(!Number.isSafeInteger(source.original_size)||source.original_size>8*1024*1024)return json({error:"offline_preview_required"},422);
+    const key=source.original_key;
+    if(typeof key!=="string"||!/^originals\/(?:catalog\/[a-zA-Z0-9_-]+|recovered-lab\/[a-f0-9]{64})\.png$/.test(key))return json({error:"invalid_original"},422);
+    const head=await env.ASSETS.get(key,{range:{offset:0,length:33}});
+    if(!head)return json({error:"original_not_found"},404);
+    const prefix=await head.arrayBuffer();
+    if(prefix.byteLength!==33)return json({error:"invalid_original"},422);
+    const v=new DataView(prefix),width=v.getUint32(16),height=v.getUint32(20);
+    if(v.getUint32(0)!==0x89504e47||v.getUint32(4)!==0x0d0a1a0a||v.getUint32(8)!==13||v.getUint32(12)!==0x49484452||!width||!height||width*height>4000000||width>4096||height>4096)return json({error:"offline_preview_required"},422);
+    const receipt=await verifyStudioReviewOriginal(env,{public_id:b.public_id,r2_key:key,size:source.original_size,sha256:source.original_sha256},b.public_id);
+    if(!receipt)return json({error:"physical_review_failed"},422);
+    // Recheck current publication, not the earlier lookup, before reporting success.
+    const verified=await handlePublicPreview(new Request("https://downloads.thelaunchera.com/public/preview/"+b.public_id+"?check=1"),env,{queryFactory});
+    if(verified.status!==200)return json({error:"preview_unverified"},503);
+    return json({ok:true,public_id:b.public_id,ready:true,generated:true});
+   }
+   if(b?.kind==="organize"){
+    const allowed=["kind","p_name_en","p_name_es","p_slug","p_category","p_collection","p_items","p_pack_price"];
+    const validText=(v,max)=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=max;
+    const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+    if(Object.keys(b).some(k=>!allowed.includes(k))||!validText(b.p_name_en,80)||!validText(b.p_name_es,80)||typeof b.p_slug!=="string"||! /^[a-z0-9][a-z0-9-]{0,59}$/.test(b.p_slug)||!validText(b.p_category,160)||typeof b.p_collection!=="string"||(!["__new","__keep"].includes(b.p_collection)&&!uuid.test(b.p_collection))||!Array.isArray(b.p_items)||b.p_items.length<1||b.p_items.length>100||b.p_items.some(x=>!x||typeof x!=="object"||Array.isArray(x)||Object.keys(x).length!==2||!validText(x.public_id,200)||!validText(x.title,180))||new Set(b.p_items.map(x=>x.public_id)).size!==b.p_items.length||(b.p_pack_price!==null&&(!Number.isInteger(b.p_pack_price)||b.p_pack_price<50||b.p_pack_price>1000000||b.p_items.length<2)))return json({error:"invalid_organization"},400);
+    const q=queryFactory(env);let result;
+    try{result=await q("select public.pp_studio_organize_neon($1::uuid,$2::text,$3::text,$4::text,$5::text,$6::text,$7::jsonb,$8::integer) as data",[subject,b.p_name_en,b.p_name_es,b.p_slug,b.p_category,b.p_collection,JSON.stringify(b.p_items),b.p_pack_price]);}
+    catch(e){if(e?.code==="P0001"||e?.code==="22023"||e?.code==="22P02")return json({error:"invalid_organization"},400);throw e;}
+    const value=result.rows?.[0]?.data,data=typeof value==="string"?JSON.parse(value):value;
+    if(data?.ok!==true||data.updated!==b.p_items.length||data.pack_slug!==(b.p_pack_price===null?null:b.p_slug)||(b.p_collection==="__keep"?data.collection_id!==null:!uuid.test(data.collection_id||"")||(b.p_collection!=="__new"&&data.collection_id!==b.p_collection)))return json({error:"write_unverified"},503);
+    return json(data);
+   }
+   if(b?.kind==="commercial_metadata"){
+    const plain=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+    const fields=["title","category"];
+    if(typeof b.public_id!=="string"||b.public_id.length<1||b.public_id.length>200||Object.keys(b).some(k=>!["kind","public_id","previous","values"].includes(k))||!plain(b.previous)||!plain(b.values)||Object.keys(b.previous).length!==2||!fields.every(k=>typeof b.previous[k]==="string")||!Object.keys(b.values).length||Object.keys(b.values).some(k=>!fields.includes(k)||typeof b.values[k]!=="string"||!b.values[k].trim()))return json({error:"invalid_metadata"},400);
+    const q=queryFactory(env);
+    const result=await q("select public.pp_studio_commercial_metadata($1::uuid,$2::text,$3::jsonb,$4::jsonb) as data",[subject,b.public_id,JSON.stringify(b.previous),JSON.stringify(b.values)]);
+    const value=result.rows?.[0]?.data,row=typeof value==="string"?JSON.parse(value):value;
+    if(!row||row.public_id!==b.public_id||!fields.every(k=>row[k]===(Object.hasOwn(b.values,k)?b.values[k].trim():b.previous[k])))return json({error:"write_unverified"},503);
+    return json({ok:true,row});
+   }
+   if(b?.kind==="commercial_review"){
+    const states=["pending","qualified","archived"];
+    if(typeof b.public_id!=="string"||b.public_id.length<1||b.public_id.length>200||!states.includes(b.previous)||!states.includes(b.target)||Object.keys(b).some(k=>!["kind","public_id","previous","target"].includes(k)))return json({error:"invalid_review"},400);
+    const q=queryFactory(env);let receipt=null;
+    if(b.target==="qualified"){
+     if(!env.ASSETS||! /^[a-z0-9][a-z0-9_-]{0,139}$/.test(b.public_id))return json({error:"physical_review_required"},422);
+     const lookup=await q("select public.pp_studio_commercial_review_source($1::uuid,$2::text,$3::text) as data",[subject,b.public_id,b.previous]);
+     const value=lookup.rows?.[0]?.data,source=typeof value==="string"?JSON.parse(value):value;
+     receipt=await verifyStudioReviewOriginal(env,source,b.public_id);
+     if(!receipt)return json({error:"physical_review_failed"},422);
+    }
+    const result=await q("select public.pp_studio_commercial_review($1::uuid,$2::text,$3::text,$4::text,$5::jsonb) as data",[subject,b.public_id,b.previous,b.target,receipt===null?null:JSON.stringify(receipt)]);
+    const value=result.rows?.[0]?.data,row=typeof value==="string"?JSON.parse(value):value;
+    if(!row||row.public_id!==b.public_id||row.review_state!==b.target||row.published!==(b.target==="qualified")||row.sale_enabled!==(b.target==="qualified"))return json({error:"write_unverified"},503);
+    return json({ok:true,row});
+   }
+   const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+   if(!b||!["collections","shop_categories","stickers"].includes(b.kind)||(b.id!=null&&!uuid.test(b.id))||(b.kind==="shop_categories"&&b.id!=null)||!b.values||typeof b.values!=="object"||Array.isArray(b.values))return json({error:"invalid_values"},400);
+   if(b.kind==="stickers"&&!uuid.test(b.id||""))return json({error:"invalid_values"},400);
+   const q=queryFactory(env);
+   const r=b.kind==="stickers"?await q("select public.pp_studio_sticker_edit($1::uuid,$2::uuid,$3::jsonb) as data",[subject,b.id,JSON.stringify(b.values)]):await q("select public.pp_studio_library_collection_write($1::uuid,$2::text,$3::uuid,$4::jsonb) as data",[subject,b.kind,b.id??null,JSON.stringify(b.values)]);
+   const data=r.rows?.[0]?.data,row=typeof data==="string"?JSON.parse(data):data;
+   if(!row||(b.kind==="stickers"?row.id!==b.id:row.slug!==String(b.values.slug||"").trim()||(b.kind==="collections"&&(!uuid.test(row.id||"")||(b.id&&row.id!==b.id)))))return json({error:"write_unverified"},503);
+   return json({ok:true,row});
+  }
+  const kind=url.searchParams.get("kind"),offsetText=url.searchParams.get("offset")??"0",limitText=url.searchParams.get("limit")??"500";
+  if(kind==="notifications"){
+   if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);
+   const q=queryFactory(env);
+   const r=await q("select public.pp_studio_notifications_read($1::uuid) as data",[subject]);
+   const raw=r.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw;
+   if(!data||!Number.isSafeInteger(data.unread)||data.unread<0||!Array.isArray(data.rows)||data.rows.length>100||data.unread<data.rows.filter(x=>x?.read_at===null).length)return json({error:"library_unavailable"},503);
+   return json({rows:data.rows,unread:data.unread});
+  }
+  if(kind==="card_gifts"){
+   if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);
+   const q=queryFactory(env),r=await q("select public.pp_studio_card_gifts_read($1::uuid) as data",[subject]);
+   const raw=r.rows?.[0]?.data,ids=typeof raw==="string"?JSON.parse(raw):raw;
+   if(!Array.isArray(ids)||ids.length>100||ids.some(x=>typeof x!=="string"||!x.length||x.length>200)||new Set(ids).size!==ids.length)return json({error:"library_unavailable"},503);
+   return json({ids});
+  }
+  if(kind==="card_catalog"||kind==="card_artwork"){
+   if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);
+   const art=kind==="card_artwork",q=queryFactory(env),r=art?await q("select public.pp_studio_card_artwork_read($1::uuid) as data",[subject]):await q("select public.pp_studio_card_catalog_read($1::uuid) as data",[subject]);
+   const raw=r.rows?.[0]?.data,rows=typeof raw==="string"?JSON.parse(raw):raw;
+   if(!Array.isArray(rows)||rows.length>500||rows.some(x=>typeof x?.design_id!=="string"||(art?(!["en","es"].includes(x.language)||!["png","jpg"].includes(x.file_format)||!(x.expected_bytes===null||Number.isSafeInteger(Number(x.expected_bytes))&&Number(x.expected_bytes)>=0)||!(x.verified_at===null||typeof x.verified_at==="string")||Object.hasOwn(x,"object_path")||Object.hasOwn(x,"drive_file_id")||Object.hasOwn(x,"verified_sha256")):(!["title_en","title_es","category","collection","status"].every(k=>typeof x[k]==="string")||typeof x.created_at!=="string"))))return json({error:"library_unavailable"},503);
+   return json({rows});
+  }
+  if(kind==="marketing_summary"||kind==="marketing_subscribers"){
+   const page=kind==="marketing_subscribers",params=page?["kind","offset"]:["kind"];
+   if([...url.searchParams.keys()].some(k=>!params.includes(k)||url.searchParams.getAll(k).length!==1)||url.searchParams.getAll("kind").length!==1||(page&&(!/^\d{1,7}$/.test(offsetText)||Number(offsetText)>1000000)))return json({error:"invalid_page"},400);
+   const q=queryFactory(env),r=page?await q("select public.pp_studio_subscribers_read($1::uuid,$2::integer) as data",[subject,Number(offsetText)]):await q("select public.pp_studio_marketing_read($1::uuid) as data",[subject]);
+   const raw=r.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw;
+   const validRows=rows=>Array.isArray(rows)&&rows.length<=100&&rows.every(x=>typeof x?.id==="string"&&typeof x.email==="string"&&["en","es"].includes(x.language)&&["consent_at","unsubscribed_at","email_verified_at"].every(k=>x[k]===null||typeof x[k]==="string"))&&new Set(rows.map(x=>x.id)).size===rows.length;
+   const countKeys=["fitness_members","mini_requests","mini_confirmed","creative_products","creative_variants","creative_requests"];
+   const nonnegative=n=>Number.isSafeInteger(n)&&n>=0;
+   if(page){if(!validRows(data))return json({error:"library_unavailable"},503);return json({rows:data,offset:Number(offsetText)});}
+   if(!data||!validRows(data.subscribers)||!nonnegative(data.total_subscribers)||!nonnegative(data.active_consent)||data.active_consent>data.total_subscribers||data.subscribers.length!==Math.min(100,data.total_subscribers)||!countKeys.every(k=>nonnegative(data.counts?.[k]))||data.counts.mini_confirmed>data.counts.mini_requests||data.counts.creative_products>data.counts.creative_variants)return json({error:"library_unavailable"},503);
+   return json(data);
+  }
+  if(kind==="bonus_resources"){
+   if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);
+   const q=queryFactory(env),r=await q("select public.pp_studio_bonus_resources_read($1::uuid) as data",[subject]);
+   const raw=r.rows?.[0]?.data,rows=typeof raw==="string"?JSON.parse(raw):raw;
+   if(!Array.isArray(rows)||rows.length>500||rows.some(x=>typeof x?.resource_key!=="string"||!["en","es"].includes(x.language)||typeof x.title!=="string"||!Number.isSafeInteger(x.source_page_count)||typeof x.updated_at!=="string"||!["enabled","license_owner_confirmed","adaptation_reviewed","copy_access_verified"].every(k=>typeof x[k]==="boolean")))return json({error:"library_unavailable"},503);
+   return json({rows});
+  }
+  if(kind==="creative_freebies"){
+   if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);
+   const q=queryFactory(env),r=await q("select public.pp_studio_creative_freebies_read($1::uuid) as data",[subject]);
+   const raw=r.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw;
+   if(!data||!Array.isArray(data.resources)||data.resources.length>500||!Array.isArray(data.requests)||data.requests.length>50||!Number.isSafeInteger(data.total_requests)||data.total_requests<data.requests.length||data.resources.some(x=>typeof x?.product!=="string"||!["en","es"].includes(x.language)||!Number.isSafeInteger(x.request_count)||!Number.isSafeInteger(x.delivered_count))||data.requests.some(x=>typeof x?.id!=="string"||typeof x.email!=="string"))return json({error:"library_unavailable"},503);
+   return json(data);
+  }
+  if(!["stickers","collections","shop_categories","shop_catalog","shop_packs","shop_pack_members"].includes(kind)||!/^\d{1,7}$/.test(offsetText)||!/^\d{1,3}$/.test(limitText))return json({error:"invalid_page"},400);
+  const offset=Number(offsetText),limit=Number(limitText);
+  if(offset>1000000||limit<1||limit>500)return json({error:"invalid_page"},400);
+  const q=queryFactory(env);
+  const r=await q("select public.pp_studio_library_list($1::uuid,$2::text,$3::integer,$4::integer) as data",[subject,kind,offset,limit]);
+  const data=r.rows?.[0]?.data,rows=typeof data==="string"?JSON.parse(data):data;
+  if(!Array.isArray(rows)||rows.length>limit)return json({error:"library_unavailable"},503);
+  return json({rows});
+ }catch(e){const status=e?.code==="23505"?409:e?.code==="42501"?403:e?.code==="22023"?400:503;return json({error:status===409?"already_exists":status===403?"forbidden":status===400?"invalid_values":"library_unavailable"},status);}
+}
 
 // Retain staging for retries; only the exact import namespace is eligible.
 // Signed upload URLs expire in five minutes, well before this retention window.
@@ -108,6 +485,14 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  if(url.pathname==='/surprise/claim')return handleBusinessSurprise(request,env);
  const pricingAuth=await handleStudioPricingAuth(request,env);if(pricingAuth)return pricingAuth;
  const studioPricing=await handleStudioPricing(request,env);if(studioPricing)return studioPricing;
+ const studioCommerceAdmin=await handleStudioCommerceAdmin(request,env);if(studioCommerceAdmin)return studioCommerceAdmin;
+ const cardReplacement=await handleStudioCardReplacement(request,env);if(cardReplacement)return cardReplacement;
+ const cardPublish=await handleStudioCardPublish(request,env);if(cardPublish)return cardPublish;
+ const cardDraftUpload=await handleStudioCardDraftUpload(request,env);if(cardDraftUpload)return cardDraftUpload;
+ const studioUpload=await handleStudioStickerUpload(request,env);if(studioUpload)return studioUpload;
+ const studioOriginal=await handleStudioPrivateOriginal(request,env);if(studioOriginal)return studioOriginal;
+ const studioLibrary=await handleStudioLibrary(request,env);if(studioLibrary)return studioLibrary;
+ const publicPreview=await handlePublicPreview(request,env);if(publicPreview)return publicPreview;
  const commerce=await handlePopPeelCommerce(request,env);
  if(commerce)return commerce;
  if(url.pathname==='/stripe/webhook')return env.PP_NEON_TARGET==='production'?handlePopPeelLiveWebhook(request,env):handleStripeTestWebhook(request,env);

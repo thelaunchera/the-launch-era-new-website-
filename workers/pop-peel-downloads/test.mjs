@@ -1,10 +1,12 @@
+import "./studio-card-draft-upload.test.mjs";
+import "./commerce-routes.test.mjs";
 import './business-surprise.test.mjs';
 import "./neon.test.mjs";
-import "./commerce-routes.test.mjs";
+import "./studio-commerce-admin.test.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
-import worker, {cleanupIncoming} from "./worker.mjs";
+import worker, {cleanupIncoming,handleStudioLibrary} from "./worker.mjs";
 if(!globalThis.crypto) globalThis.crypto=webcrypto;
 const secret="fixture-only-secret-not-for-production-123";
 let reads=0;
@@ -23,6 +25,41 @@ test("expired, wrong audience, tampered and missing secret",async()=>{const befo
 test("missing object and unsupported method",async()=>{assert.equal((await call("/download?token="+await token({...claims(),key:"missing.png"}))).status,404);assert.equal((await call("/download",env,"POST")).status,405);});
 
 test("CORS allowlist and private signed GET and HEAD",async()=>{const t=await token(claims());for(const origin of ["https://thelaunchera.com","https://www.thelaunchera.com","https://untrusted.example"]){const req=(method,path,extra={})=>worker.fetch(new Request("https://downloads.thelaunchera.com"+path,{method,headers:{Origin:origin,...extra}}),env);const allowed=!origin.includes("untrusted");const pre=await req("OPTIONS","/download",{"Access-Control-Request-Method":"GET"});assert.equal(pre.status,allowed?204:403);const r=await req("GET","/download?token="+t);assert.equal(r.status,200);assert.equal(r.headers.get("Access-Control-Allow-Origin"),allowed?origin:null);assert.equal(r.headers.get("Vary"),"Origin");assert.equal(await r.text(),"fixture");const h=await req("HEAD","/download?token="+t);assert.equal(h.status,200);assert.equal(await h.text(),"");assert.equal((await req("GET","/download")).status,403);}});
+
+test("Creative freebies use owner-only Neon reads and optimistic writes",async()=>{
+ const subject="12345678-1234-4234-8234-123456789abc",jwt="x."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".x";
+ const resource={product:"canva",language:"en",title:"Fixture",source_url:"https://www.canva.com/design/fixture",cover_url:null,description:"",category:"Creative resources",email_template_id:null,access_verified:false,rights_verified:false,published:false,archived:false,updated_at:"2026-12-10T14:00:00.000Z",request_count:1,delivered_count:0};
+ const registry={resources:[resource],requests:[{id:"22345678-1234-4234-8234-123456789abc",product:"canva",language:"en",email:"owner@example.com",requested_at:"2026-12-10T13:00:00.000Z",delivery_status:"accepted",provider_message_id:"fixture",marketing_consent:false}],total_requests:1};
+ const calls=[],queryFactory=()=>async(sql,params)=>{calls.push({sql,params});return {rows:[{data:sql.includes("creative_freebies_read")?registry:resource}]};};
+ const config={authorize:async()=>true,queryFactory},e={PP_NEON_TARGET:"production",PP_STUDIO_PRICING_ENABLED:"true"};
+ const headers={Origin:"https://thelaunchera.com",Authorization:"Bearer "+jwt};
+ let response=await handleStudioLibrary(new Request("https://downloads.thelaunchera.com/studio/api/v1/library?kind=creative_freebies",{headers}),e,config);
+ assert.equal(response.status,200);assert.deepEqual(await response.json(),registry);assert.match(calls[0].sql,/pp_studio_creative_freebies_read/);assert.deepEqual(calls[0].params,[subject]);
+ const values={title:"Fixture",source_url:resource.source_url,cover_url:null,description:"",category:"Creative resources",email_template_id:null,access_verified:false,rights_verified:false,published:false,archived:false};
+ response=await handleStudioLibrary(new Request("https://downloads.thelaunchera.com/studio/api/v1/library",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({kind:"creative_freebie_write",action:"update",product:"canva",language:"en",expected:{updated_at:resource.updated_at},values})}),e,config);
+ assert.equal(response.status,200);assert.equal((await response.json()).ok,true);assert.match(calls[1].sql,/pp_studio_creative_freebie_write/);assert.equal(calls[1].params[0],subject);assert.equal(calls[1].params[1],"update");
+ const denied=await handleStudioLibrary(new Request("https://downloads.thelaunchera.com/studio/api/v1/library?kind=creative_freebies",{headers:{...headers,Origin:"https://untrusted.example"}}),e,{...config,queryFactory:()=>async()=>{throw Error("must not query")}});
+ assert.equal(denied.status,403);
+});
+
+test("Bonus Vault admin read, pause, activation and authorization",async()=>{
+ const subject="12345678-1234-4234-8234-123456789abc",jwt="x."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".x";
+ const e={PP_NEON_TARGET:"production",PP_STUDIO_PRICING_ENABLED:"true"},headers={Origin:"https://thelaunchera.com",Authorization:"Bearer "+jwt};
+ let row={resource_key:"matcha-carousels",language:"en",title:"Fixture",source_page_count:50,enabled:true,license_owner_confirmed:true,adaptation_reviewed:true,copy_access_verified:true,updated_at:"2026-12-10T14:00:00Z"};
+ const config={authorize:async()=>true,queryFactory:()=>async(sql,args)=>{assert.equal(args[0],subject);if(sql.includes("bonus_resources_read"))return {rows:[{data:[row]}]};assert.match(sql,/bonus_resource_write/);if(args[3]!==row.enabled||args[4]!==row.updated_at)throw Object.assign(Error("stale"),{code:"40001"});row={...row,enabled:args[5],updated_at:args[5]?"2026-12-10T14:02:00Z":"2026-12-10T14:01:00Z"};return {rows:[{data:row}]};}};
+ const url="https://downloads.thelaunchera.com/studio/api/v1/library";
+ const read=()=>handleStudioLibrary(new Request(url+"?kind=bonus_resources",{headers}),e,config);
+ const write=(body,c=config)=>handleStudioLibrary(new Request(url,{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(body)}),e,c);
+ assert.equal((await (await read()).json()).rows[0].enabled,true);
+ const payload={kind:"bonus_resource_write",resource_key:row.resource_key,language:"en",expected:true,updated_at:row.updated_at,enabled:false};
+ assert.equal((await write(payload,{...config,authorize:async()=>false})).status,403);
+ assert.equal((await write({...payload,extra:true})).status,400);
+ assert.equal((await write(payload)).status,200);
+ assert.equal((await (await read()).json()).rows[0].enabled,false);
+ assert.equal((await write(payload)).status,409);
+ assert.equal((await write({...payload,expected:false,updated_at:row.updated_at,enabled:true})).status,200);
+ assert.equal((await (await read()).json()).rows[0].enabled,true);
+});
 
 test("cleanup removes only expired exact staging paths, including later pages",async()=>{
  const now=Date.UTC(2026,11,7),old=new Date(now-49*3600000),fresh=new Date(now-3600000);
@@ -153,4 +190,96 @@ test("Stripe TEST readiness rejects static probe-token auth and accepts no unsig
  assert.equal(r.status,403);assert.equal((await r.json()).error,"forbidden");
  const malformed=await worker.fetch(new Request("https://preview.example/internal/stripe-test-readiness",{headers:{Authorization:"Bearer abc.def.ghi"}}),e);
  assert.equal(malformed.status,403);
+});
+
+
+test("Public preview authorizes through Neon before storage; private and invalid IDs never read R2",async()=>{
+ const {handlePublicPreview}=await import("./worker.mjs");
+ let queries=0,reads=0;
+ const e={PP_NEON_TARGET:"production",PP_PUBLIC_CATALOG_ENABLED:"true",ASSETS:{get:async()=>{reads++;throw Error("must not read")}}};
+ const factory=()=>async(sql,params)=>{queries++;assert.equal(sql,"select public.pp_public_preview_source($1::text) as data");assert.deepEqual(params,["private-fixture"]);return {rows:[{data:null}]};};
+ const call=(path,method="GET",config=e)=>handlePublicPreview(new Request("https://downloads.thelaunchera.com"+path,{method}),config,{queryFactory:factory});
+ assert.equal((await call("/public/preview/private-fixture")).status,404);
+ assert.equal((await call("/public/preview/private-fixture?review=1")).status,404);
+ assert.equal((await call("/public/preview/%2e%2e%2fprivate-fixture")).status,404);
+ assert.equal((await call("/public/preview/private-fixture","POST")).status,405);
+ assert.equal((await call("/public/preview/private-fixture","GET",{...e,PP_NEON_TARGET:"preproduction"})).status,503);
+ assert.equal((await call("/public/preview/private-fixture","GET",{...e,PP_PUBLIC_CATALOG_ENABLED:"false"})).status,503);
+ assert.equal(queries,1);assert.equal(reads,0);
+});
+
+test("Public preview returns watermarked JPEG only, supports HEAD and check, fails closed on missing cache or bad legacy digest",async()=>{
+ const {handlePublicPreview}=await import("./worker.mjs");
+ const {renderPreview}=await import("./preview.mjs");
+ const {PNG}=await import("pngjs");
+ const png=new PNG({width:32,height:32});
+ for(let y=8;y<24;y++)for(let x=8;x<24;x++){const p=(y*32+x)*4;png.data[p]=220;png.data[p+1]=80;png.data[p+2]=140;png.data[p+3]=255;}
+ const jpg=renderPreview(PNG.sync.write(png),32,32);
+ const sha=Buffer.from(await crypto.subtle.digest("SHA-256",jpg)).toString("hex");
+ const cache="previews/catalog-r2/v5/thumb/fixture.jpg",legacy="previews/v4/thumb/fixture.jpg";
+ let cacheOn=true,legacyOn=true,reads=[];
+ const object=bytes=>({size:bytes.length,httpMetadata:{contentType:"image/jpeg"},arrayBuffer:async()=>Uint8Array.from(bytes).buffer});
+ const e={PP_NEON_TARGET:"production",PP_PUBLIC_CATALOG_ENABLED:"true",ASSETS:{get:async k=>{reads.push(k);assert.ok([cache,legacy].includes(k),"Never read a private original for public requests");return k===cache&&cacheOn?object(jpg):k===legacy&&legacyOn?object(jpg):null;}}};
+ const source={public_id:"fixture",legacy_key:legacy,legacy_size:jpg.length,legacy_sha256:sha};
+ const call=(suffix="",method="GET")=>handlePublicPreview(new Request("https://downloads.thelaunchera.com/public/preview/fixture"+suffix,{method}),e,{queryFactory:()=>async()=>({rows:[{data:source}]})});
+ let r=await call();assert.equal(r.status,200);assert.equal(r.headers.get("content-type"),"image/jpeg");assert.equal(r.headers.get("cache-control"),"no-store");assert.equal(r.headers.get("access-control-allow-origin"),"*");assert.deepEqual(Buffer.from(await r.arrayBuffer()),Buffer.from(jpg));assert.deepEqual(reads,[cache]);
+ r=await call("","HEAD");assert.equal(r.status,200);assert.equal((await r.arrayBuffer()).byteLength,0);
+ r=await call("?check=1");assert.equal((await r.json()).ready,true);
+ cacheOn=false;r=await call();assert.equal(r.status,200);assert.equal(r.headers.get("x-asset-source"),"cloudflare-r2-legacy-preview");
+ source.legacy_sha256="0".repeat(64);r=await call();assert.equal(r.status,503);assert.equal((await r.json()).error,"preview_not_ready");
+ legacyOn=false;r=await call();assert.equal(r.status,503);
+});
+
+test("Marketing summary and subscriber pages are authenticated, bounded and read-only",async()=>{
+ const subject="12345678-1234-4234-8234-123456789abc",jwt="x."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".x";
+ const e={PP_NEON_TARGET:"production",PP_STUDIO_PRICING_ENABLED:"true"},headers={Origin:"https://thelaunchera.com",Authorization:"Bearer "+jwt};
+ const row={id:subject,email:"fixture@example.com",language:"en",consent_at:"2026-12-10T12:00:00Z",unsubscribed_at:null,email_verified_at:null};
+ const summary={counts:{fitness_members:5,mini_requests:5,mini_confirmed:4,creative_products:3,creative_variants:5,creative_requests:8},total_subscribers:1,active_consent:1,subscribers:[row]};
+ let calls=0;
+ const config={authorize:async()=>true,queryFactory:()=>async(sql,args)=>{calls++;assert.equal(args[0],subject);if(sql.includes("marketing_read"))return {rows:[{data:summary}]};assert.match(sql,/subscribers_read/);assert.equal(args[1],100);return {rows:[{data:[]}]};}};
+ const url="https://downloads.thelaunchera.com/studio/api/v1/library";
+ const get=(qs,c=config,h=headers)=>handleStudioLibrary(new Request(url+qs,{headers:h}),e,c);
+ let res=await get("?kind=marketing_summary");assert.equal(res.status,200);assert.deepEqual(await res.json(),summary);
+ res=await get("?kind=marketing_subscribers&offset=100");assert.equal(res.status,200);assert.deepEqual(await res.json(),{rows:[],offset:100});
+ assert.equal((await get("?kind=marketing_summary&offset=1")).status,400);
+ assert.equal((await get("?kind=marketing_subscribers&offset=-1")).status,400);
+ assert.equal((await get("?kind=marketing_subscribers&offset=1000001")).status,400);
+ assert.equal((await get("?kind=marketing_summary",{...config,authorize:async()=>false})).status,403);
+ assert.equal((await get("?kind=marketing_summary",config,{...headers,Origin:"https://untrusted.example"})).status,403);
+ assert.equal(calls,2);
+});
+
+test("Card Club catalog and artwork reads use owner-only Neon metadata",async()=>{
+ const subject="12345678-1234-4234-8234-123456789abc",jwt="x."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".x";
+ const e={PP_NEON_TARGET:"production",PP_STUDIO_PRICING_ENABLED:"true"},headers={Origin:"https://thelaunchera.com",Authorization:"Bearer "+jwt};
+ const row={design_id:"vintage-new-fixture",language:"en",file_format:"png",expected_bytes:10000,verified_at:null};
+ let calls=0;
+ const config={authorize:async()=>true,queryFactory:()=>async(sql,args)=>{calls++;assert.deepEqual(args,[subject]);return {rows:[{data:sql.includes("card_catalog_read")?[]:[row]}]};}};
+ const url="https://downloads.thelaunchera.com/studio/api/v1/library";
+ const get=(qs,c=config)=>handleStudioLibrary(new Request(url+qs,{headers}),e,c);
+ let res=await get("?kind=card_catalog");assert.equal(res.status,200);assert.deepEqual(await res.json(),{rows:[]});
+ res=await get("?kind=card_artwork");assert.equal(res.status,200);assert.deepEqual(await res.json(),{rows:[row]});
+ assert.equal((await get("?kind=card_artwork&offset=1")).status,400);
+ assert.equal((await get("?kind=card_catalog",{...config,authorize:async()=>false})).status,403);
+ assert.equal(calls,2);
+ const bad={...config,queryFactory:()=>async()=>({rows:[{data:[{...row,object_path:"private.png"}]}]})};
+ assert.equal((await get("?kind=card_artwork",bad)).status,503);
+});
+
+test("Card gifts read and atomic replacement use owner-only Neon contract",async()=>{
+ const subject="12345678-1234-4234-8234-123456789abc",jwt="x."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".x";
+ const e={PP_NEON_TARGET:"production",PP_STUDIO_PRICING_ENABLED:"true"},headers={Origin:"https://thelaunchera.com",Authorization:"Bearer "+jwt};
+ const original=Array.from({length:10},(_,i)=>"gift-"+i);let current=[...original];
+ const cfg={authorize:async()=>true,queryFactory:()=>async(sql,args)=>{assert.equal(args[0],subject);if(sql.includes("gifts_read"))return {rows:[{data:current}]};assert.match(sql,/gifts_write/);if(JSON.stringify(args[1])!==JSON.stringify(current))throw Object.assign(Error("stale"),{code:"40001"});current=[...args[2]];return {rows:[{data:current}]};}};
+ const url="https://downloads.thelaunchera.com/studio/api/v1/library";
+ const read=()=>handleStudioLibrary(new Request(url+"?kind=card_gifts",{headers}),e,cfg);
+ const write=(body,c=cfg)=>handleStudioLibrary(new Request(url,{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(body)}),e,c);
+ const ids=[...original.slice(0,9),"gift-new"],payload={kind:"card_gifts_write",expected:original,ids};
+ assert.deepEqual(await (await read()).json(),{ids:original});
+ assert.equal((await write(payload,{...cfg,authorize:async()=>false})).status,403);
+ assert.equal((await write({...payload,ids:ids.slice(0,9)})).status,400);
+ assert.equal((await write({...payload,ids:Array(10).fill("duplicate")})).status,400);
+ assert.equal((await write(payload)).status,200);
+ assert.deepEqual(await (await read()).json(),{ids});
+ assert.equal((await write(payload)).status,409);
 });

@@ -9,16 +9,37 @@ for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
  new vm.Script(m[2],{filename:'studio-inline-'+(++scripts)+'.js'});
 }
 assert.ok(scripts>0,'No inline scripts parsed');
-for(const phrase of ['Organizar seleccionados','Crear pack','Editar datos','Editar contenido','Calificar y publicar seleccionados','workspace-disclosure','white-space:nowrap','pp_studio_organize_stickers','pp_studio_update_pack_members',"form.append('category',pngCategory.value)","form.append('collection_id',pngCollection.value)"])assert.ok(html.includes(phrase),phrase);
+for(const phrase of ['Organizar seleccionados','Crear pack','Editar datos','Editar contenido','Calificar y publicar seleccionados','workspace-disclosure','white-space:nowrap','neonOrganizeStickers(payload)',"neonPackWrite(p,'members'","form.append('category',pngCategory.value)","form.append('collection_id',pngCollection.value)"])assert.ok(html.includes(phrase),phrase);
 assert.ok(sql.includes("auth.uid() is null"));
 assert.ok(sql.includes("p_pack_price,false,false"));
 assert.ok(sql.includes("and not published and not sale_enabled for update"));
 assert.ok(sql.includes("revoke all on function"));
+const neonOrganizeSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261209-studio-organize.sql','utf8');
+const worker=fs.readFileSync('workers/pop-peel-downloads/worker.mjs','utf8');
+const publicPreviewAudit=fs.readFileSync('scripts/qa-pp-public-preview-live.mjs','utf8');
+const productionWorkerWorkflow=fs.readFileSync('.github/workflows/pp-production-neon-secret-check.yml','utf8');
+for(const phrase of ["Public preview route is not deployed","Private preview did not fail closed","body?.width !== 640","cloudflare-r2-preview-cache","private_blocked"])assert.ok(publicPreviewAudit.includes(phrase),'Public preview live gate: '+phrase);
+assert.ok(productionWorkerWorkflow.includes('node ../../scripts/qa-pp-public-preview-live.mjs')&&productionWorkerWorkflow.includes("github.event_name == 'workflow_dispatch' && '0' || '12'"),'Existing production workflow runs sampled and full public preview certification');
+assert.ok(!html.includes("sb.rpc('pp_studio_organize_stickers'"),'No legacy Supabase organization writes');
+assert.ok(neonOrganizeSql.includes('public.pp_studio_neon_admin_allowed(p_subject) is distinct from true'),'Neon admin required');
+assert.ok(neonOrganizeSql.includes('p_pack_price,false,false'),'New packs remain private and disabled');
+assert.ok(/REVOKE ALL ON FUNCTION public\.pp_studio_organize_neon\([^;]+ FROM PUBLIC;/i.test(neonOrganizeSql),'No public execution');
+assert.ok(/GRANT EXECUTE ON FUNCTION public\.pp_studio_organize_neon\([^;]+ TO pp_worker;/i.test(neonOrganizeSql),'Restricted Worker execution');
+assert.ok(worker.includes('public.pp_studio_organize_neon($1::uuid')&&worker.includes('b.p_items.length>100'),'Bounded parameterized organization RPC');
+assert.ok(html.includes("kind:'organize',...payload")&&html.includes('data.updated!==payload.p_items.length'),'Confirmed Neon organization response');
+const packSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261210-studio-pack-write.sql','utf8');
+assert.ok(!html.includes("sb.rpc('pp_studio_update_pack_members'"),'No legacy Supabase pack member writes');
+assert.ok(!html.includes("sb.from('shop_packs').update"),'No legacy Supabase pack metadata/publication writes');
+assert.ok(html.includes("kind:'pack_write'")&&html.includes("await requirePricingToken()")&&html.includes("await neonPackWrite(p,'names',values)"),'Authenticated Neon pack writes');
+assert.ok(html.includes("await saveNeonPrice('pack',p.slug,p.price_cents,values.price_cents)")&&html.includes('data.row.price_cents!==p.price_cents'),'Preserve existing price path and verify unchanged price');
+assert.ok(worker.includes('public.pp_studio_pack_write($1::uuid')&&worker.includes('row.price_cents!==b.expected.price_cents')&&worker.includes('await authorize(request,undefined,env,queryFactory)'),'Parameterized authorized pack operations with price guard');
+assert.ok(packSql.includes('public.pp_studio_neon_admin_allowed(p_subject)')&&packSql.includes('FOR UPDATE')&&packSql.includes("p.published OR p.sale_enabled")&&packSql.includes('public.pp_public_preview_source(c.public_id) IS NOT NULL'),'Admin, locking, private editing and publication eligibility');
+assert.ok(/REVOKE ALL ON FUNCTION public\.pp_studio_pack_write\([^;]+ FROM PUBLIC;/i.test(packSql)&&/GRANT EXECUTE ON FUNCTION public\.pp_studio_pack_write\([^;]+ TO pp_worker;/i.test(packSql),'Worker-only pack RPC');
 console.log('Studio inline syntax and private pack/collection safeguards checked');
 
 const tools=fs.readFileSync('public/pop-peel-studio/business-tools.js','utf8');
 new vm.Script(tools,{filename:'business-tools.js'});
-for(const phrase of ["clearStudioReads();selection.clear()","currentMembers","Pack publicado y habilitado para venta","pp_metricool_approval_queue","Aprobaciones y sincronización","studioCommercialOrders(orders,checkoutAttempts)"])assert.ok(html.includes(phrase),phrase);
+for(const phrase of ["clearStudioReads();selection.clear()","neonPackWrite(p,p.published?'withdraw':'publish')","Pack publicado y habilitado para venta","pp_metricool_approval_queue","Aprobaciones y sincronización","studioCommercialOrders(orders,checkoutAttempts)"])assert.ok(html.includes(phrase),phrase);
 for(const phrase of ["Estado operativo","pop_peel_sticker_drop_campaign","pop_peel_promo_email_campaign","pp_instagram_snapshot","email_analytics_snapshot","En cola","Notion y Make"]) {
  if(phrase==="En cola")continue;
  assert.ok(tools.includes(phrase),phrase);
@@ -33,6 +54,13 @@ for(const p of ['Imagen guardada y vista pública comprobada','No se confirmó e
 for(const p of ['productReady','Bundle pendiente de verificación','No se confirmó el guardado del catálogo','Guía de instalación en el teléfono'])assert.ok(games.includes(p),p);
 
 const freebies=fs.readFileSync('public/pop-peel-studio/creative-freebies.js','utf8');new vm.Script(freebies,{filename:'creative-freebies.js'});
+const freebiesSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261210-studio-creative-freebies.sql','utf8');
+assert.ok(!/\bsb[.]/.test(freebies),'Creative freebies must not read or write Supabase');
+for(const phrase of ["kind:'creative_freebie_write'","?kind=creative_freebies",'writeAndConfirm','La lectura posterior no confirmó el guardado'])assert.ok(freebies.includes(phrase),'Neon freebie module: '+phrase);
+assert.ok(html.includes('creative-freebies.js?v=20261210-neon')&&html.includes('ppCreativeFreebiesAdmin({getToken:requirePricingToken'),'Fresh Neon freebie module receives the existing authenticated token getter explicitly');
+assert.ok(worker.includes('public.pp_studio_creative_freebies_read($1::uuid)')&&worker.includes('public.pp_studio_creative_freebie_write($1::uuid')&&worker.includes('resource_changed'),'Worker owns bounded freebie reads and optimistic writes');
+assert.ok(freebiesSql.includes('public.pp_studio_neon_admin_allowed(p_subject)')&&freebiesSql.includes('FOR UPDATE')&&freebiesSql.includes("p_expected->>'updated_at'")&&freebiesSql.includes('LIMIT 50'),'Freebie RPC enforces owner, locking, concurrency and bounded PII');
+assert.ok(/REVOKE ALL ON FUNCTION public[.]pp_studio_creative_freebies_read\([^;]+ FROM PUBLIC;/i.test(freebiesSql)&&/GRANT EXECUTE ON FUNCTION public[.]pp_studio_creative_freebie_write\([^;]+ TO pp_worker;/i.test(freebiesSql),'Freebie RPC is Worker-only');
 const email=fs.readFileSync('supabase/functions/pop-peel-email/index.ts','utf8');
 for(const phrase of ["families=['welcome','buyer','creative']","templateKey(family,initial.day,initial.language)","familyFilter.onchange=draw","No se confirmó el cambio del Bonus Vault","Pausa las promociones antes de modificar una plantilla activa."])assert.ok(html.includes(phrase),phrase);
 for(const phrase of ['Borrador creado y verificado','Guardado y verificado en el servidor'])assert.ok(freebies.includes(phrase),phrase);
@@ -40,7 +68,7 @@ assert.ok(email.includes('family=d.family??"welcome"')&&email.includes('source=f
 
 for(const phrase of ['--pp-action:#79425c','--pp-soft:#f8d4e5','id="notificationbell"','id="pp-action-feedback"','Acción confirmada','Revisa esta acción','prefers-reduced-motion:reduce','customer-order-history','studioCommercialOrders(rows,attempts)','Notificación marcada como leída','Respuesta aceptada para procesamiento'])assert.ok(html.includes(phrase),phrase);
 assert.ok(html.includes("if(a?.payment_confirmed_at&&!a?.access_revoked_at&&(!j||j.status==='failed'))"),'Do not retry pending/sent orders');
-assert.ok(html.includes("select('read_at').single()"),'Verify read status before confirming');
+assert.ok(html.includes("await neonNotificationRequest(true,r.id)")&&html.includes("await neonNotificationRequest(true,null)")&&html.includes("data.ok!==true||data.id!==id")&&html.includes("!Number.isSafeInteger(data?.unread)")&&html.includes("await load();await refreshNotificationBadge()"),'Verify authenticated Neon notification acknowledgement and refreshed unread count before confirming');
 const reply=html.slice(html.indexOf("const sendReply=button('Send reply'"),html.indexOf("const sendFollowUp=button('Send follow-up'"));
 const follow=html.slice(html.indexOf("const sendFollowUp=button('Send follow-up'"),html.indexOf("replyPanel.append(el('h3','','Reply from Studio')"));
 assert.equal((reply.match(/confirm\(/g)||[]).length,1,'Exactly one reply confirmation');
@@ -106,7 +134,11 @@ assert.ok(games.includes("window.ppGamesAdmin({sb,view,isCurrent,feedback})"));
 
 const freebieCountsSql=fs.readFileSync('supabase/migrations/20261207000311_pp_studio_freebie_counts.sql','utf8');
 assert.ok(freebieCountsSql.includes("security definer set search_path=''")&&freebieCountsSql.includes("public.studio_admins")&&freebieCountsSql.includes("auth.uid() is null")&&freebieCountsSql.includes("from public,anon,authenticated"));
-assert.ok(html.includes("sb.rpc('pp_studio_freebie_counts')")&&html.includes("freebieResult.error?'No disponible'"));
+assert.ok(!html.includes("sb.rpc('pp_studio_freebie_counts')")&&!html.includes("read('shop_subscribers'"));
+assert.ok(html.includes("neonMarketingRead('marketing_summary')")&&html.includes("neonMarketingSubscribers()")&&html.includes("freebieResult.error?'No disponible'"));
+assert.ok(worker.includes('public.pp_studio_marketing_read($1::uuid)')&&worker.includes('public.pp_studio_subscribers_read($1::uuid,$2::integer)'));
+const marketingSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261210-studio-marketing-read.sql','utf8');
+assert.ok(marketingSql.includes('pp_studio_neon_admin_allowed')&&marketingSql.includes('LIMIT 100')&&marketingSql.includes('FROM PUBLIC')&&marketingSql.includes('TO pp_worker'));
 for(const field of ['fitness_members','mini_requests','mini_confirmed','creative_products','creative_variants','creative_requests'])assert.ok(html.includes('freebieResult.data?.'+field));
 assert.ok(!html.includes("[2,'Freebies disponibles']")&&!html.includes("[5,'Diseños del Fitness Sticker Pack']"));
 assert.ok(html.includes("Instagram & Pinterest · Archivo de ideas")&&html.includes("Abrir calendario vigente"));
@@ -118,3 +150,21 @@ assert.ok(emailEditor.includes("String(verified.image_url||'')!==imageUrl")&&ema
 assert.ok(emailEditor.includes("if(validPeelMarketingImage(url))")&&emailEditor.includes("validPeelMarketingImage(stored.image_url)"));
 assert.ok(tools.includes("r2_verified")&&tools.includes("/marketing/upload"));
 console.log('Email artwork editor, R2 verification, saved state and active campaign protections checked');
+
+const bonusSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261210-studio-bonus-vault.sql','utf8');
+assert.ok(!html.includes("sb.from('pp_purchase_bonus_resources')"));
+assert.ok(html.includes('?kind=bonus_resources')&&html.includes("kind:'bonus_resource_write'")&&html.includes('verified.updated_at!==saved.row.updated_at'));
+assert.ok(worker.includes('public.pp_studio_bonus_resources_read($1::uuid)')&&worker.includes('public.pp_studio_bonus_resource_write($1::uuid'));
+assert.ok(bonusSql.includes('FOR UPDATE')&&bonusSql.includes('pp_studio_neon_admin_allowed')&&bonusSql.includes('license_owner_confirmed')&&bonusSql.includes('FROM PUBLIC'));
+
+const cardReadSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261210-studio-card-reads.sql','utf8');
+assert.ok(!html.includes("sb.from('shop_card_design_catalog')")&&!html.includes("sb.rpc('studio_list_card_artwork')"));
+assert.ok(html.includes("neonCardRead('card_catalog')")&&html.includes("neonCardRead('card_artwork')"));
+assert.ok(worker.includes('public.pp_studio_card_catalog_read($1::uuid)')&&worker.includes('public.pp_studio_card_artwork_read($1::uuid)'));
+assert.ok(cardReadSql.includes('pp_studio_neon_admin_allowed')&&cardReadSql.includes('FROM PUBLIC')&&cardReadSql.includes('TO pp_worker'));
+
+const cardGiftSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261210-studio-card-gifts.sql','utf8');
+assert.ok(!html.includes("sb.from('shop_card_bonus_catalog')")&&!html.includes("sb.rpc('studio_set_card_bonus_catalog'"));
+assert.ok(html.includes('?kind=card_gifts')&&html.includes("kind:'card_gifts_write'")&&html.includes('new Set(await neonCardGifts())'));
+assert.ok(worker.includes('public.pp_studio_card_gifts_read($1::uuid)')&&worker.includes('public.pp_studio_card_gifts_write($1::uuid,$2::text[],$3::text[])'));
+assert.ok(cardGiftSql.includes('SHARE ROW EXCLUSIVE')&&cardGiftSql.includes('FOR UPDATE')&&cardGiftSql.includes('FROM PUBLIC')&&cardGiftSql.includes('TO pp_worker'));

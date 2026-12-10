@@ -1,3 +1,32 @@
+## 2026-12-10 — Card Club gift administration (PR #1040; candidate)
+- Owner-only GET library?kind=card_gifts and POST kind=card_gifts_write use Neon RPCs. Selection is exactly ten unique eligible IDs; optimistic expected selection, table lock and eligibility row locks; readback before success. Existing two-gift purchase and claim logic unchanged. Rehearsal replacement and rollback passed; release QA pending.
+
+## 2026-12-10 — Card Club administrative reads (PR #1040; candidate)
+- Existing private Worker GET /studio/api/v1/library?kind=card_catalog or card_artwork replaces direct legacy catalog and artwork reads in Studio and global search. Returns metadata only; artwork format is explicit, no private path, Drive ID or hash returned. Creation, uploads, publication, public readiness, gifts and delivery remain on existing routes pending separate migration.
+
+## 2026-12-10 — Pop & Peel marketing summary and subscribers on Neon (PR #1040; candidate)
+- Existing owner-only Worker GET /studio/api/v1/library?kind=marketing_summary returns aggregate Freebie counts and up to 100 subscriber records; GET kind=marketing_subscribers&offset=100 returns subsequent bounded pages. Studio Marketing and Email Marketing consume the same private contract. No delivery, consent or public routes changed. Rehearsal functions installed; production installation and browser QA pending.
+
+## 2026-12-10 — Bonus Vault admin migration (PR #1040; candidate)
+- Existing private Studio Bonus Vault uses GET /studio/api/v1/library?kind=bonus_resources and POST kind=bonus_resource_write with Neon authorization and optimistic state/version checks. No public claim or checkout changes. Rehearsal RPC installation confirmed; production and browser certification pending.
+
+## 2026-12-10 — Pop & Peel Creative Starter Kit admin on Neon (PR #1040; Worker code NOT live)
+- Candidate route in the existing Worker: owner-only `GET /studio/api/v1/library?kind=creative_freebies` and `POST /studio/api/v1/library` with `kind=creative_freebie_write`. The external `creative-freebies.js` no longer reads or writes Supabase; it receives the existing Neon token getter explicitly, uses no credentials/cookies, and performs a separate read after every write before confirming success.
+- Production Neon functions `pp_studio_creative_freebies_read(uuid)` and `pp_studio_creative_freebie_write(uuid,text,text,text,jsonb,jsonb)` are installed with `PUBLIC` denied and execution granted only to `pp_worker`. Reads are limited to 50 recent requests; writes require the mapped Neon owner, lock the resource, compare `updated_at`, validate allowed hosts and preserve publish requirements.
+- Functional certification: `pp_worker` read 5 resources and 8 requests; an unmapped subject failed closed. A same-content Canva EN write persisted a new timestamp, a separate read confirmed it, and the business fields remained unchanged. An invalid external host was rejected and the timestamp did not change. No email, delivery, checkout or public freebie request was generated.
+- Cutover blocker: the RPCs are live but the Worker/UI code exists only in draft PR #1040. Keep the legacy service available until the existing Worker is deployed from an authorized release and the authenticated Studio view passes in Safari. Other Marketing counters/subscribers still use legacy reads and are a separate migration.
+
+## 2026-12-10 — Pop & Peel Worker public preview cutover gate (PR #1040; NOT live)
+- Candidate route: `GET|HEAD https://downloads.thelaunchera.com/public/preview/{public_id}` and `?check=1` in the existing `pop-peel-downloads` Worker. It authorizes the current published catalog through Neon, reads only the established watermarked JPEG cache or a checksummed legacy JPEG, and never serves an original PNG. Private, archived and unknown identifiers must return 404.
+- Current production evidence: Neon classifies 1,507 verified originals as 1,186 public-authorized and 321 private-blocked. The prior 1,186/320 figure changed only because one additional verified private original exists; the public total is unchanged. `pp_public_preview_source(text)` is installed, executable by `pp_worker`, and not executable by `PUBLIC`.
+- Runtime blocker: all 1,186 production requests returned `403 authorization_required`, proving the PR route is not deployed and the request reached the old protected fallback. Cloudflare Worker Preview is intentionally isolated from R2 and cannot certify bytes. Keep the Studio `PREVIEW_BASE` on the existing provider until the Worker route is deployed and passes the new sampled/full certification in the existing production workflow. Do not add R2 to Preview or merge #1040 solely to test this route.
+
+## 2026-12-10 — Private Neon Studio orders/customer desk (PR #1040; NOT live)
+- Frontend: `/pop-peel-studio/`, tabs `Pedidos y entregas` and `Clientes` on draft PR #1040 only. Existing Neon OTP session obtains a short-lived admin JWT; no Supabase reads on these tab entrypoints, while other Studio modules still use legacy services.
+- Existing Worker `pop-peel-downloads` adds `GET /studio/api/v1/commerce-admin`, `OPTIONS` preflight, with parameters `kind=orders|customers|customer_orders`, `offset`, `limit`, `search`, `status`, `customer`. Allowlisted production storefront Origins only. EdDSA JWT is cryptographically verified and subject must satisfy `pp_studio_neon_admin_allowed`; no anonymous access or write methods. Response is no-store, paginated maximum 100 records, with no private download tokens.
+- Neon production: `public.pp_studio_commerce_read(uuid,text,integer,integer,text,text,uuid)`, grant only `pp_worker`, returns orders/free-vs-paid confirmation, product summaries, Resend provider receipt status, customer purchase summaries. Read-only and owner-only.
+- Deployment boundary: SQL RPC installed in Neon production and read verified with free 10-sticker order and historical paid order; Worker/frontend only on PR #1040, NOT merged into main or production. Do not claim live Studio UI until QA, merge and browser verification.
+
 ## 2026-12-10 — Pop & Peel guarded one-use free sticker checkout
 - Canonical store: https://thelaunchera.com/pop-and-peel/; inline cart UI shows email field only for a validated BUILDTEST100 zero-total quote.
 - Existing Worker pop-peel-downloads: POST https://downloads.thelaunchera.com/commerce/free-checkout (approved Origin only, gated PP_FREE_CHECKOUT_ENABLED, stickers only, one-to-ten individuals, no packs/cards/planners/games, no Stripe).

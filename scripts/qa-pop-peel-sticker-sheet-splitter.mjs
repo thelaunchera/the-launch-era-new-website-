@@ -5,13 +5,16 @@ const studio = await readFile(new URL('../public/pop-peel-studio/index.html', im
 const splitter = await readFile(new URL('../public/pop-peel-studio/sticker-sheet-splitter.js', import.meta.url), 'utf8');
 for (const value of [
   'sticker-sheet-splitter.js?v=20261207-r2',
-  'window.ppStickerSheetSplitter.mount'
+  'window.ppStickerSheetSplitter.mount',
+  'container: splitterHost, requireToken: requirePricingToken',
+  "['catalog','quality','packs','products','stickers','notifications'].includes(current)"
 ]) assert.ok(studio.includes(value), 'Missing Studio integration: ' + value);
 for (const value of [
   'getImageData',
   'pixels[start * 4 + 3]',
   'Importar stickers aprobados',
-  'window.ppImportSticker(apiUrl, apiKey, session.access_token, form)',
+  'await options.requireToken()',
+  'window.ppImportSticker(null, null, null, form)',
   "canvas.toBlob(resolve, 'image/png')",
   'collection_id',
   'category',
@@ -35,8 +38,18 @@ for (const value of ['file.size > 6_000_000', 'width < 1024', 'width > 4096', '1
 console.log('Pop & Peel unrestricted sticker import and library visibility checks passed.');
 
 const helper = await readFile(new URL('../public/pop-peel-studio/sticker-r2-import.js', import.meta.url), 'utf8');
-assert.ok(studio.indexOf('sticker-r2-import.js?v=20261207a') >= 0 && studio.indexOf('sticker-r2-import.js?v=20261207a') < studio.indexOf('sticker-sheet-splitter.js?v=20261207-r2'), 'Shared uploader must load before splitter');
+const sharedUploadScript=studio.match(/<script\s+src="[^"]*\/sticker-r2-import\.js\?v=[a-z0-9-]+"\s*><\/script>/i)?.index;
+const splitterScript=studio.match(/<script\s+src="[^"]*\/sticker-sheet-splitter\.js\?v=[a-z0-9-]+"\s*><\/script>/i)?.index;
+assert.ok(Number.isInteger(sharedUploadScript)&&Number.isInteger(splitterScript)&&sharedUploadScript<splitterScript,'Shared uploader must load before splitter (regardless of cache-bust version)');
 assert.equal((studio.match(/window\.ppImportSticker\(/g)||[]).length,2,'PNG and ZIP must both use shared uploader');
 for(const source of [studio,splitter]) assert.ok(!source.includes('/functions/v1/pop-peel-sticker-import'),'No direct multipart import from Studio');
-for(const value of ['crypto.subtle.digest("SHA-256"', 'call("prepare")', 'call("confirm")', 'method:"PUT"', 'r2_verified!==true', 'If-None-Match']) assert.ok(helper.includes(value),'Missing direct R2 behavior: '+value);
+for(const value of ['crypto.subtle.digest("SHA-256"', '/studio/api/v1/sticker-upload', 'method:"POST"', 'Authorization:"Bearer "+token', 'r2_verified!==true', 'commercial=false', 'credentials:"omit"']) assert.ok(helper.includes(value),'Missing Neon upload behavior: '+value);
+assert.ok(helper.indexOf('await getToken()')<helper.indexOf('await fetch(url'),'Authenticate before upload');
+const uploadWorker=await readFile(new URL('../workers/pop-peel-downloads/worker.mjs',import.meta.url),'utf8');
+const uploadRoute=uploadWorker.slice(uploadWorker.indexOf('export async function handleStudioStickerUpload'),uploadWorker.indexOf('export async function verifyStudioReviewOriginal'));
+for(const value of ['await authorize(request,undefined,env)', 'PP_NEON_TARGET!=="production"', 'etagDoesNotMatch:"*"', 'crypto.subtle.digest("SHA-256",bytes)', 'await verify({uid:subject,slug,sha256,size}', 'await register(env,subject,details,receipt)']) assert.ok(uploadRoute.includes(value),'Missing server upload safeguard: '+value);
+assert.ok(uploadRoute.indexOf('await authorize(')<uploadRoute.indexOf('await env.ASSETS.put(')&&uploadRoute.indexOf('await verify(')<uploadRoute.indexOf('await register('),'Authorization and verified storage must precede registration');
 console.log('Shared R2 import wiring checks passed.');
+
+assert.ok(!splitter.includes('options.sb.auth.getSession')&&!splitter.includes('session.access_token'),'Splitter must not require Supabase session');
+assert.ok(splitter.indexOf('await options.requireToken()')<splitter.indexOf('window.ppImportSticker(null, null, null, form)'),'Neon authorization must precede import');
