@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {historicalCardAsset} from "./commerce-routes.mjs";
+import {historicalCardAsset,sharedHistoricalCardAsset} from "./commerce-routes.mjs";
 const bytes=new Uint8Array(12000).fill(7),sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
 const key="card-delivery/vintage/en/example/old.png",asset={language:"en",version_no:1,mime_type:"image/png",sha256,size_bytes:bytes.length,r2_key:key};
 const url=new URL("https://downloads.thelaunchera.com/commerce/card-original?card_key=old-card");
@@ -9,3 +9,6 @@ function fixture(value=asset){const reads=[],calls=[],env={PP_NEON_TARGET:"produ
 test("authorized historical card uses only the exact pinned object",async()=>{const f=fixture();const res=await historicalCardAsset(req(),f.env,f.query,{},url);assert.equal(res.status,200);assert.deepEqual(f.reads,[key]);assert.match(f.calls[0][0],/pp_card_order_artwork_resolve/);assert.deepEqual(f.calls[0][1],["a".repeat(43),"old-card"]);assert.deepEqual(new Uint8Array(await res.arrayBuffer()),bytes);});
 test("no entitlement or invalid token never reads R2",async()=>{for(const token of ["bad","a".repeat(43)]){const f=fixture(null);const res=await historicalCardAsset(req(token),f.env,f.query,{},url);assert.equal(res.status,token==="bad"?401:404);assert.equal(f.reads.length,0);}});
 test("disabled route and corrupted bytes fail closed",async()=>{const f=fixture({...asset,sha256:"0".repeat(64)});assert.equal((await historicalCardAsset(req(),f.env,f.query,{},url)).status,404);delete f.env.PP_CARD_HISTORICAL_DELIVERY_ENABLED;assert.equal((await historicalCardAsset(req(),f.env,f.query,{},url)).status,503);});
+
+test("shared recipient uses pinned original and no purchaser token",async()=>{const f=fixture(),id="12345678-1234-4234-8234-123456789abc";const res=await sharedHistoricalCardAsset(new Request("https://downloads.thelaunchera.com/commerce/shared-card-original",{headers:{Authorization:"Bearer "+id}}),f.env,f.query,{});assert.equal(res.status,200);assert.match(f.calls[0][0],/pp_card_share_artwork_resolve/);assert.deepEqual(f.calls[0][1],[id]);assert.deepEqual(f.reads,[key]);});
+test("invalid and unknown share identifiers cannot read private objects",async()=>{for(const id of ["invalid","12345678-1234-4234-8234-123456789abc"]){const f=fixture(null);const res=await sharedHistoricalCardAsset(new Request("https://downloads.thelaunchera.com/commerce/shared-card-original",{headers:{Authorization:"Bearer "+id}}),f.env,f.query,{});assert.equal(res.status,id==="invalid"?401:404);assert.equal(f.reads.length,0);}});

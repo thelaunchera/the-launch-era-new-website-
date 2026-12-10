@@ -118,6 +118,16 @@ export async function historicalCardAsset(request,env,query,headers,url){
   const card=url.searchParams.get("card_key");
   if(!card||card.length>200||url.searchParams.getAll("card_key").length!==1)return json({error:"invalid_card"},400,headers);
   const result=await query("select public.pp_card_order_artwork_resolve($1::text,$2::text) as asset",[token,card]);
+  return verifiedHistoricalCard(result,env,headers);
+}
+export async function sharedHistoricalCardAsset(request,env,query,headers){
+  if(!liveCheckoutReady(env)||env.PP_CARD_HISTORICAL_DELIVERY_ENABLED!=="true")return json({error:"delivery_unavailable"},503,headers);
+  const share=request.headers.get("Authorization")?.replace(/^Bearer /,"")||"";
+  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(share))return json({error:"authorization_required"},401,headers);
+  const result=await query("select public.pp_card_share_artwork_resolve($1::uuid) as asset",[share]);
+  return verifiedHistoricalCard(result,env,headers);
+}
+async function verifiedHistoricalCard(result,env,headers){
   const v=parseRow(result.rows?.[0],"asset");
   if(result.rows?.length!==1||!v||!["en","es"].includes(v.language)||!Number.isSafeInteger(v.version_no)||v.version_no<1||!["image/png","image/jpeg"].includes(v.mime_type)||!/^[a-f0-9]{64}$/.test(v.sha256||"")||!Number.isSafeInteger(Number(v.size_bytes))||Number(v.size_bytes)<10000||Number(v.size_bytes)>20971520||typeof v.r2_key!=="string"||v.r2_key.includes("..")||!/^card-delivery\/vintage\/(en|es)\/[a-zA-Z0-9_./-]+\.(png|jpg)$/.test(v.r2_key)||!v.r2_key.startsWith("card-delivery/vintage/"+v.language+"/")||!v.r2_key.endsWith(v.mime_type==="image/png"?".png":".jpg"))return json({error:"not_found"},404,headers);
   const object=await env.ASSETS.get(v.r2_key);
@@ -135,7 +145,7 @@ export async function handlePopPeelCommerce(request,env){
   const isCatalog=path.startsWith("/commerce/catalog/");
   const isCommerce=isCatalog||new Set(["/commerce/status","/commerce/card-prices","/commerce/planner-prices",
     "/commerce/game-prices","/commerce/discount-quote","/commerce/checkout","/commerce/free-checkout",
-    "/commerce/library","/commerce/asset","/commerce/card-original"]).has(path);
+    "/commerce/library","/commerce/asset","/commerce/card-original","/commerce/shared-card-original"]).has(path);
   if(!isCommerce)return null;
   const headers=cors(request);
   const origin=request.headers.get("Origin");
@@ -167,6 +177,7 @@ export async function handlePopPeelCommerce(request,env){
       if(!Array.isArray(page))throw Error("Invalid catalog");
       return json(page,200,headers);
     }
+    if(path==="/commerce/shared-card-original")return await sharedHistoricalCardAsset(request,env,query,headers);
     if(path==="/commerce/card-original")return await historicalCardAsset(request,env,query,headers,url);
     if(path==="/commerce/library"||path==="/commerce/asset")
       return await paidLibrary(request,env,adapter,headers,url);
