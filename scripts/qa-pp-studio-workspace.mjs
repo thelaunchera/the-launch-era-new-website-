@@ -41,7 +41,7 @@ console.log('Studio inline syntax and private pack/collection safeguards checked
 const tools=fs.readFileSync('public/pop-peel-studio/business-tools.js','utf8');
 new vm.Script(tools,{filename:'business-tools.js'});
 for(const phrase of ["clearStudioReads();selection.clear()","neonPackWrite(p,p.published?'withdraw':'publish')","Pack publicado y habilitado para venta","pp_metricool_approval_queue","Aprobaciones y sincronización","studioCommercialOrders(orders,checkoutAttempts)"])assert.ok(html.includes(phrase),phrase);
-for(const phrase of ["Estado operativo","pop_peel_sticker_drop_campaign","pop_peel_promo_email_campaign","pp_instagram_snapshot","email_analytics_snapshot","En cola","Notion y Make"]) {
+for(const phrase of ["Estado operativo","pop_peel_sticker_drop_campaign","pop_peel_promo_email_campaign","neonIntegrationSnapshots","integration_snapshots","En cola","Notion · aprobaciones"]) {
  if(phrase==="En cola")continue;
  assert.ok(tools.includes(phrase),phrase);
 }
@@ -177,3 +177,8 @@ assert.ok(cardPreviewSource.includes("canvas.toBlob(resolve,'image/jpeg',quality
 assert.equal((cardCreateSource.match(/=uploadField\(/g)||[]).length,2,'Only two original file pickers');
 assert.ok(cardCreateSource.includes("body.append('preview_en',await makeCardPreview(originalEn,'en'))")&&cardCreateSource.includes("body.append('preview_es',await makeCardPreview(originalEs,'es'))")&&cardCreateSource.includes('art_en:originalEn,art_es:originalEs')&&cardCreateSource.includes('data.file_count!==4')&&cardCreateSource.includes("data.verified!==true")&&cardCreateSource.includes("await neonCardRead('card_catalog')"));
 console.log('Automatic bilingual preview contract checked');
+
+const integrationsSource=tools.slice(tools.indexOf('async function neonIntegrationSnapshots()'),tools.indexOf(' const operational=section('));
+assert.ok(integrationsSource.includes('?kind=integration_snapshots')&&integrationsSource.includes('await requirePricingToken()')&&integrationsSource.includes('user?.id!==owner')&&integrationsSource.includes('neonIntegrationSnapshots()'));
+for(const table of ['pp_metricool_approval_queue','pp_instagram_snapshot','email_analytics_snapshot','pp_metricool_post_snapshot'])assert.ok(!integrationsSource.includes("sb.from('"+table+"'"),'Integration summary must not fall back to Supabase: '+table);
+assert.ok(integrationsSource.includes('histórica (más de 24 h)')&&worker.includes('public.pp_studio_integration_snapshots($1::uuid)'));
