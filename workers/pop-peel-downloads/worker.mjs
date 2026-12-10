@@ -155,14 +155,26 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
  const json=(body,status=200)=>Response.json(body,{status,headers});
  if(origin!=="https://thelaunchera.com"&&origin!=="https://www.thelaunchera.com")return json({error:"origin_denied"},403);
  headers["Access-Control-Allow-Origin"]=origin;
- headers["Access-Control-Allow-Methods"]="GET, OPTIONS";
- headers["Access-Control-Allow-Headers"]="Authorization";
+ headers["Access-Control-Allow-Methods"]="GET, POST, OPTIONS";
+ headers["Access-Control-Allow-Headers"]="Authorization, Content-Type";
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
- if(request.method!=="GET")return json({error:"method_not_allowed"},405);
+ if(!["GET","POST"].includes(request.method))return json({error:"method_not_allowed"},405);
  if(env.PP_NEON_TARGET!=="production"||env.PP_STUDIO_PRICING_ENABLED!=="true")return json({error:"library_unavailable"},503);
  try{
   if(!await authorize(request,undefined,env,queryFactory))return json({error:"forbidden"},403);
   const subject=JSON.parse(new TextDecoder().decode(decode(request.headers.get("Authorization").split(".")[1]))).sub;
+  if(request.method==="POST"){
+   if(request.headers.get("Content-Type")?.split(";")[0]!=="application/json"||!request.body)return json({error:"invalid_values"},415);
+   const reader=request.body.getReader(),buffer=new Uint8Array(8192);let length=0;
+   try{while(true){const {done,value}=await reader.read();if(done)break;if(length+value.byteLength>buffer.length){await reader.cancel();return json({error:"body_too_large"},413);}buffer.set(value,length);length+=value.byteLength;}}finally{reader.releaseLock();}
+   let b;try{b=JSON.parse(new TextDecoder().decode(buffer.subarray(0,length)));}catch{return json({error:"invalid_json"},400);}
+   const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+   if(!b||!["collections","shop_categories"].includes(b.kind)||(b.id!=null&&!uuid.test(b.id))||(b.kind==="shop_categories"&&b.id!=null)||!b.values||typeof b.values!=="object"||Array.isArray(b.values))return json({error:"invalid_values"},400);
+   const q=queryFactory(env),r=await q("select public.pp_studio_library_collection_write($1::uuid,$2::text,$3::uuid,$4::jsonb) as data",[subject,b.kind,b.id??null,JSON.stringify(b.values)]);
+   const data=r.rows?.[0]?.data,row=typeof data==="string"?JSON.parse(data):data;
+   if(!row||row.slug!==String(b.values.slug||"").trim()||(b.kind==="collections"&&(!uuid.test(row.id||"")||(b.id&&row.id!==b.id))))return json({error:"write_unverified"},503);
+   return json({ok:true,row});
+  }
   const kind=url.searchParams.get("kind"),offsetText=url.searchParams.get("offset")??"0",limitText=url.searchParams.get("limit")??"500";
   if(!["stickers","collections","shop_categories","shop_catalog"].includes(kind)||!/^\d{1,7}$/.test(offsetText)||!/^\d{1,3}$/.test(limitText))return json({error:"invalid_page"},400);
   const offset=Number(offsetText),limit=Number(limitText);
@@ -172,7 +184,7 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
   const data=r.rows?.[0]?.data,rows=typeof data==="string"?JSON.parse(data):data;
   if(!Array.isArray(rows)||rows.length>limit)return json({error:"library_unavailable"},503);
   return json({rows});
- }catch(e){const status=e?.code==="42501"?403:e?.code==="22023"?400:503;return json({error:status===403?"forbidden":status===400?"invalid_page":"library_unavailable"},status);}
+ }catch(e){const status=e?.code==="23505"?409:e?.code==="42501"?403:e?.code==="22023"?400:503;return json({error:status===409?"already_exists":status===403?"forbidden":status===400?"invalid_values":"library_unavailable"},status);}
 }
 
 // Retain staging for retries; only the exact import namespace is eligible.
