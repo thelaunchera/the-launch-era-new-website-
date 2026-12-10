@@ -220,9 +220,21 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
   const subject=JSON.parse(new TextDecoder().decode(decode(request.headers.get("Authorization").split(".")[1]))).sub;
   if(request.method==="POST"){
    if(request.headers.get("Content-Type")?.split(";")[0]!=="application/json"||!request.body)return json({error:"invalid_values"},415);
-   const reader=request.body.getReader(),buffer=new Uint8Array(8192);let length=0;
+   const reader=request.body.getReader(),buffer=new Uint8Array(262144);let length=0;
    try{while(true){const {done,value}=await reader.read();if(done)break;if(length+value.byteLength>buffer.length){await reader.cancel();return json({error:"body_too_large"},413);}buffer.set(value,length);length+=value.byteLength;}}finally{reader.releaseLock();}
    let b;try{b=JSON.parse(new TextDecoder().decode(buffer.subarray(0,length)));}catch{return json({error:"invalid_json"},400);}
+   if(b?.kind==="organize"){
+    const allowed=["kind","p_name_en","p_name_es","p_slug","p_category","p_collection","p_items","p_pack_price"];
+    const validText=(v,max)=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=max;
+    const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+    if(Object.keys(b).some(k=>!allowed.includes(k))||!validText(b.p_name_en,80)||!validText(b.p_name_es,80)||typeof b.p_slug!=="string"||! /^[a-z0-9][a-z0-9-]{0,59}$/.test(b.p_slug)||!validText(b.p_category,160)||typeof b.p_collection!=="string"||(!["__new","__keep"].includes(b.p_collection)&&!uuid.test(b.p_collection))||!Array.isArray(b.p_items)||b.p_items.length<1||b.p_items.length>100||b.p_items.some(x=>!x||typeof x!=="object"||Array.isArray(x)||Object.keys(x).length!==2||!validText(x.public_id,200)||!validText(x.title,180))||new Set(b.p_items.map(x=>x.public_id)).size!==b.p_items.length||(b.p_pack_price!==null&&(!Number.isInteger(b.p_pack_price)||b.p_pack_price<50||b.p_pack_price>1000000||b.p_items.length<2)))return json({error:"invalid_organization"},400);
+    const q=queryFactory(env);let result;
+    try{result=await q("select public.pp_studio_organize_neon($1::uuid,$2::text,$3::text,$4::text,$5::text,$6::text,$7::jsonb,$8::integer) as data",[subject,b.p_name_en,b.p_name_es,b.p_slug,b.p_category,b.p_collection,JSON.stringify(b.p_items),b.p_pack_price]);}
+    catch(e){if(e?.code==="P0001"||e?.code==="22023"||e?.code==="22P02")return json({error:"invalid_organization"},400);throw e;}
+    const value=result.rows?.[0]?.data,data=typeof value==="string"?JSON.parse(value):value;
+    if(data?.ok!==true||data.updated!==b.p_items.length||data.pack_slug!==(b.p_pack_price===null?null:b.p_slug)||(b.p_collection==="__keep"?data.collection_id!==null:!uuid.test(data.collection_id||"")||(b.p_collection!=="__new"&&data.collection_id!==b.p_collection)))return json({error:"write_unverified"},503);
+    return json(data);
+   }
    if(b?.kind==="commercial_metadata"){
     const plain=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
     const fields=["title","category"];
