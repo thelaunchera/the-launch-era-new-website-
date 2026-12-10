@@ -1,6 +1,7 @@
 import {authenticatedAdmin} from "./studio-neon-admin-auth.mjs";
 import {registerStudioSticker,createPopPeelNeonQuery} from "./neon.mjs";
 import {handleStudioPricing} from "./studio-pricing.mjs";
+import {handleStudioCommerceAdmin} from "./studio-commerce-admin.mjs";
 import {handleStudioPricingAuth} from "./studio-pricing-auth-relay.mjs";
 import {handlePopPeelCommerce,handlePopPeelLiveWebhook} from './commerce-routes.mjs';
 import { handleBusinessSurprise } from './business-surprise-routes.mjs';
@@ -409,6 +410,7 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  if(url.pathname==='/surprise/claim')return handleBusinessSurprise(request,env);
  const pricingAuth=await handleStudioPricingAuth(request,env);if(pricingAuth)return pricingAuth;
  const studioPricing=await handleStudioPricing(request,env);if(studioPricing)return studioPricing;
+ const studioCommerceAdmin=await handleStudioCommerceAdmin(request,env);if(studioCommerceAdmin)return studioCommerceAdmin;
  const studioUpload=await handleStudioStickerUpload(request,env);if(studioUpload)return studioUpload;
  const studioOriginal=await handleStudioPrivateOriginal(request,env);if(studioOriginal)return studioOriginal;
  const studioLibrary=await handleStudioLibrary(request,env);if(studioLibrary)return studioLibrary;
