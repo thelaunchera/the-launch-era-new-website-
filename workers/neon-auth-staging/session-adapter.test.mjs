@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {createSessionAdapter,ownsResource} from "./session-adapter.mjs";
+const a="11111111-1111-4111-8111-111111111111",b="22222222-2222-4222-8222-222222222222";
+const origin="https://staging.example.com";
+const request=(o=origin,c="session=fixture")=>new Request(origin,{headers:{Origin:o,Cookie:c}});
+const adapter=(data,status=200)=>createSessionAdapter({authBase:"https://auth.example.com/api/auth",origin,fetcher:async()=>new Response(JSON.stringify(data),{status})});
+const fixture=id=>({user:{id},session:{userId:id,expiresAt:new Date(Date.now()+60000).toISOString()}});
+const sa=await adapter(fixture(a)).validate(request()),sb=await adapter(fixture(b)).validate(request());
+assert(ownsResource(sa,{ownerId:a}));assert(ownsResource(sb,{ownerId:b}));
+assert(!ownsResource(sa,{ownerId:b}));assert(!ownsResource(sb,{ownerId:a}));
+assert.equal(await adapter(fixture(a)).validate(request("https://other.example.com")),null);
+assert.equal(await adapter(fixture(a)).validate(request(origin,"")),null);
+assert.equal(await adapter(fixture(a),401).validate(request()),null);
+assert.equal(await adapter({...fixture(a),session:{...fixture(a).session,userId:b}}).validate(request()),null);
+assert.equal(await adapter({...fixture(a),session:{...fixture(a).session,expiresAt:"2000-01-01"}}).validate(request()),null);
+console.log("9 staging session and ownership assertions passed");
