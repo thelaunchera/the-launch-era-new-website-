@@ -302,3 +302,19 @@ test("Integration snapshots preserve #1029 aggregate-only brand-scoped contract"
   res=await get("",{...config,queryFactory:()=>async()=>({rows:[{data:invalid}]})});assert.equal(res.status,503);
  }
 });
+
+
+test("Storage inventory uses existing ledger, read-only R2 access and admin gate",async()=>{
+ const subject="12345678-1234-4234-8234-123456789abc",jwt="x."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".x";
+ const data={inventory:[{bucket:"pop-peel-originals",total:2,verified:2,pending:0,copied:0,failed:0,verified_bytes:20000}],events:[],event_count:0,latest_event:null};
+ let calls=0,lists=0;
+ const env={PP_NEON_TARGET:"production",PP_STUDIO_PRICING_ENABLED:"true",ASSETS:{async list(p){lists++;assert.deepEqual(p,{limit:1});return {objects:[]};}}};
+ const opts={authorize:async()=>true,queryFactory:()=>async(sql,args)=>{calls++;assert.match(sql,/pp_studio_storage_read/);assert.deepEqual(args,[subject]);return {rows:[{data}]};}};
+ const url="https://downloads.thelaunchera.com/studio/api/v1/library?kind=storage_read",headers={Origin:"https://thelaunchera.com",Authorization:"Bearer "+jwt};
+ const get=(suffix="",e=env,o=opts,h=headers)=>handleStudioLibrary(new Request(url+suffix,{headers:h}),e,o);
+ let res=await get();assert.equal(res.status,200);assert.deepEqual(await res.json(),{...data,r2_readable:true});
+ assert.equal((await get("&offset=1")).status,400);assert.equal((await get("",env,{...opts,authorize:async()=>false})).status,403);assert.equal((await get("",env,opts,{...headers,Origin:"https://untrusted.example"})).status,403);assert.equal((await get("",{...env,PP_NEON_TARGET:"preproduction"})).status,503);
+ assert.equal(calls,1);assert.equal(lists,1);
+ res=await get("",{...env,ASSETS:{async list(){throw Error("unavailable");}}});assert.equal(res.status,200);assert.equal((await res.json()).r2_readable,false);
+ res=await get("",env,{...opts,queryFactory:()=>async()=>({rows:[{data:{...data,inventory:[{...data.inventory[0],bucket:"other-project"}]}}]})});assert.equal(res.status,503);
+});
