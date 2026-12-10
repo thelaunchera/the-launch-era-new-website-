@@ -139,13 +139,30 @@ async function verifiedHistoricalCard(result,env,headers){
   return new Response(bytes,{status:200,headers:h});
 }
 
+async function cardDelivery(request,env,query,headers,url){
+  if(!liveCheckoutReady(env)||env.PP_CARD_HISTORICAL_DELIVERY_ENABLED!=="true")
+    return json({error:"delivery_unavailable"},503,headers);
+  const bearer=request.headers.get("Authorization")?.replace(/^Bearer /,"")||"";
+  const keys=url.searchParams.getAll("card_key"),key=keys[0];
+  const buyer=keys.length===1&&key.length>0&&key.length<=200&&tokenPattern.test(bearer);
+  const recipient=keys.length===0&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(bearer);
+  if(!buyer&&!recipient)return json({error:"authorization_required"},401,headers);
+  const result=await query("select public.pp_card_delivery_read($1::uuid,$2::text,$3::text) as delivery",
+    buyer?[null,bearer,key]:[bearer,null,null]);
+  const delivery=parseRow(result.rows?.[0],"delivery");
+  if(!delivery)return json({error:"not_found"},404,headers);
+  if(delivery.unavailable)return json({error:"card_unavailable"},403,headers);
+  if(delivery.has_extras)return json({error:"card_customization_unavailable"},409,headers);
+  return json({card:delivery.card,...(buyer?{share_id:delivery.share_id}:{})},200,headers);
+}
+
 // Return null for unrelated R2 paths. No path reaches this router in Preview mode.
 export async function handlePopPeelCommerce(request,env){
   const url=new URL(request.url),path=url.pathname;
   const isCatalog=path.startsWith("/commerce/catalog/");
   const isCommerce=isCatalog||new Set(["/commerce/status","/commerce/card-prices","/commerce/planner-prices",
     "/commerce/game-prices","/commerce/discount-quote","/commerce/checkout","/commerce/free-checkout",
-    "/commerce/library","/commerce/asset","/commerce/card-original","/commerce/shared-card-original"]).has(path);
+    "/commerce/library","/commerce/asset","/commerce/card-original","/commerce/shared-card-original","/commerce/card-delivery"]).has(path);
   if(!isCommerce)return null;
   const headers=cors(request);
   const origin=request.headers.get("Origin");
@@ -177,6 +194,7 @@ export async function handlePopPeelCommerce(request,env){
       if(!Array.isArray(page))throw Error("Invalid catalog");
       return json(page,200,headers);
     }
+    if(path==="/commerce/card-delivery")return await cardDelivery(request,env,query,headers,url);
     if(path==="/commerce/shared-card-original")return await sharedHistoricalCardAsset(request,env,query,headers);
     if(path==="/commerce/card-original")return await historicalCardAsset(request,env,query,headers,url);
     if(path==="/commerce/library"||path==="/commerce/asset")
