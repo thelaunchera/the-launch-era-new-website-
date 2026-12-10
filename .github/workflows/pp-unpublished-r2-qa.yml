@@ -1,0 +1,27 @@
+name: Pop Peel unpublished R2 isolated QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/qa-pp-unpublished-r2*'
+      - 'scripts/pp-scan-r2-candidate-hashes.mjs'
+      - 'workers/pop-peel-downloads/neon.test.mjs'
+      - 'workers/pop-peel-downloads/neon.mjs'
+      - 'docs/pop-peel/commerce-r2/20261209-physical-audit.sql'
+      - '.github/workflows/pp-unpublished-r2-qa.yml'
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/qa-pp-unpublished-r2-live.mjs
+      - run: node --test scripts/qa-pp-unpublished-r2.test.mjs
+      - run: npm install --prefix workers/pop-peel-downloads --ignore-scripts --no-audit --no-fund
+      - run: node --check scripts/pp-scan-r2-candidate-hashes.mjs
+      - run: node --test workers/pop-peel-downloads/neon.test.mjs
+      - run: node scripts/qa-route-integrity.mjs --static

@@ -4,6 +4,13 @@
 - Neon production: `public.pp_studio_commerce_read(uuid,text,integer,integer,text,text,uuid)`, grant only `pp_worker`, returns orders/free-vs-paid confirmation, product summaries, Resend provider receipt status, customer purchase summaries. Read-only and owner-only.
 - Deployment boundary: SQL RPC installed in Neon production and read verified with free 10-sticker order and historical paid order; Worker/frontend only on PR #1040, NOT merged into main or production. Do not claim live Studio UI until QA, merge and browser verification.
 
+## 2026-12-10 — Pop & Peel guarded one-use free sticker checkout
+- Canonical store: https://thelaunchera.com/pop-and-peel/; inline cart UI shows email field only for a validated BUILDTEST100 zero-total quote.
+- Existing Worker pop-peel-downloads: POST https://downloads.thelaunchera.com/commerce/free-checkout (approved Origin only, gated PP_FREE_CHECKOUT_ENABLED, stickers only, one-to-ten individuals, no packs/cards/planners/games, no Stripe).
+- Server-only Neon pp_free_checkout_redeem atomically validates verified originals and one-use promotion, issues private library HMAC authorization; POST returns the original private library URL https://thelaunchera.com/pop-and-peel/download/?lang=en#<private-token> and email delivery state. Token MUST NEVER appear in logs or telemetry.
+- Existing GET /commerce/library and GET /commerce/asset use the same private R2 token path with free entitlement checks, paid entitlements unchanged. Resend accepts idempotent free confirmation and pp_finish_verified_live_delivery persists its receipt; pending delivery can be retried for the same checkout_request_id.
+- Activation and release gate: require matching schema and Worker code, green commerce/Worker QA, actual Cloudflare version activation and HTTP status free_checkout_enabled=true; no autonomous redemptions, real charges or email testing. Separately validate user-run one-use free order; Worker code deployed with PP_FREE_CHECKOUT_ENABLED=false until activation.
+
 ## 2026-12-08 — Replace brittle shared Preview probe secret with GitHub OIDC (PR #1007)
 - Root cause: Worker rejects the static bearer probe token with HTTP 403 even though Cloudflare token and Preview metadata are valid; GitHub secret and Preview binding can drift and Preview secret management API is not reliably accessible.
 - Durable change: `/internal/stripe-test-readiness` authenticates GitHub Actions OIDC JWT, verifies RS256 signature against GitHub's published JWKS and pins issuer, audience, repository, branch and workflow path. GitHub workflow requests OIDC token with `id-token: write`; no shared `PP_NEON_PROBE_TOKEN` copy or Preview secret update is required for this diagnostic.

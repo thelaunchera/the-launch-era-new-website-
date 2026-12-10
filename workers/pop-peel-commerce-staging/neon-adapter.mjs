@@ -44,6 +44,15 @@ export function createNeonAdapter(query) {
       const result=await query("select public."+fn+"($1::uuid,$2::text[],$3::text[],$4::jsonb,$5::text[],$6::integer,$7::text[],$8::text,$9::boolean) as quote",[...args,s.games??[],s.promo_code??"",s.wedding_bundle===true]);
       const v=result.rows[0]?.quote;return typeof v==="string"?JSON.parse(v):v;
     },
+    async redeemFree(s) {
+      const r=await query("select public.pp_free_checkout_redeem($1::uuid,$2::text[],$3::integer,$4::text,$5::text,$6::text) as result",
+        [s.request_id,s.singles,s.expected_total,s.promo_code,s.email,s.locale]);
+      const v=r.rows[0]?.result;return typeof v==="string"?JSON.parse(v):v;
+    },
+    async freeDeliveryFailed(order_id) {
+      const r=await query("select public.pp_free_checkout_delivery_failed($1::uuid) as result",[order_id]);
+      return [true,"true","t"].includes(r.rows[0]?.result);
+    },
     async persist({order_id,request_id,stripe_session_id,total_cents,currency,live}) {
       if (typeof live!=="boolean" || !(live?/^cs_live_[A-Za-z0-9]+$/:/^cs_test_[A-Za-z0-9]+$/).test(stripe_session_id || "")) throw Error("Wrong Stripe mode");
       const result=await query("select public.pp_bind_stripe_session($1::uuid,$2::uuid,$3::text,$4::integer,$5::text,$6::boolean) as bound",[order_id,request_id,stripe_session_id,total_cents,currency,live]);

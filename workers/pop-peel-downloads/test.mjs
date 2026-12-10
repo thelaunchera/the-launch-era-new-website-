@@ -1,3 +1,4 @@
+import "./commerce-routes.test.mjs";
 import './business-surprise.test.mjs';
 import "./neon.test.mjs";
 import "./studio-commerce-admin.test.mjs";

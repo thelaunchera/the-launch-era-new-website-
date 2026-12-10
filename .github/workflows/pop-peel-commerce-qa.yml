@@ -12,6 +12,7 @@ on:
       - 'scripts/qa-pop-peel-growth-system.mjs'
       - 'scripts/qa-pop-peel-request-confirmations.mjs'
       - 'scripts/qa-pop-peel-shared-commerce.mjs'
+      - 'scripts/qa-pop-peel-free-checkout.mjs'
       - 'scripts/qa-pop-peel-print-layouts.mjs'
       - 'scripts/qa-private-christmas-games.mjs'
       - '.github/workflows/**'
@@ -27,6 +28,7 @@ on:
       - 'scripts/qa-pop-peel-growth-system.mjs'
       - 'scripts/qa-pop-peel-request-confirmations.mjs'
       - 'scripts/qa-pop-peel-shared-commerce.mjs'
+      - 'scripts/qa-pop-peel-free-checkout.mjs'
       - 'scripts/qa-pop-peel-print-layouts.mjs'
       - 'scripts/qa-private-christmas-games.mjs'
       - '.github/workflows/**'
@@ -55,6 +57,7 @@ jobs:
           node scripts/qa-route-integrity.mjs --static
           node --check public/pop-and-peel/analytics.js
           node scripts/qa-pop-peel-shared-commerce.mjs
+          node scripts/qa-pop-peel-free-checkout.mjs
           node scripts/qa-pop-peel-growth-system.mjs
           node scripts/qa-private-christmas-games.mjs
 
