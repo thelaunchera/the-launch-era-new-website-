@@ -267,6 +267,14 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    const reader=request.body.getReader(),buffer=new Uint8Array(262144);let length=0;
    try{while(true){const {done,value}=await reader.read();if(done)break;if(length+value.byteLength>buffer.length){await reader.cancel();return json({error:"body_too_large"},413);}buffer.set(value,length);length+=value.byteLength;}}finally{reader.releaseLock();}
    let b;try{b=JSON.parse(new TextDecoder().decode(buffer.subarray(0,length)));}catch{return json({error:"invalid_json"},400);}
+   if(b?.kind==="notifications_mark_read"){
+    if(Object.keys(b).length!==2||!Object.hasOwn(b,"id")||(b.id!==null&&(typeof b.id!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.id))))return json({error:"invalid_values"},400);
+    const q=queryFactory(env),r=await q("select public.pp_studio_notifications_mark_read($1::uuid,$2::uuid) as data",[subject,b.id]);
+    const raw=r.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw;
+    if(data?.ok===false&&data.reason==="not_found")return json({error:"not_found"},404);
+    if(data?.ok!==true||(data.id===null?b.id!==null:typeof data.id!=="string"||data.id.toLowerCase()!==b.id?.toLowerCase())||!Number.isSafeInteger(data.updated)||data.updated<0||(b.id!==null&&data.updated>1)||!Number.isSafeInteger(data.unread)||data.unread<0)return json({error:"write_unverified"},503);
+    return json(data);
+   }
    if(b?.kind==="pack_write"){
     const plain=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
     const slug=/^[a-z0-9][a-z0-9_-]{0,139}$/;
