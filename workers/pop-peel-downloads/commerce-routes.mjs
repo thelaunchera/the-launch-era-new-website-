@@ -37,6 +37,7 @@ export function liveCheckoutReady(env){
 }
 // Never charge for cards, planners or games before their private library and entitlement migration is complete.
 function mixedDeliveryReady(env){return env?.PP_DELIVERY_MIXED_READY==="true";}
+function freeCheckoutReady(env){return liveCheckoutReady(env)&&env?.PP_FREE_CHECKOUT_ENABLED==="true";}
 function validatedQuery(env){
   if(!isProduction(env))throw Error("Cross-environment commerce disabled");
   return createPopPeelNeonQuery(env);
@@ -59,6 +60,23 @@ async function resendPaidOrder(env,{order_id,to,locale,html}){
   if(!result.ok)throw Error("Resend unavailable");
   const receipt=await result.json();
   if(!/^[A-Za-z0-9_-]{8,128}$/.test(receipt?.id||""))throw Error("Invalid delivery receipt");
+  return receipt.id;
+}
+async function resendFreeOrder(env,order){
+  const doc=JSON.parse(order.email_payload||"null");
+  if(!freeCheckoutReady(env)||!doc||doc.from!=="Pop & Peel Studio <hello@thelaunchera.com>"||
+    !Array.isArray(doc.to)||doc.to.length!==1||doc.to[0]!==order.email||
+    typeof doc.html!=="string"||!doc.html.startsWith("<!doctype html>")||
+    doc.html.length>150000||typeof doc.subject!=="string"||doc.subject.length>160)throw Error("Unsafe free delivery");
+  const response=await fetch(new Request("https://api.resend.com/emails",{
+    method:"POST",redirect:"manual",headers:{
+      "Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json",
+      "Idempotency-Key":"pop-peel-free/"+order.order_id
+    },body:JSON.stringify({from:doc.from,to:doc.to,subject:doc.subject,html:doc.html,text:doc.text,reply_to:"hello@thelaunchera.com"})
+  }));
+  if(!response.ok)throw Error("Free delivery provider unavailable");
+  const receipt=await response.json();
+  if(!/^[A-Za-z0-9_-]{8,128}$/.test(receipt?.id||""))throw Error("Invalid free delivery receipt");
   return receipt.id;
 }
 export async function handlePopPeelLiveWebhook(request,env){
@@ -97,7 +115,7 @@ export async function handlePopPeelCommerce(request,env){
   const url=new URL(request.url),path=url.pathname;
   const isCatalog=path.startsWith("/commerce/catalog/");
   const isCommerce=isCatalog||new Set(["/commerce/status","/commerce/card-prices","/commerce/planner-prices",
-    "/commerce/game-prices","/commerce/discount-quote","/commerce/checkout",
+    "/commerce/game-prices","/commerce/discount-quote","/commerce/checkout","/commerce/free-checkout",
     "/commerce/library","/commerce/asset"]).has(path);
   if(!isCommerce)return null;
   const headers=cors(request);
@@ -109,10 +127,11 @@ export async function handlePopPeelCommerce(request,env){
       return json({error:"cors_denied"},403,headers);
     return new Response(null,{status:204,headers});
   }
-  const post=path==="/commerce/checkout"||path==="/commerce/discount-quote";
+  const post=path==="/commerce/checkout"||path==="/commerce/free-checkout"||path==="/commerce/discount-quote";
   if(request.method!==(post?"POST":"GET"))return json({error:"method_not_allowed"},405,headers);
   if(post&&!ORIGINS.has(origin))return json({error:"origin_denied"},403,headers);
   if(path==="/commerce/checkout"&&!liveCheckoutReady(env))return json({error:"checkout_unavailable"},503,headers);
+  if(path==="/commerce/free-checkout"&&!freeCheckoutReady(env))return json({error:"free_checkout_unavailable"},503,headers);
   if((isCatalog||path.startsWith("/commerce/")&&!["/commerce/status"].includes(path))&&!catalogReady(env))
     return json({error:"commerce_unavailable"},503,headers);
   let phase="connection_configuration";
@@ -131,11 +150,53 @@ export async function handlePopPeelCommerce(request,env){
     }
     if(path==="/commerce/library"||path==="/commerce/asset")
       return await paidLibrary(request,env,adapter,headers,url);
+    if(path==="/commerce/free-checkout"){
+      const raw=await request.text();
+      if(raw.length>8192)return json({error:"request_too_large"},413,headers);
+      let s;
+      try{s=JSON.parse(raw);}catch{return json({error:"invalid_selection"},400,headers);}
+      if(!s||typeof s!=="object"||s.promo_code!=="BUILDTEST100"||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s.request_id||"")||
+        !Array.isArray(s.singles)||s.singles.length<1||s.singles.length>10||
+        s.singles.some(id=>typeof id!=="string"||!/^[a-z0-9][a-z0-9_-]{0,159}$/.test(id))||
+        !Array.isArray(s.packs)||s.packs.length!==0||
+        ["cards","planners","games","auto_gifts"].some(k=>s[k]!==undefined&&(!Array.isArray(s[k])||s[k].length!==0))||
+        s.wedding_bundle===true||
+        !Number.isSafeInteger(s.expected_total)||s.expected_total<89||s.expected_total>100000||
+        typeof s.email!=="string"||s.email.length>254||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email)||!["en","es"].includes(s.locale))
+        return json({error:"invalid_free_selection"},400,headers);
+      if(env.PP_CHECKOUT_RATE_LIMIT &&
+        !(await env.PP_CHECKOUT_RATE_LIMIT.limit({key:request.headers.get("CF-Connecting-IP")||"unknown"})).success)
+        return json({error:"rate_limited"},429,headers);
+      let order;
+      try{order=await adapter.redeemFree(s);}
+      catch{return json({error:"free_code_unavailable_or_quote_changed"},409,headers);}
+      if(order?.status!=="ready"||!/^[A-Za-z0-9_-]{43}$/.test(order.token||""))
+        return json({error:"free_checkout_unavailable"},503,headers);
+      let emailSent=order.email_status==="sent";
+      if(order.send===true){
+        try{
+          const message=await resendFreeOrder(env,order);
+          if(!await adapter.finish({order_id:order.order_id,message_id:message}))
+            throw Error("Free delivery receipt not committed");
+          emailSent=true;
+        }catch(error){
+          console.error("pp_free_delivery_pending");
+          try{await adapter.freeDeliveryFailed(order.order_id);}catch{}
+        }
+      }
+      const locale=order.locale==="es"?"es":"en";
+      return json({status:"ready",order_id:order.order_id,total_cents:0,
+        email_sent:emailSent,email_status:emailSent?"sent":"pending",
+        url:"https://thelaunchera.com/pop-and-peel/download/?lang="+locale+"#"+order.token},200,headers);
+    }
     if(path==="/commerce/checkout"){
       if(!mixedDeliveryReady(env)){
         let requestSelection;
         try{requestSelection=await request.clone().json();}catch{return json({error:"invalid_selection"},400,headers);}
         if(!requestSelection || typeof requestSelection!=="object" ||
+            String(requestSelection.promo_code||"").toUpperCase()==="BUILDTEST100" ||
             ["cards","planners","games","auto_gifts"].some(k=>Array.isArray(requestSelection[k])&&requestSelection[k].length>0) ||
             requestSelection.wedding_bundle===true)
           return json({error:"mixed_product_delivery_unavailable"},503,headers);
@@ -162,6 +223,7 @@ export async function handlePopPeelCommerce(request,env){
     if(!snapshot||typeof snapshot!=="object")throw Error("Invalid commerce snapshot");
     if(path==="/commerce/status")return json({...(snapshot.status||{}),
       checkout_enabled:liveCheckoutReady(env)&&snapshot.status?.checkout_enabled===true,
+      free_checkout_enabled:freeCheckoutReady(env)&&snapshot.status?.checkout_enabled===true,
       catalog_enabled:catalogReady(env)},200,headers);
     const mapping={"/commerce/card-prices":"card_prices",
       "/commerce/planner-prices":"planner_prices","/commerce/game-prices":"game_prices"};
