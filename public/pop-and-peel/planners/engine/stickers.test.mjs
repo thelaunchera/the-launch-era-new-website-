@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {sampleStickers,createSticker,moveSticker,rotateSticker,scaleSticker} from './everyday-review/stickers.mjs';
+assert.equal(sampleStickers.length,15);
+assert.equal(new Set(sampleStickers.map(x=>x.id)).size,15);
+const e=createSticker('demo-focus','test');
+assert.throws(()=>createSticker('private-asset','test'));
+assert.deepEqual(moveSticker(e,100,-100,100,100),{...e,x:1,y:0});
+assert.equal(rotateSticker({...e,rotation:170},15).rotation,-175);
+assert.equal(scaleSticker(e,100).scale,4);
+assert.equal(scaleSticker(e,-100).scale,.1);
+assert.equal(e.x,.5);
+console.log('Sticker model checks passed');
