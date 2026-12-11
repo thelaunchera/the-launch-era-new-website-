@@ -29,7 +29,7 @@ await page.goto(origin+'/creative-review/index.html');await page.getByRole('head
 assert.equal(await page.locator('#covers button').count(),6);
 await page.getByRole('button',{name:'Gingham',exact:true}).click();await page.locator('#theme').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
 const go=n=>page.locator('#nav').getByRole('button',{name:n,exact:true}).click();
-await page.getByLabel('Post title',{exact:true}).fill('Sample post');await page.getByLabel('Channel',{exact:true}).selectOption('pinterest');await page.getByLabel('Status',{exact:true}).selectOption('planned');
+await page.getByLabel('Post title',{exact:true}).fill('Sample post');assert.equal(await page.getByRole('combobox',{name:'Channel',exact:true}).count(),1);await page.getByLabel('Channel',{exact:true}).selectOption('pinterest');assert.equal(await page.getByRole('combobox',{name:'Channel',exact:true}).inputValue(),'pinterest');assert.equal(await page.getByRole('combobox',{name:'Status',exact:true}).count(),1);await page.getByLabel('Status',{exact:true}).selectOption('planned');
 assert.equal(await page.locator('#calendar .has-content').count(),1);assert.match(await page.locator('#monthEntries').innerText(),/Sample post/);
 await page.getByLabel('Next day',{exact:true}).click();assert.equal(await page.getByLabel('Post title',{exact:true}).inputValue(),'');
 await page.getByLabel('Previous day',{exact:true}).click();assert.equal(await page.getByLabel('Post title',{exact:true}).inputValue(),'Sample post');
