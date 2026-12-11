@@ -1,3 +1,4 @@
+import './planner-owned-stickers.test.mjs';
 import "./private-mixed-library.test.mjs";
 import "./private-quest-rewards.test.mjs";
 import "./private-game-asset.test.mjs";
@@ -428,4 +429,21 @@ test("planner download route reaches the actual Worker dispatcher before generic
  assert.equal(bad.status,404);assert.equal(bad.headers.get("Access-Control-Allow-Origin"),null);
  const unknown=await worker.fetch(new Request(url,{headers:{Origin:origin,Authorization:"Bearer "+"X".repeat(43)}}),e);
  assert.equal(unknown.status,503);assert.deepEqual(await unknown.json(),{error:"unavailable"});
+});
+
+test("included planner dispatch remains dormant and rejects invalid or missing purchase proof",async()=>{
+ const paths=['included-stickers','included-sticker-image'],origin='https://thelaunchera.com';let touches=0;
+ const disabled={PP_NEON_TARGET:'production',ASSETS:{head:async()=>{touches++;throw Error('unexpected read')},get:async()=>{touches++;throw Error('unexpected read')}}};
+ const enabled={...disabled,PP_PLANNER_ENGINE_ENABLED:'true',PP_PLANNER_INCLUDED_STICKERS_ENABLED:'true'};
+ for(const path of paths){
+  const url='https://downloads.thelaunchera.com/commerce/planner-engine/'+path;
+  const body={edition:'everyday',version:'2027.1',...(path.endsWith('-image')?{asset_id:'planner-2027-everyday-01'}:{})};
+  const make=(extra={},payload=body)=>new Request(url,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...extra},body:JSON.stringify(payload)});
+  const off=await worker.fetch(make(),disabled);assert.equal(off.status,503);assert.deepEqual(await off.json(),{error:'unavailable'});
+  const anon=await worker.fetch(make(),enabled);assert.equal(anon.status,401);
+  const invalid=await worker.fetch(make({Authorization:'Bearer '+ 'Q'.repeat(43)},{...body,edition:'wedding'}),enabled);assert.equal(invalid.status,400);
+  const denied=await worker.fetch(make({Origin:'https://untrusted.example'}),enabled);assert.equal(denied.status,404);
+  const pre=await worker.fetch(new Request(url,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization, content-type'}}),disabled);assert.equal(pre.status,204);assert.equal(pre.headers.get('Access-Control-Allow-Origin'),origin);
+ }
+ assert.equal(touches,0);
 });
