@@ -1,3 +1,4 @@
+import {readCardDecorations} from "./private-card-decor.mjs";
 // Server-only reader. No signed URLs, R2 keys, draft references or raw settings reach the browser.
 const uuid="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const audioTypes=new Set(["audio/mp4","audio/webm","audio/mpeg","audio/ogg","audio/wav"]);
@@ -43,13 +44,13 @@ export async function readCardPersonalization({env,query,params,card}){
  if(m?.kind!=="personalized"||!m.settings||!m.media)throw Error("Personalization unavailable");
  const s=object(m.settings),assets=object(m.media),custom=card.id==="vintage-new-personal-cover";
  if(custom!==!!assets.cover||Object.keys(assets).some(k=>!["photo","audio","cover"].includes(k)))throw Error("Invalid private cover");
- // Decorations need their own verified derivatives. Never silently omit purchased decorations.
- if(s.stickers!==undefined&&(!Array.isArray(s.stickers)||s.stickers.length))throw Error("Decoration migration pending");
+ if(s.frontOnly===true&&s.stickers!==undefined&&(!Array.isArray(s.stickers)||s.stickers.length))throw Error("Invalid front-only decorations");
+ const stickers=await readCardDecorations({env,query,params,stickers:s.stickers});
  if(s.frontOnly===true&&(assets.audio||assets.photo))throw Error("Invalid front-only personalization");
  const [cover,photo,audio]=await Promise.all([mediaData(env.ASSETS,assets.cover,"cover"),mediaData(env.ASSETS,assets.photo,"photo"),mediaData(env.ASSETS,assets.audio,"audio")]);
  const artwork=custom?{art_jpeg:cover}:{};
  const frontText=front(s.frontText);
  if(s.frontOnly===true)return {...artwork,extras:{frontText}};
  const atelierDesign=typeof s.atelierDesign==="string"&&s.atelierDesign.length<=80&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s.atelierDesign)&&!["catalog","classic"].includes(s.atelierDesign)?s.atelierDesign:"";
- return {...artwork,extras:{frontText,atelierDesign,font:pick(s.font,fonts,""),color:color(s.color,""),audioKind:s.audioKind==="music"?"music":"voice",reveal:pick(s.reveal,["velvet","petal","golden","gift"],"velvet"),curtain:pick(s.curtain,["rose","burgundy","ivory","blue","emerald","gold","lavender"],"rose"),intro:str(s.intro,120),back:back(s.back,photo),stickers:[],audioData:audio,audioUrl:audio}};
+ return {...artwork,extras:{frontText,atelierDesign,font:pick(s.font,fonts,""),color:color(s.color,""),audioKind:s.audioKind==="music"?"music":"voice",reveal:pick(s.reveal,["velvet","petal","golden","gift"],"velvet"),curtain:pick(s.curtain,["rose","burgundy","ivory","blue","emerald","gold","lavender"],"rose"),intro:str(s.intro,120),back:back(s.back,photo),stickers,audioData:audio,audioUrl:audio}};
 }
