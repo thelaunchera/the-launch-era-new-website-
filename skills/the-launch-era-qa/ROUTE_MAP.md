@@ -1,3 +1,6 @@
+## 2026-12-11 — Private game player preparation (candidate)
+- Shared `public/play/shared/private-game-client.mjs` prepares all four owned game documents via authenticated Worker GET, preserving the existing premium Christmas presentation and preloading verified scenes and Quest reward PNGs as local data. No purchase token appears in HTML or asset URLs. Quest retains its original storage keys and requests return to library through a parent-frame event. Existing player pages, legacy tickets, game feature flag and library remain unchanged until safe frame integration and browser QA.
+
 ## 2026-12-11 — Physical Quest reward audit (candidate)
 - Existing authenticated production readiness route adds `scope=quest-rewards&offset=0`, using the same fixed-manifest game auditor for the twelve original PNGs. No keys or image bytes returned; no public access, writes, or new infrastructure. Production release requires all twelve byte counts, MIME, ETag, PNG signature and SHA-256 checks to pass. Game delivery remains disabled.
 
