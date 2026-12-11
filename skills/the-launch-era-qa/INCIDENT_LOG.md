@@ -2443,3 +2443,6 @@ Production Neon read-only audit: 1186 eligible stickers; 963 catalog and 223 rec
 - Owner iPhone screenshot and main source confirmed two additional required preview file inputs. The existing Worker requires four verified objects, not four manually selected files.
 - Fix: derive JPEGs in the browser from the unchanged EN/ES originals, preserve aspect ratio, white background for transparency, enforce the existing 10,000–1,048,576 byte preview bounds, submit the same multipart fields, and fail closed on encoding errors. No change to Worker, Neon, pricing or previous orders.
 - Local mocked-canvas helper test passed sizing, quality retry, input rejection and URL cleanup. Full route integrity, actual browser image encoding, authenticated R2/Neon draft and publish QA and production deployment remain pending. No customer data written.
+
+## 2026-12-10 — Natalia planner audio authorization migration (candidate)
+- Neon production authorization function installed from #1056; worker-only grant, unknown token denied. Existing R2 bytes pinned to #1055 readback baseline. Candidate Worker validates token, entitlement, exact key, stable ETag, MIME, length, MP3 signature and SHA-256 before streaming; no source comparison to ElevenLabs, no new copies or customer data changes. Pending CI, production endpoint verification and client playback cutover.
