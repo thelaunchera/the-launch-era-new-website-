@@ -2193,3 +2193,6 @@ The four full planner entry pages load the versioned planner-access.js. For buye
 
 ## 2026-12-11 — Studio illustrated planner originals (candidate)
 - `/pop-peel-studio/` → Planners y juegos → Stickers ilustrados 2027 opens the existing `/pop-and-peel/planners/engine/illustrated-import/?embedded=1` admin panel before legacy secondary connection. Existing verified Neon session and admin-only Worker `/studio/api/v1/sticker-upload` remain mandatory for writes. Exact 127-PNG ZIP required, `commercial=false`. No buyer/shop publication or prior version changes. Live deployment and actual authorized transfer pending.
+
+## 2026-12-11 — Mixed buyer library (candidate; activation pending)
+- Existing `/pop-and-peel/download/` reads `/commerce/mixed-library` with a bearer credential; legacy only for historical signed tickets or explicit `legacy_required`. Modern paid game entries use the four existing `/play/` pages with a purchase fragment. Quest rewards have a separate download section using `/commerce/game-rewards`. No new public route; game and mixed-library flags remain disabled until controlled production certification.
