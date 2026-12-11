@@ -60,6 +60,8 @@ jobs:
           node scripts/qa-pop-peel-free-checkout.mjs
           node scripts/qa-pop-peel-growth-system.mjs
           node scripts/qa-private-christmas-games.mjs
+          node --test scripts/qa-pp-buyer-planner-buttons.test.mjs
+          node scripts/qa-pp-commerce-inline-syntax.mjs
 
       - name: Verify printable card paper sizes and PDF structure
         run: node scripts/qa-pop-peel-print-layouts.mjs
