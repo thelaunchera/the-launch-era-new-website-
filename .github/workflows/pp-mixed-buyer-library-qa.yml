@@ -6,6 +6,7 @@ on:
       - 'scripts/qa-pp-mixed-library*.mjs'
       - 'workers/pop-peel-downloads/private-card-personalization*.mjs'
       - 'workers/pop-peel-downloads/private-card-decor*.mjs'
+      - 'workers/pop-peel-downloads/private-card-stage*.mjs'
       - 'workers/pop-peel-downloads/commerce-routes.mjs'
       - '.github/workflows/pp-mixed-buyer-library-qa.yml'
 permissions:
@@ -20,7 +21,7 @@ jobs:
           node-version: 22
       - name: Install existing pinned Worker PNG dependency
         run: npm install --prefix workers/pop-peel-downloads --no-save --package-lock=false --ignore-scripts --no-audit --no-fund pngjs@7.0.0
-      - run: node --test scripts/qa-pp-mixed-library-client.test.mjs workers/pop-peel-downloads/private-card-personalization.test.mjs workers/pop-peel-downloads/private-card-decor.test.mjs
+      - run: node --test scripts/qa-pp-mixed-library-client.test.mjs workers/pop-peel-downloads/private-card-personalization.test.mjs workers/pop-peel-downloads/private-card-decor.test.mjs workers/pop-peel-downloads/private-card-stage.test.mjs
       - run: node --check workers/pop-peel-downloads/commerce-routes.mjs
       - name: Check buyer inline script syntax
         run: |
