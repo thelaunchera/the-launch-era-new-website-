@@ -1,0 +1,25 @@
+name: Pop & Peel dormant private card backend QA
+on:
+  pull_request:
+    paths:
+      - 'workers/pop-peel-downloads/private-card-*.mjs'
+      - 'workers/pop-peel-downloads/commerce-routes.mjs'
+      - 'workers/pop-peel-downloads/wrangler.toml'
+      - '.github/workflows/pp-dormant-card-backend-qa.yml'
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ensure production flags remain disabled
+        run: |
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const c=fs.readFileSync("workers/pop-peel-downloads/wrangler.toml","utf8");for(const k of ["PP_CARD_STAGE_ENABLED","PP_CARD_PERSONALIZATION_ENABLED","PP_MIXED_LIBRARY_ENABLED","PP_GAME_ASSET_DELIVERY_ENABLED"])assert(!new RegExp("^\\s*"+k+"\\s*=\\s*[\"\u0027]true[\"\u0027]","m").test(c),k+" must remain disabled for this release");'
+      - run: npm install --prefix workers/pop-peel-downloads --no-save --package-lock=false --ignore-scripts --no-audit --no-fund pngjs@7.0.0
+      - run: node --test workers/pop-peel-downloads/private-card-personalization.test.mjs workers/pop-peel-downloads/private-card-decor.test.mjs workers/pop-peel-downloads/private-card-stage.test.mjs
+      - run: node --check workers/pop-peel-downloads/commerce-routes.mjs
+      - run: node scripts/qa-route-integrity.mjs --static
