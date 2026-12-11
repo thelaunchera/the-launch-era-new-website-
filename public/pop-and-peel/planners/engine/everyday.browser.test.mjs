@@ -25,7 +25,7 @@ assert.deepEqual(habitProgress(demo,'2027-01-01'),{completed:1,total:3});
 assert.deepEqual(habitProgress(demo,'2027-01-04'),{completed:0,total:7});
 const require=createRequire(process.env.PP_PLAYWRIGHT_PACKAGE_JSON);
 const {chromium,webkit}=require('playwright');
-const allowed=new Set(['/everyday-review/index.html','/everyday-review/everyday.css','/everyday-review/everyday.mjs','/core.mjs','/everyday-review/stickers.mjs','/everyday-review/sticker-drawer.mjs','/everyday-review/drawing-tools.mjs','/everyday-review/drawing-model.mjs','/everyday-review/interior-model.mjs','/everyday-review/interior-pages.mjs']);
+const allowed=new Set(['/everyday-review/index.html','/everyday-review/everyday.css','/everyday-review/everyday.mjs','/core.mjs','/everyday-review/stickers.mjs','/everyday-review/sticker-drawer.mjs','/everyday-review/drawing-tools.mjs','/everyday-review/drawing-model.mjs','/everyday-review/interior-model.mjs','/everyday-review/interior-pages.mjs','/review-editor.mjs','/review-editor.css']);
 const server=createServer(async(req,res)=>{try{const path=new URL(req.url,'http://localhost').pathname;if(!allowed.has(path)){res.writeHead(404);res.end();return}const body=await readFile(new URL('.'+path,import.meta.url));res.writeHead(200,{'Content-Type':path.endsWith('.mjs')?'text/javascript':path.endsWith('.css')?'text/css':'text/html'});res.end(body)}catch{res.writeHead(500);res.end()}});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port+'/everyday-review/index.html';

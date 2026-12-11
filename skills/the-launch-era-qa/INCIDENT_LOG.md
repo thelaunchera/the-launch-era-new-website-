@@ -2493,7 +2493,3 @@ Supabase still schedules the legacy follow-up processor. Neon has the live deliv
 
 ## 2026-12-11 — Studio illustrated artwork ingestion (candidate)
 - PR #1091 merged and Pages/commerce push checks passed. Direct browser connector returned an originating-browser-context error; no authorized upload took place. Added Studio navigation entry reusing the single importer, not a duplicate storage integration. Public repository contains no paid PNG binaries. Confirm physical R2 readback and matching Neon receipts before claiming import success. No changes to auth, prior purchases, Mini or Wedding.
-
-## 2026-12-11 — Mixed buyer library UI integration (candidate; not activated)
-- PR #1094 merged at `4c6c5e8d6ad9d67fa84f411fd34bc6f4522fc68e`; exact classifier installed in Neon production. Readback: stable security definer, fixed search path, pp_worker execute, no PUBLIC execute, malformed denied and unknown classified legacy.
-- Candidate replaces sticker-only buyer bootstrap with mixed dispatch and isolates Quest reward downloads; modern denied orders cannot retry the legacy card endpoint. Both delivery flags remain off. Unit and inline syntax CI, integrated browser QA, modern paid card customization coverage and controlled production verification remain required before publication. No order, price, checkout or payment mutations.

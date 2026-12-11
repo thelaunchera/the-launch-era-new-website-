@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'workers/pop-peel-downloads/deployment-metadata*'
+      - 'workers/pop-peel-downloads/deployment-source-freshness*'
       - '.github/workflows/pp-production-neon-secret-check.yml'
       - '.github/workflows/pp-deployment-metadata-qa.yml'
   push:
@@ -17,5 +18,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test workers/pop-peel-downloads/deployment-metadata.test.mjs
+      - run: node --test workers/pop-peel-downloads/deployment-metadata.test.mjs workers/pop-peel-downloads/deployment-source-freshness.test.mjs
       - run: node scripts/qa-route-integrity.mjs --static

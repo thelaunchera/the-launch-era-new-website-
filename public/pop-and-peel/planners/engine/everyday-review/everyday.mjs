@@ -1,6 +1,5 @@
 import {plannerEngine as E} from '../core.mjs';
-import {mountStickerDrawer} from './sticker-drawer.mjs';
-import {mountDrawing} from './drawing-tools.mjs';
+import {mountReviewEditor} from '../review-editor.mjs';
 import {mountInterior} from './interior-pages.mjs';
 const $=id=>document.getElementById(id),key='pp-2027-everyday-review-v1';
 const tr=(en,es)=>state.preferences.language==='es'?es:en;
@@ -14,8 +13,7 @@ function change(cmd){try{state=E.apply(state,cmd);persist();return true}catch{$(
 function button(label,handler){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',handler);return b}
 function pickDate(value,toKind=kind){if(!E.validPage('day:'+value))return;day=value;kind=toKind;persist();render()}
 function shift(n){const d=E.parseDay(day);if(kind==='year'||kind==='notes')return;if(kind==='month'){d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n)}else d.setUTCDate(d.getUTCDate()+n*(kind==='week'?7:1));const v=d.toISOString().slice(0,10);if(v.slice(0,4)!=='2027')return;pickDate(v)}
-const stickerDrawer=mountStickerDrawer({getState:()=>state,getPage:currentPage,apply:change,translate:tr});
-const drawing=mountDrawing({getPage:currentPage,translate:tr});
+const editor=mountReviewEditor({edition:'everyday',getState:()=>state,getPage:currentPage,apply:change,translate:tr});
 function renderTasks(){const p=state.pages[currentPage()]||{tasks:[]};$('tasks').replaceChildren(...p.tasks.filter(t=>!t.id.startsWith('everyday-priority-')||t.text.trim()).map(t=>{const li=document.createElement('li'),l=document.createElement('label'),c=document.createElement('input'),span=document.createElement('span');c.type='checkbox';c.checked=t.done;span.textContent=t.text;l.append(c,span);c.onchange=()=>{change({type:'task-upsert',page:currentPage(),task:{...t,done:c.checked}});render()};const remove=button('×',()=>{change({type:'task-remove',page:currentPage(),id:t.id});render()});remove.setAttribute('aria-label',tr('Remove task','Eliminar tarea')+' '+t.text);li.append(l,remove);return li}));}
 const interior=mountInterior({getState:()=>state,getDate:()=>day,apply:change,translate:tr,refreshPriorities:()=>{if(kind==='day')renderTasks()}});
 function render(){const es=state.preferences.language==='es',p=state.pages[currentPage()]||{text:'',tasks:[]};document.documentElement.lang=state.preferences.language;document.documentElement.dataset.theme=state.preferences.theme;
@@ -32,7 +30,7 @@ const cells=kind==='month'?E.monthGrid(Number(day.slice(5,7)),start):Array.from(
 for(const c of cells){const b=button(String(c.day),()=>pickDate(c.date,'day'));b.disabled=!c.inYear;b.className=(c.inMonth?'':'outside ')+(c.date===day?'selected':'');b.setAttribute('aria-label',dateLabel(c.date,{dateStyle:'full'}));cal.append(b)}}
 $('taskTitle').textContent=tr('My priorities','Mis prioridades');$('taskInput').placeholder=tr('Add a little goal','Añade una pequeña meta');$('taskInput').setAttribute('aria-label',$('taskInput').placeholder);$('addTask').textContent=tr('Add','Añadir');$('noteTitle').textContent=tr('Notes & reflections','Notas y reflexiones');$('notes').value=p.text;
 renderTasks();
-$('clear').textContent=tr('Reset demo','Reiniciar demo');$('print').textContent=tr('Print preview','Imprimir vista');stickerDrawer.render();drawing.render();interior.render();persist()}
+$('clear').textContent=tr('Reset demo','Reiniciar demo');$('print').textContent=tr('Print preview','Imprimir vista');editor.render();interior.render();persist()}
 $('language').onclick=()=>{change({type:'preferences',patch:{language:state.preferences.language==='en'?'es':'en'}});render()};$('theme').onclick=()=>{change({type:'preferences',patch:{theme:state.preferences.theme==='light'?'dark':'light'}});render()};$('date').onchange=e=>pickDate(e.target.value);$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('today').onclick=()=>{const n=new Date(),v=[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.getDate()).padStart(2,'0')].join('-');pickDate(v.startsWith('2027-')?v:v<'2027-01-01'?'2027-01-01':'2027-12-31','day')};
 $('taskForm').onsubmit=e=>{e.preventDefault();const input=$('taskInput'),value=input.value.trim();if(!value)return;if(change({type:'task-upsert',page:currentPage(),task:{id:'task-'+crypto.randomUUID(),text:value,done:false}})){input.value='';render();input.focus()}};
-$('notes').oninput=e=>change({type:'text',page:currentPage(),text:e.target.value});$('clear').onclick=()=>{if(confirm(tr('Reset this sample planner?','¿Reiniciar esta agenda de ejemplo?'))){state=E.createState('everyday');kind='month';day='2027-01-01';stickerDrawer.reset();drawing.reset();interior.reset();render()}};$('print').onclick=()=>window.print();render();
+$('notes').oninput=e=>change({type:'text',page:currentPage(),text:e.target.value});$('clear').onclick=()=>{if(confirm(tr('Reset this sample planner?','¿Reiniciar esta agenda de ejemplo?'))){state=E.createState('everyday');kind='month';day='2027-01-01';editor.reset();interior.reset();render()}};$('print').onclick=()=>window.print();render();

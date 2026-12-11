@@ -1,7 +1,9 @@
 import {INKS,WIDTHS,point,stroke,eraseAt,addStroke,pathData,createHistory} from './drawing-model.mjs';
 import {plannerEngine as E} from '../core.mjs';
-const $=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg',key='pp-2027-everyday-ink-review-v1';
-export function mountDrawing({getPage,translate}){
+const $=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';
+export function mountDrawing({getPage,translate,edition='everyday'}){
+ if(!E.editions.includes(edition))throw TypeError('Invalid drawing edition');
+ const key='pp-2027-'+edition+'-ink-review-v1';
  const t=translate,svg=$('inkBoard'),tools=$('inkTools'),palette=$('inkPalette'),widths=$('inkWidths'),history=new Map();
  let tool='pen',color=INKS[0],width=4,active=null,page=null,warning='';
  let photo=null,photoPage=null,photoGeneration=0;

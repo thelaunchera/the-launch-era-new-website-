@@ -1,0 +1,11 @@
+# The Creative Planner — 2027 review
+Isolated noindex route /pop-and-peel/planners/engine/creative-review/. Original lilac, soft blue and cream editorial palette, six CSS cover patterns, bilingual EN/ES, light/dark and calendar year/month/week/day using the existing core. No public shop or paid links added.
+- Eight workspaces: editorial calendar (one entry per date, six channels, status, format, planned time, caption, CTA and asset notes; month list and highlighted dates), eight project slots with checklist completion, four campaign slots, twelve idea slots plus notes, four textual moodboard cards, brand identity notes, six editable color swatches/HEX values and monthly reflections.
+- Sample-only data, distinct Creative sessionStorage key, reset and browser print preview. No publishing, social API, file uploads, financial activity, customer information or cloud sync. Project/campaign fields are manually recorded and no automation is implied. Campaign dates are bounded to 2027 but not cross-field ordered; content planner currently supports one entry per date.
+- Photo moodboards, graphic layers and common sticker/drawing tools must be integrated in a subsequent shared editor pass. Do not duplicate Everyday state or commercial authorization. PDF/PNG export and authorized cross-device recovery are not implemented.
+- New independent QA workflow to avoid edits to existing shared workflow. Ubuntu 24.04 / Playwright 1.51.1, static route integrity and Chromium/WebKit six viewports. Physical hardware, live deployment and commercial activation pending.
+- Shared QA route-map handoff: isolated review path above, synthetic data only; no changes to paid Creative entry, private assets, prior purchases, prices, Mini, Wedding, Gym, checkout, Neon or R2. Coordinate shared route record before activation.
+
+- Review refresh: rerun full pull-request QA after the cancelled Pages check; no functional changes. Verify the existing browser assertions and Pages workflow before integration.
+
+- Shared review graphics: use the existing common editor, with day-specific content graphics and separate workspace identities (monthly creative review). Sample artwork and tab recovery only. Private 127-PNG integration and paid session are not activated by this review. Existing Creative-specific fields and layout retained.
