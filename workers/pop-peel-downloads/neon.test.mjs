@@ -182,3 +182,31 @@ test("planner physical audit rejects corrupt bytes even when size, MIME and ETag
  const b=await auditPlannerFiles(e,0);
  assert.equal(gets,18);assert.equal(b.failed,18);assert.ok(b.results.every(x=>x.status==="integrity_mismatch"));
 });
+
+test("game physical readback is authenticated, bounded and exposes only indexes",async()=>{
+ const {commercialR2Readiness}=await import("./neon.mjs");
+ const {gameAuditManifest}=await import("./game-r2-audit.mjs");
+ assert.equal(gameAuditManifest.length,10);assert.equal(new Set(gameAuditManifest.map(x=>x.file)).size,10);
+ let reads=0;
+ const e={PP_NEON_TARGET:"production",PP_NEON_READINESS_ENABLED:"true",PP_NEON_PROBE_TOKEN:token,ASSETS:{head:async()=>{reads++;return null;}}};
+ const request=(offset=0,auth=token,extra="")=>new Request("https://downloads.thelaunchera.com/internal/commercial-r2-readiness?scope=game-files&offset="+offset+extra,{headers:auth?{Authorization:"Bearer "+auth}:{}});
+ assert.equal((await commercialR2Readiness(request(0,""),e,reply)).status,403);
+ assert.equal((await commercialR2Readiness(request(1),e,reply)).status,400);
+ assert.equal((await commercialR2Readiness(request(0,token,"&offset=0"),e,reply)).status,400);
+ assert.equal((await commercialR2Readiness(request(0,token,"&file=index.html"),e,reply)).status,400);
+ assert.equal((await commercialR2Readiness(request(),{...e,PP_NEON_TARGET:"preproduction"},reply)).status,404);
+ assert.equal(reads,0);
+ const res=await commercialR2Readiness(request(),e,reply),b=await res.json();
+ assert.equal(res.status,503);assert.equal(b.total,10);assert.equal(b.checked,10);assert.equal(b.failed,10);assert.equal(b.verified,0);assert.equal(b.next,null);
+ assert.deepEqual(b.results,Array.from({length:10},(_,i)=>({index:i,status:"missing_object"})));
+ assert.ok(!JSON.stringify(b).includes("games/"));assert.equal(reads,10);
+});
+test("game physical readback rejects wrong hashes and invalid document or WebP bytes",async()=>{
+ const {auditGameFiles,gameAuditManifest}=await import("./game-r2-audit.mjs");
+ const index=new Map(gameAuditManifest.map(x=>["games/"+x.file,x]));
+ let gets=0;
+ const e={ASSETS:{head:async k=>{const item=index.get(k);return {etag:"same",size:item.bytes,httpMetadata:{contentType:item.mime}};},
+ get:async(k,opts)=>{const item=index.get(k);assert.equal(opts.onlyIf.etagMatches,"same");gets++;return {body:{cancel:async()=>{}},etag:"same",size:item.bytes,httpMetadata:{contentType:item.mime},arrayBuffer:async()=>new ArrayBuffer(item.bytes)};}}};
+ const b=await auditGameFiles(e,0);
+ assert.equal(gets,10);assert.equal(b.failed,10);assert.ok(b.results.every(x=>x.status==="integrity_mismatch"));
+});
