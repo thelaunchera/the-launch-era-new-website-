@@ -1,0 +1,34 @@
+name: Pop & Peel scoped GitHub planner import QA
+on:
+  pull_request:
+    paths:
+      - 'workers/pop-peel-downloads/planner-2027-github-import*'
+      - 'workers/pop-peel-downloads/worker.mjs'
+      - 'workers/pop-peel-downloads/wrangler.toml'
+      - '.github/workflows/pp-planner-2027-github-import-qa.yml'
+  push:
+    branches: [ops/pp-planner-2027-worker-import]
+    paths:
+      - 'workers/pop-peel-downloads/planner-2027-github-import*'
+      - 'workers/pop-peel-downloads/worker.mjs'
+      - 'workers/pop-peel-downloads/wrangler.toml'
+      - '.github/workflows/pp-planner-2027-github-import-qa.yml'
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install existing Worker dependencies
+        working-directory: workers/pop-peel-downloads
+        run: npm ci --no-audit --no-fund
+      - name: Test exact manifest and GitHub workload identity
+        working-directory: workers/pop-peel-downloads
+        run: node --test planner-2027-github-import.test.mjs
+      - name: Existing Worker security and storage tests
+        working-directory: workers/pop-peel-downloads
+        run: node --test test.mjs
