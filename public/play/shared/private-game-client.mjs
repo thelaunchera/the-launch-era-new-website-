@@ -83,7 +83,7 @@ export async function preparePrivateGame(slug,token,fetcher=fetch){
  if(!/<head\b[^>]*>/i.test(html))return fail();
  const csp="default-src 'self' data: blob: https:; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' https:; connect-src 'self' https:; object-src 'none'; base-uri https:; form-action 'self' https:";
  html=html.replace(/<head\b[^>]*>/i,m=>m+'<base href="'+bases[slug]+'"><meta http-equiv="Content-Security-Policy" content="'+csp+'">');
- html=html.replace(/<\/head\s*>/i,addition+"</head>");
+ html=html.replace(/<\/head\s*>/i,()=>addition+"</head>");
  if(!html.includes("game-feedback.js"))html=html.replace(/<\/body\s*>/i,'<script defer src="'+base+'/pop-and-peel/assets/game-feedback.js?v=20261201-2"></script></body>');
  if(html.includes(token)||/ulmjngflopipcradglno\.supabase\.co\/functions\/v1\/pop-peel-commerce\/(?:game-file|game-stickers|game-launch|game-cover)/i.test(html))return fail();
  return {slug,html};
