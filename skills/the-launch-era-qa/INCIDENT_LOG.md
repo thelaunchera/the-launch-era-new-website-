@@ -2493,3 +2493,6 @@ Supabase still schedules the legacy follow-up processor. Neon has the live deliv
 
 ## 2026-12-11 — Studio illustrated artwork ingestion (candidate)
 - PR #1091 merged and Pages/commerce push checks passed. Direct browser connector returned an originating-browser-context error; no authorized upload took place. Added Studio navigation entry reusing the single importer, not a duplicate storage integration. Public repository contains no paid PNG binaries. Confirm physical R2 readback and matching Neon receipts before claiming import success. No changes to auth, prior purchases, Mini or Wedding.
+
+## 2026-12-11 — Notebook photo/graphics review candidate
+Owner reported photos fixed in center, shared decorations between sheets and oversized pale month tabs. Candidate PR #1131 separates graphics page identity, stores bounded local sample photos per page with drag/resize and restores same-tab state, and refines tab styling. Original private PNG collections remain access-controlled; do not release public copies. Previous Everyday QA failed during Playwright installation (packages.microsoft.com 403), before browser test execution; rerun required, no checks bypassed.
