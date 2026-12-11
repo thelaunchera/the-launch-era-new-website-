@@ -5,3 +5,5 @@ Isolated noindex route /pop-and-peel/planners/engine/creative-review/. Original 
 - Photo moodboards, graphic layers and common sticker/drawing tools must be integrated in a subsequent shared editor pass. Do not duplicate Everyday state or commercial authorization. PDF/PNG export and authorized cross-device recovery are not implemented.
 - New independent QA workflow to avoid edits to existing shared workflow. Ubuntu 24.04 / Playwright 1.51.1, static route integrity and Chromium/WebKit six viewports. Physical hardware, live deployment and commercial activation pending.
 - Shared QA route-map handoff: isolated review path above, synthetic data only; no changes to paid Creative entry, private assets, prior purchases, prices, Mini, Wedding, Gym, checkout, Neon or R2. Coordinate shared route record before activation.
+
+- Review refresh: rerun full pull-request QA after the cancelled Pages check; no functional changes. Verify the existing browser assertions and Pages workflow before integration.
