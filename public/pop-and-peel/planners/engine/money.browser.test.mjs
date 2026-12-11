@@ -23,14 +23,14 @@ s=mark(s,k.subscriptions,'sub-2-inactive',true);assert.deepEqual(subscriptionTot
 assert.equal(restore(E.createState('wellness')).edition,'money');assert.equal(restore(s).revision,s.revision);
 const require=createRequire(process.env.PP_PLAYWRIGHT_PACKAGE_JSON);
 const {chromium,webkit}=require('playwright');
-const allowed=new Set(['/core.mjs','/money-review/index.html','/money-review/money.css','/money-review/money.mjs','/money-review/money-model.mjs','/review-editor.mjs','/review-editor.css','/everyday-review/stickers.mjs','/everyday-review/sticker-drawer.mjs','/everyday-review/drawing-tools.mjs','/everyday-review/drawing-model.mjs']);
-const server=createServer(async(req,res)=>{try{const path=new URL(req.url,'http://localhost').pathname;if(!allowed.has(path)){res.writeHead(404);res.end();return}const bytes=await readFile(new URL('.'+path,import.meta.url));res.writeHead(200,{'Content-Type':path.endsWith('.mjs')?'text/javascript':path.endsWith('.css')?'text/css':'text/html'});res.end(bytes)}catch{res.writeHead(500);res.end()}});
+const allowed=new Set(['/core.mjs','/money-review/index.html','/money-review/money.css','/money-review/money.mjs','/money-review/money-model.mjs','/review-editor.mjs','/review-editor.css','/notebook-review.mjs','/notebook-review.css',"/cover-previews/01-blush-lavender.webp","/cover-previews/02-rose-gold.webp","/cover-previews/03-watercolor-blossom.webp","/cover-previews/04-blush-leather.webp","/cover-previews/05-botanical-ribbon.webp","/cover-previews/06-colorful-daisies.webp","/cover-previews/07-terracotta-arch.webp","/cover-previews/08-burgundy-bloom.webp","/cover-previews/09-sage-garden.webp","/cover-previews/10-blue-serenity.webp","/cover-previews/11-peach-botanical.webp","/cover-previews/12-lavender-moon.webp",'/everyday-review/stickers.mjs','/everyday-review/sticker-drawer.mjs','/everyday-review/drawing-tools.mjs','/everyday-review/drawing-model.mjs']);
+const server=createServer(async(req,res)=>{try{const path=new URL(req.url,'http://localhost').pathname;if(!allowed.has(path)){res.writeHead(404);res.end();return}const bytes=await readFile(new URL('.'+path,import.meta.url));res.writeHead(200,{'Content-Type':path.endsWith('.mjs')?'text/javascript':path.endsWith('.css')?'text/css':path.endsWith('.webp')?'image/webp':'text/html'});res.end(bytes)}catch{res.writeHead(500);res.end()}});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const origin='http://127.0.0.1:'+server.address().port;
 try{for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){const browser=await engine.launch({headless:true});try{for(const width of [360,390,768,820,1024,1440]){const ctx=await browser.newContext({viewport:{width,height:900},locale:'en-US'});try{
 const page=await ctx.newPage(),errors=[],external=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith(origin+'/'))external.push(r.url())});
-await page.goto(origin+'/money-review/index.html');await page.getByRole('heading',{name:'Your money, your goals',exact:true}).waitFor();
-assert.equal(await page.locator('#covers button').count(),6);await page.getByRole('button',{name:'Gingham',exact:true}).click();await page.locator('#theme').click();
+await page.goto(origin+'/money-review/index.html');await page.locator('#nbCover').waitFor();await page.locator('#nbEdit').click();assert.equal(await page.locator('#nbDesigns button').count(),12);await page.locator('#nbDesigns button').nth(8).click();await page.locator('#nb-title').fill('Sample personal title');await page.locator('#nb-name').fill('Sample name');assert.equal(await page.locator('.nb-title').innerText(),'Sample personal title');assert.equal(await page.locator('#nbCoverArt').getAttribute('data-design'),'9');await page.locator('#nbOpen').click();await page.getByRole('heading',{name:'Your money, your goals',exact:true}).waitFor();
+await page.locator('#theme').click();
 const go=n=>page.locator('#nav').getByRole('button',{name:n,exact:true}).click();
 const enter=async(n,v)=>{const f=page.getByLabel(n,{exact:true});await f.fill(v);await f.press('Tab')};
 const expand=()=>page.locator('#panel details summary').first().click();
@@ -39,9 +39,9 @@ await go('Expenses');await expand();await enter('Expense entry 1','Sample expens
 await go('Budget');await enter('Food','350');assert.equal(await page.locator('#total-remaining').innerText(),'$149.75');assert.match(await page.locator('#panel').innerText(),/Spent: \$200.25/);
 await go('Overview');assert.equal(await page.locator('#total-balance').innerText(),'$1,000.25');
 const placed=page.locator('#stickerBoard .placed-sticker'),ink=page.locator('#inkBoard'),paths=ink.locator('path');
-await page.getByRole('button',{name:'Add Focus',exact:true}).click();assert.equal(await placed.count(),1);
+await page.locator('#nbView-stickers').click();await page.getByRole('button',{name:'Add Focus',exact:true}).click();assert.equal(await placed.count(),1);
 await page.getByRole('button',{name:'Rotate right',exact:true}).click();assert.match(await placed.first().getAttribute('style'),/rotate\(15deg\)/);
-await ink.scrollIntoViewIfNeeded();const box=await ink.boundingBox();await page.mouse.move(box.x+box.width*.25,box.y+box.height*.25);await page.mouse.down();await page.mouse.move(box.x+box.width*.5,box.y+box.height*.5,{steps:5});await page.mouse.up();assert.equal(await paths.count(),1);
+await page.locator('#nbView-draw').click();await ink.scrollIntoViewIfNeeded();const box=await ink.boundingBox();await page.mouse.move(box.x+box.width*.25,box.y+box.height*.25);await page.mouse.down();await page.mouse.move(box.x+box.width*.5,box.y+box.height*.5,{steps:5});await page.mouse.up();assert.equal(await paths.count(),1);
 await page.getByRole('button',{name:'Undo drawing',exact:true}).click();assert.equal(await paths.count(),0);await page.getByRole('button',{name:'Redo drawing',exact:true}).click();assert.equal(await paths.count(),1);
 assert.equal(await page.evaluate(()=>sessionStorage.getItem('pp-2027-everyday-ink-review-v1')),null);
 assert.ok(await page.evaluate(()=>sessionStorage.getItem('pp-2027-money-ink-review-v1')));

@@ -25,8 +25,8 @@ assert.deepEqual(habitProgress(demo,'2027-01-01'),{completed:1,total:3});
 assert.deepEqual(habitProgress(demo,'2027-01-04'),{completed:0,total:7});
 const require=createRequire(process.env.PP_PLAYWRIGHT_PACKAGE_JSON);
 const {chromium,webkit}=require('playwright');
-const allowed=new Set(['/everyday-review/index.html','/everyday-review/everyday.css','/everyday-review/everyday.mjs','/core.mjs','/everyday-review/stickers.mjs','/everyday-review/sticker-drawer.mjs','/everyday-review/drawing-tools.mjs','/everyday-review/drawing-model.mjs','/everyday-review/interior-model.mjs','/everyday-review/interior-pages.mjs','/review-editor.mjs','/review-editor.css']);
-const server=createServer(async(req,res)=>{try{const path=new URL(req.url,'http://localhost').pathname;if(!allowed.has(path)){res.writeHead(404);res.end();return}const body=await readFile(new URL('.'+path,import.meta.url));res.writeHead(200,{'Content-Type':path.endsWith('.mjs')?'text/javascript':path.endsWith('.css')?'text/css':'text/html'});res.end(body)}catch{res.writeHead(500);res.end()}});
+const allowed=new Set(['/everyday-review/index.html','/everyday-review/everyday.css','/everyday-review/everyday.mjs','/core.mjs','/everyday-review/stickers.mjs','/everyday-review/sticker-drawer.mjs','/everyday-review/drawing-tools.mjs','/everyday-review/drawing-model.mjs','/everyday-review/interior-model.mjs','/everyday-review/interior-pages.mjs','/review-editor.mjs','/review-editor.css','/notebook-review.mjs','/notebook-review.css',"/cover-previews/01-blush-lavender.webp","/cover-previews/02-rose-gold.webp","/cover-previews/03-watercolor-blossom.webp","/cover-previews/04-blush-leather.webp","/cover-previews/05-botanical-ribbon.webp","/cover-previews/06-colorful-daisies.webp","/cover-previews/07-terracotta-arch.webp","/cover-previews/08-burgundy-bloom.webp","/cover-previews/09-sage-garden.webp","/cover-previews/10-blue-serenity.webp","/cover-previews/11-peach-botanical.webp","/cover-previews/12-lavender-moon.webp"]);
+const server=createServer(async(req,res)=>{try{const path=new URL(req.url,'http://localhost').pathname;if(!allowed.has(path)){res.writeHead(404);res.end();return}const body=await readFile(new URL('.'+path,import.meta.url));res.writeHead(200,{'Content-Type':path.endsWith('.mjs')?'text/javascript':path.endsWith('.css')?'text/css':path.endsWith('.webp')?'image/webp':'text/html'});res.end(body)}catch{res.writeHead(500);res.end()}});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port+'/everyday-review/index.html';
 try{
@@ -38,12 +38,12 @@ try{
     try{
      const page=await context.newPage(),errors=[];
      page.on('pageerror',e=>errors.push(e.message));
-     await page.goto(url);
+     await page.goto(url);await page.locator('#nbCover').waitFor();await page.locator('#nbEdit').click();assert.equal(await page.locator('#nbDesigns button').count(),12);await page.locator('#nbDesigns button').nth(8).click();await page.locator('#nb-title').fill('Sample personal title');await page.locator('#nb-name').fill('Sample name');assert.equal(await page.locator('.nb-title').innerText(),'Sample personal title');assert.equal(await page.locator('#nbCoverArt').getAttribute('data-design'),'9');await page.locator('#nbOpen').click();
      await page.locator('#heading').waitFor();
      assert.match(await page.locator('#heading').innerText(),/January 2027/);
-     assert.equal(await page.locator('#swatches button').count(),6);
-     await page.getByRole('button',{name:'Gingham',exact:true}).click();
-     assert.equal(await page.locator('#cover').getAttribute('data-cover'),'gingham');
+     
+     
+     assert.equal(await page.locator('#nbCoverArt').getAttribute('data-design'),'9');
      await page.locator('#theme').click();
      assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
      await page.getByRole('button',{name:'Day',exact:true}).click();
@@ -51,7 +51,7 @@ try{
      await page.locator('#addTask').click();
      await page.getByRole('checkbox',{name:'Sample task'}).check();
      await page.locator('#notes').fill('Sample note');
-     await page.getByRole('button',{name:'Add Focus',exact:true}).click();
+     await page.locator('#nbView-stickers').click();await page.getByRole('button',{name:'Add Focus',exact:true}).click();
      const placed=page.locator('#stickerBoard .placed-sticker');
      assert.equal(await placed.count(),1);
      await page.getByRole('button',{name:'Size +',exact:true}).click();
@@ -75,7 +75,7 @@ try{
      await page.getByRole('button',{name:'Favorites',exact:true}).click();
      assert.equal(await page.locator('#stickerChoices .sticker-tile').count(),1);
      const ink=page.locator('#inkBoard'),paths=ink.locator('path');
-     await ink.scrollIntoViewIfNeeded();
+     await page.locator('#nbView-draw').click();await ink.scrollIntoViewIfNeeded();
      const ib=await ink.boundingBox();
      await page.mouse.move(ib.x+ib.width*.25,ib.y+ib.height*.3);
      await page.mouse.down();await page.mouse.move(ib.x+ib.width*.6,ib.y+ib.height*.6,{steps:8});await page.mouse.up();
@@ -97,7 +97,7 @@ try{
      await page.locator('#inkPhoto').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jh1sAAAAASUVORK5CYII=','base64')});
      await ink.locator('image').waitFor();
      await page.getByRole('button',{name:'Remove photo',exact:true}).click();assert.equal(await ink.locator('image').count(),0);
-     const interior=page.locator('.interior-section');
+     const interior=page.locator('.interior-section');await page.locator('#nbView-extras').click();
      await interior.getByRole('button',{name:'Routines',exact:true}).click();
      await interior.getByLabel('Step 1',{exact:true}).first().fill('Morning walk');
      await interior.getByRole('checkbox',{name:'Morning 1 complete',exact:true}).check();
@@ -110,7 +110,9 @@ try{
      await interior.getByRole('button',{name:'Top priorities',exact:true}).click();
      await interior.getByLabel('Priority 1',{exact:true}).fill('Finish project');
      await interior.getByRole('checkbox',{name:'Priority 1 complete',exact:true}).check();
+     await page.locator('#nbView-page').click();
      assert.equal(await page.locator('#tasks').getByRole('checkbox',{name:'Finish project',exact:true}).isChecked(),true);
+     await page.locator('#nbView-extras').click();
      await interior.getByRole('button',{name:'Vision board',exact:true}).click();
      await interior.getByLabel('How I want to feel',{exact:true}).fill('Calm');
      await interior.getByRole('button',{name:'Brain dump',exact:true}).click();
@@ -126,7 +128,7 @@ try{
      assert.equal(await interior.getByRole('checkbox',{name:'Morning 1 complete',exact:true}).isChecked(),false);
      await page.locator('#prev').click();
      assert.equal(await interior.getByRole('checkbox',{name:'Morning 1 complete',exact:true}).isChecked(),true);
-     await page.reload();
+     await page.reload();await page.locator('#nbView-extras').click();
      await interior.getByRole('button',{name:'Gratitude',exact:true}).click();
      assert.equal(await interior.getByLabel('I’m grateful for…',{exact:true}).inputValue(),'A sunny day');
      await interior.getByRole('button',{name:'Reflections',exact:true}).click();
@@ -137,8 +139,13 @@ try{
      assert.equal(await placed.count(),1);
      assert.match(await placed.first().getAttribute('style'),/rotate\(15deg\)/);
      assert.equal(await page.locator('#notes').inputValue(),'Sample note');
-     assert.equal(await page.getByRole('checkbox',{name:'Sample task'}).isChecked(),true);
-     assert.equal(await page.locator('#cover').getAttribute('data-cover'),'gingham');
+     await page.locator('#nbView-page').click();assert.equal(await page.getByRole('checkbox',{name:'Sample task'}).isChecked(),true);
+     await page.locator('#nbBack').click();
+     assert.equal(await page.locator('#nbCoverArt').getAttribute('data-design'),'9');
+     assert.equal(await page.locator('.nb-title').innerText(),'Sample personal title');
+     assert.equal(await page.locator('.nb-name').innerText(),'Sample name');
+     assert.equal(await page.locator('.nb-cover-image').evaluate(async img=>{await img.decode();return img.naturalWidth}),720);
+     await page.locator('#nbOpen').click();
      await page.locator('#language').click();
      assert.equal(await page.locator('html').getAttribute('lang'),'es');
      assert.equal(await page.locator('#notes').inputValue(),'Sample note');
