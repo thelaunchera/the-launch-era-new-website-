@@ -1,3 +1,6 @@
+## 2026-12-11 — Buyer planner file buttons (candidate)
+- `/pop-and-peel/download/` existing PDF, PNG and Wedding buttons use the same versioned private client. Modern tokens call the certified Worker `/commerce/planner-file`; only explicit `legacy_required` or old signed ticket uses the historical endpoint. Never fall back on denied/503/network errors. Preserve EN/ES, original filenames, feedback and existing library loading. No changes to cards, games, prices or checkout.
+
 ## 2026-12-11 — Planner buyer route activation candidate
 - `/commerce/planner-file` remains buyer-only; enable production flag after physical audit 18/18 (run 48787545546) and installed classifier RPC. For well-formed 43-character tokens, Neon identifies known orders (including revoked/pending/test) before entitlement checks. Only unknown tokens return explicit `legacy_required`; never fall back for `not_found`/503. Buyer buttons remain unchanged until deployed endpoint checks pass. Older signed ticket compatibility stays unchanged.
 
