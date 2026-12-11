@@ -1,3 +1,4 @@
+import "./private-game-asset.test.mjs";
 import "./private-planner-file.test.mjs";
 import "./studio-card-draft-upload.test.mjs";
 import "./commerce-routes.test.mjs";
