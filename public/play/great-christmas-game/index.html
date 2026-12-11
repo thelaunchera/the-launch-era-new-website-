@@ -32,6 +32,19 @@ header{height:46px!important;flex-basis:46px!important;padding:0 clamp(8px,2vw,1
  document.getElementById('close-help').addEventListener('click',()=>help.hidden=true);
  help.addEventListener('click',e=>{if(e.target===help)help.hidden=true});
  document.getElementById('fullscreen').addEventListener('click',async()=>{try{if(frame.requestFullscreen)await frame.requestFullscreen();else if(frame.webkitEnterFullscreen)frame.webkitEnterFullscreen()}catch{}});
+
+ const slug='game-great-christmas-game',purchaseHash=location.hash,purchaseState=history.state;
+ if(new URLSearchParams(purchaseHash.slice(1)).has('purchase')||(!purchaseHash&&purchaseState?.ppGamePurchase?.slug===slug)){
+  // Modern credentials stay in the parent page and never enter a game document.
+  history.replaceState(null,'',location.pathname+location.search);
+  import('/play/shared/private-game-page.mjs?v=20261211-1').then(async module=>{
+   const access=module.readPurchaseFragment(purchaseHash,purchaseState,slug);
+   if(access.mode!=='private')throw Error('Invalid private access');
+   history.replaceState({ppGamePurchase:{slug,token:access.token}},'',location.pathname+location.search);
+   await module.mountPrivateGame({slug,token:access.token,frame,state});
+  }).catch(()=>{state.textContent='We could not open this private game. Return to your purchase library and try again.';});
+  return;
+ }
  const params=new URLSearchParams(location.hash.slice(1)),ticket=params.get('ticket');
  history.replaceState(null,'',location.pathname+location.search);
  if(!ticket||ticket.length>1800){state.textContent='This preview link is missing or expired. Return to the Studio and open the game again.';return;}

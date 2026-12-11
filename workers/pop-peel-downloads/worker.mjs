@@ -1,5 +1,10 @@
+import {handlePlannerEngine} from "./planner-engine.mjs";
+import {handlePlannerOwnedStickers} from "./planner-owned-stickers.mjs";
+import {handleApprovedPlannerIngest} from "./planner-2027-ingest.mjs";
 import {handlePrivatePlannerFile} from "./private-planner-file.mjs";
 import {handlePrivateGameAsset} from "./private-game-asset.mjs";
+import {handlePrivateQuestRewards} from "./private-quest-rewards.mjs";
+import {handlePrivateMixedLibrary} from "./private-mixed-library.mjs";
 import { runPurchaseFollowups } from "./purchase-followups.mjs";
 import {readNataliaAudioInventory,handlePrivateNataliaPlayback} from "./studio-natalia-audio.mjs";
 import {auditStudioR2Page} from "./studio-r2-audit.mjs";
@@ -545,12 +550,18 @@ export default {async scheduled(event,env,ctx){
  const cardReplacement=await handleStudioCardReplacement(request,env);if(cardReplacement)return cardReplacement;
  const cardPublish=await handleStudioCardPublish(request,env);if(cardPublish)return cardPublish;
  const cardDraftUpload=await handleStudioCardDraftUpload(request,env);if(cardDraftUpload)return cardDraftUpload;
+ const plannerIngest=await handleApprovedPlannerIngest(request,env);if(plannerIngest)return plannerIngest;
  const studioUpload=await handleStudioStickerUpload(request,env);if(studioUpload)return studioUpload;
  const studioOriginal=await handleStudioPrivateOriginal(request,env);if(studioOriginal)return studioOriginal;
  const studioLibrary=await handleStudioLibrary(request,env);if(studioLibrary)return studioLibrary;
  const publicPreview=await handlePublicPreview(request,env);if(publicPreview)return publicPreview;
  const plannerFile=await handlePrivatePlannerFile(request,env);if(plannerFile)return plannerFile;
+ // Versioned planner engine and sticker routes remain fail-closed until explicit feature activation.
+ const plannerEngine=await handlePlannerEngine(request,env);if(plannerEngine)return plannerEngine;
+ const plannerStickers=await handlePlannerOwnedStickers(request,env);if(plannerStickers)return plannerStickers;
  const gameAsset=await handlePrivateGameAsset(request,env);if(gameAsset)return gameAsset;
+ const questRewards=await handlePrivateQuestRewards(request,env);if(questRewards)return questRewards;
+ const mixedLibrary=await handlePrivateMixedLibrary(request,env);if(mixedLibrary)return mixedLibrary;
  const nataliaPlayback=await handlePrivateNataliaPlayback(request,env);if(nataliaPlayback)return nataliaPlayback;
  // Commercial card metadata and pinned artwork are handled before generic private downloads.
  const commerce=await handlePopPeelCommerce(request,env);

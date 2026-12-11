@@ -1,0 +1,21 @@
+name: Pop & Peel deployment metadata QA
+on:
+  pull_request:
+    paths:
+      - 'workers/pop-peel-downloads/deployment-metadata*'
+      - '.github/workflows/pp-production-neon-secret-check.yml'
+      - '.github/workflows/pp-deployment-metadata-qa.yml'
+  push:
+    branches: [fix/pp-worker-metadata-certification]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test workers/pop-peel-downloads/deployment-metadata.test.mjs
+      - run: node scripts/qa-route-integrity.mjs --static

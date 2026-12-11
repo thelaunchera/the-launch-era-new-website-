@@ -62,13 +62,89 @@ export const gameAuditManifest=Object.freeze([
     "sha256": "8e068c87b4c76bb3eb6d0f0182411b6f13b77e7792d2cad1e3a55a5356719f7a"
   }
 ].map(Object.freeze));
-export async function auditGameFiles(env,offset){
+export const questRewardAuditManifest=Object.freeze([
+  {
+    "file": "catalog/creator-blue-pencil-girl.png",
+    "bytes": 109262,
+    "mime": "image/png",
+    "sha256": "a1d22de3e0642a5391d1d4dff956093b4cf891d46db985e5e3f76265b5a97f26"
+  },
+  {
+    "file": "catalog/creator-camera-girl.png",
+    "bytes": 106783,
+    "mime": "image/png",
+    "sha256": "bc841824e7bedd05e757d830ce64c44cdbb0c39195e4625198ab3606de6a0f2d"
+  },
+  {
+    "file": "catalog/creator-coffee-on-the-go.png",
+    "bytes": 696178,
+    "mime": "image/png",
+    "sha256": "d7577366a6bd3f3b410ce65a1f6273e3367de118b52d8d73b4efe83cd05483da"
+  },
+  {
+    "file": "catalog/creator-cream-bunny.png",
+    "bytes": 64918,
+    "mime": "image/png",
+    "sha256": "28554ff1634988119a7827e681e40db9a6ecf0142eeb8a68c705702e4cfafae7"
+  },
+  {
+    "file": "catalog/creator-creative-wolf.png",
+    "bytes": 128316,
+    "mime": "image/png",
+    "sha256": "184dd59481a335bfb2cf1091f5d8d9a577c4a85d5d9665fe2b49df1da7202554"
+  },
+  {
+    "file": "catalog/creator-hello-creative-girl.png",
+    "bytes": 67348,
+    "mime": "image/png",
+    "sha256": "c974b83c387d0f04b6f8d75555a52651c438332972a871868c1171a1c53c5741"
+  },
+  {
+    "file": "catalog/creator-laptop-girl.png",
+    "bytes": 106783,
+    "mime": "image/png",
+    "sha256": "7a59ae7296e9ec6bdc7fd55832e26a5657246bb2ff61042bcf9583475c5505db"
+  },
+  {
+    "file": "catalog/creator-lavender-idea.png",
+    "bytes": 75687,
+    "mime": "image/png",
+    "sha256": "315de954868a8664539c1e64187f2f8672d85f4bc9d724a9d05a11fba3422646"
+  },
+  {
+    "file": "catalog/creator-lavender-kitten.png",
+    "bytes": 90894,
+    "mime": "image/png",
+    "sha256": "d4ba6a1eb20251b1c724f2304b54077928d2767ae2aff63cd48ecc86e6cd8407"
+  },
+  {
+    "file": "catalog/creator-pink-goal.png",
+    "bytes": 115078,
+    "mime": "image/png",
+    "sha256": "b6b84f95693c3098292275c6d5abaa29efa1f523aa77eb282fc707f713680643"
+  },
+  {
+    "file": "catalog/creator-playful-puppy.png",
+    "bytes": 832467,
+    "mime": "image/png",
+    "sha256": "e82ce45fe896eb0ea0ce3cc02224364f92bd635191fa675055a86c6542808bd8"
+  },
+  {
+    "file": "catalog/creator-podcast-microphone.png",
+    "bytes": 86363,
+    "mime": "image/png",
+    "sha256": "3e70c4bb61363a137761174d98d5a1318f16f31e8eec5db4c7b0b60889e6217e"
+  }
+].map(Object.freeze));
+export const auditGameFiles=(env,offset)=>auditFixedFiles(env,offset,gameAuditManifest,"games/","game-files");
+export const auditQuestRewards=(env,offset)=>auditFixedFiles(env,offset,questRewardAuditManifest,"originals/","quest-rewards");
+async function auditFixedFiles(env,offset,manifest,prefix,scope){
  if(offset!==0||!env.ASSETS)throw Error("invalid_audit");
  const results=[];
- for(const item of gameAuditManifest){
+ for(const item of manifest){
   let status="audit_error";
   try{
-   const key="games/"+item.file;
+   const key=prefix+item.file;
    const head=await env.ASSETS.head(key);
    if(!head)status="missing_object";
    else if(!head.etag||head.size!==item.bytes||head.httpMetadata?.contentType!==item.mime)status="integrity_mismatch";
@@ -82,7 +158,8 @@ export async function auditGameFiles(env,offset){
      let valid=false;
      if(item.file.endsWith(".html")){
       try{const html=new TextDecoder("utf-8",{fatal:true}).decode(bytes);valid=/^\s*(?:<!doctype\s+html\b|<html\b)/i.test(html)&&/<\/html\s*>\s*$/i.test(html);}catch{}
-     }else valid=b.length>=12&&String.fromCharCode(...b.slice(0,4))==="RIFF"&&String.fromCharCode(...b.slice(8,12))==="WEBP";
+     }else if(item.mime==="image/png")valid=[137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v);
+     else valid=b.length>=12&&String.fromCharCode(...b.slice(0,4))==="RIFF"&&String.fromCharCode(...b.slice(8,12))==="WEBP";
      status=bytes.byteLength===item.bytes&&valid&&digest===item.sha256?"verified_physical":"integrity_mismatch";
     }
    }
@@ -90,5 +167,5 @@ export async function auditGameFiles(env,offset){
   results.push({index:results.length,status});
  }
  const verified=results.filter(x=>x.status==="verified_physical").length;
- return {scope:"game-files",total:10,offset,checked:results.length,verified,failed:results.length-verified,results,next:null};
+ return {scope,total:manifest.length,offset,checked:results.length,verified,failed:results.length-verified,results,next:null};
 }
