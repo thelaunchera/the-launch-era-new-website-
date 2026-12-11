@@ -110,7 +110,9 @@ try{
      await interior.getByRole('button',{name:'Top priorities',exact:true}).click();
      await interior.getByLabel('Priority 1',{exact:true}).fill('Finish project');
      await interior.getByRole('checkbox',{name:'Priority 1 complete',exact:true}).check();
+     await page.locator('#nbView-page').click();
      assert.equal(await page.locator('#tasks').getByRole('checkbox',{name:'Finish project',exact:true}).isChecked(),true);
+     await page.locator('#nbView-extras').click();
      await interior.getByRole('button',{name:'Vision board',exact:true}).click();
      await interior.getByLabel('How I want to feel',{exact:true}).fill('Calm');
      await interior.getByRole('button',{name:'Brain dump',exact:true}).click();
@@ -137,8 +139,13 @@ try{
      assert.equal(await placed.count(),1);
      assert.match(await placed.first().getAttribute('style'),/rotate\(15deg\)/);
      assert.equal(await page.locator('#notes').inputValue(),'Sample note');
-     assert.equal(await page.getByRole('checkbox',{name:'Sample task'}).isChecked(),true);await page.locator('#nbView-page').click();
+     await page.locator('#nbView-page').click();assert.equal(await page.getByRole('checkbox',{name:'Sample task'}).isChecked(),true);
+     await page.locator('#nbBack').click();
      assert.equal(await page.locator('#nbCoverArt').getAttribute('data-design'),'9');
+     assert.equal(await page.locator('.nb-title').innerText(),'Sample personal title');
+     assert.equal(await page.locator('.nb-name').innerText(),'Sample name');
+     assert.equal(await page.locator('.nb-cover-image').evaluate(async img=>{await img.decode();return img.naturalWidth}),720);
+     await page.locator('#nbOpen').click();
      await page.locator('#language').click();
      assert.equal(await page.locator('html').getAttribute('lang'),'es');
      assert.equal(await page.locator('#notes').inputValue(),'Sample note');
