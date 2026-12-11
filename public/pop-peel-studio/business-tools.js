@@ -268,12 +268,12 @@ async function renderIntegrations(run){
    finally{refresh.disabled=false;}
   }
   inventorySection.append(inventoryStatus,refresh,inventoryRows);loadInventory();
-  const a=section('Herramientas históricas de transferencia · migración pendiente');
+  const a=section('Reconciliación de transferencias históricas');
   const status=el('p','muted','Comprobando credenciales y acceso de lectura…');
   const progress=el('div','studio-note','La sincronización mostrará el avance de cada lote aquí. Puedes salir de esta pestaña; el proceso de esta pantalla se detendrá si se cierra o recarga.');
   a.append(el('p','','Conexión de archivos originales y previews. Las claves no se muestran; esta prueba no mueve ni elimina diseños.'),status,progress);
   const auditDetails=el('div','studio-list');a.append(auditDetails);
-  const auto=el('p','ok','Estas acciones antiguas todavía dependen de Supabase. No representan el flujo actual de carga directa a R2. Se conservan para reconciliación histórica hasta certificar sus reemplazos.');
+  const auto=el('p','ok','La reconciliación de stickers consulta Neon y no inicia copias. Solo la herramienta histórica de audios de Natalia conserva su integración antigua hasta certificar la entrega privada de planners.');
   a.append(auto);
   let syncActive=false,syncFinished=false;
   const check=button('Verificar acceso de lectura R2',async()=>{
@@ -309,38 +309,29 @@ async function renderIntegrations(run){
    }finally{nataliaImport.disabled=false}
   });
   a.append(nataliaImport);
-  const retry=button('Sincronizar / reintentar stickers pendientes',async()=>{
+  const reconciliationStatus=el('p','muted','Consulta los pendientes registrados en Neon antes de considerar cualquier recuperación.');
+  const retry=button('Comprobar transferencias pendientes',async()=>{
    if(syncActive||auditActive||check.disabled)return;
-   syncActive=true;syncFinished=false;retry.disabled=true;check.disabled=true;
-   let copied=0,failed=0,totalRequested=0,batches=0,lastBucket='Preparando';
-   status.textContent='Sincronización iniciada · no cierres esta pestaña mientras se ejecuta.';
-   progress.textContent='Preparando el primer lote…';
+   syncActive=true;syncFinished=false;retry.disabled=true;check.disabled=true;nataliaImport.disabled=true;
+   const owner=user?.id;
+   reconciliationStatus.textContent='Reconciliando originales y previews registrados en Neon…';
    try{
-    for(const bucket of ['pop-peel-originals','pop-peel-previews']){
-     lastBucket=bucket;
-     for(let batch=0;batch<80;batch++){
-      status.textContent='Copiando '+(bucket==='pop-peel-originals'?'originales':'previews')+' · lote '+(batch+1)+'…';
-      const {data,error}=await sb.functions.invoke('pop-peel-r2-copy-worker',{body:{bucket,limit:12,retry_failed:batch===0}});
-      if(error)throw Error(await peelAIError(error));
-      if(!data)throw Error('El worker no devolvió resultados para '+bucket+'.');
-      const verified=Number(data.verified||0),failedBatch=Number(data.failed||0),requested=Number(data.requested||0);
-      copied+=verified;failed+=failedBatch;totalRequested+=requested;batches++;
-      progress.textContent='Último lote: '+bucket+' · '+(batch+1)+'/80. Solicitudes procesadas: '+requested+' · Verificados en esta ejecución: '+copied+' · Errores: '+failed+'.';
-      status.textContent='Sincronización activa · '+(bucket==='pop-peel-originals'?'Originales':'Previews')+' · '+(batch+1)+' lote(s) completado(s).';
-      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-      if(requested<12)break;
-     }
-    }
+    const data=await neonStorageRead();
+    if(run!==epoch||tab!=='integrations'||!owner||user?.id!==owner)return;
+    const buckets=['pop-peel-originals','pop-peel-previews'];
+    const rows=buckets.map(bucket=>data.inventory.filter(x=>x.bucket===bucket));
+    if(rows.some(x=>x.length!==1))throw Error('Inventario de stickers incompleto.');
+    const entries=rows.map(x=>x[0]);
+    if(entries.some(x=>!['total','verified','pending','copied','failed'].every(k=>Number.isSafeInteger(x[k])&&x[k]>=0)||x.total!==x.verified+x.pending+x.copied+x.failed))throw Error('Conteos de reconciliación inconsistentes.');
+    const total=entries.reduce((n,x)=>n+x.total,0),verified=entries.reduce((n,x)=>n+x.verified,0),pending=entries.reduce((n,x)=>n+x.pending+x.copied+x.failed,0);
     syncFinished=true;
-    status.textContent='Proceso terminado · '+copied+' archivos verificados en esta ejecución · '+failed+' con error.';message('#notice',status.textContent,failed?'error':'ok');
-    progress.textContent='Lotes completados: '+batches+' · Solicitudes procesadas: '+totalRequested+' · Último bucket: '+lastBucket+'. Los originales y previews de Supabase se conservaron.';
-   }catch(e){
-    status.textContent='Sincronización detenida · '+(e.message||'error desconocido');
-    progress.textContent='Avance parcial: '+copied+' verificados · '+failed+' errores · '+batches+' lotes. Puedes revisar el historial antes de reintentar.';
-   }finally{
-    syncActive=false;retry.disabled=false;check.disabled=false;
-   }
+    if(!total||!data.r2_readable){reconciliationStatus.textContent='No se pudo confirmar el inventario y acceso R2; no se inició ninguna transferencia.';message('#notice',reconciliationStatus.textContent,'pending');return;}
+    reconciliationStatus.textContent=verified+'/'+total+' registros verificados · '+pending+' pendientes de reconciliación. '+(pending?'Requieren revisión de sus fuentes y hashes antes de transferir. No se iniciará una copia automática.':'No hay transferencias pendientes en el inventario registrado. No se inició ninguna copia.');
+    message('#notice',reconciliationStatus.textContent,pending?'pending':'ok');
+   }catch(e){if(run===epoch&&tab==='integrations'&&user?.id===owner)reconciliationStatus.textContent='Reconciliación no confirmada · '+(e.message||'error');}
+   finally{syncActive=false;retry.disabled=false;check.disabled=false;nataliaImport.disabled=false;}
   });
+  a.append(reconciliationStatus);
   a.append(retry);
   let auditActive=false;
   const auditR2=button('Auditar stickers con previews pendientes de migración',async()=>{
