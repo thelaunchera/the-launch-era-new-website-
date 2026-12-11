@@ -1,6 +1,7 @@
 import {handlePrivatePlannerFile} from "./private-planner-file.mjs";
 import {handlePrivateGameAsset} from "./private-game-asset.mjs";
 import {handlePrivateQuestRewards} from "./private-quest-rewards.mjs";
+import {handlePrivateMixedLibrary} from "./private-mixed-library.mjs";
 import { runPurchaseFollowups } from "./purchase-followups.mjs";
 import {readNataliaAudioInventory,handlePrivateNataliaPlayback} from "./studio-natalia-audio.mjs";
 import {auditStudioR2Page} from "./studio-r2-audit.mjs";
@@ -553,6 +554,7 @@ export default {async scheduled(event,env,ctx){
  const plannerFile=await handlePrivatePlannerFile(request,env);if(plannerFile)return plannerFile;
  const gameAsset=await handlePrivateGameAsset(request,env);if(gameAsset)return gameAsset;
  const questRewards=await handlePrivateQuestRewards(request,env);if(questRewards)return questRewards;
+ const mixedLibrary=await handlePrivateMixedLibrary(request,env);if(mixedLibrary)return mixedLibrary;
  const nataliaPlayback=await handlePrivateNataliaPlayback(request,env);if(nataliaPlayback)return nataliaPlayback;
  // Commercial card metadata and pinned artwork are handled before generic private downloads.
  const commerce=await handlePopPeelCommerce(request,env);
