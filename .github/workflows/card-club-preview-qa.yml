@@ -81,9 +81,10 @@ jobs:
                   // Exercise a real editor-to-cart stage request with an isolated mock, never a payment.
                   const staged=new Map();
                   const fixtureRef='12345678-1234-4234-8234-123456789abc';
-                  await page.route('**/functions/v1/pop-peel-card-extras',async route=>{
+                  await page.route('https://downloads.thelaunchera.com/commerce/card-stage',async route=>{
+                    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'}});
                     const d=route.request().postDataJSON();
-                    if(d.action==='stage'){staged.set(d.card_key,d.settings);await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({ref:fixtureRef})});}
+                    if(d.action==='stage'){staged.set(d.card_key,d.settings);await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({ref:fixtureRef,frontText:d.settings.frontText})});}
                     else if(d.action==='load'&&staged.has(d.card_key)){await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({settings:staged.get(d.card_key),audioData:''})});}
                     else await route.abort();
                   });
