@@ -201,7 +201,7 @@ body{background:var(--cream)}header{border-bottom-color:#f0cbd9}header .navlinks
 <script src="/pop-and-peel/cards/renderer.js?v=20261130nativeproportions3"></script>
 <script src="/pop-and-peel/cards/print-layouts.js?v=1"></script><script src="/pop-and-peel/cards/bonus.js?v=20261128gifts18"></script>
 <script src="/pop-and-peel/cards/gift-contact.js?v=auto-gift-20261129"></script><script src="/pop-and-peel/cards/paper-catalog.js?v=20261128papers1"></script><script src="/pop-and-peel/cards/back-customizer.js?v=20261129paidpaper1"></script>
-<script src="/pop-and-peel/cards/extras-preview.js?v=20261130nativeproportions3"></script><script src="/pop-and-peel/cards/approved-preview-catalog.js?v=20261129-lovecollection2"></script><script>
+<script src="/pop-and-peel/cards/extras-preview.js?v=20261211privateworker1"></script><script src="/pop-and-peel/cards/approved-preview-catalog.js?v=20261129-lovecollection2"></script><script>
 
 let ppOwnCover=null,ppCoverSource=null,ppCoverBusy=false,ppPrivateCover=null,ppCoverSaving=false,ppCustomCoverReady=false,ppCoverAwaiting=false;
 const CUSTOM_COVER_ID='vintage-new-personal-cover';const customCoverDesign={id:CUSTOM_COVER_ID,en:'Personal cover',es:'Portada personal'};
@@ -372,7 +372,7 @@ function initFrontControls(){const change=p=>{const ex=window.PopPeelExtras;ex.s
 function ownCoverActive(){return !!ppOwnCover}
 
 async function ppR2Data(url){if(!url)return '';const u=new URL(url);if(u.protocol!=='https:'||! /^[a-f0-9]{32}(?:\.(?:eu|us|fedramp))?\.r2\.cloudflarestorage\.com$/i.test(u.hostname)||!u.searchParams.has('X-Amz-Signature'))throw Error('Invalid private asset URL');const res=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'});if(!res.ok)throw Error('Private asset unavailable');const blob=await res.blob();return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)})}
-async function privateCoverRequest(payload){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),35000);try{const res=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-card-cover',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,delivery:'signed-link'}),signal:ctrl.signal});const json=await res.json();if(!res.ok)throw Error(json.error||'Private storage unavailable');if(json.coverUrl)json.coverData=await ppR2Data(json.coverUrl);return json}finally{clearTimeout(timer)}}
+async function privateCoverRequest(payload){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),35000);try{const body=payload.action==='load'?{...payload,coverOnly:true}:payload;const res=await fetch('https://downloads.thelaunchera.com/commerce/card-stage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctrl.signal,credentials:'omit',cache:'no-store',redirect:'error'}),json=await res.json();if(!res.ok)throw Error(json.error||'Private storage unavailable');return json}finally{clearTimeout(timer)}}
 async function savePrivateCover(cardKey,coverData){
  if(!validCoverRef(cardKey)||!validOwnCover(coverData))throw Error('Invalid private cover');
  let ref=ppPrivateCover?.key===cardKey&&ppPrivateCover?.data===coverData?ppPrivateCover.ref:null;
