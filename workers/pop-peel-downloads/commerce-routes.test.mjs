@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { createCheckoutHandler } from "../pop-peel-commerce-staging/checkout-handler.mjs";
+import { createNeonAdapter } from "../pop-peel-commerce-staging/neon-adapter.mjs";
+import { createStripeWebhook } from "../pop-peel-commerce-staging/stripe-webhook.mjs";
 import { liveCheckoutReady, handlePopPeelCommerce, handlePopPeelLiveWebhook } from "./commerce-routes.mjs";
 import worker from "./worker.mjs";
 import { publicCardClubCatalog, publicCardClubPreview } from "./card-club-public.mjs";
@@ -65,6 +69,108 @@ test("Mixed-product checkout must fail closed without delivery capability",async
  const res=await handlePopPeelCommerce(request,base);
  assert.equal(res.status,503);
  assert.equal((await res.json()).error,"mixed_product_delivery_unavailable");
+});
+
+test("mixed checkout preserves all product families through payment and sends one receipt", async () => {
+  const orderId = "12345678-1234-4234-8234-123456789abc";
+  const requestId = "12345678-1234-4234-8234-123456789def";
+  const sessionId = "cs_live_Fixture123";
+  const email = "buyer@example.invalid";
+  const total = 1296;
+  const selection = {
+    request_id: requestId,
+    singles: ["sticker-fixture"],
+    packs: [],
+    cards: [{ id: "card-fixture", lang: "es" }],
+    planners: ["everyday-full"],
+    games: ["game-fixture"],
+    expected_total: total,
+    locale: "es",
+    marketing_consent: false,
+  };
+  const fixtureSteps = [];
+
+  async function query(sql, params) {
+    if (sql.includes("pp_prepare_live_checkout")) {
+      assert.deepEqual(params, [requestId, selection.singles, [], JSON.stringify(selection.cards),
+        selection.planners, total, selection.games, "", false]);
+      fixtureSteps.push("quote");
+      return { rows: [{ quote: { order_id: orderId, total } }] };
+    }
+    if (sql.includes("pp_set_live_checkout_context")) {
+      assert.deepEqual(params, [orderId, requestId, "es", false, "{}"]);
+      fixtureSteps.push("consent");
+      return { rows: [{ saved: true }] };
+    }
+    if (sql.includes("pp_bind_stripe_session")) {
+      assert.deepEqual(params, [orderId, requestId, sessionId, total, "usd", true]);
+      fixtureSteps.push("bound");
+      return { rows: [{ bound: true }] };
+    }
+    if (sql.includes("pp_confirm_verified_live_checkout")) {
+      assert.deepEqual(params, ["evt_Fixture", orderId, sessionId, "pi_Fixture", total, "usd", email]);
+      const sent = fixtureSteps.includes("finished");
+      fixtureSteps.push("confirmed");
+      return { rows: [{ result: { order_id: orderId, paid: true, send: !sent,
+        delivery_status: sent ? "sent" : "pending", email, locale: "es", html: "<p>Pedido listo</p>" } }] };
+    }
+    if (sql.includes("pp_finish_verified_live_delivery")) {
+      assert.deepEqual(params, [orderId, "provider-fixture"]);
+      fixtureSteps.push("finished");
+      return { rows: [{ finished: true }] };
+    }
+    throw Error("Unexpected database call");
+  }
+
+  const checkout = createCheckoutHandler({
+    query, env: base, authorize: async () => true, rateLimit: async () => true,
+    stripeFetch: async (url, options) => {
+      assert.equal(url, "https://api.stripe.com/v1/checkout/sessions");
+      assert.equal(options.headers["Idempotency-Key"], "pop-peel-live-" + orderId);
+      assert.equal(options.body.get("automatic_tax[enabled]"), "false");
+      assert.equal(options.body.get("line_items[0][price_data][unit_amount]"), String(total));
+      fixtureSteps.push("session");
+      return Response.json({ id: sessionId, url: "https://checkout.stripe.com/c/pay/fixture",
+        livemode: true, amount_subtotal: total, amount_total: total, currency: "usd",
+        automatic_tax: { enabled: false } });
+    },
+  });
+  const checkoutResponse = await checkout(new Request("https://downloads.thelaunchera.com/commerce/checkout", {
+    method: "POST", body: JSON.stringify(selection),
+  }));
+  assert.equal(checkoutResponse.status, 200);
+  assert.equal((await checkoutResponse.json()).url, "https://checkout.stripe.com/c/pay/fixture");
+
+  const adapter = createNeonAdapter(query);
+  const now = 1797033600;
+  const webhook = createStripeWebhook({
+    confirm: adapter.confirm, finish: adapter.finish, secret: base.STRIPE_WEBHOOK_SECRET, now: () => now,
+    sendEmail: async payload => {
+      assert.deepEqual(payload, { order_id: orderId, to: email, locale: "es", html: "<p>Pedido listo</p>" });
+      fixtureSteps.push("accepted");
+      return "provider-fixture";
+    },
+  });
+  const event = JSON.stringify({
+    id: "evt_Fixture", type: "checkout.session.completed", livemode: true,
+    data: { object: {
+      object: "checkout.session", id: sessionId, livemode: true, mode: "payment", payment_status: "paid",
+      metadata: { store: "pop-peel", order_id: orderId }, client_reference_id: orderId,
+      payment_intent: "pi_Fixture", customer_details: { email },
+      amount_subtotal: total, amount_total: total, total_details: { amount_tax: 0 },
+      automatic_tax: { enabled: false }, currency: "usd",
+    } },
+  });
+  const signature = createHmac("sha256", base.STRIPE_WEBHOOK_SECRET).update(now + "." + event).digest("hex");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const reply = await webhook(new Request("https://downloads.thelaunchera.com/stripe/webhook", {
+      method: "POST", headers: { "Stripe-Signature": "t=" + now + ",v1=" + signature }, body: event,
+    }));
+    assert.equal(reply.status, 200);
+    assert.equal((await reply.json()).delivery, "sent");
+  }
+  assert.deepEqual(fixtureSteps, ["quote", "consent", "session", "bound",
+    "confirmed", "accepted", "finished", "confirmed"]);
 });
 
 test("Free checkout is separately gated, strict-origin and never accepts malformed or mixed orders",async()=>{
