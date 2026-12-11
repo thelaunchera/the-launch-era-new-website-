@@ -1,4 +1,5 @@
 import {createPopPeelNeonQuery} from "./neon.mjs";
+import {authenticatedAdmin} from "./studio-neon-admin-auth.mjs";
 // Read-only inventory of the four previously transferred private Natalia planner MP3s.
 // A measured digest is not proof of identity with the original ElevenLabs export.
 export const NATALIA_TRACKS=Object.freeze(["softer-day-es.mp3","softer-day-en.mp3","close-day-es.mp3","close-day-en.mp3"]);
@@ -63,18 +64,21 @@ const plannerHtml = Object.freeze({
   }
 });
 
-async function privatePlannerHtml(body, env, queryFactory, headers, json) {
- const expected=plannerHtml[body.edition];
+async function buyerPlannerAccess(body, env, queryFactory) {
  const query=queryFactory(env);
  // The existing RPC grants access only to paid, non-revoked full planner purchases.
  const result=await query("select public.pp_private_planner_natalia_audio($1::text,$2::text,'en','soft') as data",[body.purchase_token,body.edition]);
- if(result.rows?.length!==1)return json("unavailable",503);
+ if(result.rows?.length!==1)throw Error("planner_authorization_unavailable");
  const data=result.rows[0].data;
- if(data===null)return json("not_found",404);
+ if(data===null)return false;
  const entitlement=typeof data==="string"?JSON.parse(data):data;
- if(entitlement?.key!=="planner-audio/natalia/softer-day-en.mp3")return json("unavailable",503);
+ if(entitlement?.key!=="planner-audio/natalia/softer-day-en.mp3")throw Error("planner_authorization_unavailable");
+ return true;
+}
 
- const key="planner-apps/v34/"+body.edition+"-"+expected.sha256+".html";
+async function privatePlannerHtml(edition, env, headers, json) {
+ const expected=plannerHtml[edition];
+ const key="planner-apps/v34/"+edition+"-"+expected.sha256+".html";
  const object=await env.ASSETS.get(key);
  if(!object?.body||object.size!==expected.bytes||
     !/^text\/html(?:;\s*charset=utf-8)?$/i.test(object.httpMetadata?.contentType||"")){
@@ -85,22 +89,23 @@ async function privatePlannerHtml(body, env, queryFactory, headers, json) {
  if(bytes.byteLength!==expected.bytes)return json("unavailable",503);
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),v=>v.toString(16).padStart(2,"0")).join("");
  if(digest!==expected.sha256)return json("unavailable",503);
- return Response.json({edition:body.edition,html:new TextDecoder("utf-8",{fatal:true}).decode(bytes)},{headers});
+ return Response.json({edition,html:new TextDecoder("utf-8",{fatal:true}).decode(bytes)},{headers});
 }
 
-export async function handlePrivateNataliaPlayback(request,env,{queryFactory=createPopPeelNeonQuery}={}){
+export async function handlePrivateNataliaPlayback(request,env,{queryFactory=createPopPeelNeonQuery,http}={}){
  const url=new URL(request.url);
- const htmlRequest=url.pathname==="/planner-html";
+ const studioRequest=url.pathname==="/studio/api/v1/planner-html";
+ const htmlRequest=studioRequest||url.pathname==="/planner-html";
  if(!htmlRequest&&url.pathname!=="/planner-audio")return null;
  const origin=request.headers.get("Origin"),headers=new Headers({"Cache-Control":"private, no-store","Vary":"Origin","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"});
  const json=(error,status)=>Response.json({error},{status,headers});
  if(!playbackOrigins.has(origin))return json("not_found",404);
  headers.set("Access-Control-Allow-Origin",origin);
  headers.set("Access-Control-Allow-Methods","POST, OPTIONS");
- headers.set("Access-Control-Allow-Headers","Content-Type");
+ headers.set("Access-Control-Allow-Headers",studioRequest?"Content-Type, Authorization":"Content-Type");
  if(url.search)return json("not_found",404);
  if(request.method==="OPTIONS"){
-  if(request.headers.get("Access-Control-Request-Method")!=="POST"||!(request.headers.get("Access-Control-Request-Headers")||"").split(",").every(x=>!x.trim()||x.trim().toLowerCase()==="content-type"))return json("not_found",404);
+  if(request.headers.get("Access-Control-Request-Method")!=="POST"||!(request.headers.get("Access-Control-Request-Headers")||"").split(",").every(x=>!x.trim()||x.trim().toLowerCase()==="content-type"||(studioRequest&&x.trim().toLowerCase()==="authorization")))return json("not_found",404);
   return new Response(null,{status:204,headers});
  }
  if(request.method!=="POST")return json("method_not_allowed",405);
@@ -108,11 +113,15 @@ export async function handlePrivateNataliaPlayback(request,env,{queryFactory=cre
  if(!/^application\/json(?:\s*;.*)?$/i.test(request.headers.get("Content-Type")||""))return json("not_found",404);
  let body;try{body=await smallJson(request);}catch{return json("not_found",404);}
  if(htmlRequest){
-  if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==2||
-     typeof body.purchase_token!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(body.purchase_token)||
+  if(!body||typeof body!=="object"||Array.isArray(body)||
      typeof body.edition!=="string"||!Object.hasOwn(plannerHtml,body.edition))return json("not_found",404);
-  try{return await privatePlannerHtml(body,env,queryFactory,headers,json);}
-  catch{return json("unavailable",503);}
+  if(studioRequest ? Object.keys(body).length!==1 : Object.keys(body).length!==2||
+     typeof body.purchase_token!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(body.purchase_token))return json("not_found",404);
+  try{
+   const allowed=studioRequest?await authenticatedAdmin(request,http,env,queryFactory):await buyerPlannerAccess(body,env,queryFactory);
+   if(!allowed)return json("not_found",404);
+   return await privatePlannerHtml(body.edition,env,headers,json);
+  }catch{return json("unavailable",503);}
  }
  if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==4||
  !["purchase_token","edition","lang","track"].every(k=>Object.hasOwn(body,k)&&typeof body[k]==="string")||
