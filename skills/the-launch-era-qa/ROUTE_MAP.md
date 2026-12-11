@@ -1,3 +1,6 @@
+## 2026-12-11 — Planner R2 audit single-request correction (candidate)
+- Existing authenticated production probe `GET /internal/commercial-r2-readiness?scope=planner-files&offset=0` now checks the fixed 18-file manifest in one bounded read-only request (maximum 36 R2 HEAD/GET operations). No buyer-facing route or entitlement changes. Other offsets, duplicate parameters and extra parameters are rejected. Release workflow requires 18 individually verified results and logs only safe diagnostic codes/indexes.
+
 ## 2026-12-11 — Private planner physical R2 audit (candidate)
 - Existing authenticated production probe `GET /internal/commercial-r2-readiness?scope=planner-files&offset=0|6|12` checks the 18 current files against the fixed 2026-12-11 Neon manifest; only counts, indexes and integrity statuses are returned. No public asset route, buyer token or new credential. Existing production release workflow runs all three pages; buyer delivery flag remains off.
 

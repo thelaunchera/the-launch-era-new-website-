@@ -1,3 +1,6 @@
+## 2026-12-11 — Planner audit HTTP 400 after successful first page (candidate)
+- Production run 48784912361 deployed Worker version 39e19c31-055d-4fe4-bc2d-0298ec23669b; Neon readiness succeeded, first six planner files passed, offset 6 returned HTTP 400. Root cause of HTTP rejection not established: deployed source explicitly allows 0,6,12 and the old workflow did not capture the response error. Replace paging with a bounded single request using the already successful offset 0, preserving all 18 byte/hash checks and authentication. Add safe diagnostic output and full-manifest mock regression; live certification still required. No changes to assets, orders, secrets or buyer delivery flag.
+
 ## 2026-12-11 — Planner physical readback gap (candidate)
 - Production deployment of #1070 confirmed by run 48782599938; existing commercial audit only covers original stickers. Added a fixed 18-file planner manifest from production Neon and an authenticated, bounded R2 HEAD/GET/ETag/MIME/size/SHA-256/signature audit to the existing probe and release workflow. Tests cover missing/corrupt objects, paging and authorization. Actual 18-file readback pending deployment; no buyer cutover, orders or R2 changes.
 
