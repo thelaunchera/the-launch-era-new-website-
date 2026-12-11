@@ -1,0 +1,28 @@
+name: Pop & Peel approved private planner R2 import
+on:
+  push:
+    branches: [ops/pp-planner-2027-private-r2-import]
+    paths: ['.github/workflows/pp-planner-2027-private-r2-import.yml']
+permissions:
+  contents: read
+concurrency:
+  group: pp-planner-2027-private-r2-import
+  cancel-in-progress: false
+jobs:
+  receive:
+    if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/ops/pp-planner-2027-private-r2-import'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install isolated database client
+        run: python3 -m pip install --quiet --target "$RUNNER_TEMP/pp-pg" psycopg2-binary==2.9.10
+      - name: Import exact approved archive, re-read all 127 private R2 objects
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NEON_URL: ${{ secrets.PP_NEON_DATABASE_URL }}
+          NEON_API_KEY: ${{ secrets.PP_NEON_API_KEY }}
+        run: PYTHONPATH="$RUNNER_TEMP/pp-pg" python3 scripts/pp-planner-2027-r2-transfer.py
