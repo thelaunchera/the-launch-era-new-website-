@@ -1,3 +1,6 @@
+## 2026-12-11 — Planner physical readback gap (candidate)
+- Production deployment of #1070 confirmed by run 48782599938; existing commercial audit only covers original stickers. Added a fixed 18-file planner manifest from production Neon and an authenticated, bounded R2 HEAD/GET/ETag/MIME/size/SHA-256/signature audit to the existing probe and release workflow. Tests cover missing/corrupt objects, paging and authorization. Actual 18-file readback pending deployment; no buyer cutover, orders or R2 changes.
+
 ## 2026-12-11 — Paid planner file downloads still use legacy commerce (candidate, PR #1070)
 - Verified source: `/pop-and-peel/download/` PDF, sticker sheet and Wedding buttons call the legacy commerce endpoint; existing Worker HTML/audio routes are separate. Neon inventory has 18 current verified file receipts and 8 historical PDFs. The candidate Worker route calls `pp_private_planner_file` and verifies R2 bytes before returning an attachment; no public URLs, no changes to checkout, orders or R2 objects. SQL authorization fixture passed in rehearsal; Worker regression tests added to the existing suite, CI and physical R2/browser QA pending. Feature gate defaults off; do not remove legacy route yet.
 
