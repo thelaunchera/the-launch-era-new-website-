@@ -4,9 +4,7 @@ const editions=['everyday','wellness','creative','money'];
 const edition=document.documentElement.dataset.notebookEdition;
 if(!editions.includes(edition))throw Error('Invalid notebook edition');
 const buyerMode=new URLSearchParams(location.search).get('buyer')==='2027.1';
-const runtime=buyerMode?await (await import('./private-notebook-runtime.mjs')).openPrivateNotebook(edition):null;
-if(!buyerMode||runtime){
-if(runtime)await runtime.waitController();
+function startNotebook(runtime){
 const $=id=>document.getElementById(id),main=document.querySelector('main'),layout=main.querySelector('.book,.layout'),paper=layout.querySelector('.paper,article'),aside=layout.querySelector('aside');
 const key='pp-2027-'+edition+'-cover-review-v2';
 const defaults={design:edition==='wellness'?8:edition==='creative'?11:edition==='money'?6:0,title:'My planner',name:'',year:'2027',phrase:'',font:'serif',color:'#392a29',size:'medium',position:'center',opened:false,view:'page',sheet:'auto'};
@@ -94,5 +92,6 @@ function locale(){coverStickers.textContent=t('Stickers','Stickers');coverDraw.t
 nav.addEventListener('click',e=>{if(e.target.closest('button')){select('page');setMenu(false)}});calendarNav?.addEventListener('click',e=>{if(e.target.closest('button')){select('page');setMenu(false)}});preferences.addEventListener('click',e=>{if(e.target.closest('button'))setMenu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!menu.hidden)setMenu(false);else if(picker)setPicker(false)}});
 document.documentElement.classList.add('nb-ready');new MutationObserver(locale).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});locale();showBook(state.opened);
-if(runtime){for(const b of [coverDraw,tabButtons.get('draw')]){b.hidden=true;b.style.display='none'}await runtime.show()}
+if(runtime){for(const b of [coverDraw,tabButtons.get('draw')]){b.hidden=true;b.style.display='none'}void runtime.show()}
 }
+if(buyerMode){void import('./private-notebook-runtime.mjs').then(m=>m.openPrivateNotebook(edition)).then(async runtime=>{if(runtime){await runtime.waitController();startNotebook(runtime)}})}else startNotebook(null);

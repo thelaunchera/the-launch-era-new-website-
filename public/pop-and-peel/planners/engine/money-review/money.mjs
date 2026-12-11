@@ -2,8 +2,7 @@ import {plannerEngine as E} from '../core.mjs';
 import {mountReviewEditor} from '../review-editor.mjs';
 import {panels,categories,keys,read,checked,write,mark,slots,totals,byCategory,goalProgress,debtRemaining,subscriptionTotals,restore} from './money-model.mjs';
 const buyerMode=new URLSearchParams(location.search).get('buyer')==='2027.1';
-const runtime=buyerMode?await (await import('../private-notebook-runtime.mjs')).openPrivateNotebook('money'):null;
-if(!buyerMode||runtime){
+function startNotebook(runtime){
 const $=id=>document.getElementById(id),storageKey='pp-2027-money-review-v1';
 let state=runtime?runtime.getState():E.createState('money'),day='2027-01-01',panel='overview',calendar='month';
 if(!runtime)try{const v=JSON.parse(sessionStorage.getItem(storageKey)||'null');if(v){state=restore(v.state);if(E.validPage('day:'+v.day))day=v.day;if(panels.some(x=>x[0]===v.panel))panel=v.panel;if(['year','month','week','day'].includes(v.calendar))calendar=v.calendar}}catch{}
@@ -55,3 +54,4 @@ function shift(n){const d=E.parseDay(day);d.setUTCDate(d.getUTCDate()+n);selectD
 $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('date').onchange=e=>selectDate(e.target.value);$('today').onclick=()=>{const n=new Date(),v=[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.getDate()).padStart(2,'0')].join('-');selectDate(v<'2027-01-01'?'2027-01-01':v>'2027-12-31'?'2027-12-31':v)};$('lang').onclick=()=>pref({language:state.preferences.language==='en'?'es':'en'});$('theme').onclick=()=>pref({theme:state.preferences.theme==='light'?'dark':'light'});$('reset').onclick=()=>{if(runtime)return;if(confirm(t('Reset this sample planner?','¿Reiniciar esta agenda de muestra?'))){state=E.createState('money');day='2027-01-01';panel='overview';calendar='month';editor.reset();render()}};$('print').onclick=()=>window.print();render();
 if(runtime){$('reset').hidden=true;$('reset').style.display='none';runtime.controllerReady()}
 }
+if(buyerMode){void import('../private-notebook-runtime.mjs').then(m=>m.openPrivateNotebook('money')).then(runtime=>{if(runtime)startNotebook(runtime)})}else startNotebook(null);

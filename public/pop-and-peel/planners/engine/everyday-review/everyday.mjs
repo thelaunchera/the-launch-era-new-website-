@@ -2,8 +2,7 @@ import {plannerEngine as E} from '../core.mjs';
 import {mountReviewEditor} from '../review-editor.mjs';
 import {mountInterior} from './interior-pages.mjs';
 const buyerMode=new URLSearchParams(location.search).get('buyer')==='2027.1';
-const runtime=buyerMode?await (await import('../private-notebook-runtime.mjs')).openPrivateNotebook('everyday'):null;
-if(!buyerMode||runtime){
+function startNotebook(runtime){
 const $=id=>document.getElementById(id),key='pp-2027-everyday-review-v1';
 const tr=(en,es)=>state.preferences.language==='es'?es:en;
 let state=runtime?runtime.getState():E.createState('everyday'),kind='month',day='2027-01-01',saved=false;
@@ -42,3 +41,4 @@ $('taskForm').onsubmit=e=>{e.preventDefault();const input=$('taskInput'),value=i
 $('notes').oninput=e=>change({type:'text',page:currentPage(),text:e.target.value});$('clear').onclick=()=>{if(runtime)return;if(confirm(tr('Reset this sample planner?','¿Reiniciar esta agenda de ejemplo?'))){state=E.createState('everyday');kind='month';day='2027-01-01';editor.reset();interior.reset();render()}};$('print').onclick=()=>window.print();render();
 if(runtime){$('clear').hidden=true;$('clear').style.display='none';runtime.controllerReady()}
 }
+if(buyerMode){void import('../private-notebook-runtime.mjs').then(m=>m.openPrivateNotebook('everyday')).then(runtime=>{if(runtime)startNotebook(runtime)})}else startNotebook(null);
