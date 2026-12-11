@@ -1,3 +1,6 @@
+## 2026-12-11 — Private planner file delivery (candidate, PR #1070)
+- Existing Worker `GET /commerce/planner-file?file=<approved filename>` accepts the purchase token in the Authorization bearer header, from the official website only. `PP_PLANNER_FILE_DELIVERY_ENABLED` must be explicitly enabled in production after the Neon RPC is installed and R2/browser QA passes; Preview remains isolated. Returns an attachment with private no-store headers, after size, MIME, ETag, SHA-256 and signature checks. PDF v2, sticker v1 and Wedding v1 names unchanged. Existing buyer buttons and legacy links remain unchanged until separate cutover.
+
 ## 2026-12-10 — Card Club gift administration (PR #1040; candidate)
 - Owner-only GET library?kind=card_gifts and POST kind=card_gifts_write use Neon RPCs. Selection is exactly ten unique eligible IDs; optimistic expected selection, table lock and eligibility row locks; readback before success. Existing two-gift purchase and claim logic unchanged. Rehearsal replacement and rollback passed; release QA pending.
 
