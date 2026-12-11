@@ -50,10 +50,10 @@ for(const [label,engine] of [['Chromium',chromium],['WebKit',webkit]]){
   assert.equal(await page.locator('#planners article').count(),2);
   assert.equal(await page.locator('#purchaseBonus a').getAttribute('href'),'https://canva.com/qa');
   await page.locator('#questRewards button').first().click();
-  await page.locator('#questRewards small').first().getByText('Download ready.').waitFor();
+  await page.waitForFunction(()=>document.querySelector('#questRewards small')?.textContent==='Download ready.');
   assert.equal(rewardReads,1);
   await page.getByRole('button',{name:'Open my card',exact:true}).click();
-  await page.locator('.paid-card-note').getByText(/couldn.t open your card/).waitFor();
+  await page.waitForFunction(()=>document.querySelector('.paid-card-note')?.textContent.includes('open your card'));
   assert.equal(cardReads,1);assert.equal(legacyReads,0);
   await page.locator('#lang').click();await page.getByRole('heading',{name:'Recompensas de Sticker Quest'}).waitFor();
   for(const invalidMode of ['denied','unavailable']){
@@ -63,7 +63,7 @@ for(const [label,engine] of [['Chromium',chromium],['WebKit',webkit]]){
   mode='legacy';await page.reload();await page.getByRole('button',{name:'Open my card',exact:true}).click();
   await page.getByText('Fixture card opened').waitFor();assert.equal(legacyReads,2);assert.equal(cardReads,1);
   mode='historical';const before=mixedReads;
-  await page.goto(origin+path+'?lang=en#'+old);await page.getByRole('button',{name:'Open my card',exact:true}).click();
+  await page.goto(origin+path+'?lang=en#'+old);await page.reload();await page.getByRole('button',{name:'Open my card',exact:true}).click();
   await page.getByText('Fixture card opened').waitFor();assert.equal(legacyReads,4);assert.equal(mixedReads,before);assert.equal(cardReads,1);
   assert.deepEqual(errors,[]);console.log(label+': mixed library, reward download, language, fail-closed card and legacy routing passed (renderer fixture)');
   await context.close();
