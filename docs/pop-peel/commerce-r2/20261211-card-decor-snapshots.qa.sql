@@ -11,6 +11,7 @@ BEGIN
  IF public.pp_card_quote_r2_ready(ck::text,er::text,'animated','birthday') OR public.pp_card_decor_snapshot_manifest(er,st) IS NOT NULL THEN RAISE EXCEPTION 'Unverified snapshot accepted'; END IF;
  IF public.pp_verify_card_decor_snapshot(gen_random_uuid(),er,sid,reservation#>>'{0,sha256}') OR public.pp_verify_card_decor_snapshot(ck,er,sid,repeat('0',64)) THEN RAISE EXCEPTION 'Wrong receipt accepted'; END IF;
  IF NOT public.pp_verify_card_decor_snapshot(ck,er,sid,reservation#>>'{0,sha256}') THEN RAISE EXCEPTION 'Verify failed'; END IF;
+ IF NOT public.pp_finalize_card_personalization(ck,er,NULL,NULL) THEN RAISE EXCEPTION 'Version finalization failed'; END IF;
  snapshot:=public.pp_card_decor_snapshot_manifest(er,st);
  IF snapshot#>>'{0,key}' IS DISTINCT FROM reservation#>>'{0,destination}' OR NOT public.pp_card_quote_r2_ready(ck::text,er::text,'animated','birthday') THEN RAISE EXCEPTION 'Version quote failed'; END IF;
  INSERT INTO public.orders(id,status,currency,total_cents,is_test) VALUES(oid,'paid','usd',100,false);
@@ -18,7 +19,8 @@ BEGIN
  INSERT INTO public.shop_order_cards(order_id,card_key,design_id,format,language,background_id,recipient,price_cents,extras_ref,share_id) VALUES(oid,ck::text,'birthday','animated','en','qa-bg','QA',100,er,sh);
  before_change:=public.pp_private_card_decor_manifest(sh,NULL,NULL);
  IF before_change IS DISTINCT FROM snapshot OR public.pp_private_card_decor_manifest(NULL,tok,ck::text) IS DISTINCT FROM snapshot THEN RAISE EXCEPTION 'Paid version mismatch'; END IF;
- DELETE FROM public.shop_card_bonus_catalog WHERE public_id=sid;
+ -- Simulate a catalog retirement inside the rollback-only rehearsal fixture.
+ UPDATE public.shop_catalog SET sale_enabled=false WHERE public_id=sid;
  IF public.pp_private_card_decor_manifest(sh,NULL,NULL) IS DISTINCT FROM before_change THEN RAISE EXCEPTION 'Catalog change affected purchase'; END IF;
  IF public.pp_verify_card_decor_snapshot(ck,er,sid,reservation#>>'{0,sha256}') THEN RAISE EXCEPTION 'Paid mutation accepted'; END IF;
  UPDATE public.shop_checkout_attempts SET access_revoked_at=now() WHERE order_id=oid;
