@@ -3,12 +3,14 @@ import {createPrivatePlannerSession} from './private-planner-session.mjs';
 import {mountIncludedStickerDrawer} from './included-sticker-drawer.mjs';
 import {mountGraphicsControls} from './review-editor.mjs';
 import {plannerEngine as E} from './core.mjs';
+import {createPrivateNotebookFields} from './private-notebook-fields.mjs';
 export function mountPrivatePlannerEditor({host,edition,plannerToken,getPage,translate,getSurface=null,fetcher=fetch,delay=600,onStatus=()=>{},onChange=()=>{}}){
  if(!host||host.childElementCount||document.getElementById('stickerBoard')||document.getElementById('inkBoard')||typeof getPage!=='function'||typeof translate!=='function'||getSurface!==null&&typeof getSurface!=='function')throw TypeError('Invalid private editor host');
  let drawer=null,closed=false,controls=false,initialized=false,placement=null;
  const session=createPrivatePlannerSession({edition,plannerToken,fetcher,delay,onStatus,onChange});
  const page=()=>{const id=getPage();if(!E.validPage(id))throw TypeError('Invalid planner page');return id};
  const apply=cmd=>!closed&&initialized&&session.apply(cmd);
+ const fields=createPrivateNotebookFields({edition,getState:()=>!closed&&initialized?session.getState():null,apply,applyBatch:commands=>!closed&&initialized&&session.applyBatch(commands)});
  const cleanup=()=>{drawer?.close();drawer=null;placement?.close();placement=null;if(controls){host.replaceChildren();controls=false}session.close();plannerToken=null};
  const ready=(async()=>{
   try{
@@ -21,7 +23,7 @@ export function mountPrivatePlannerEditor({host,edition,plannerToken,getPage,tra
    initialized=true;drawer.render();return true;
   }catch{closed=true;initialized=false;cleanup();return false}
  })();
- return Object.freeze({ready,apply,getState:session.getState,getStatus:session.getStatus,getUnsaved:session.getUnsaved,flush:session.flush,
+ return Object.freeze({ready,apply,fields,getState:session.getState,getStatus:session.getStatus,getUnsaved:session.getUnsaved,flush:session.flush,
   render(){if(!closed&&initialized){placement?.sync();drawer.render()}},
   async reload({discard=false}={}){
    if(closed||!initialized)throw Error('Private editor unavailable');
