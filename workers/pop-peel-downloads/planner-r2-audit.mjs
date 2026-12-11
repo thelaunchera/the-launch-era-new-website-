@@ -112,8 +112,8 @@ export const plannerAuditManifest=Object.freeze([
   }
 ].map(Object.freeze));
 export async function auditPlannerFiles(env,offset){
- if(![0,6,12].includes(offset)||!env.ASSETS)throw Error("invalid_audit");
- const files=plannerAuditManifest.slice(offset,offset+6), results=[];
+ if(offset!==0||!env.ASSETS)throw Error("invalid_audit");
+ const files=plannerAuditManifest, results=[];
  for(const item of files){
   let status="audit_error";
   try{
@@ -136,5 +136,5 @@ export async function auditPlannerFiles(env,offset){
   results.push({index:offset+results.length,status});
  }
  const verified=results.filter(x=>x.status==="verified_physical").length;
- return {scope:"planner-files",total:18,offset,checked:results.length,verified,failed:results.length-verified,results,next:offset+6<18?offset+6:null};
+ return {scope:"planner-files",total:18,offset,checked:results.length,verified,failed:results.length-verified,results,next:null};
 }
