@@ -16,7 +16,20 @@ export async function handleCardDecorVersionSeed(req,env,{queryFactory=createPop
  if(!await authorized(req.headers.get("Authorization"),env.PP_NEON_PROBE_TOKEN))return reply({error:"forbidden"},403);
  if(req.method!=="POST")return reply({error:"method_not_allowed"},405);
  const raw=u.searchParams.get("offset");
- if(req.headers.has("Origin")||req.body!==null||[...u.searchParams].length!==1||!/^(0|[1-9][0-9]{0,3})$/.test(raw||""))return reply({error:"invalid_request"},400);
+ if(req.headers.has("Origin"))return reply({error:"invalid_origin"},400);
+ if([...u.searchParams].length!==1||!/^(0|[1-9][0-9]{0,3})$/.test(raw||""))return reply({error:"invalid_offset"},400);
+ // Cloudflare can represent a zero-length POST as a non-null readable stream.
+ // Reject declared or actual payload bytes; never buffer an arbitrary body.
+ const length=req.headers.get("Content-Length");
+ if(length!==null&&length!=="0")return reply({error:"invalid_body"},400);
+ if(req.body!==null){
+  const reader=req.body.getReader();
+  try{
+   const first=await reader.read();
+   if(!first.done){await reader.cancel();return reply({error:"invalid_body"},400);}
+  }catch{return reply({error:"invalid_body"},400);}
+  finally{reader.releaseLock();}
+ }
  const offset=Number(raw);
  try{
   const q=await queryFactory(env)("select public.pp_card_physical_audit_page($1::integer) as page",[offset]);
