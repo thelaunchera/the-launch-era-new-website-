@@ -1,3 +1,6 @@
+## 2026-12-11 — Shared private game player preparation (candidate)
+- New `public/play/shared/private-game-player.mjs` prepares the original verified Christmas and Wedding game documents for a future buyer player. All game requests use the existing Worker with bearer token only in Authorization, private scenes embedded in memory, no token passed to game HTML, no fallback on denial. The previous premium Christmas appearance, language controls, scene gallery, original cover and feedback are ported. Existing player routes are not switched, and Sticker Quest still requires a reward bridge and progress-preservation tests. Game feature flag unchanged.
+
 ## 2026-12-11 — Physical Quest reward audit (candidate)
 - Existing authenticated production readiness route adds `scope=quest-rewards&offset=0`, using the same fixed-manifest game auditor for the twelve original PNGs. No keys or image bytes returned; no public access, writes, or new infrastructure. Production release requires all twelve byte counts, MIME, ETag, PNG signature and SHA-256 checks to pass. Game delivery remains disabled.
 
