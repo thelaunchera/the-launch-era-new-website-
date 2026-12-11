@@ -163,13 +163,14 @@ test("planner physical audit is authenticated, bounded and never returns private
  assert.equal((await commercialR2Readiness(request(1),e,reply)).status,400);
  assert.equal((await commercialR2Readiness(request(0,token,"&key=other"),e,reply)).status,400);
  assert.equal(reads,0);
- for(const offset of [0,6,12]){
-   const res=await commercialR2Readiness(request(offset),e,reply),b=await res.json();
-   assert.equal(res.status,503);assert.equal(b.checked,6);assert.equal(b.failed,6);assert.equal(b.verified,0);
-   assert.equal(b.next,offset===12?null:offset+6);
-   assert.deepEqual(b.results,Array.from({length:6},(_,i)=>({index:offset+i,status:"missing_object"})));
-   assert.ok(!JSON.stringify(b).includes("planner-delivery/"));
- }
+ for(const offset of [6,12])assert.equal((await commercialR2Readiness(request(offset),e,reply)).status,400);
+ assert.equal((await commercialR2Readiness(request(0,token,"&offset=0"),e,reply)).status,400);
+ assert.equal(reads,0);
+ const res=await commercialR2Readiness(request(0),e,reply),b=await res.json();
+ assert.equal(res.status,503);assert.equal(b.checked,18);assert.equal(b.failed,18);assert.equal(b.verified,0);
+ assert.equal(b.next,null);
+ assert.deepEqual(b.results,Array.from({length:18},(_,i)=>({index:i,status:"missing_object"})));
+ assert.ok(!JSON.stringify(b).includes("planner-delivery/"));
  assert.equal(reads,18);
 });
 test("planner physical audit rejects corrupt bytes even when size, MIME and ETag match",async()=>{
@@ -179,5 +180,5 @@ test("planner physical audit rejects corrupt bytes even when size, MIME and ETag
  const e={ASSETS:{head:async k=>{const item=index.get(k);return {etag:"same",size:item.bytes,httpMetadata:{contentType:item.mime}};},
  get:async(k,opts)=>{const item=index.get(k);assert.equal(opts.onlyIf.etagMatches,"same");gets++;return {body:{cancel:async()=>{}},etag:"same",size:item.bytes,httpMetadata:{contentType:item.mime},arrayBuffer:async()=>new ArrayBuffer(item.bytes)};}}};
  const b=await auditPlannerFiles(e,0);
- assert.equal(gets,6);assert.equal(b.failed,6);assert.ok(b.results.every(x=>x.status==="integrity_mismatch"));
+ assert.equal(gets,18);assert.equal(b.failed,18);assert.ok(b.results.every(x=>x.status==="integrity_mismatch"));
 });
