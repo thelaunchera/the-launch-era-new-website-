@@ -29,6 +29,8 @@ jobs:
         run: |
           node --input-type=module -e 'import fs from "node:fs";import vm from "node:vm";const html=fs.readFileSync("public/pop-and-peel/download/index.html","utf8");for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){if(!/\bsrc\s*=/.test(m[1])&&m[2].trim())new vm.Script(m[2]);}'
       - run: node scripts/qa-route-integrity.mjs --static
+      - name: Verify activated production endpoints without customer data
+        run: node scripts/qa-pp-mixed-library-live.mjs
       - name: Install isolated browser QA
         run: |
           npm install --prefix "$RUNNER_TEMP/pp-buyer-qa" --no-audit --no-fund playwright@1.51.1
