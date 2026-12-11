@@ -1,6 +1,8 @@
-import {sampleStickers,getSticker,moveSticker,rotateSticker,scaleSticker,createSticker,clamp} from './stickers.mjs';
+import {stickersFor,getSticker as lookupSticker,moveSticker,rotateSticker,scaleSticker,createSticker,clamp} from './stickers.mjs';
+import {vectorPaths,collectionFor} from '../edition-sticker-collections.mjs';
 const $=id=>document.getElementById(id);
-export function mountStickerDrawer({getState,getPage,apply,translate,rerender}){
+export function mountStickerDrawer({getState,getPage,apply,translate,rerender,edition='everyday'}){
+ const sampleStickers=stickersFor(edition),getSticker=id=>lookupSticker(id,edition);
  const t=translate,board=$('stickerBoard'),grid=$('stickerChoices'),cats=$('stickerCategories'),tools=$('stickerTools'),status=$('stickerStatus');
  let selected=null,selectedPage=null,category='all',favorites=new Set(),recent=[],drag=null;
  const getElements=()=>getState().pages[getPage()]?.elements||[];
@@ -12,12 +14,15 @@ export function mountStickerDrawer({getState,getPage,apply,translate,rerender}){
  const shapes={'demo-heart':'M12 21 3 12C-1 4 7 0 12 7 17 0 25 4 21 12Z','demo-ribbon':'M12 12 3 4 2 16 12 12 22 4 23 16 12 12 8 23 12 19 16 23Z','demo-flower':'M12 7C6-4 0 5 7 12-4 18 6 25 12 17 18 25 28 18 17 12 24 5 18-4 12 7Z','demo-spark':'M12 0 15 8 24 12 15 15 12 24 9 15 0 12 9 8Z','demo-check':'M2 12 9 19 22 5','demo-dot':'M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3'};
  function art(s){
   const v=document.createElement('span');v.className='sticker-art';v.style.backgroundColor=s.bg;v.style.color=s.ink;
-  if(shapes[s.id]){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',shapes[s.id]);path.setAttribute('fill',s.id==='demo-check'?'none':'currentColor');if(s.id==='demo-check'){path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','3')}svg.append(path);v.append(svg)}
+  if(s.art){
+   v.dataset.art=s.art;v.classList.add('edition-art');
+   if(vectorPaths[s.art]){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(svg.namespaceURI,'path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');p.setAttribute('d',vectorPaths[s.art]);p.setAttribute('fill','none');p.setAttribute('stroke','currentColor');p.setAttribute('stroke-width','1.6');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');svg.append(p);v.append(svg)}else if(s.category!=='washi')v.textContent=label(s);
+  }else if(shapes[s.id]){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',shapes[s.id]);path.setAttribute('fill',s.id==='demo-check'?'none':'currentColor');if(s.id==='demo-check'){path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','3')}svg.append(path);v.append(svg)}
   else v.textContent=label(s);return v;
  }
  function update(e){if(e&&cmd(e)){render();return true}return false}
  function select(id){selected=id;selectedPage=getPage();renderTools();for(const n of board.querySelectorAll('button[data-id]'))n.setAttribute('aria-pressed',String(n.dataset.id===selected))}
- function add(s){const el=createSticker(s.id,makeId());if(cmd(el)){recent=[s.id,...recent.filter(id=>id!==s.id)].slice(0,15);selected=el.id;selectedPage=getPage();render()}}
+ function add(s){const el=createSticker(s.id,makeId(),edition);if(cmd(el)){recent=[s.id,...recent.filter(id=>id!==s.id)].slice(0,15);selected=el.id;selectedPage=getPage();render()}}
  function transformStyle(n,e){n.style.left=(e.x*100)+'%';n.style.top=(e.y*100)+'%';n.style.transform='translate(-50%,-50%) rotate('+e.rotation+'deg) scale('+e.scale+')'}
  function renderTools(){const e=current();tools.replaceChildren();status.textContent=e?t('Selected: ','Seleccionado: ')+label(getSticker(e.assetId)):t('Choose a sticker to edit it.','Elige un sticker para editarlo.');
   const actions=[
@@ -40,12 +45,12 @@ export function mountStickerDrawer({getState,getPage,apply,translate,rerender}){
   n.onkeydown=ev=>{const v={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];if(!v)return;ev.preventDefault();selected=e.id;const rect=board.getBoundingClientRect();if(update(moveSticker(e,v[0]*10,v[1]*10,rect.width,rect.height)))board.querySelector('[data-id="'+e.id+'"]')?.focus()};
   board.append(n);
  }}
- function renderChoices(){const categories=[['all','All samples','Todos'],['functional','Functional','Funcionales'],['decorative','Decorative','Decorativos'],['labels','Labels','Etiquetas'],['washi','Washi','Cintas'],['icons','Icons','Iconos'],['favorites','Favorites','Favoritos'],['recent','Recent','Recientes']];
+ function renderChoices(){const categories=[['all','All samples','Todos'],['edition','Edition collection','Colección de edición'],['functional','Functional','Funcionales'],['decorative','Decorative','Decorativos'],['labels','Labels','Etiquetas'],['washi','Washi','Cintas'],['icons','Icons','Iconos'],['favorites','Favorites','Favoritos'],['recent','Recent','Recientes']];
   cats.replaceChildren(...categories.map(([id,en,es])=>{const b=button(t(en,es),()=>{category=id;renderChoices()});b.setAttribute('aria-pressed',String(category===id));return b}));
-  const items=category==='recent'?recent.map(getSticker).filter(Boolean):sampleStickers.filter(s=>category==='all'||category===s.category||category==='favorites'&&favorites.has(s.id));grid.replaceChildren();
+  const items=category==='recent'?recent.map(getSticker).filter(Boolean):sampleStickers.filter(s=>category==='all'||category==='edition'&&s.edition===edition||category===s.category||category==='favorites'&&favorites.has(s.id));grid.replaceChildren();
   if(!items.length){const p=document.createElement('p');p.textContent=t('Nothing here yet.','Todavía no hay elementos.');grid.append(p)}
   for(const s of items){const tile=document.createElement('div');tile.className='sticker-tile';const addButton=button('',()=>add(s));addButton.setAttribute('aria-label',t('Add ','Añadir ')+label(s));addButton.append(art(s));const fav=button(favorites.has(s.id)?t('Saved','Guardado'):t('Favorite','Favorito'),()=>{favorites.has(s.id)?favorites.delete(s.id):favorites.add(s.id);renderChoices()});fav.setAttribute('aria-pressed',String(favorites.has(s.id)));fav.setAttribute('aria-label',t('Favorite ','Favorito ')+label(s));tile.append(addButton,fav);grid.append(tile)}
  }
- function render(){if(selectedPage!==getPage()){selected=null;selectedPage=getPage()}if(!current())selected=null;$('stickerTitle').textContent=t('Sticker Drawer','Cajón de stickers');$('stickerHint').textContent=t('15 original review samples. Drag a sticker on the page or use its arrow keys. Purchased collections are not connected yet.','15 muestras originales de revisión. Arrastra un sticker o utiliza las flechas del teclado. Las colecciones compradas aún no están conectadas.');board.setAttribute('aria-label',t('Sticker placement area','Área de stickers'));renderChoices();renderBoard();renderTools()}
+ function render(){if(selectedPage!==getPage()){selected=null;selectedPage=getPage()}if(!current())selected=null;$('stickerTitle').textContent=t('Sticker Drawer','Cajón de stickers');$('stickerHint').textContent=t('30 edition-specific designs + 15 original samples. Drag or use arrow keys. Purchased collections are not connected yet.','30 diseños de esta edición + 15 muestras originales. Arrastra o utiliza las flechas. Las colecciones compradas aún no están conectadas.');board.setAttribute('aria-label',t('Sticker placement area','Área de stickers'));renderChoices();renderBoard();renderTools()}
  return {render,reset(){selected=null;favorites.clear();recent=[];category='all';render()}};
 }
