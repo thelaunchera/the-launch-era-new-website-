@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+const require=createRequire(process.env.PP_PLAYWRIGHT_PACKAGE_JSON);
+const {chromium,webkit}=require('playwright');
+const mime={html:'text/html',mjs:'text/javascript',css:'text/css',webp:'image/webp',png:'image/png',svg:'image/svg+xml'};
+const allowed=/^\/(?:[a-z][a-z0-9-]*\.(?:mjs|css)|(?:everyday|wellness|creative|money)-review\/[a-z][a-z0-9-]*\.(?:html|mjs|css)|cover-previews\/[a-z0-9-]+\.webp|notebook-art\/[a-z0-9-]+\.(?:png|svg))$/;
+const server=createServer(async(req,res)=>{try{const p=new URL(req.url,'http://localhost').pathname;if(!allowed.test(p)||p.endsWith('.test.mjs')){res.writeHead(404);res.end();return}const bytes=await readFile(new URL('.'+p,import.meta.url));res.writeHead(200,{'Content-Type':mime[p.split('.').pop()]});res.end(bytes)}catch{res.writeHead(404);res.end()}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+const proof='Q'.repeat(43),instance='11111111-1111-4111-8111-111111111111',png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jh1sAAAAASUVORK5CYII=','base64');
+try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]]){
+ const browser=await engine.launch({headless:true});
+ try{for(const [edition,count] of Object.entries({everyday:30,wellness:35,creative:30,money:32})){
+  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   let payload=null,revision=0,allow=false;
+   await page.route('https://downloads.thelaunchera.com/commerce/planner-engine/**',async route=>{
+    const req=route.request(),headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type'};
+    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+    assert.equal(req.headers().authorization,'Bearer '+proof);assert.ok(!req.url().includes(proof));const b=req.postDataJSON();assert.equal(b.edition,edition);
+    const json=(data,status=200)=>route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(data)});
+    if(!allow)return json({},404);
+    if(req.url().endsWith('/read'))return json({edition,version:'2027.1',instance_id:instance,revision,payload});
+    if(req.url().endsWith('/included-stickers'))return json({items:Array.from({length:count},(_,i)=>({id:'planner-2027-'+edition+'-'+String(i+1).padStart(2,'0'),title:'Included fixture '+(i+1)}))});
+    if(req.url().endsWith('/included-sticker-image'))return route.fulfill({status:200,headers,contentType:'image/png',body:png});
+    if(req.url().endsWith('/save')){assert.equal(b.expected_revision,revision);payload=b.payload;return json({status:'saved',revision:++revision})}
+    return json({},404);
+   });
+   const url=origin+'/'+edition+'-review/index.html?buyer=2027.1';
+   await page.goto(url+'#purchase='+proof);await page.locator('#ppPrivateGate form').waitFor();assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.locator('#stickerChoices img').count(),0);assert.ok(!page.url().includes(proof));assert.equal(await page.evaluate(()=>history.state?.ppPlanner2027??null),null);
+   allow=true;
+   // Use the same recovery form a buyer can use on a reopened device.
+   await page.locator('#ppPrivateGate input').fill(proof);await page.locator('#ppPrivateGate button').click();await page.locator('#nbCover').waitFor();assert.ok(!page.url().includes(proof));assert.equal(await page.locator('#stickerChoices img').count(),count);
+   await page.locator('#nbEdit').click();await page.locator('#nbDesigns button').nth(8).click();await page.locator('#nbEditTab-text').click();await page.locator('#nb-title').fill('Private fixture cover');await page.locator('#nbEditDone').click();
+   await page.locator('#nbCoverStickers').click();await page.getByRole('button',{name:'Add Included fixture 1',exact:true}).click();await page.locator('#nbCloseStickers').click();assert.equal(await page.locator('#nbCoverArt #stickerBoard .placed-sticker').count(),1);
+   await page.locator('#nbOpen').click();assert.equal(await page.locator('#stickerBoard .placed-sticker').count(),0);assert.equal(await page.locator('#nbView-draw').isVisible(),false);
+   const openPanel=async name=>{await page.locator('#nbMenuOpen').click();await page.getByRole('button',{name,exact:true}).click()};
+   const edit=async()=>{
+    if(edition==='everyday'){const note=page.locator('#notes');if(!await note.isVisible())await page.locator('#nbSheet').click();await note.fill('Private fixture note');return}
+    if(edition==='wellness'){await openPanel('Meals');await page.getByLabel('Breakfast',{exact:true}).fill('Private fixture meal');return}
+    if(edition==='creative'){await page.getByLabel('Post title',{exact:true}).fill('Private fixture post');return}
+    await openPanel('Budget');await page.getByLabel('Food',{exact:true}).fill('350');await page.getByLabel('Food',{exact:true}).press('Tab');
+   };
+   await edit();await page.locator('#nbView-stickers').click();await page.getByRole('button',{name:'Add Included fixture 2',exact:true}).click();await page.locator('#nbCloseStickers').click();
+   await page.waitForFunction(()=>document.getElementById('status')?.textContent==='Saved');
+   assert.ok(revision>0);assert.equal(JSON.parse(payload.pages['notes:review-cover-settings'].text).title,'Private fixture cover');assert.equal(payload.pages['notes:review-cover'].elements.length,1);const saved=JSON.stringify(payload);assert.ok(!saved.includes('blob:')&&!saved.includes(proof));
+   assert.ok(saved.includes(edition==='everyday'?'Private fixture note':edition==='wellness'?'Private fixture meal':edition==='creative'?'Private fixture post':'350'));
+   assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).some(k=>k.startsWith('pp-2027-'))||Object.keys(localStorage).some(k=>k.startsWith('pp-2027-'))),false);
+   await page.reload();await page.locator('#nbCover').waitFor();assert.equal(await page.locator('#nbCoverArt .nb-title').innerText(),'Private fixture cover');assert.equal(await page.locator('#nbCoverArt #stickerBoard .placed-sticker').count(),1);
+   await page.locator('#nbOpen').click();
+   if(edition==='everyday'){const note=page.locator('#notes');if(!await note.isVisible())await page.locator('#nbSheet').click();assert.equal(await note.inputValue(),'Private fixture note')}
+   else if(edition==='wellness'){await openPanel('Meals');assert.equal(await page.getByLabel('Breakfast',{exact:true}).inputValue(),'Private fixture meal')}
+   else if(edition==='creative')assert.equal(await page.getByLabel('Post title',{exact:true}).inputValue(),'Private fixture post');
+   else{await openPanel('Budget');assert.equal(await page.getByLabel('Food',{exact:true}).inputValue(),'350')}
+   assert.equal(await page.locator('#stickerBoard .placed-sticker').count(),1);
+   allow=false;await page.reload();await page.locator('#ppPrivateGate form').waitFor();assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.locator('#stickerChoices img').count(),0);assert.deepEqual(errors,[]);
+   console.log(browserName+' '+edition+' actual private notebook fixture PASS');
+  }finally{await page.close()}
+ }}finally{await browser.close()}
+}}finally{await new Promise(r=>server.close(r))}
