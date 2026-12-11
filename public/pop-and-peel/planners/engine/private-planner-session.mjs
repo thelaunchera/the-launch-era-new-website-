@@ -42,15 +42,20 @@ export function createPrivatePlannerSession({edition,plannerToken,fetcher=fetch,
    state=restored;failed=false;notify();return copy(state);
   }catch(e){failed=true;throw e}finally{loading=false}
  }
- function apply(command){
-  if(closed||loading||failed||!state)return false;
-  if(!command||!['preferences','text','task-upsert','task-remove','element-upsert','element-remove','element-layer'].includes(command.type))return false;
-  if(command.type==='element-upsert'&&(command.element?.kind!=='sticker'||!authorizedAsset(edition,command.element.assetId)))return false;
+ function applyBatch(commands){
+  if(closed||loading||failed||!state||!Array.isArray(commands)||commands.length<1||commands.length>100)return false;
   try{
-   const next=E.apply(state,command);
+   let next=state;
+   for(const command of commands){
+    if(!command||!['preferences','text','task-upsert','task-remove','element-upsert','element-remove','element-layer'].includes(command.type))return false;
+    if(command.type==='element-upsert'&&(command.element?.kind!=='sticker'||!authorizedAsset(edition,command.element.assetId)))return false;
+    next=E.apply(next,command);
+   }
+   // One immutable snapshot: a rejected command never leaves a partial update.
    cloud.schedule({preferences:next.preferences,pages:next.pages});
    state=next;notify();return true;
   }catch{return false}
  }
- return Object.freeze({open,apply,getState:()=>state?copy(state):null,flush:()=>cloud.flush(),getStatus:()=>({...cloud.getStatus(),sessionError:failed}),getUnsaved:()=>cloud.getUnsaved(),close(){if(closed)return;closed=true;state=null;cloud.close();notify()}});
+ const apply=command=>applyBatch([command]);
+ return Object.freeze({open,apply,applyBatch,getState:()=>state?copy(state):null,flush:()=>cloud.flush(),getStatus:()=>({...cloud.getStatus(),sessionError:failed}),getUnsaved:()=>cloud.getUnsaved(),close(){if(closed)return;closed=true;state=null;cloud.close();notify()}});
 }
