@@ -3,7 +3,7 @@ BEGIN;
 CREATE FUNCTION public.pp_card_quote_r2_ready(p_key text,p_ref text,p_format text,p_design text)
 RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'pg_catalog','pg_temp'
 AS $fn$
-DECLARE m jsonb; s jsonb; media jsonb; ids jsonb;
+DECLARE m jsonb; s jsonb; media jsonb;
 BEGIN
  IF coalesce(p_key,'') !~ '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$' OR coalesce(p_ref,'') !~ '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$' OR p_format IS NULL OR p_format NOT IN ('digital','print','animated') OR p_design IS NULL THEN RETURN false; END IF;
  m:=public.pp_card_draft_manifest(p_key::uuid,p_ref::uuid,false);
@@ -14,11 +14,7 @@ BEGIN
   IF s->'frontOnly' IS DISTINCT FROM 'true'::jsonb OR (media ? 'audio') OR (media ? 'photo') OR (s - 'frontOnly' - 'frontText' - 'coverRef')<>'{}'::jsonb THEN RETURN false; END IF;
   IF p_design<>'vintage-new-personal-cover' AND length(btrim(coalesce(s#>>'{frontText,text}',''))) NOT BETWEEN 1 AND 240 THEN RETURN false; END IF;
  END IF;
- IF s ? 'stickers' THEN
-  IF jsonb_typeof(s->'stickers') IS DISTINCT FROM 'array' THEN RETURN false; END IF;
-  SELECT coalesce(jsonb_agg(v->>'id'),'[]'::jsonb) INTO ids FROM jsonb_array_elements(s->'stickers') v;
-  IF NOT public.pp_card_stage_decor_allowed(ids) THEN RETURN false; END IF;
- END IF;
+ IF public.pp_card_decor_snapshot_manifest(p_ref::uuid,s->'stickers') IS NULL THEN RETURN false; END IF;
  RETURN true;
 END;
 $fn$;
