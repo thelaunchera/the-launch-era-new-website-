@@ -335,6 +335,13 @@ test("Studio physical audit reads exact original and preview receipts without wr
  const env={ASSETS:{async head(k){const x=objects.get(k);return x?{size:x.b.length,etag:"stable",httpMetadata:{contentType:x.mime}}:null;},async get(k,p){reads++;assert.deepEqual(p,{onlyIf:{etagMatches:"stable"}});const x=objects.get(k);return {size:x.b.length,etag:"stable",body:{},httpMetadata:{contentType:x.mime},arrayBuffer:async()=>x.b.buffer};}}};
  let out=await auditStudioR2Page(env,page,0);
  assert.equal(out.checked,2);assert.equal(out.next,null);assert.deepEqual(out.results.map(x=>x.status),["verified_physical","verified_physical"]);assert.ok(!JSON.stringify(out).includes(originalKey));assert.equal(reads,2);
+ const legacyKey="previews/v4/thumb/fixture.jpg";
+ objects.set(legacyKey,{b:preview,mime:"image/jpeg"});
+ const legacy=item("preview","v4/thumb/fixture.jpg",legacyKey,preview,"image/jpeg");
+ out=await auditStudioR2Page(env,{...page,items:[items[0],legacy]},0);
+ assert.equal(out.results[1].status,"verified_legacy_v4");
+ out=await auditStudioR2Page(env,{...page,items:[items[0],{...legacy,receipt:{...legacy.receipt,sha256:"0".repeat(64)}}]},0);
+ assert.equal(out.results[1].status,"integrity_mismatch");
  out=await auditStudioR2Page(env,{...page,items:[items[0],{...items[1],receipt:null}]},0);assert.equal(out.results[1].status,"missing_ledger");
  out=await auditStudioR2Page(env,{...page,items:[{...items[0],receipt:{...items[0].receipt,key:"private/other.png"}},items[1]]},0);assert.equal(out.results[0].status,"invalid_ledger");
  objects.delete(previewKey);out=await auditStudioR2Page(env,page,0);assert.equal(out.results[1].status,"missing_object");

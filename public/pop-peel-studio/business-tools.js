@@ -347,10 +347,10 @@ async function renderIntegrations(run){
    if(auditActive||syncActive||check.disabled)return;
    auditActive=true;auditR2.disabled=true;retry.disabled=true;check.disabled=true;nataliaImport.disabled=true;
    const owner=user?.id,issues=[],labels={missing_ledger:'Sin registro de integridad',missing_object:'Objeto ausente en R2',integrity_mismatch:'Tamaño, formato o SHA-256 distinto',invalid_ledger:'Registro inconsistente',audit_error:'Error de lectura'};
-   let checked=0,verified=0,total=null,revision=null,offset=0,batches=0;
+   let checked=0,verified=0,legacyVerified=0,total=null,revision=null,offset=0,batches=0;
    auditDetails.replaceChildren();
    status.textContent='Auditoría física de R2 · solo lectura';
-   progress.textContent='Comprobando originales y previews v5; no se modifica ningún archivo.';
+   progress.textContent='Comprobando originales y previews registrados (v5 o v4 verificado); no se modifica ningún archivo.';
    try{
     const token=await requirePricingToken();if(!owner||user?.id!==owner||!token)throw Error('Sesión no disponible.');
     while(true){
@@ -361,15 +361,15 @@ async function renderIntegrations(run){
      if(!response.ok||!Number.isSafeInteger(data?.total)||data.total<0||data.total>100000||data.offset!==offset||!/^[a-f0-9]{32}$/.test(data.revision||'')||!Array.isArray(data.results)||data.checked!==data.results.length||data.checked!==2*Math.min(5,Math.max(0,data.total-offset))||data.next!==(offset+5<data.total?offset+5:null))throw Error('Página de auditoría no confirmada.');
      if(total!==null&&(total!==data.total||revision!==data.revision))throw Error('El catálogo cambió; vuelve a iniciar la auditoría.');
      total=data.total;revision=data.revision;batches++;
-     for(const item of data.results){if(typeof item.id!=='string'||!['original','preview'].includes(item.kind)||!(item.status==='verified_physical'||Object.hasOwn(labels,item.status)))throw Error('Resultado de auditoría inválido.');checked++;if(item.status==='verified_physical')verified++;else issues.push(item);}
-     progress.textContent='Comprobados: '+checked+'/'+(total*2)+' · SHA-256 confirmado: '+verified+' · Incidencias: '+issues.length;
+     for(const item of data.results){if(typeof item.id!=='string'||!['original','preview'].includes(item.kind)||!(item.status==='verified_physical'||item.status==='verified_legacy_v4'&&item.kind==='preview'||Object.hasOwn(labels,item.status)))throw Error('Resultado de auditoría inválido.');checked++;if(item.status==='verified_physical')verified++;else if(item.status==='verified_legacy_v4'){verified++;legacyVerified++;}else issues.push(item);}
+     progress.textContent='Comprobados: '+checked+'/'+(total*2)+' · SHA-256 confirmado: '+verified+' · Previews v4 verificados: '+legacyVerified+' · Incidencias: '+issues.length;
      if(data.next===null)break;offset=data.next;
      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     }
     if(checked!==total*2)throw Error('Auditoría incompleta.');
-    status.textContent='Auditoría terminada · '+verified+' objetos confirmados · '+issues.length+' incidencias.';
+    status.textContent='Auditoría terminada · '+verified+' objetos confirmados (incluye '+legacyVerified+' previews v4 verificados físicamente) · '+issues.length+' incidencias.';
     message('#notice',status.textContent,issues.length?'pending':'ok');
-    if(issues.length){const details=el('details','studio-audit-issues');details.open=true;details.append(el('summary','','Ver '+issues.length+' incidencias'));for(const item of issues){const row=el('div','studio-row');row.append(el('strong','',item.id),el('p','muted',(item.kind==='original'?'Original':'Preview v5')+' · '+labels[item.status]));details.append(row);}auditDetails.append(details,studioCopy('Copiar incidencias',issues.map(x=>x.id+' / '+x.kind+' · '+x.status).join('\n')));}
+    if(issues.length){const details=el('details','studio-audit-issues');details.open=true;details.append(el('summary','','Ver '+issues.length+' incidencias'));for(const item of issues){const row=el('div','studio-row');row.append(el('strong','',item.id),el('p','muted',(item.kind==='original'?'Original':'Preview registrado')+' · '+labels[item.status]));details.append(row);}auditDetails.append(details,studioCopy('Copiar incidencias',issues.map(x=>x.id+' / '+x.kind+' · '+x.status).join('\n')));}
     else auditDetails.append(el('p','ok','No hay incidencias en el filtro auditado.'));
    }catch(e){status.textContent='Auditoría detenida · '+(e.message||'error');progress.textContent='Avance parcial: '+checked+' objetos · '+batches+' lotes. No se modificaron archivos.';}
    finally{auditActive=false;auditR2.disabled=false;retry.disabled=false;check.disabled=false;nataliaImport.disabled=false;}
