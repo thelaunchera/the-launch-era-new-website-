@@ -28,7 +28,15 @@ jobs:
           const headers={Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json'};
           async function read(path){const r=await fetch(root+path,{headers,redirect:'error',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('Release metadata unavailable');return r.json();}
           const [main,commit]=await Promise.all([read('/commits/main'),read('/commits/'+sha)]);
-          const execute=main.sha===sha&&commit.sha===sha&&commit.files?.some(f=>['added','modified'].includes(f.status)&&(f.filename==='workers/pop-peel-downloads/private-card-decor-seed.mjs'||f.filename==='.github/workflows/pp-production-neon-secret-check.yml'&&typeof f.patch==='string'&&f.patch.includes("+      - 'workers/pop-peel-downloads/private-card-*.mjs'")))===true;
+          const releaseInputs=['workers/pop-peel-downloads/','.github/workflows/pp-production-neon-secret-check.yml','scripts/qa-pp-public-preview-live.mjs','scripts/qa-pp-planner-engine-dormant-live.mjs'];
+          const relevant=path=>typeof path==='string'&&releaseInputs.some(p=>p.endsWith('/')?path.startsWith(p):path===p);
+          let sameSource=main.sha===sha;
+          if(!sameSource&&/^[a-f0-9]{40}$/.test(main.sha||'')){
+            const delta=await read('/compare/'+sha+'...'+main.sha);
+            sameSource=delta.status==='ahead'&&Array.isArray(delta.files)&&delta.files.length<300&&delta.files.every(f=>typeof f.filename==='string'&&!relevant(f.filename)&&!relevant(f.previous_filename));
+          }
+          const releaseChanged=commit.files?.some(f=>['added','modified'].includes(f.status)&&(f.filename==='workers/pop-peel-downloads/private-card-decor-seed.mjs'||f.filename==='workers/pop-peel-downloads/deployment-source-freshness.mjs'||f.filename==='.github/workflows/pp-production-neon-secret-check.yml'&&typeof f.patch==='string'&&f.patch.includes("+      - 'workers/pop-peel-downloads/private-card-*.mjs'")))===true;
+          const execute=sameSource&&commit.sha===sha&&releaseChanged;
           fs.appendFileSync(process.env.GITHUB_OUTPUT,'execute='+execute+'\n');
           console.log(execute?'Certified deployment matches immutable decoration release':'Not the current decoration release; skip writes');
           NODE
