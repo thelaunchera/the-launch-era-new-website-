@@ -1,5 +1,6 @@
 import {handleCardDecorVersionSeed} from "./private-card-decor-seed.mjs";
 import {stageCardPersonalization} from "./private-card-stage.mjs";
+import {cardStageRate} from "./private-card-stage-rate.mjs";
 import {readCardPersonalization} from "./private-card-personalization.mjs";
 // Pop & Peel commercial routes mounted on the existing pop-peel-downloads Worker.
 // All LIVE mutation and delivery paths are disabled unless the complete release gate is configured.
@@ -144,18 +145,22 @@ async function verifiedHistoricalCard(result,env,headers){
   return new Response(bytes,{status:200,headers:h});
 }
 
-async function cardDelivery(request,env,query,headers,url){
+export async function cardDelivery(request,env,query,headers,url){
   if(!liveCheckoutReady(env)||env.PP_CARD_HISTORICAL_DELIVERY_ENABLED!=="true")
     return json({error:"delivery_unavailable"},503,headers);
   const bearer=request.headers.get("Authorization")?.replace(/^Bearer /,"")||"";
   const keys=url.searchParams.getAll("card_key"),key=keys[0];
   const buyer=keys.length===1&&key.length>0&&key.length<=200&&tokenPattern.test(bearer);
   const recipient=keys.length===0&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(bearer);
+  if([...url.searchParams.keys()].some(k=>k!=="card_key"))return json({error:"invalid_request"},400,headers);
   if(!buyer&&!recipient)return json({error:"authorization_required"},401,headers);
   const result=await query("select public.pp_card_delivery_read($1::uuid,$2::text,$3::text) as delivery",
     buyer?[null,bearer,key]:[bearer,null,null]);
-  const delivery=parseRow(result.rows?.[0],"delivery");
-  if(!delivery)return json({error:"not_found"},404,headers);
+  if(result.rows?.length!==1||!Object.hasOwn(result.rows[0],"delivery"))return json({error:"delivery_unavailable"},503,headers);
+  // Only a verified NULL for a recipient UUID may be a pre-migration share.
+  if(result.rows[0].delivery===null)return json({error:recipient?"legacy_required":"not_found"},404,headers);
+  const delivery=parseRow(result.rows[0],"delivery");
+  if(!delivery||typeof delivery!=="object"||Array.isArray(delivery))return json({error:"delivery_unavailable"},503,headers);
   if(delivery.unavailable)return json({error:"card_unavailable"},403,headers);
   const card=delivery.card;
   if(!card||typeof card.id!=="string")return json({error:"card_unavailable"},503,headers);
@@ -209,7 +214,14 @@ export async function handlePopPeelCommerce(request,env){
       if(!Array.isArray(page))throw Error("Invalid catalog");
       return json(page,200,headers);
     }
-    if(path==="/commerce/card-stage")return await stageCardPersonalization(request,env,query);
+    if(path==="/commerce/card-stage"){
+      if(env.PP_CARD_STAGE_ENABLED==="true"&&env.ASSETS&&origin==="https://thelaunchera.com"&&!url.search&&/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type")||"")){
+        const allowance=await cardStageRate(request,query);
+        if(allowance==="limited")return json({error:"rate_limited"},429,{...headers,"Retry-After":"60"});
+        if(allowance!=="allowed")return json({error:"private_storage_unavailable"},503,headers);
+      }
+      return await stageCardPersonalization(request,env,query);
+    }
     if(path==="/commerce/card-preview")return await publicCardClubPreview(url,env,query,headers);
     if(path==="/commerce/card-delivery")return await cardDelivery(request,env,query,headers,url);
     if(path==="/commerce/shared-card-original")return await sharedHistoricalCardAsset(request,env,query,headers);

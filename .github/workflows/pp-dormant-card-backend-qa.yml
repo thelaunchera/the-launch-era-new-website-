@@ -30,7 +30,7 @@ jobs:
           if(enabled(production,"PP_MIXED_LIBRARY_ENABLED"))for(const k of ["PP_GAME_ASSET_DELIVERY_ENABLED","PP_PLANNER_FILE_DELIVERY_ENABLED","PP_CARD_HISTORICAL_DELIVERY_ENABLED"])assert(enabled(production,k),k+" required for private mixed library");
           JS
       - run: npm install --prefix workers/pop-peel-downloads --no-save --package-lock=false --ignore-scripts --no-audit --no-fund pngjs@7.0.0
-      - run: node --test workers/pop-peel-downloads/private-card-personalization.test.mjs workers/pop-peel-downloads/private-card-decor.test.mjs workers/pop-peel-downloads/private-card-stage.test.mjs workers/pop-peel-downloads/private-card-decor-snapshot.test.mjs
+      - run: node --test workers/pop-peel-downloads/private-card-personalization.test.mjs workers/pop-peel-downloads/private-card-decor.test.mjs workers/pop-peel-downloads/private-card-stage.test.mjs workers/pop-peel-downloads/private-card-decor-snapshot.test.mjs workers/pop-peel-downloads/private-card-stage-rate.test.mjs
       - run: node --check workers/pop-peel-downloads/commerce-routes.mjs
       - name: Check protected certification workflow scripts
         run: |
