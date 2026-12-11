@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Ensure card staging remains disabled and private library flags are coordinated
+      - name: Ensure card staging and paid delivery are coordinated in production only
         run: |
           node --input-type=module <<'JS'
           import fs from "node:fs";
@@ -25,7 +25,8 @@ jobs:
           const c=fs.readFileSync("workers/pop-peel-downloads/wrangler.toml","utf8");
           const production=c.split(/^\[previews\]/m)[0],preview=c.slice(production.length);
           const enabled=(s,k)=>new RegExp("^\\s*"+k+"\\s*=\\s*(?:\"true\"|'true'|true)","m").test(s);
-          for(const k of ["PP_CARD_STAGE_ENABLED","PP_CARD_PERSONALIZATION_ENABLED"])assert(!enabled(production,k),k+" remains disabled until card release");
+          assert.equal(enabled(production,"PP_CARD_STAGE_ENABLED"),enabled(production,"PP_CARD_PERSONALIZATION_ENABLED"),"stage and paid personalization must move together");
+          if(enabled(production,"PP_CARD_STAGE_ENABLED"))for(const k of ["PP_CARD_HISTORICAL_DELIVERY_ENABLED","PP_PUBLIC_CATALOG_ENABLED","PP_LIVE_CHECKOUT_ENABLED","PP_DELIVERY_R2_READY","PP_DELIVERY_MIXED_READY"])assert(enabled(production,k),k+" required for private cards");
           for(const k of ["PP_CARD_STAGE_ENABLED","PP_CARD_PERSONALIZATION_ENABLED","PP_MIXED_LIBRARY_ENABLED","PP_GAME_ASSET_DELIVERY_ENABLED"])assert(!enabled(preview,k),k+" must not enable in preview");
           if(enabled(production,"PP_MIXED_LIBRARY_ENABLED"))for(const k of ["PP_GAME_ASSET_DELIVERY_ENABLED","PP_PLANNER_FILE_DELIVERY_ENABLED","PP_CARD_HISTORICAL_DELIVERY_ENABLED"])assert(enabled(production,k),k+" required for private mixed library");
           JS
