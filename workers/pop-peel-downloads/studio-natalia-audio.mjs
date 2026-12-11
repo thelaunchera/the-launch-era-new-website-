@@ -43,9 +43,55 @@ async function smallJson(request){
  try{for(;;){const {done,value}=await reader.read();if(done)break;length+=value.byteLength;if(length>2048){await reader.cancel();throw Error("body_too_large");}text+=decoder.decode(value,{stream:true});}text+=decoder.decode();return JSON.parse(text);}
  finally{reader.releaseLock();}
 }
+// Byte lengths and SHA-256 digests of the four HTML files from the live planner release.
+const plannerHtml = Object.freeze({
+  "everyday": {
+    "bytes": 152223,
+    "sha256": "ad224aec684aff5c39f3eeaa1bd12178e575665c3f29acc70d4c7a097c9760bb"
+  },
+  "wellness": {
+    "bytes": 154231,
+    "sha256": "87e4fb90c7dc22aead41d1e44b04b6fbbea9c0ec0ec500e0988b5c73516584df"
+  },
+  "creative": {
+    "bytes": 151323,
+    "sha256": "859ab96d4ba447e4f5f001a2ef6f377c9094c60646395cb082aae6bd381254fe"
+  },
+  "money": {
+    "bytes": 152846,
+    "sha256": "787c7be0213380245ee3603def01c410cc6fbfd3e5f86a49bada915d776e853c"
+  }
+});
+
+async function privatePlannerHtml(body, env, queryFactory, headers, json) {
+ const expected=plannerHtml[body.edition];
+ const query=queryFactory(env);
+ // The existing RPC grants access only to paid, non-revoked full planner purchases.
+ const result=await query("select public.pp_private_planner_natalia_audio($1::text,$2::text,'en','soft') as data",[body.purchase_token,body.edition]);
+ if(result.rows?.length!==1)return json("unavailable",503);
+ const data=result.rows[0].data;
+ if(data===null)return json("not_found",404);
+ const entitlement=typeof data==="string"?JSON.parse(data):data;
+ if(entitlement?.key!=="planner-audio/natalia/softer-day-en.mp3")return json("unavailable",503);
+
+ const key="planner-apps/v34/"+body.edition+"-"+expected.sha256+".html";
+ const object=await env.ASSETS.get(key);
+ if(!object?.body||object.size!==expected.bytes||
+    !/^text\/html(?:;\s*charset=utf-8)?$/i.test(object.httpMetadata?.contentType||"")){
+  await object?.body?.cancel();
+  return json("unavailable",503);
+ }
+ const bytes=await object.arrayBuffer();
+ if(bytes.byteLength!==expected.bytes)return json("unavailable",503);
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),v=>v.toString(16).padStart(2,"0")).join("");
+ if(digest!==expected.sha256)return json("unavailable",503);
+ return Response.json({edition:body.edition,html:new TextDecoder("utf-8",{fatal:true}).decode(bytes)},{headers});
+}
+
 export async function handlePrivateNataliaPlayback(request,env,{queryFactory=createPopPeelNeonQuery}={}){
  const url=new URL(request.url);
- if(url.pathname!=="/planner-audio")return null;
+ const htmlRequest=url.pathname==="/planner-html";
+ if(!htmlRequest&&url.pathname!=="/planner-audio")return null;
  const origin=request.headers.get("Origin"),headers=new Headers({"Cache-Control":"private, no-store","Vary":"Origin","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"});
  const json=(error,status)=>Response.json({error},{status,headers});
  if(!playbackOrigins.has(origin))return json("not_found",404);
@@ -61,6 +107,13 @@ export async function handlePrivateNataliaPlayback(request,env,{queryFactory=cre
  if(env.PP_NEON_TARGET!=="production"||!env.ASSETS)return json("unavailable",503);
  if(!/^application\/json(?:\s*;.*)?$/i.test(request.headers.get("Content-Type")||""))return json("not_found",404);
  let body;try{body=await smallJson(request);}catch{return json("not_found",404);}
+ if(htmlRequest){
+  if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==2||
+     typeof body.purchase_token!=="string"||!/^[A-Za-z0-9_-]{43}$/.test(body.purchase_token)||
+     typeof body.edition!=="string"||!Object.hasOwn(plannerHtml,body.edition))return json("not_found",404);
+  try{return await privatePlannerHtml(body,env,queryFactory,headers,json);}
+  catch{return json("unavailable",503);}
+ }
  if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==4||
  !["purchase_token","edition","lang","track"].every(k=>Object.hasOwn(body,k)&&typeof body[k]==="string")||
  !/^[A-Za-z0-9_-]{43}$/.test(body.purchase_token)||!["everyday","wellness","creative","money"].includes(body.edition)||
