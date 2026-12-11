@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {createOwnedStickerClient} from './owned-sticker-client.mjs';
+const token='Q'.repeat(43),source='S'.repeat(43),calls=[],revoked=[];
+assert.throws(()=>createOwnedStickerClient({edition:'wedding',plannerToken:token,sourceToken:source}));
+const client=createOwnedStickerClient({edition:'everyday',plannerToken:token,sourceToken:source,fetcher:async(url,opts)=>{calls.push({url,opts});return url.endsWith('my-stickers')?Response.json({items:[{id:'owned-1',title:'One'}],next:null}):new Response(new Uint8Array([137,80,78,71,13,10,26,10]),{headers:{'Content-Type':'image/png'}})},urlAPI:{createObjectURL:()=> 'blob:fixture',revokeObjectURL:x=>revoked.push(x)}});
+assert.deepEqual(await client.list(),{items:[{id:'owned-1',title:'One'}],next:null});
+assert.ok(!calls[0].url.includes(token)&&!calls[0].url.includes(source));
+assert.equal(calls[0].opts.headers.Authorization,'Bearer '+token);
+assert.equal(JSON.parse(calls[0].opts.body).source_token,source);
+assert.equal(calls[0].opts.redirect,'error');assert.equal(calls[0].opts.cache,'no-store');
+assert.equal(await client.image('owned-1'),'blob:fixture');
+client.close();assert.deepEqual(revoked,['blob:fixture']);assert.equal(calls[0].opts.signal.aborted,true);
+await assert.rejects(()=>client.list());await assert.rejects(()=>client.image('../bad'));
+console.log('Owned sticker client checks passed');
