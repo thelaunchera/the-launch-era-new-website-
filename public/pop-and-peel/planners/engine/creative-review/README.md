@@ -7,3 +7,5 @@ Isolated noindex route /pop-and-peel/planners/engine/creative-review/. Original 
 - Shared QA route-map handoff: isolated review path above, synthetic data only; no changes to paid Creative entry, private assets, prior purchases, prices, Mini, Wedding, Gym, checkout, Neon or R2. Coordinate shared route record before activation.
 
 - Review refresh: rerun full pull-request QA after the cancelled Pages check; no functional changes. Verify the existing browser assertions and Pages workflow before integration.
+
+- Shared review graphics: use the existing common editor, with day-specific content graphics and separate workspace identities (monthly creative review). Sample artwork and tab recovery only. Private 127-PNG integration and paid session are not activated by this review. Existing Creative-specific fields and layout retained.
