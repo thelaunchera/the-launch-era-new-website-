@@ -2,7 +2,7 @@
 // Source originals are never returned and no cache writes occur during a purchase read.
 const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),n=>n.toString(16).padStart(2,"0")).join("");
 const validPlacement=v=>v&&typeof v.id==="string"&&/^[a-z0-9][a-z0-9_-]{0,159}$/.test(v.id)&&[["x",0,100],["y",0,100],["size",8,60],["rotation",-180,180]].every(([k,min,max])=>typeof v[k]==="number"&&Number.isFinite(v[k])&&v[k]>=min&&v[k]<=max);
-async function reduce(bucket,a){
+export async function reduce(bucket,a){
  const size=Number(a.bytes);
  if(typeof a.key!=="string"||!/^originals\/[a-zA-Z0-9_./-]+\.png$/.test(a.key)||a.key.includes("..")||a.key.includes("//")||a.mime!=="image/png"||!Number.isSafeInteger(size)||size<33||size>5242880||!/^[a-f0-9]{64}$/.test(a.sha256||""))throw Error("Invalid decoration manifest");
  const head=await bucket.head(a.key);

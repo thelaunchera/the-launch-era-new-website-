@@ -1,3 +1,4 @@
+import {auditCardPhysical} from "./card-physical-audit.mjs";
 import {auditGameFiles,auditQuestRewards} from "./game-r2-audit.mjs";
 import {auditPlannerFiles} from "./planner-r2-audit.mjs";
 // Pop & Peel only. Edge-safe Neon HTTP adapter.
@@ -132,6 +133,16 @@ export async function commercialR2Readiness(request, env, json, options = {}) {
   const supplied = request.headers.get("Authorization")?.replace(/^Bearer /, "") || "";
   if (!await sameToken(supplied, env.PP_NEON_PROBE_TOKEN)) return json({error:"forbidden"},403);
   const url = new URL(request.url);
+  // Dedicated private-card audit: same production authentication, one asset per request.
+  if(url.searchParams.get("scope")==="card-private-media"){
+    if(request.method!=="GET")return json({error:"method_not_allowed"},405);
+    const raw=url.searchParams.get("offset");
+    if(!/^(0|[1-9][0-9]{0,4})$/.test(raw||"")||Number(raw)>10000||[...url.searchParams].length!==2||url.searchParams.getAll("scope").length!==1||url.searchParams.getAll("offset").length!==1)return json({error:"invalid_offset"},400);
+    try{
+      const result=await auditCardPhysical(env,Number(raw),createPopPeelNeonQuery(env,options.neonFactory));
+      return json(result,result.failed?503:200);
+    }catch{return json({error:"audit_unavailable"},503);}
+  }
   // Fixed planner manifest; authenticate above before any R2 access.
   if (url.searchParams.get("scope") === "planner-files") {
     if (request.method !== "GET") return json({error:"method_not_allowed"},405);
