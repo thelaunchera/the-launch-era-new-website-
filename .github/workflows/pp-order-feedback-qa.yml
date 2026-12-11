@@ -1,0 +1,26 @@
+name: Pop & Peel purchase feedback QA
+on:
+  pull_request:
+    paths:
+      - 'public/pop-and-peel/assets/order-feedback.js'
+      - 'public/pop-and-peel/index.html'
+      - 'public/pop-and-peel/download/index.html'
+      - 'public/pop-and-peel/thank-you/index.html'
+      - 'scripts/qa-pp-order-feedback.browser.mjs'
+      - '.github/workflows/pp-order-feedback-qa.yml'
+permissions:
+  contents: read
+jobs:
+  purchase-feedback:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/qa-route-integrity.mjs --static
+      - run: node scripts/qa-pp-commerce-inline-syntax.mjs
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/pp-feedback" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/pp-feedback/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - run: PP_PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/pp-feedback/package.json" node scripts/qa-pp-order-feedback.browser.mjs
