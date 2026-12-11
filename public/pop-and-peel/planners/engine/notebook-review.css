@@ -141,3 +141,28 @@ html.nb-ready .nb-sheet-content .nb-fields input,html.nb-ready .nb-sheet-content
 @media(min-width:768px){html.nb-ready main{padding-top:calc(env(safe-area-inset-top,0px) + 16px)}html.nb-ready dialog.nb-settings{inset:calc(env(safe-area-inset-top,0px) + 18px) 18px auto auto;margin:0;width:min(390px,42vw);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 36px);border:1px solid var(--line);border-radius:18px;padding:18px}html.nb-ready dialog.nb-settings .nb-sheet-grip{display:none}}
 @media(max-width:360px){html.nb-ready main{padding-inline:8px}html.nb-ready .nb-cover-actions{gap:1px}html.nb-ready .nb-cover-actions .nb-labeled-tool{padding-inline:4px}html.nb-ready .nb-cover-actions #nbOpen .nb-tool-label{display:none}html.nb-ready .nb-toolbar,html.nb-ready .nb-tabs{gap:0}}
 @media print{html.nb-ready dialog.nb-settings{display:none!important}html.nb-ready main{padding:0}}
+
+/* Owner-approved cropped tab artwork. Live text and native buttons remain separate from art. */
+html.nb-ready{--nb-tab-hue:0deg;--nb-tab-saturation:1}
+html.nb-ready[data-notebook-edition=wellness]{--nb-tab-hue:105deg;--nb-tab-saturation:.6}
+html.nb-ready[data-notebook-edition=creative]{--nb-tab-hue:-55deg;--nb-tab-saturation:.85}
+html.nb-ready[data-notebook-edition=money]{--nb-tab-hue:35deg;--nb-tab-saturation:.75}
+html.nb-ready .nb-month-select{background-color:var(--paper);border-radius:8px;border-color:var(--accent)}
+@media screen and (min-width:768px){
+ html.nb-ready .book,html.nb-ready .layout{grid-template-columns:minmax(0,1fr) clamp(48px,7vw,68px);gap:5px;align-items:stretch}
+ html.nb-ready .nb-month-rail{align-self:stretch;display:flex;flex-direction:column;gap:3px;padding:2px 0;margin:0}
+ html.nb-ready .nb-month-rail button{position:relative;isolation:isolate;flex:1 0 44px;min-height:44px;min-width:0;border:0;border-radius:10px;background:transparent;color:#462a28;padding:3px 1px;font-size:clamp(11px,1.4vw,14px);font-weight:600;letter-spacing:.02em;text-align:center}
+ html.nb-ready .nb-month-rail button::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:url('./notebook-art/tab-normal.png') center/100% 100% no-repeat;filter:hue-rotate(var(--nb-tab-hue)) saturate(var(--nb-tab-saturation))}
+ html.nb-ready .nb-month-rail button[aria-current=date]{background:transparent;border:0;color:#fff;font-weight:750}
+ html.nb-ready .nb-month-rail button[aria-current=date]::before{background-image:url('./notebook-art/tab-selected.png');filter:hue-rotate(var(--nb-tab-hue)) saturate(var(--nb-tab-saturation)) brightness(.72)}
+ html.nb-ready .nb-month-rail button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+ html.nb-ready .paper,html.nb-ready article{border-radius:12px}
+}
+@media screen and (min-width:768px) and (orientation:portrait){
+ html.nb-ready[data-nb-surface=page] main{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;max-width: min(100%,calc(100dvh * .94));padding-inline:clamp(10px,1.5vw,18px)}
+ html.nb-ready[data-nb-surface=page] .book,html.nb-ready[data-nb-surface=page] .layout{flex:1 0 auto}
+ html.nb-ready[data-nb-surface=page] .paper,html.nb-ready[data-nb-surface=page] article{display:flex;flex-direction:column;padding:clamp(12px,2vw,22px);gap:10px}
+ html.nb-ready .nb-page-surface{flex:1 0 auto;display:flex;flex-direction:column;min-height:0}
+ html.nb-ready[data-notebook-edition=everyday][data-nb-view=page] .paper[data-nb-period=month][data-nb-sheet=calendar] #calendar{flex:1 0 auto;grid-template-rows:auto repeat(6,minmax(44px,1fr));min-height:0;border-radius:8px;overflow:hidden}
+ html.nb-ready[data-notebook-edition=everyday] .paper[data-nb-period=month][data-nb-sheet=calendar] #calendar button{min-height:44px;align-self:stretch;display:flex;align-items:flex-start;justify-content:flex-start;padding:9px 7px}
+}
