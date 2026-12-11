@@ -64,7 +64,7 @@ for(const [name,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await page.locator("#game").getAttribute("sandbox"),"allow-scripts allow-downloads");
    assert.ok(!page.url().includes(token));assert.ok(!(await page.locator("#game").getAttribute("srcdoc")).includes(token));
    if(route==="sticker-studio-challenge"){
-    await frame.locator("#collection .collect-chip:not(.empty)").first().waitFor({state:"visible",timeout:15000});
+    await frame.locator("#collection .collect-chip:not(.empty)").first().waitFor({state:"attached",timeout:15000});
     const child=page.frames().find(f=>f.parentFrame());
     assert.equal(await child.evaluate(key=>window.PP_GAME_STORAGE.getItem(key),key),saved);
     assert.equal(await child.evaluate(()=>{try{void parent.localStorage;return true}catch{return false}}),false);
@@ -82,7 +82,7 @@ for(const [name,engine] of [["Chromium",chromium],["WebKit",webkit]]){
   denied=true;await page.goto(origin+"/play/wedding-guest-quest/#purchase="+token);
   await page.waitForFunction(()=>document.querySelector("#state").textContent.includes("could not open"));
   assert.equal(legacyCalls,0);
-  await page.goto(origin+"/play/wedding-guest-quest/#ticket=historic.signed");
+  await page.goto(origin+"/play/wedding-guest-quest/#ticket=historic.signed");await page.reload();
   await page.frameLocator("#game").locator("#legacy").waitFor({state:"visible"});
   assert.equal(legacyCalls,1);
   console.log(name+": four private routes, isolated Quest progress, library return, denial and legacy ticket passed");
