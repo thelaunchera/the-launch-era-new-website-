@@ -1,3 +1,6 @@
+## 2026-12-11 — Private planner physical R2 audit (candidate)
+- Existing authenticated production probe `GET /internal/commercial-r2-readiness?scope=planner-files&offset=0|6|12` checks the 18 current files against the fixed 2026-12-11 Neon manifest; only counts, indexes and integrity statuses are returned. No public asset route, buyer token or new credential. Existing production release workflow runs all three pages; buyer delivery flag remains off.
+
 ## 2026-12-11 — Private planner file delivery (candidate, PR #1070)
 - Existing Worker `GET /commerce/planner-file?file=<approved filename>` accepts the purchase token in the Authorization bearer header, from the official website only. `PP_PLANNER_FILE_DELIVERY_ENABLED` must be explicitly enabled in production after the Neon RPC is installed and R2/browser QA passes; Preview remains isolated. Returns an attachment with private no-store headers, after size, MIME, ETag, SHA-256 and signature checks. PDF v2, sticker v1 and Wedding v1 names unchanged. Existing buyer buttons and legacy links remain unchanged until separate cutover.
 
