@@ -24,3 +24,12 @@ assert.ok(includedCalls.every(x=>!x.url.includes(token)&&x.opts.cache==='no-stor
 included.close();assert.deepEqual(includedRevoked,['blob:included']);
 const broken=createIncludedStickerClient({edition:'wellness',plannerToken:token,fetcher:async()=>Response.json({items:all.slice(1)})});await assert.rejects(()=>broken.list());broken.close();
 console.log('Included sticker client checks passed');
+
+// Explicit regression: invalid proofs fail before any network call, for either mode.
+let deniedCalls=0;const deniedFetch=async()=>{deniedCalls++;throw Error('Unexpected network call')};
+for(const bad of [undefined,null,42,'','Q'.repeat(42),'Q'.repeat(44),'!'.repeat(43)]){
+ assert.throws(()=>createOwnedStickerClient({edition:'everyday',plannerToken:bad,sourceToken:source,fetcher:deniedFetch}),{name:'TypeError',message:'Missing purchase authorization'});
+ assert.throws(()=>createOwnedStickerClient({edition:'everyday',plannerToken:token,sourceToken:bad,fetcher:deniedFetch}),{name:'TypeError',message:'Missing purchase authorization'});
+ assert.throws(()=>createIncludedStickerClient({edition:'everyday',plannerToken:bad,fetcher:deniedFetch}),{name:'TypeError',message:'Missing purchase authorization'});
+}
+assert.equal(deniedCalls,0);
