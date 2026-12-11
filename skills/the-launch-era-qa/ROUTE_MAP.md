@@ -1,3 +1,6 @@
+## 2026-12-11 — Physical Quest reward audit (candidate)
+- Existing authenticated production readiness route adds `scope=quest-rewards&offset=0`, using the same fixed-manifest game auditor for the twelve original PNGs. No keys or image bytes returned; no public access, writes, or new infrastructure. Production release requires all twelve byte counts, MIME, ETag, PNG signature and SHA-256 checks to pass. Game delivery remains disabled.
+
 ## 2026-12-11 — Sticker Quest reward delivery (candidate)
 - Existing Worker `GET /commerce/game-rewards?list=1` or `?sticker=<allowlisted-reward-id>` uses bearer purchase authorization, official origins and the same disabled game delivery flag. Neon authorizes the original twelve reward IDs only for a paid non-test Sticker Quest purchase; catalogue response excludes R2 keys, PNG downloads verify ETag, bytes, MIME, SHA-256 and signature. Historic links remain unchanged. Player and mixed-library reward integration pending.
 
