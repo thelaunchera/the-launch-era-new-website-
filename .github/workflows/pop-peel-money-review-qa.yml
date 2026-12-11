@@ -5,6 +5,11 @@ on:
       - 'public/pop-and-peel/planners/engine/money-review/**'
       - 'public/pop-and-peel/planners/engine/money.browser.test.mjs'
       - 'public/pop-and-peel/planners/engine/core.mjs'
+      - 'public/pop-and-peel/planners/engine/notebook-review.*'
+      - 'public/pop-and-peel/planners/engine/review-editor.*'
+      - 'public/pop-and-peel/planners/engine/everyday-review/sticker-drawer.mjs'
+      - 'public/pop-and-peel/planners/engine/everyday-review/drawing-*.mjs'
+      - 'public/pop-and-peel/planners/engine/cover-previews/**'
       - '.github/workflows/pop-peel-money-review-qa.yml'
   push:
     branches:
