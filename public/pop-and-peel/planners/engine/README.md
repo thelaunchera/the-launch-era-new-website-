@@ -18,3 +18,10 @@ core.mjs is a browser-neutral model for the four editions only. It implements UT
 
 ## Tests
 Run node public/pop-and-peel/planners/engine/core.test.mjs. The pure state model checks are not deployment, browser or authorization evidence.
+
+## 2026-12-11 — Everyday design review and Worker candidate
+- Review-only route: /pop-and-peel/planners/engine/everyday-review/ on isolated branch. Not linked from store, buyer library or Studio. No private assets or real customer data. Six original CSS cover patterns, light/dark, bilingual year/month/week/day/notes, tasks, text, reset and browser print. Demo uses tab-scoped sessionStorage only; no server calls. A sample review is not a paid product or an approved visual release.
+- Existing Worker owns candidate POST /commerce/planner-engine/read and /commerce/planner-engine/save. The module is not registered in worker.mjs and PP_PLANNER_ENGINE_ENABLED is not configured. Exact origin allowlist, purchase bearer only, bounded streamed JSON, no query parameters, strict edition/version, private/no-store, parameterized narrow Neon RPCs, conflict 409. No change to shared Worker dispatcher or Wrangler configuration while other agents own commercial delivery.
+- Persisted graphics remain denied by Neon until ownership and asset authorization are added. No cloud synchronization claim for the review UI. Browser print is not a verified PDF export.
+- QA workflow checks core and adapter, static route integrity, and synthetic Chromium/WebKit interactions at widths 360/390/768/820/1024/1440 with isolated CI-only Playwright. Physical iPhone/iPad and real authorized cross-device integration remain outstanding.
+- Shared route map/incident log handoff before merging: record the new review path and the two private candidate endpoints once the integration owner is available; do not modify shared records concurrently. Existing buyer, free mini and Wedding routes remain intact.
