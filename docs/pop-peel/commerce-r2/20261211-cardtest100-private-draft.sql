@@ -249,6 +249,7 @@ BEGIN
  SELECT secret INTO raw_key FROM pop_peel_private.delivery_key WHERE singleton;
  IF raw_key IS NULL THEN RAISE EXCEPTION 'Unavailable'; END IF;
  tok:=rtrim(translate(encode(extensions.hmac(convert_to('pop-peel-make-v1:'||oid::text,'UTF8'),raw_key,'sha256'),'base64'),'+/','-_'),'=');
+ IF NOT EXISTS(SELECT 1 FROM public.shop_checkout_attempts WHERE order_id=oid AND access_token_hash=encode(extensions.digest(convert_to(tok,'UTF8'),'sha256'),'hex')) THEN RAISE EXCEPTION 'Unavailable'; END IF;
  SELECT share_id INTO STRICT sh FROM public.shop_order_cards WHERE order_id=oid;
  IF sh IS NULL THEN RAISE EXCEPTION 'Unavailable'; END IF;
  url:='https://thelaunchera.com/pop-and-peel/download/?lang='||p_locale||'#'||tok;

@@ -1,6 +1,7 @@
 import {handleCardDecorVersionSeed} from "./private-card-decor-seed.mjs";
 import {stageCardPersonalization} from "./private-card-stage.mjs";
 import {cardStageRate} from "./private-card-stage-rate.mjs";
+import {isCardTestAttempt,cardTestQuote,cardTestRedeem} from "./private-card-test-checkout.mjs";
 import {readCardPersonalization} from "./private-card-personalization.mjs";
 // Pop & Peel commercial routes mounted on the existing pop-peel-downloads Worker.
 // All LIVE mutation and delivery paths are disabled unless the complete release gate is configured.
@@ -44,6 +45,7 @@ export function liveCheckoutReady(env){
 // Never charge for cards, planners or games before their private library and entitlement migration is complete.
 function mixedDeliveryReady(env){return env?.PP_DELIVERY_MIXED_READY==="true";}
 function freeCheckoutReady(env){return liveCheckoutReady(env)&&env?.PP_FREE_CHECKOUT_ENABLED==="true";}
+function cardTestReady(env){return freeCheckoutReady(env)&&mixedDeliveryReady(env)&&env.PP_CARD_TEST_CHECKOUT_ENABLED==="true"&&env.PP_CARD_STAGE_ENABLED==="true"&&env.PP_CARD_PERSONALIZATION_ENABLED==="true"&&env.PP_CARD_HISTORICAL_DELIVERY_ENABLED==="true";}
 function validatedQuery(env){
   if(!isProduction(env))throw Error("Cross-environment commerce disabled");
   return createPopPeelNeonQuery(env);
@@ -233,6 +235,13 @@ export async function handlePopPeelCommerce(request,env){
       if(raw.length>8192)return json({error:"request_too_large"},413,headers);
       let s;
       try{s=JSON.parse(raw);}catch{return json({error:"invalid_selection"},400,headers);}
+      if(isCardTestAttempt(s?.promo_code)){
+        if(!cardTestReady(env))return json({error:"free_card_unavailable"},503,headers);
+        const allowance=await cardStageRate(request,query);
+        if(allowance!=="allowed")return json({error:allowance==="limited"?"rate_limited":"free_card_unavailable"},allowance==="limited"?429:503,headers);
+        const result=await cardTestRedeem(s,{query,send:order=>resendFreeOrder(env,order),finish:adapter.finish});
+        return json(result.body,result.status,headers);
+      }
       if(!s||typeof s!=="object"||Object.keys(s).some(k=>!["request_id","promo_code","singles","packs","expected_total","email","locale"].includes(k))||s.promo_code!=="BUILDTEST100"||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s.request_id||"")||
         !Array.isArray(s.singles)||s.singles.length<1||s.singles.length>10||
@@ -292,6 +301,12 @@ export async function handlePopPeelCommerce(request,env){
       const raw=await request.text();
       if(raw.length>8192)return json({error:"request_too_large"},413,headers);
       const selection=JSON.parse(raw);
+      if(isCardTestAttempt(selection?.code)){
+        if(!cardTestReady(env))return json({valid:false},200,headers);
+        const allowance=await cardStageRate(request,query);
+        if(allowance!=="allowed")return json({valid:false},allowance==="limited"?429:503,headers);
+        return json(await cardTestQuote(selection,query),200,headers);
+      }
       if(!Array.isArray(selection.singles)||!Array.isArray(selection.packs))
         return json({error:"invalid_selection"},400,headers);
       const quote=await adapter.quotePromotion(selection);
@@ -302,6 +317,7 @@ export async function handlePopPeelCommerce(request,env){
     if(path==="/commerce/status")return json({...(snapshot.status||{}),
       checkout_enabled:liveCheckoutReady(env)&&snapshot.status?.checkout_enabled===true,
       free_checkout_enabled:freeCheckoutReady(env)&&snapshot.status?.checkout_enabled===true,
+      free_card_checkout_enabled:cardTestReady(env)&&snapshot.status?.checkout_enabled===true,
       catalog_enabled:catalogReady(env),card_historical_delivery_enabled:liveCheckoutReady(env)&&env.PP_CARD_HISTORICAL_DELIVERY_ENABLED==='true'},200,headers);
     const mapping={"/commerce/card-prices":"card_prices",
       "/commerce/planner-prices":"planner_prices","/commerce/game-prices":"game_prices"};
