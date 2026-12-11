@@ -1,4 +1,4 @@
-import {readNataliaAudioInventory} from "./studio-natalia-audio.mjs";
+import {readNataliaAudioInventory,handlePrivateNataliaPlayback} from "./studio-natalia-audio.mjs";
 import {auditStudioR2Page} from "./studio-r2-audit.mjs";
 import {handleStudioCardDraftUpload,handleStudioCardPublish,handleStudioCardReplacement} from "./studio-card-draft-upload.mjs";
 import {authenticatedAdmin} from "./studio-neon-admin-auth.mjs";
@@ -539,6 +539,7 @@ export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preprod
  const studioOriginal=await handleStudioPrivateOriginal(request,env);if(studioOriginal)return studioOriginal;
  const studioLibrary=await handleStudioLibrary(request,env);if(studioLibrary)return studioLibrary;
  const publicPreview=await handlePublicPreview(request,env);if(publicPreview)return publicPreview;
+ const nataliaPlayback=await handlePrivateNataliaPlayback(request,env);if(nataliaPlayback)return nataliaPlayback;
  // Commercial card metadata and pinned artwork are handled before generic private downloads.
  const commerce=await handlePopPeelCommerce(request,env);
  if(commerce)return commerce;

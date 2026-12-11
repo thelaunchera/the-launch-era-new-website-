@@ -2147,3 +2147,6 @@ Production Neon read-only audit: 1186 eligible stickers; 963 catalog and 223 rec
 
 ## 2026-12-10 — Card Club automatic bilingual draft previews (QA pending)
 - Private Studio route `/pop-peel-studio/` → Card Club · Crear tarjetas: select original EN and ES only. The browser derives two bounded JPEG previews before posting the same four-file multipart contract to the existing authenticated Worker `/studio/api/v1/card-draft-upload`. The publish endpoint, private R2 keys, receipt/hash checks and Neon readback are unchanged. No new public route.
+
+## 2026-12-10 — Private Natalia planner audio (candidate)
+- Existing `pop-peel-downloads` Worker: `POST /planner-audio` from the official Pop & Peel website. Existing purchase token in JSON body, full purchased edition, language and track; Neon validates payment and revocation. Returns verified MP3 bytes, not an R2 URL; no token in URL. Existing purchased-planner runtime remains unchanged until endpoint deployment is verified and client playback is migrated separately.
