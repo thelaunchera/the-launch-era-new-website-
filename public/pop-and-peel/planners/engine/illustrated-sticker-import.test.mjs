@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {COUNTS,validateManifest,verifyPng,preparePlannerStickerBatch,importPlannerStickerBatch} from './illustrated-sticker-import.mjs';
+const entries=Object.entries(COUNTS).flatMap(([edition,n])=>Array.from({length:n},(_,i)=>({edition,id:i+1,title:'Fixture '+(i+1),file:edition+'-'+String(i+1).padStart(2,'0')+'.png',width:100,height:100,sha256:createHash('sha256').update(edition+':'+i).digest('hex')})));
+test('exact 127 entries mapped to private versioned slugs',()=>{const a=validateManifest(entries);assert.equal(a.length,127);assert.equal(a[0].storage_path,'catalog/planner-2027-everyday-01.png');assert.equal(new Set(a.map(x=>x.slug)).size,127)});
+test('reject missing, duplicate, foreign edition and unsafe file names',()=>{for(const m of [entries.slice(1),[...entries.slice(0,-1),entries[0]],entries.map((x,i)=>i?x:{...x,edition:'wedding'}),entries.map((x,i)=>i?x:{...x,file:'../bad.png'}),entries.map((x,i)=>i?x:{...x,sha256:entries[1].sha256})])assert.throws(()=>validateManifest(m))});
+test('PNG rejects bytes that do not match approved manifest',async()=>{const a=validateManifest(entries)[0];await assert.rejects(()=>verifyPng(a,new Uint8Array(40)))});
+test('no upload or token retrieval before approved archive and confirmation',async()=>{let calls=0;const opts={file:new Blob(['bad']),JSZip:{loadAsync:async()=>{calls++;throw Error('unexpected')}},getToken:async()=>{calls++;return 'token'},fetcher:async()=>{calls++;throw Error('unexpected')}};await assert.rejects(()=>importPlannerStickerBatch(opts));await assert.rejects(()=>importPlannerStickerBatch({...opts,confirmed:true}));await assert.rejects(()=>preparePlannerStickerBatch(new Blob(['bad']),opts.JSZip));assert.equal(calls,0)});
