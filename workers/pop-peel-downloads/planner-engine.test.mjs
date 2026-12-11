@@ -22,3 +22,5 @@ test('claim requires separate activation and included artwork gate; save cannot 
  const saved=fixture({status:'saved',revision:1});assert.equal((await handle(req('save',save),enabled,saved.deps)).status,200);assert.match(saved.calls[0].sql,/pp_planner_engine_save\(/);
  const gated=fixture(record);assert.equal((await handle(req(),{...enabled,PP_PLANNER_ENGINE_ENABLED:'false'},gated.deps)).status,503);assert.equal(gated.calls.length,0);
 });
+
+import './planner-engine-media.test.mjs';
