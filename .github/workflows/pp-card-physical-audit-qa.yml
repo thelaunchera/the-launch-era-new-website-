@@ -1,0 +1,21 @@
+name: Pop & Peel private card physical audit QA
+on:
+  pull_request:
+    paths:
+      - 'workers/pop-peel-downloads/card-physical-audit*.mjs'
+      - 'workers/pop-peel-downloads/neon.mjs'
+      - 'workers/pop-peel-downloads/private-card-decor.mjs'
+      - '.github/workflows/pp-card-physical-audit-qa.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --prefix workers/pop-peel-downloads --no-save --package-lock=false --ignore-scripts --no-audit --no-fund pngjs@7.0.0
+      - run: node --test workers/pop-peel-downloads/card-physical-audit.test.mjs workers/pop-peel-downloads/private-card-decor.test.mjs workers/pop-peel-downloads/private-card-personalization.test.mjs
+      - run: node --check workers/pop-peel-downloads/neon.mjs
