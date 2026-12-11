@@ -413,3 +413,16 @@ test("Private Natalia playback authorizes full planner before reading exact veri
  assert.equal((await worker.fetch(preflight,e)).status,204);
  assert.equal((await worker.fetch(request({...input,track:"invalid"}),e)).status,404);
 });
+
+test("planner download route reaches the actual Worker dispatcher before generic CORS handling",async()=>{
+ const url="https://downloads.thelaunchera.com/commerce/planner-file?file=everyday_planner_en.pdf",origin="https://thelaunchera.com";
+ const e={PP_NEON_TARGET:"production",PP_PLANNER_FILE_DELIVERY_ENABLED:"true",ASSETS:{head:async()=>{throw Error("must not read storage")}}};
+ const pre=await worker.fetch(new Request(url,{method:"OPTIONS",headers:{Origin:origin,"Access-Control-Request-Method":"GET","Access-Control-Request-Headers":"authorization"}}),e);
+ assert.equal(pre.status,204);assert.equal(pre.headers.get("Access-Control-Allow-Origin"),origin);
+ const anon=await worker.fetch(new Request(url,{headers:{Origin:origin}}),e);
+ assert.equal(anon.status,401);assert.deepEqual(await anon.json(),{error:"authorization_required"});
+ const bad=await worker.fetch(new Request(url,{headers:{Origin:"https://invalid.example",Authorization:"Bearer "+"X".repeat(43)}}),e);
+ assert.equal(bad.status,404);assert.equal(bad.headers.get("Access-Control-Allow-Origin"),null);
+ const unknown=await worker.fetch(new Request(url,{headers:{Origin:origin,Authorization:"Bearer "+"X".repeat(43)}}),e);
+ assert.equal(unknown.status,503);assert.deepEqual(await unknown.json(),{error:"unavailable"});
+});
