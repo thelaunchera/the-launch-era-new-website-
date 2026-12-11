@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'public/pop-and-peel/download/**'
+      - 'public/pop-and-peel/cards/**'
+      - 'scripts/qa-pp-card-editor-private.browser.mjs'
       - 'scripts/qa-pp-mixed-library*.mjs'
       - 'workers/pop-peel-downloads/private-card-personalization*.mjs'
       - 'workers/pop-peel-downloads/private-card-decor*.mjs'
@@ -33,3 +35,8 @@ jobs:
           "$RUNNER_TEMP/pp-buyer-qa/node_modules/.bin/playwright" install --with-deps chromium webkit
       - name: Verify mixed buyer library in Chromium and WebKit
         run: PP_PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/pp-buyer-qa/package.json" node scripts/qa-pp-mixed-library.browser.mjs
+      - name: Verify actual private card editor in Chromium and WebKit
+        run: |
+          python3 -m http.server 8768 --directory public >/tmp/pp-card-editor-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8768/pop-and-peel/cards/ >/dev/null && break; sleep 1; done
+          PP_PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/pp-buyer-qa/package.json" node scripts/qa-pp-card-editor-private.browser.mjs
