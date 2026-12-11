@@ -4,6 +4,8 @@ on:
     paths:
       - 'public/pop-and-peel/download/**'
       - 'scripts/qa-pp-mixed-library*.mjs'
+      - 'workers/pop-peel-downloads/private-card-personalization*.mjs'
+      - 'workers/pop-peel-downloads/commerce-routes.mjs'
       - '.github/workflows/pp-mixed-buyer-library-qa.yml'
 permissions:
   contents: read
@@ -15,7 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test scripts/qa-pp-mixed-library-client.test.mjs
+      - run: node --test scripts/qa-pp-mixed-library-client.test.mjs workers/pop-peel-downloads/private-card-personalization.test.mjs
+      - run: node --check workers/pop-peel-downloads/commerce-routes.mjs
       - name: Check buyer inline script syntax
         run: |
           node --input-type=module -e 'import fs from "node:fs";import vm from "node:vm";const html=fs.readFileSync("public/pop-and-peel/download/index.html","utf8");for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){if(!/\bsrc\s*=/.test(m[1])&&m[2].trim())new vm.Script(m[2]);}'
