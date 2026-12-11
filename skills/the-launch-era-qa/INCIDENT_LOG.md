@@ -1,3 +1,6 @@
+## 2026-12-11 — Paid planner file downloads still use legacy commerce (candidate, PR #1070)
+- Verified source: `/pop-and-peel/download/` PDF, sticker sheet and Wedding buttons call the legacy commerce endpoint; existing Worker HTML/audio routes are separate. Neon inventory has 18 current verified file receipts and 8 historical PDFs. The candidate Worker route calls `pp_private_planner_file` and verifies R2 bytes before returning an attachment; no public URLs, no changes to checkout, orders or R2 objects. SQL authorization fixture passed in rehearsal; Worker regression tests added to the existing suite, CI and physical R2/browser QA pending. Feature gate defaults off; do not remove legacy route yet.
+
 ## 2026-12-10 — Card Club gift legacy administration (PR #1040; candidate)
 - Confirmed ten selected eligible stickers and 1,186 eligible catalog entries. Replaced Studio direct Supabase reads/writes with existing Worker and Neon functions. Rehearsal replacement, stale write rejection, invalid count, authorization and rollback passed. No production gift selection or claims changed.
 
