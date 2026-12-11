@@ -62,6 +62,10 @@ monthSelect.onchange=()=>jumpMonth(Number(monthSelect.value));
 function jumpMonth(m){if(!Number.isInteger(m)||m<1||m>12)return;setMenu(false);select('page');(edition==='everyday'?nav:calendarNav)?.querySelectorAll('button')[1]?.click();dateInput.value='2027-'+String(m).padStart(2,'0')+'-01';dateInput.dispatchEvent(new Event('change',{bubbles:true}));syncSheet()}
 function setMenu(value){menu.hidden=!value;menuPages.hidden=!state.opened;for(const b of [pageMenu,coverMenu])b.setAttribute('aria-expanded',String(value));if(value){setPicker(false);menuClose.focus({preventScroll:true})}else if(menu.contains(document.activeElement))(state.opened?pageMenu:coverMenu).focus({preventScroll:true})}
 const head=paper.querySelector('.paperhead,.article-head'),datebar=paper.querySelector('.datebar');datebar.append($('today'));head.append(datebar);
+// Independent ornamental artwork never participates in the interactive writing surface.
+const ornaments=el('div','nb-page-ornaments');ornaments.setAttribute('aria-hidden','true');
+for(const side of ['left','right']){const img=el('img','nb-ornament nb-ornament-'+side);img.src=new URL('./notebook-art/'+edition+'-'+side+'.svg',import.meta.url).href;img.alt='';img.draggable=false;ornaments.append(img)}
+head.prepend(ornaments);
 let sheet='auto';const calendar=$('calendar'),writing=paper.querySelector('.writing');
 const sheetButton=edition==='everyday'?btn('',()=>{sheet=writing.hidden?'writing':'calendar';syncSheet()}):null;
 if(sheetButton){sheetButton.id='nbSheet';tabs.append(sheetButton)}
