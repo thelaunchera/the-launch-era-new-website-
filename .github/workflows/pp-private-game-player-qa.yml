@@ -1,0 +1,32 @@
+name: Pop & Peel private game player QA
+on:
+  pull_request:
+    paths:
+      - 'public/play/**'
+      - 'scripts/qa-pp-private-game-page*'
+      - '.github/workflows/pp-private-game-player-qa.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'public/play/**'
+      - 'scripts/qa-pp-private-game-page*'
+      - '.github/workflows/pp-private-game-player-qa.yml'
+permissions:
+  contents: read
+jobs:
+  player:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/qa-pp-private-game-client.test.mjs scripts/qa-pp-private-game-page.test.mjs
+      - run: node scripts/qa-private-christmas-games.mjs
+      - name: Install isolated browser QA tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pp-player-qa" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/pp-player-qa/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Verify four private players in Chromium and WebKit
+        run: PP_PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/pp-player-qa/package.json" node scripts/qa-pp-private-game-page.browser.mjs
