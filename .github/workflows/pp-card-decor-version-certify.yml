@@ -1,0 +1,67 @@
+name: Pop & Peel certify immutable card decoration versions
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Pop Peel production Neon credential check]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  certify:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Restrict automatic certification to release commit
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYED_SHA: ${{ github.event.workflow_run.head_sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then echo "execute=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const sha=process.env.DEPLOYED_SHA;
+          if(!/^[a-f0-9]{40}$/.test(sha||''))throw Error('Missing deployment commit');
+          const root='https://api.github.com/repos/'+process.env.GITHUB_REPOSITORY;
+          const headers={Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json'};
+          async function read(path){const r=await fetch(root+path,{headers,redirect:'error',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('Release metadata unavailable');return r.json();}
+          const [main,commit]=await Promise.all([read('/commits/main'),read('/commits/'+sha)]);
+          const execute=main.sha===sha&&commit.sha===sha&&commit.files?.some(f=>f.filename==='workers/pop-peel-downloads/private-card-decor-seed.mjs'&&f.status==='added')===true;
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,'execute='+execute+'\n');
+          console.log(execute?'Certified deployment matches immutable decoration release':'Not the current decoration release; skip writes');
+          NODE
+      - name: Verify and freeze approved decoration originals
+        if: steps.release.outputs.execute == 'true'
+        env:
+          PP_NEON_PROBE_TOKEN: ${{ secrets.PP_NEON_PRODUCTION_PROBE_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const base='https://downloads.thelaunchera.com/internal/';
+          const secret=process.env.PP_NEON_PROBE_TOKEN;
+          if(!secret)throw Error('Production probe unavailable');
+          const headers={Authorization:'Bearer '+secret,'Cache-Control':'no-cache'};
+          const url=base+'card-decor-version-seed?offset=';
+          const get=offset=>fetch(base+'commercial-r2-readiness?scope=card-private-media&offset='+offset,{headers,redirect:'error',signal:AbortSignal.timeout(90000)});
+          const deny=await fetch(url+'0',{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000)});
+          assert.equal(deny.status,403);
+          let offset=0,total=null,decor=0,created=0,reused=0;
+          do{
+            const r=await get(offset),d=await r.json();
+            if(total===null)total=d.total;
+            assert.equal(r.status,200);assert.equal(d.total,total);assert.equal(d.offset,offset);assert.equal(d.verified,1);assert.equal(d.failed,0);assert.equal(d.results?.length,1);
+            if(d.results[0].kind==='decor'){
+              const a=await fetch(url+offset,{method:'POST',headers,redirect:'error',signal:AbortSignal.timeout(90000)}),b=await a.json();
+              assert.equal(a.status,200,'Decoration copy failed at audit offset '+offset);
+              assert.equal(b.offset,offset);assert.equal(b.total,total);assert.equal(b.scope,'card-decor-version');assert.equal(b.verified,1);
+              assert(['verified','reused'].includes(b.outcome));decor++;if(b.outcome==='verified')created++;else reused++;
+              const again=await fetch(url+offset,{method:'POST',headers,redirect:'error',signal:AbortSignal.timeout(90000)}),second=await again.json();
+              assert.equal(again.status,200);assert.equal(second.outcome,'reused');assert.equal(second.verified,1);
+            }
+            offset=d.next;
+          }while(offset!==null);
+          assert.equal(decor,10,'Approved decoration inventory changed');
+          console.log('Immutable private decoration versions certified: '+decor+'/10; created '+created+'; reused '+reused+'; repeat readback passed');
+          NODE

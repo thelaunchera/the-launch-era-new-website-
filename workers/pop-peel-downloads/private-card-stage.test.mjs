@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {PNG} from "pngjs";
 import {stageCardPersonalization} from "./private-card-stage.mjs";
 const card="11111111-1111-4111-8111-111111111111",ref="22222222-2222-4222-8222-222222222222";
 const jpeg=new Uint8Array(128);jpeg.set([255,216]);jpeg.set([255,217],126);
@@ -21,3 +22,31 @@ test("failed finalization never reports success",async()=>{const f=fixture(),que
 test("draft recovery returns verified bytes, preserves settings and never exposes storage references",async()=>{const f=fixture();const key="card-delivery/photo/"+ref;f.objects.set(key,{b:jpeg,mime:"image/jpeg"});const sha=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",jpeg)),n=>n.toString(16).padStart(2,"0")).join("");const query=async(sql,p)=>{assert.match(sql,/pp_card_draft_manifest/);assert.deepEqual(p,[card,ref,false]);return {rows:[{manifest:{route:"worker",settings:{frontText:{text:"QA"},back:{panX:40}},media:{photo:{key,bytes:128,mime:"image/jpeg",sha256:sha}}}}]}};const r=await stageCardPersonalization(req({action:"load",card_key:card,ref,coverOnly:false}),f.env,query);assert.equal(r.status,200);const d=await r.json();assert.equal(d.settings.back.photo,photo);assert.equal(d.settings.back.panX,40);assert.equal(d.settings.frontText.text,"QA");assert.doesNotMatch(JSON.stringify(d),/card-delivery|sha256/);assert.equal(f.writes.length,0);});
 test("draft recovery distinguishes legacy reference, known denial and service failure",async()=>{for(const [route,status,error] of [["legacy",404,"legacy_required"],["denied",404,"not_found"],["broken",503,"private_storage_unavailable"]]){const f=fixture(),query=async()=>{if(route==="broken")throw Error("backend");return {rows:[{manifest:{route}}]}};const r=await stageCardPersonalization(req({action:"load",card_key:card,ref,coverOnly:false}),f.env,query);assert.equal(r.status,status);assert.equal((await r.json()).error,error);assert.equal(f.writes.length,0);}});
 test("iPhone M4A alias normalized to verified audio/mp4",async()=>{const f=fixture(),b=new Uint8Array(32);b.set(new TextEncoder().encode("ftyp"),4);const r=await stageCardPersonalization(req({action:"stage",card_key:card,settings:{audioKind:"voice"},audioData:"data:audio/x-m4a;base64,"+Buffer.from(b).toString("base64")}),f.env,f.query);assert.equal(r.status,200);assert.equal(f.calls[0].p[2],"audio/mp4");assert.equal(f.objects.get("card-delivery/audio/"+ref).mime,"audio/mp4");});
+
+test("decorated multimedia stage verifies frozen PNG before finalizing the exact reserved draft",async()=>{
+ const f=fixture(),img=new PNG({width:2,height:2});img.data.fill(0);img.data.set([12,34,56,255],0);
+ const b=Uint8Array.from(PNG.sync.write(img)),sha=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),n=>n.toString(16).padStart(2,"0")).join("");
+ const source="originals/catalog/qa.png",dest="originals/card-decor-versions/"+sha+".png",placement={id:"qa",x:20,y:30,size:25,rotation:-5};
+ f.objects.set(source,{b,mime:"image/png"});
+ const events=[];
+ const q=async(sql,p)=>{
+  if(sql.includes("decor_allowed")){events.push("allowed");return {rows:[{allowed:true}]};}
+  if(sql.includes("pp_reserve_card_decor_snapshots")){events.push("reserve");assert.deepEqual(p,[card,ref]);return {rows:[{manifest:[{id:"qa",key:source,destination:dest,bytes:b.length,mime:"image/png",sha256:sha}]}]};}
+  if(sql.includes("pp_verify_card_decor_snapshot")){events.push("verify");assert.deepEqual(p,[card,ref,"qa",sha]);assert.deepEqual(f.objects.get(dest).b,b);return {rows:[{ready:true}]};}
+  if(sql.includes("pp_stage_card_personalization")){events.push("stage");assert.deepEqual(JSON.parse(p[1]).stickers,[placement]);}
+  if(sql.includes("pp_finalize_card_personalization")){events.push("finalize");assert.deepEqual(f.writes,[dest,"card-delivery/photo/"+ref,"card-delivery/audio/"+ref]);}
+  return f.query(sql,p);
+ };
+ const r=await stageCardPersonalization(req({action:"stage",card_key:card,settings:{stickers:[placement],back:{photo}},audioData:audio}),f.env,q);
+ assert.equal(r.status,200);assert.deepEqual(await r.json(),{ref});assert.deepEqual(events,["allowed","stage","reserve","verify","finalize"]);
+});
+test("invalid immutable PNG receipt prevents all media uploads and finalization",async()=>{
+ const f=fixture(),events=[];
+ const q=async(sql,p)=>{
+  events.push(sql);
+  if(sql.includes("pp_reserve_card_decor_snapshots"))return {rows:[{manifest:[{id:"qa",key:"originals/catalog/qa.png",destination:"originals/card-decor-versions/"+"a".repeat(64)+".png",bytes:128,mime:"image/png",sha256:"a".repeat(64)}]}]};
+  return f.query(sql,p);
+ };
+ const r=await stageCardPersonalization(req({action:"stage",card_key:card,settings:{stickers:[{id:"qa",x:20,y:30,size:25,rotation:0}],back:{photo}},audioData:audio}),f.env,q);
+ assert.equal(r.status,503);assert.equal((await r.json()).ref,undefined);assert.equal(f.writes.length,0);assert.equal(events.some(sql=>sql.includes("pp_finalize_card_personalization")),false);
+});
