@@ -1,3 +1,6 @@
+## 2026-12-11 — Private buyer game asset route (candidate, PR #1083)
+- Existing Worker `GET /commerce/game-asset?slug=<owned-game>&file=<allowlisted-filename>` accepts bearer purchase credentials only from official website origins. Production-only `PP_GAME_ASSET_DELIVERY_ENABLED` defaults off; Preview cannot read R2. Neon `pp_private_game_asset` checks exact paid order and verified asset receipt; Worker checks key, MIME, length, ETag, SHA-256 and HTML/WebP format. HTML is returned as JSON, never executable directly on download origin. Legacy classification is explicit, no fallback on denial. Existing play pages and tickets unchanged pending player/scene/premium/reward migration.
+
 ## 2026-12-11 — Buyer planner file buttons (candidate)
 - `/pop-and-peel/download/` existing PDF, PNG and Wedding buttons use the same versioned private client. Modern tokens call the certified Worker `/commerce/planner-file`; only explicit `legacy_required` or old signed ticket uses the historical endpoint. Never fall back on denied/503/network errors. Preserve EN/ES, original filenames, feedback and existing library loading. No changes to cards, games, prices or checkout.
 
