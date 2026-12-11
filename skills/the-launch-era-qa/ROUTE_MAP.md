@@ -1,3 +1,6 @@
+## 2026-12-11 — Planner buyer route activation candidate
+- `/commerce/planner-file` remains buyer-only; enable production flag after physical audit 18/18 (run 48787545546) and installed classifier RPC. For well-formed 43-character tokens, Neon identifies known orders (including revoked/pending/test) before entitlement checks. Only unknown tokens return explicit `legacy_required`; never fall back for `not_found`/503. Buyer buttons remain unchanged until deployed endpoint checks pass. Older signed ticket compatibility stays unchanged.
+
 ## 2026-12-11 — Planner R2 audit single-request correction (candidate)
 - Existing authenticated production probe `GET /internal/commercial-r2-readiness?scope=planner-files&offset=0` now checks the fixed 18-file manifest in one bounded read-only request (maximum 36 R2 HEAD/GET operations). No buyer-facing route or entitlement changes. Other offsets, duplicate parameters and extra parameters are rejected. Release workflow requires 18 individually verified results and logs only safe diagnostic codes/indexes.
 

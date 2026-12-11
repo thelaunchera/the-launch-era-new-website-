@@ -34,10 +34,13 @@ export async function handlePrivatePlannerFile(request,env,{queryFactory=createP
  const name=url.searchParams.get("file"),spec=fileSpec(name);
  if(!spec||[...url.searchParams].length!==1)return fail("not_found",404);
  try{
-  const result=await queryFactory(env)("select public.pp_private_planner_file($1::text,$2::text) as asset",[token,name]);
+  const result=await queryFactory(env)("select public.pp_private_planner_file_route($1::text,$2::text) as dispatch",[token,name]);
   if(result.rows?.length!==1)return fail("unavailable",503);
-  const raw=result.rows[0].asset,source=typeof raw==="string"?JSON.parse(raw):raw;
-  if(source===null)return fail("not_found",404);
+  const raw=result.rows[0].dispatch,dispatch=typeof raw==="string"?JSON.parse(raw):raw;
+  if(dispatch?.route==="legacy"&&Object.keys(dispatch).length===1)return fail("legacy_required",404);
+  if(dispatch?.route==="denied")return fail("not_found",404);
+  if(dispatch?.route!=="worker"||!dispatch.asset)return fail("unavailable",503);
+  const source=dispatch.asset;
   const size=Number(source?.bytes);
   if(!source||source.key!==spec.key||source.mime!==spec.mime||
      !Number.isSafeInteger(size)||size<8||size>20971520||!/^[a-f0-9]{64}$/.test(source.sha256||""))return fail("unavailable",503);
