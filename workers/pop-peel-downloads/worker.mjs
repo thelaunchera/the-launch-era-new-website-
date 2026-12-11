@@ -7,6 +7,7 @@ import {readNataliaAudioInventory,handlePrivateNataliaPlayback} from "./studio-n
 import {auditStudioR2Page} from "./studio-r2-audit.mjs";
 import {handleStudioCardDraftUpload,handleStudioCardPublish,handleStudioCardReplacement} from "./studio-card-draft-upload.mjs";
 import {authenticatedAdmin} from "./studio-neon-admin-auth.mjs";
+import {handlePlanner2027GitHubImport} from "./planner-2027-github-import.mjs";
 import {registerStudioSticker,createPopPeelNeonQuery} from "./neon.mjs";
 import {handleStudioPricing} from "./studio-pricing.mjs";
 import {handleStudioCommerceAdmin} from "./studio-commerce-admin.mjs";
@@ -547,6 +548,7 @@ export default {async scheduled(event,env,ctx){
  const cardReplacement=await handleStudioCardReplacement(request,env);if(cardReplacement)return cardReplacement;
  const cardPublish=await handleStudioCardPublish(request,env);if(cardPublish)return cardPublish;
  const cardDraftUpload=await handleStudioCardDraftUpload(request,env);if(cardDraftUpload)return cardDraftUpload;
+ const plannerGitHubImport=await handlePlanner2027GitHubImport(request,env,{verify:verifyImportObject});if(plannerGitHubImport)return plannerGitHubImport;
  const studioUpload=await handleStudioStickerUpload(request,env);if(studioUpload)return studioUpload;
  const studioOriginal=await handleStudioPrivateOriginal(request,env);if(studioOriginal)return studioOriginal;
  const studioLibrary=await handleStudioLibrary(request,env);if(studioLibrary)return studioLibrary;
