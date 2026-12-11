@@ -1,3 +1,4 @@
+import { runPurchaseFollowups } from "./purchase-followups.mjs";
 import {readNataliaAudioInventory,handlePrivateNataliaPlayback} from "./studio-natalia-audio.mjs";
 import {auditStudioR2Page} from "./studio-r2-audit.mjs";
 import {handleStudioCardDraftUpload,handleStudioCardPublish,handleStudioCardReplacement} from "./studio-card-draft-upload.mjs";
@@ -526,7 +527,14 @@ export async function cleanupIncoming(bucket, now=Date.now()){
  return deleted;
 }
 
-export default {async scheduled(_event,env,ctx){if(env.PP_NEON_TARGET!=="preproduction")ctx.waitUntil(cleanupIncoming(env.ASSETS));ctx.waitUntil(logNeonConnectivity(env));},async fetch(request,env){
+export default {async scheduled(event,env,ctx){
+ if(event.cron==="*/2 * * * *"){
+  ctx.waitUntil(runPurchaseFollowups(env).catch(()=>console.error("Pop & Peel purchase follow-up processing failed")));
+  return;
+ }
+ if(env.PP_NEON_TARGET!=="preproduction")ctx.waitUntil(cleanupIncoming(env.ASSETS));
+ ctx.waitUntil(logNeonConnectivity(env));
+},async fetch(request,env){
  const url=new URL(request.url);
  if(url.pathname==='/surprise/claim')return handleBusinessSurprise(request,env);
  const pricingAuth=await handleStudioPricingAuth(request,env);if(pricingAuth)return pricingAuth;

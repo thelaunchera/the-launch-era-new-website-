@@ -2450,3 +2450,7 @@ Production Neon read-only audit: 1186 eligible stickers; 963 catalog and 223 rec
 ## 2026-12-10 — Natalia audio in purchased planners
 
 The deployed #1057 Worker returned 204 for the official-origin preflight and 404 for an unknown purchase token. This candidate connects the four buyer planner pages to that endpoint and revokes audio Blob URLs on stop or page exit. Playback with an authorized purchase in Safari remains a release check.
+
+## 2026-12-10 — Pop & Peel purchase follow-up scheduler migration
+
+Supabase still schedules the legacy follow-up processor. Neon has the live delivery trigger, and both follow-up queues were empty at inspection. The existing download Worker can now claim one due Neon job atomically, validate order eligibility, and preserve the Resend idempotency key. Only a provider response with an identifier transitions a job to sent. Uncertain outcomes require review. The Worker activation flag defaults off pending scheduler cutover. Production Neon function access and mocked provider responses were verified. No email was sent.
