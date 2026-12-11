@@ -1,5 +1,6 @@
 import {COUNTS,preparePlannerStickerBatch,importPlannerStickerBatch} from '../illustrated-sticker-import.mjs';
 const $=id=>document.getElementById(id);
+if(window.parent!==window&&new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.dataset.embedded='true';
 let verifiedFile=null,controller=null,receipts=[],busy=false;
 function buttons(){$('start').disabled=busy||!verifiedFile||!$('confirm').checked;$('inspect').disabled=busy;$('archive').disabled=busy;$('confirm').disabled=busy;$('stop').disabled=!busy||!controller;$('receipt').disabled=busy||receipts.length===0}
 $('archive').onchange=()=>{verifiedFile=null;receipts=[];$('inspection').textContent='Pendiente de verificación.';$('progress').value=0;$('status').textContent='No se ha importado ningún archivo.';buttons()};
