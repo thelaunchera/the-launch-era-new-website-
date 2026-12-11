@@ -57,7 +57,7 @@ export function mountInterior({getState,getDate,apply,translate,refreshPrioritie
  }
  function prompts(page,pairs,dayPrefix=''){const grid=element('div','interior-two');for(const [id,en,es] of pairs)grid.append(labelField(page,dayPrefix+id,t(en,es),{multiline:true}));body.append(grid)}
  function render(){
-  const day=getDate(),k=keys();$('interiorTitle').textContent=t('Make space for you','Un espacio para ti');$('interiorDate').textContent=dateText(day);
+  const day=getDate(),k=keys();body.dataset.graphicsPage=section==='gratitude'||section==='reflection'?'notes:everyday-'+section+'-'+day:k[section];$('interiorTitle').textContent=t('Make space for you','Un espacio para ti');$('interiorDate').textContent=dateText(day);
   tabs.replaceChildren(...sections.map(([id,en,es])=>{const b=button(t(en,es),()=>{section=id;render()});b.setAttribute('aria-pressed',String(section===id));return b}));
   body.replaceChildren();
   if(section==='routines')routines(k,day);
@@ -67,6 +67,7 @@ export function mountInterior({getState,getDate,apply,translate,refreshPrioritie
   if(section==='brain'){heading(t('Brain dump','Descarga mental'),t('A continuous space for loose ideas, reminders and thoughts.','Un espacio continuo para ideas, recordatorios y pensamientos.'));textArea(k.brain,t('Everything on my mind','Todo lo que tengo en mente'),t('Start anywhere…','Empieza donde quieras…'))}
   if(section==='gratitude'){heading(t('Three little things','Tres pequeñas cosas'),t('Your gratitude entries are saved separately for each day.','Tus entradas de gratitud se guardan por separado para cada día.'));prompts(k.gratitude,[['1','I’m grateful for…','Agradezco…'],['2','Something that made me smile','Algo que me hizo sonreír'],['3','A small win','Un pequeño logro']],day+'-')}
   if(section==='reflection'){heading(t('End-of-day reflection','Reflexión al final del día'),t('Look back gently, then decide what to carry forward.','Mira atrás con calma y decide qué llevar contigo.'));prompts(k.reflection,[['1','What went well?','¿Qué salió bien?'],['2','What would I change tomorrow?','¿Qué cambiaría mañana?']],day+'-')}
+  document.dispatchEvent(new Event('pp:review-graphics-context'));
  }
  return {render,reset(){section='routines';render()}};
 }

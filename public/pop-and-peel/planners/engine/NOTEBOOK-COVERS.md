@@ -1,3 +1,6 @@
 # 2027 notebook presentation — review candidate
 
 Twelve owner-approved blank PNG originals are archived privately in Drive; one shared set of 720×960 WebP derivatives is used by all four noindex design review routes. Cover year, title, name, phrase, font, color, scale and position are separate DOM text, with per-edition tab-local recovery. The displayed year does not change the actual dated calendar. Open planner switches from cover to notebook; section tabs show page, stickers, drawing or extras while retaining the existing edition state and date controls. No public purchase entry changes, no commercial activation, and no private data or cloud cover persistence. Existing browser suites are adapted to exercise the cover and section switches. Real-device visual and authorized buyer QA pending.
+
+## Tablet feedback — direct decoration candidate
+Compact chrome and cover; one shared sticker picker over active page. Existing boards move onto cover or page. Separate cover, daily reflection/gratitude and wellness-section contexts. Review still uses samples, original commercial artwork remains authorized-only. Photos remain in memory and strokes tab-local; QA pending.

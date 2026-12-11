@@ -48,8 +48,8 @@ await page.getByRole('button',{name:'Undo drawing',exact:true}).click();assert.e
 assert.equal(await page.evaluate(()=>sessionStorage.getItem('pp-2027-everyday-ink-review-v1')),null);
 assert.ok(await page.evaluate(()=>sessionStorage.getItem('pp-2027-wellness-ink-review-v1')));
 await page.getByLabel('Next day',{exact:true}).click();await go('Hydration');assert.equal(await page.locator('#waterCount').innerText(),'0 / 8');assert.equal(await placed.count(),0);assert.equal(await paths.count(),0);
-await page.getByLabel('Previous day',{exact:true}).click();assert.equal(await page.locator('#waterCount').innerText(),'1 / 6');
-await page.reload();await page.locator('#waterCount').waitFor();assert.equal(await placed.count(),1);assert.equal(await paths.count(),1);assert.equal(await page.locator('#waterCount').innerText(),'1 / 6');assert.equal(await page.locator('#nbCoverArt').getAttribute('data-design'),'9');
+await page.getByLabel('Previous day',{exact:true}).click();assert.equal(await page.locator('#waterCount').innerText(),'1 / 6');assert.equal(await placed.count(),0);await go('Daily check-in');assert.equal(await placed.count(),1);assert.equal(await paths.count(),1);
+await page.reload();await page.getByRole('heading',{name:'A moment for yourself',exact:true}).waitFor();assert.equal(await placed.count(),1);assert.equal(await paths.count(),1);await go('Hydration');assert.equal(await page.locator('#waterCount').innerText(),'1 / 6');assert.equal(await page.locator('#nbCoverArt').getAttribute('data-design'),'9');
 await go('Self-care');assert.equal(await page.getByRole('checkbox',{name:'Take a quiet moment',exact:true}).isChecked(),true);
 await go('Affirmations');assert.equal(await page.getByLabel('My affirmation',{exact:true}).inputValue(),'Sample affirmation');
 await page.getByRole('button',{name:'Year',exact:true}).click();assert.equal(await page.locator('#calendar button').count(),12);
