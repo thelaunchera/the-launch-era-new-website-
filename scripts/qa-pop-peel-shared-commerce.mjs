@@ -47,22 +47,20 @@ function check(s){
  test("vintage sales start disabled until server readiness is known",/\blet\s+vintageSaleReady\s*=\s*false\b/.test(s.cards));
  // Both the visible CTA and the action must fail closed, including during extras staging/restoration.
  const requiredGate=['!vintageSaleReady','!cardPricesReady','!cardCheckoutReady','savingExtras','restoringExtras'];
- const disabled=s.cards.match(/\$\('add'\)\.disabled=([^;]+);/)?.[1]||'';
- const handler=s.cards.match(/(?:async function saveCardToBag\(buyNow=false\)|\$\('add'\)\.onclick=async\(\)=>)\{([\s\S]*?)(?=const ex=window\.PopPeelExtras)/)?.[1]||'';
- const earlyGuards=[...handler.matchAll(/if\(([^;\n]+)\)return;/g)].map(m=>m[1]);
- const terms=expr=>expr.replace(/\s/g,'').split('||');
- const catalogGuards=['card().previewOnly','!!card().previewOnly','card().previewOnly===true','!canBuyDesign(card(),lang)','(!ownCoverActive()&&!canBuyDesign(card(),lang))'];
- const hasRequiredGate=expr=>requiredGate.every(term=>terms(expr).includes(term))&&terms(expr).every(term=>requiredGate.includes(term)||catalogGuards.includes(term));
- const actionGate=earlyGuards.find(hasRequiredGate)||'';
- test("vintage purchase UI and add handler require originals, validated prices, checkout and idle extras",hasRequiredGate(disabled)&&!!actionGate);
- if(s.cards.includes('id="buyNow"'))test("both purchase actions use the shared guarded save and readiness state",s.cards.includes("$('add').onclick=()=>saveCardToBag(false)")&&s.cards.includes("$('buyNow').onclick=()=>saveCardToBag(true)")&&s.cards.includes("$('buyNow').disabled=$('add').disabled"));
- const previewGuard=expr=>terms(expr).some(term=>catalogGuards.includes(term));
- if(s.cards.includes('function ownCoverActive()')){
-   const coverGuard='(active&&!ppCustomCoverReady)||ppCoverBusy||ppCoverAwaiting';
-   const sync=s.cards.slice(s.cards.indexOf('function syncOwnCoverPurchase()'),s.cards.indexOf('function syncOwnCoverPurchase()')+1000);
-   test("private cover readiness blocks both CTAs and direct purchase",sync.includes(coverGuard)&&sync.includes("$('add').disabled=true;$('buyNow').disabled=true")&&handler.includes('(ownCoverActive()&&!ppCustomCoverReady)||ppCoverBusy||ppCoverAwaiting')&&handler.includes('syncOwnCoverPurchase();return')&&s.cards.includes('syncOwnCoverPurchase()};function drawDrafts'));
- }
- test("preview-only cards cannot be purchased through UI or direct handler",!catalog.some(d=>d.previewOnly===true)||(previewGuard(disabled)&&previewGuard(actionGate)));
+ const reason=s.cards.match(/function purchaseBlockReason\(\)\{([^\n]+)\}/)?.[1]||'';
+ const update=s.cards.match(/function updatePurchaseAvailability\(\)\{([^\n]+)\}/)?.[1]||'';
+ const handler=s.cards.match(/async function saveCardToBag\(buyNow=false\)\{([\s\S]*?)(?=const ex=window\.PopPeelExtras)/)?.[1]||'';
+ const sharedGuard=update.includes('reason=purchaseBlockReason()')&&update.includes("$('add').disabled=!!reason")&&update.includes("$('buyNow').disabled=!!reason")&&handler.includes('if(purchaseBlockReason()){updatePurchaseAvailability();return}')&&s.cards.includes('syncOwnCoverPurchase()};function drawDrafts')&&s.cards.includes('const active=ownCoverActive();updatePurchaseAvailability();');
+ test("vintage purchase UI and add handler require originals, validated prices, checkout and idle extras",sharedGuard&&requiredGate.every(term=>reason.includes(term)));
+ test("both purchase actions use the shared guarded save and readiness state",sharedGuard&&s.cards.includes("$('add').onclick=()=>saveCardToBag(false)")&&s.cards.includes("$('buyNow').onclick=()=>saveCardToBag(true)"));
+ test("private cover readiness blocks both CTAs and direct purchase",sharedGuard&&reason.includes('ownCoverActive()&&!ppCustomCoverReady')&&reason.includes('ppCoverBusy')&&reason.includes('ppCoverAwaiting'));
+ test("preview-only cards cannot be purchased through UI or direct handler",sharedGuard&&reason.includes('!ownCoverActive()&&!canBuyDesign(card(),lang)'));
+ // Execute the exact shared guard with isolated booleans, not merely a source substring.
+ const evaluateGate=(overrides={})=>{
+   const x={savingExtras:false,ppCoverBusy:false,restoringExtras:false,ppCoverAwaiting:false,cardPricesReady:true,cardCheckoutReady:true,vintageSaleReady:true,ppCustomCoverReady:true,own:false,designReady:true,...overrides};
+   return Function('x','const {savingExtras,ppCoverBusy,restoringExtras,ppCoverAwaiting,cardPricesReady,cardCheckoutReady,vintageSaleReady,ppCustomCoverReady}=x; const ownCoverActive=()=>x.own,canBuyDesign=()=>x.designReady,card=()=>({}),lang="en";'+reason)(x);
+ };
+ test("shared purchase gate permits eligible cards and fails closed for every blocked state",!!reason&&evaluateGate()===''&&evaluateGate({own:true,designReady:false})===''&&evaluateGate({own:true,ppCustomCoverReady:false})==='cover'&&evaluateGate({designReady:false})==='design'&&evaluateGate({savingExtras:true})==='saving'&&evaluateGate({ppCoverBusy:true})==='saving'&&evaluateGate({restoringExtras:true})==='restoring'&&evaluateGate({ppCoverAwaiting:true})==='restoring'&&evaluateGate({cardPricesReady:false})==='prices'&&evaluateGate({cardCheckoutReady:false})==='checkout'&&evaluateGate({vintageSaleReady:false})==='artwork');
  test("checkout forwards all five product families and server quote",["singles:","packs:","cards:","planners:","games:","expected_total:"].every(x=>s.shop.includes(x)));
  test("game prices are loaded from the server and checkout fails closed",s.shop.includes("COMMERCE+'/game-prices'")&&s.shop.includes("d.checkout_enabled===true")&&s.shop.includes("gameSubtotal()")&&s.shop.includes("gameCheckoutReady"));
  test("game selection has add/remove controls and a shared-cart line",s.shop.includes("data-add-game")&&s.shop.includes("data-remove-game")&&s.shop.includes("bag.games.map"));

@@ -44,6 +44,11 @@ export function liveCheckoutReady(env){
 }
 // Never charge for cards, planners or games before their private library and entitlement migration is complete.
 function mixedDeliveryReady(env){return env?.PP_DELIVERY_MIXED_READY==="true";}
+// A personal cover must use the same private stage, quote, historical delivery and verified reader as ordinary cards.
+export function cardPurchaseCapabilities(env,prices){
+  const checkout_enabled=liveCheckoutReady(env)&&mixedDeliveryReady(env)&&prices?.checkout_enabled===true&&env.PP_CARD_HISTORICAL_DELIVERY_ENABLED==="true";
+  return {checkout_enabled,custom_cover_ready:checkout_enabled&&env.PP_CARD_STAGE_ENABLED==="true"&&env.PP_CARD_PERSONALIZATION_ENABLED==="true"};
+}
 function freeCheckoutReady(env){return liveCheckoutReady(env)&&env?.PP_FREE_CHECKOUT_ENABLED==="true";}
 function cardTestReady(env){return freeCheckoutReady(env)&&mixedDeliveryReady(env)&&env.PP_CARD_TEST_CHECKOUT_ENABLED==="true"&&env.PP_CARD_STAGE_ENABLED==="true"&&env.PP_CARD_PERSONALIZATION_ENABLED==="true"&&env.PP_CARD_HISTORICAL_DELIVERY_ENABLED==="true";}
 function validatedQuery(env){
@@ -327,6 +332,7 @@ export async function handlePopPeelCommerce(request,env){
     const cardMetadata=path==="/commerce/card-prices"?await publicCardClubCatalog(query):{};
     return json({...result,...cardMetadata,
       checkout_enabled:liveCheckoutReady(env)&&(!isMixed||mixedDeliveryReady(env))&&result.checkout_enabled===true&&(path!=="/commerce/card-prices"||env.PP_CARD_HISTORICAL_DELIVERY_ENABLED==="true"),
+      ...(path==="/commerce/card-prices"?cardPurchaseCapabilities(env,result):{}),
       ...(path==="/commerce/planner-prices"&&!mixedDeliveryReady(env)?{wedding_bundle_enabled:false}:{})
     },200,headers);
   }catch(error){

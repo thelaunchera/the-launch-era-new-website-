@@ -10,7 +10,7 @@ for(const [label,engine] of [['Chromium',chromium],['WebKit',webkit]]){
  const browser=await engine.launch();
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}});
-  let mode='worker',legacy=0,legacyCover=0,stage=0,load=0,saved=null;
+  let mode='worker',legacy=0,legacyCover=0,stage=0,load=0,saved=null,coverReady=false;
   await page.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
    if(url.origin===origin)return route.continue();
@@ -18,6 +18,7 @@ for(const [label,engine] of [['Chromium',chromium],['WebKit',webkit]]){
    const reply=(data,status=200)=>route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(data)});
    const old=url.hostname.endsWith('.supabase.co')&&url.pathname.endsWith('/pop-peel-card-extras');
    const oldCover=url.hostname.endsWith('.supabase.co')&&url.pathname.endsWith('/pop-peel-card-cover');
+   if(url.hostname==='downloads.thelaunchera.com'&&url.pathname==='/commerce/card-prices')return reply({currency:'usd',prices:{digital:149,print:249,animated:499},checkout_enabled:true,vintage_ready:true,new_cards_ready:[],catalog:[],custom_cover_ready:coverReady});
    if(req.url()!==base&&!old&&!oldCover)return route.abort();
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
    const d=req.postDataJSON();assert.equal(d.card_key,key);
@@ -49,7 +50,11 @@ for(const [label,engine] of [['Chromium',chromium],['WebKit',webkit]]){
   assert.equal(result.coverData,cover);assert.equal(stage,2);assert.equal(load,5);
   for(const rejected of ['denied','unavailable']){mode=rejected;await assert.rejects(page.evaluate(async({key,ref})=>privateCoverRequest({action:'load',card_key:key,ref}),{key,ref}));assert.equal(legacyCover,0);}
   mode='legacy';const oldCoverResult=await page.evaluate(async({key,ref})=>privateCoverRequest({action:'load',card_key:key,ref}),{key,ref});
-  assert.equal(oldCoverResult.coverData,cover);assert.equal(oldCoverResult.legacy,true);assert.equal(legacyCover,1);assert.equal(stage,2);console.log(label+': actual editor stage/restore, cover readback, explicit legacy and denied paths passed');
+  assert.equal(oldCoverResult.coverData,cover);assert.equal(oldCoverResult.legacy,true);assert.equal(legacyCover,1);assert.equal(stage,2);
+  await page.evaluate(async cover=>{restoreOwnCover(cover);await refreshCardPrices();drawFormats()},cover);
+  assert.equal(await page.locator('#add').isDisabled(),true);assert.equal(await page.locator('#buyNow').isDisabled(),true);assert.match(await page.locator('#ppPurchaseAvailability').textContent(),/personal cover/);
+  coverReady=true;await page.locator('#ppRetryPurchaseAvailability').click();await page.waitForFunction(()=>!document.getElementById('add').disabled&&!document.getElementById('buyNow').disabled);assert.equal(await page.locator('#ppPurchaseAvailability').isHidden(),true);assert.equal(await page.evaluate(()=>ownCoverActive()),true);
+  console.log(label+': actual editor stage/restore, cover readback, explicit legacy and denied paths passed');
   await page.close();
  }finally{await browser.close();}
 }
