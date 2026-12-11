@@ -8,10 +8,10 @@ const num=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
 function media(value,kind){
  if(value===undefined||value===null||value==="")return null;
  if(typeof value!=="string")throw Error("invalid_media");
- const re=kind==="photo"?/^data:(image\/jpeg);base64,([A-Za-z0-9+/]+={0,2})$/:/^data:(audio\/(?:mp4|webm|mpeg|ogg|wav))(?:;codecs=[a-zA-Z0-9._-]+)?;base64,([A-Za-z0-9+/]+={0,2})$/;
+ const re=kind==="photo"?/^data:(image\/jpeg);base64,([A-Za-z0-9+/]+={0,2})$/:/^data:(audio\/(?:mp4|webm|mpeg|ogg|wav|x-wav|x-m4a))(?:;codecs=[a-zA-Z0-9._-]+)?;base64,([A-Za-z0-9+/]+={0,2})$/;
  const m=re.exec(value),max=kind==="photo"?360000:2097152;
  if(!m||m[2].length>Math.ceil(max/3)*4)throw Error("invalid_media");
- const b=Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0)),tag=(i,n)=>String.fromCharCode(...b.subarray(i,i+n)),mime=m[1];
+ const b=Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0)),tag=(i,n)=>String.fromCharCode(...b.subarray(i,i+n)),mime=m[1]==="audio/x-wav"?"audio/wav":m[1]==="audio/x-m4a"?"audio/mp4":m[1];
  if(b.length<(kind==="photo"?128:16)||b.length>max)throw Error("invalid_media");
  const valid=mime==="image/jpeg"?b[0]===255&&b[1]===216&&b[b.length-2]===255&&b[b.length-1]===217:mime==="audio/mp4"?tag(4,4)==="ftyp":mime==="audio/webm"?b[0]===26&&b[1]===69&&b[2]===223&&b[3]===163:mime==="audio/ogg"?tag(0,4)==="OggS":mime==="audio/wav"?tag(0,4)==="RIFF"&&tag(8,4)==="WAVE":tag(0,3)==="ID3"||(b[0]===255&&(b[1]&224)===224);
  if(!valid)throw Error("invalid_media");
