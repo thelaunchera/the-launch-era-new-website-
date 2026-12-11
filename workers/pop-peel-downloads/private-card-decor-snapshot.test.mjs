@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {PNG} from "pngjs";
+import {handleCardDecorVersionSeed} from "./private-card-decor-seed.mjs";
 import {freezeCardDecorations} from "./private-card-decor-snapshot.mjs";
 const image=new PNG({width:2,height:2});image.data.fill(0);image.data.set([200,20,30,255],0);
 const bytes=PNG.sync.write(image);
@@ -17,3 +18,23 @@ function fixture(){
 test("immutable copy is verified and reused after original is removed",async()=>{const f=fixture();await freezeCardDecorations(f.bucket,f.query,"key","ref",[{id:"qa"}]);assert.deepEqual(f.writes,[destination]);assert.equal(f.verified.length,1);f.objects.delete(source);await freezeCardDecorations(f.bucket,f.query,"key","ref",[{id:"qa"}]);assert.deepEqual(f.writes,[destination]);assert.equal(f.verified.length,2);});
 test("corrupt existing version is never overwritten or finalized",async()=>{const f=fixture();const bad=Uint8Array.from(bytes);bad[20]^=1;f.objects.set(destination,bad);await assert.rejects(freezeCardDecorations(f.bucket,f.query,"key","ref",[{id:"qa"}]));assert.equal(f.writes.length,0);assert.equal(f.verified.length,0);});
 test("no decoration requires no storage or database work",async()=>{const f=fixture();await freezeCardDecorations(null,null,"key","ref",[]);assert.equal(f.writes.length,0);});
+
+test("protected maintenance copies only approved audit decoration and returns counts only",async()=>{
+ const f=fixture(),secret="qa-probe-".repeat(5),env={PP_NEON_TARGET:"production",PP_NEON_READINESS_ENABLED:"true",PP_NEON_PROBE_TOKEN:secret,ASSETS:f.bucket};
+ const url="https://downloads.thelaunchera.com/internal/card-decor-version-seed?offset=4";
+ let calls=0;
+ const queryFactory=()=>async(sql,p)=>{calls++;assert.match(sql,/pp_card_physical_audit_page/);assert.deepEqual(p,[4]);return {rows:[{page:{total:14,items:[{...manifest,kind:"decor",certified:true}]}}]}};
+ const make=(method="POST",headers={Authorization:"Bearer "+secret},target=url)=>new Request(target,{method,headers});
+ for(const [req,status] of [[make("POST",{}),403],[make("POST",{Authorization:"wrong"}),403],[make("GET"),405],[make("POST",{Authorization:"Bearer "+secret,Origin:"https://thelaunchera.com"}),400],[make("POST",{Authorization:"Bearer "+secret},url+"&key=anything"),400]]){
+  assert.equal((await handleCardDecorVersionSeed(req,env,{queryFactory})).status,status);
+ }
+ assert.equal(calls,0);assert.equal(f.writes.length,0);
+ const response=await handleCardDecorVersionSeed(make(),env,{queryFactory});
+ assert.equal(response.status,200);assert.deepEqual(await response.json(),{scope:"card-decor-version",offset:4,total:14,verified:1,outcome:"verified"});
+ assert.deepEqual(f.writes,[destination]);
+ const repeat=await handleCardDecorVersionSeed(make(),env,{queryFactory});
+ assert.equal((await repeat.json()).outcome,"reused");assert.equal(f.writes.length,1);
+ assert.equal((await handleCardDecorVersionSeed(make(),{...env,PP_NEON_TARGET:"preproduction"},{queryFactory})).status,404);
+ const bad=()=>async()=>({rows:[{page:{total:14,items:[{...manifest,kind:"photo",certified:true}]}}]});
+ assert.equal((await handleCardDecorVersionSeed(make(),env,{queryFactory:bad})).status,422);
+});
