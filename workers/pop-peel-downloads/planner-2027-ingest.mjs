@@ -14,18 +14,27 @@ const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).joi
 const fromHex=s=>Uint8Array.from(s.match(/../g),x=>parseInt(x,16));
 const sha=async b=>new Uint8Array(await crypto.subtle.digest('SHA-256',b));
 const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(s.length/4)*4,'=')),c=>c.charCodeAt(0));
-export async function verifyImportIdentity(token,{fetcher=fetch,now=Date.now(),subjectSha=SUBJECT_SHA}={}){
+export const AUTH_REVISION='20261211-identity-v3';
+export async function verifyImportIdentity(token,{fetcher=fetch,now=Date.now(),subjectSha=SUBJECT_SHA,report=()=>{}}={}){
+ let stage='format';
+ const deny=()=>{report(stage);return false};
  try{
-  if(now>=DEADLINE||typeof token!=='string'||token.length>12000||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))return false;
+  if(now>=DEADLINE||typeof token!=='string'||token.length>12000||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))return deny();
   const [a,b,s]=token.split('.'),h=JSON.parse(dec.decode(b64(a))),c=JSON.parse(dec.decode(b64(b))),t=Math.floor(now/1000);
-  if(h.alg!=='RS256'||typeof h.kid!=='string'||h.kid.length>200||c.iss!=='https://token.actions.githubusercontent.com'||c.aud!==AUD||c.repository!==REPO||String(c.repository_id)!=='1487047276'||String(c.repository_owner_id)!=='307695564'||c.repository_visibility!=='private'||c.ref!==REF||c.ref_type!=='branch'||c.workflow_ref!==WORKFLOW||c.event_name!=='push'||typeof c.sub!=='string'||c.sub.length<1||c.sub.length>1024||hex(await sha(enc.encode(c.sub)))!==subjectSha||![c.exp,c.iat,c.nbf].every(Number.isSafeInteger)||c.exp<=t||c.iat>t+30||c.nbf>t+30||c.exp-c.iat>600||c.iat<t-600)return false;
+  stage='claims';
+  if(h.alg!=='RS256'||typeof h.kid!=='string'||h.kid.length>200||c.iss!=='https://token.actions.githubusercontent.com'||c.aud!==AUD||c.repository!==REPO||String(c.repository_id)!=='1487047276'||String(c.repository_owner_id)!=='307695564'||c.repository_visibility!=='private'||c.ref!==REF||c.ref_type!=='branch'||c.workflow_ref!==WORKFLOW||c.event_name!=='push'||typeof c.sub!=='string'||c.sub.length<1||c.sub.length>1024||hex(await sha(enc.encode(c.sub)))!==subjectSha||![c.exp,c.iat,c.nbf].every(Number.isSafeInteger)||c.exp<=t||c.iat>t+30||c.nbf>t+30||c.exp-c.iat>600||c.iat<t-600)return deny();
+  stage='issuer';
   const response=await fetcher('https://token.actions.githubusercontent.com/.well-known/jwks',{redirect:'error',headers:{Accept:'application/json'}});
-  if(!response.ok)return false;
+  if(!response.ok)return deny();
+  stage='key';
   const keys=(await response.json()).keys,k=Array.isArray(keys)&&keys.find(x=>x.kid===h.kid&&x.kty==='RSA'&&(!x.alg||x.alg==='RS256'));
-  if(!k)return false;
-  const key=await crypto.subtle.importKey('jwk',k,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
-  return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,b64(s),enc.encode(a+'.'+b));
- }catch{return false}
+  if(!k||typeof k.n!=='string'||typeof k.e!=='string'||! /^[A-Za-z0-9_-]+$/.test(k.n)||! /^[A-Za-z0-9_-]+$/.test(k.e))return deny();
+  // Import only the verified issuer's RSA public parameters, avoiding provider-specific optional JWK attributes.
+  const key=await crypto.subtle.importKey('jwk',{kty:'RSA',n:k.n,e:k.e,alg:'RS256',ext:true,key_ops:['verify']},{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+  stage='signature';
+  if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,b64(s),enc.encode(a+'.'+b)))return deny();
+  report('verified');return true;
+ }catch{return deny()}
 }
 export async function verifyManifestProof(x,root=ROOT){
  const counts={everyday:30,wellness:35,creative:30,money:32};
@@ -42,7 +51,14 @@ export async function handleApprovedPlannerIngest(req,env,{authorize=verifyImpor
  if(env.PP_NEON_TARGET!=='production'||!env.ASSETS||now>=DEADLINE)return json({error:'unavailable'},503);
  try{
   const token=req.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_.-]+)$/)?.[1];
-  if(!token||!await authorize(token,{now}))return json({error:'forbidden'},403);
+  let stage='format';
+  if(!token||!await authorize(token,{now,report:value=>{stage=value}})){
+   // Fixed coarse diagnostic codes only; no JWT, claims, key material, or provider response.
+   const denied=json({error:'forbidden'},403);
+   denied.headers.set('X-PP-Import-Revision',AUTH_REVISION);
+   if(token)denied.headers.set('X-PP-Import-Stage',stage);
+   return denied;
+  }
   const h=n=>req.headers.get(n),number=n=>/^(0|[1-9][0-9]{0,7})$/.test(h(n)||'')?Number(h(n)):NaN;
   const x={slug:h('X-PP-Slug'),sha:h('X-PP-Sha256'),size:number('X-PP-Size'),width:number('X-PP-Width'),height:number('X-PP-Height'),index:number('X-PP-Index'),proof:(h('X-PP-Proof')||'').split('.')};
   if(!await prove(x))return json({error:'not_approved'},403);
