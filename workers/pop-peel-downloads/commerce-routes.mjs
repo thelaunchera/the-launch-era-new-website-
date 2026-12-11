@@ -1,3 +1,4 @@
+import {readCardPersonalization} from "./private-card-personalization.mjs";
 // Pop & Peel commercial routes mounted on the existing pop-peel-downloads Worker.
 // All LIVE mutation and delivery paths are disabled unless the complete release gate is configured.
 import { cardArtwork } from "../../supabase/functions/pop-peel-card-gift/card-art.mjs";
@@ -154,11 +155,17 @@ async function cardDelivery(request,env,query,headers,url){
   const delivery=parseRow(result.rows?.[0],"delivery");
   if(!delivery)return json({error:"not_found"},404,headers);
   if(delivery.unavailable)return json({error:"card_unavailable"},403,headers);
-  if(delivery.has_extras)return json({error:"card_customization_unavailable"},409,headers);
   const card=delivery.card;
   if(!card||typeof card.id!=="string")return json({error:"card_unavailable"},503,headers);
+  let personalization={};
+  if(delivery.has_extras){
+    if(env.PP_CARD_PERSONALIZATION_ENABLED!=="true")return json({error:"card_customization_unavailable"},409,headers);
+    try{
+      personalization=await readCardPersonalization({env,query,params:buyer?[null,bearer,key]:[bearer,null,null],card});
+    }catch{return json({error:"card_customization_unavailable"},409,headers);}
+  }else if(card.id==="vintage-new-personal-cover")return json({error:"card_customization_unavailable"},409,headers);
   const artwork=card.id.startsWith("vintage-")?{}:cardArtwork(card.id,card.lang);
-  return json({card:{...card,...artwork},...(buyer?{share_id:delivery.share_id}:{})},200,headers);
+  return json({card:{...card,...artwork,...personalization},...(buyer?{share_id:delivery.share_id}:{})},200,headers);
 }
 
 // Return null for unrelated R2 paths. No path reaches this router in Preview mode.
