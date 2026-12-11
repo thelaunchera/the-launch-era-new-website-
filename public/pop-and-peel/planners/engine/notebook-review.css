@@ -58,3 +58,44 @@ html.nb-ready .nb-ink-toolbar #inkStatus{margin:3px 0;font-size:11px}
 html.nb-ready .nb-page-surface .interior-section{border:0;margin:0;padding-top:2px}
 @media(max-width:480px){html.nb-ready .nb-cover-art{width:min(100%,calc((100svh - 136px)*.75))}html.nb-ready .nb-cover-actions{gap:3px}html.nb-ready .nb-cover-actions button{padding:4px 6px;font-size:11px}}
 @media print{html.nb-ready .nb-sticker-popover,html.nb-ready .nb-ink-toolbar{display:none!important}}
+
+/* Notebook chrome inspired by physical page tabs, not a second web dashboard. */
+html.nb-ready body>header[hidden],html.nb-ready .book>aside[hidden],html.nb-ready .layout>aside[hidden]{display:none!important}
+html.nb-ready main{padding:0 8px max(8px,env(safe-area-inset-bottom));max-width:1180px}
+html.nb-ready .notice,html.nb-ready .review{margin:2px 4px 3px;font-size:10px;line-height:1.2}
+html.nb-ready .nb-toolbar,html.nb-ready .nb-cover-actions{display:flex;justify-content:flex-start;flex-wrap:nowrap;gap:3px;padding:0 0 3px;border-bottom:1px solid var(--line);margin:0}
+html.nb-ready .nb-tabs{display:flex;flex:0 1 auto;justify-content:flex-start;flex-wrap:nowrap;gap:3px}
+html.nb-ready button.nb-icon-button{display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid transparent;background:transparent;border-radius:5px;color:var(--ink)}
+html.nb-ready button.nb-icon-button svg{width:21px;height:21px;display:block}
+html.nb-ready button.nb-icon-button[aria-pressed=true],html.nb-ready button.nb-icon-button[aria-expanded=true]{background:var(--button,var(--soft));border-color:var(--line);color:var(--accent)}
+html.nb-ready #nbOpen{background:var(--accent);color:var(--paper)}
+html.nb-ready .nb-cover{gap:3px;max-width:1000px}
+html.nb-ready .nb-cover-art{width:min(100%,calc((100svh - 84px)*.75),850px);border-radius:3px;box-shadow:0 4px 14px var(--shadow)}
+html.nb-ready .nb-menu{position:fixed;z-index:110;top:max(8px,env(safe-area-inset-top));right:8px;width:min(340px,calc(100vw - 16px));max-height:80svh;overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:10px;box-shadow:0 10px 35px #0003}
+html.nb-ready #nbMenuClose{float:right;min-height:44px}
+html.nb-ready .nb-menu .tools,html.nb-ready .nb-menu .actions{display:flex;gap:5px;margin:0 0 8px}
+html.nb-ready .nb-menu-pages{clear:both;display:grid;gap:8px}
+html.nb-ready .nb-menu #nav,html.nb-ready .nb-menu #calendarNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0;padding:0;overflow:visible}
+html.nb-ready .nb-menu #nav button,html.nb-ready .nb-menu #calendarNav button{text-align:left;white-space:normal;font-size:13px;min-height:44px;padding:5px 8px}
+html.nb-ready .nb-month-select{width:100%;min-height:44px;font-size:16px;background:var(--paper);border:1px solid var(--line);color:var(--ink)}
+.nb-month-label{font-size:12px;color:var(--muted)}
+html.nb-ready .nb-month-rail{display:none}
+html.nb-ready .paper,html.nb-ready article{padding:10px 12px;border-radius:4px;box-shadow:0 2px 10px var(--shadow)}
+html.nb-ready .paperhead,html.nb-ready .article-head{align-items:center;flex-wrap:wrap;gap:2px 10px}
+html.nb-ready .paperhead .eyebrow,html.nb-ready .article-head .kicker{font-size:10px;letter-spacing:.09em;margin:0}
+html.nb-ready .paperhead h2,html.nb-ready .article-head h2{font-size:clamp(22px,3.5vw,34px);margin:0}
+html.nb-ready .datebar{display:flex;flex-wrap:nowrap;gap:2px;margin:0;align-items:center;flex:0 1 auto;min-width:0}
+html.nb-ready .datebar button{min-width:44px;min-height:44px;padding:3px 6px;background:none;border:0;font-size:12px}
+html.nb-ready .datebar input{flex:0 1 auto;width:130px;min-width:0;min-height:44px;font-size:16px;padding:2px;border:0;background:transparent}
+html.nb-ready .nb-page-surface{min-height:clamp(300px,50svh,680px);padding:0}
+html.nb-ready[data-notebook-edition=everyday] #calendar:not(.year){gap:0;border:1px solid var(--line);border-top:0;grid-template-columns:repeat(7,minmax(0,1fr))}
+html.nb-ready[data-notebook-edition=everyday] #calendar span{padding:4px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:11px}
+html.nb-ready[data-notebook-edition=everyday] #calendar:not(.year) button{min-height:clamp(44px,7.2svh,82px);border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:transparent;text-align:left;align-self:stretch;padding:6px;font-size:13px}
+html.nb-ready[data-notebook-edition=everyday] #calendar:not(.year) button.selected{background:var(--button);box-shadow:inset 0 0 0 1px var(--accent)}
+html.nb-ready[data-notebook-edition=everyday] #calendar.year button{border-radius:2px}
+html.nb-ready[data-notebook-edition=everyday] .writing{gap:10px;margin:6px 0 0}
+html.nb-ready[data-notebook-edition=everyday] .writing h3,html.nb-ready[data-notebook-edition=everyday] .writing label{font-size:20px;margin:0 0 5px}
+html.nb-ready[data-notebook-edition=everyday] .writing textarea{min-height:200px}
+@media(min-width:768px){html.nb-ready .book,html.nb-ready .layout{grid-template-columns:minmax(0,1fr) 44px;gap:0}html.nb-ready .nb-month-rail{display:flex;flex-direction:column;gap:2px;margin:0;padding:6px 0 0;align-self:start}html.nb-ready .nb-month-rail button{min-height:44px;font-size:11px;padding:2px;border-radius:0 5px 5px 0;border-left:0;background:var(--paper);color:var(--muted);text-align:center}html.nb-ready .nb-month-rail button[aria-current=date]{background:var(--button,var(--soft));color:var(--accent);border-color:var(--accent)}}
+@media(max-width:480px){html.nb-ready .datebar{width:100%}html.nb-ready .datebar input{flex:1}html.nb-ready .paper,html.nb-ready article{padding:8px}html.nb-ready .nb-toolbar{gap:0}html.nb-ready .nb-tabs{gap:0}}
+@media print{html.nb-ready .nb-menu,html.nb-ready .nb-month-rail{display:none!important}}

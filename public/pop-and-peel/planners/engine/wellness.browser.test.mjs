@@ -28,8 +28,8 @@ try{for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){const 
 await page.goto(url);await page.locator('#nbCover').waitFor();await page.locator('#nbEdit').click();assert.equal(await page.locator('#nbDesigns button').count(),12);await page.locator('#nbDesigns button').nth(8).click();await page.locator('#nb-title').fill('Sample personal title');await page.locator('#nb-name').fill('Sample name');assert.equal(await page.locator('.nb-title').innerText(),'Sample personal title');assert.equal(await page.locator('#nbCoverArt').getAttribute('data-design'),'9');await page.locator('#nbOpen').click();await page.getByRole('heading',{name:'A moment for yourself',exact:true}).waitFor();
 
 
-await page.locator('#theme').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
-const nav=page.locator('#nav'),go=n=>nav.getByRole('button',{name:n,exact:true}).click();
+await page.locator('#nbMenuOpen').click();await page.locator('#theme').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+const nav=page.locator('#nav'),go=async n=>{await page.locator('#nbMenuOpen').click();await nav.getByRole('button',{name:n,exact:true}).click()};
 await go('Mind & emotions');await page.getByRole('button',{name:'Calm',exact:true}).click();await page.getByLabel('What am I feeling?',{exact:true}).fill('Synthetic entry');
 await go('Sleep');assert.equal(await page.getByRole('combobox',{name:'Hours slept',exact:true}).count(),1);await page.getByLabel('Hours slept',{exact:true}).selectOption('7.5');assert.equal(await page.getByRole('combobox',{name:'Hours slept',exact:true}).inputValue(),'7.5');
 await go('Hydration');assert.equal(await page.getByRole('combobox',{name:'Daily tracking target',exact:true}).count(),1);await page.getByLabel('Daily tracking target',{exact:true}).selectOption('6');assert.equal(await page.getByRole('combobox',{name:'Daily tracking target',exact:true}).inputValue(),'6');
@@ -52,10 +52,10 @@ await page.getByLabel('Previous day',{exact:true}).click();assert.equal(await pa
 await page.reload();await page.getByRole('heading',{name:'A moment for yourself',exact:true}).waitFor();assert.equal(await placed.count(),1);assert.equal(await paths.count(),1);await go('Hydration');assert.equal(await page.locator('#waterCount').innerText(),'1 / 6');assert.equal(await page.locator('#nbCoverArt').getAttribute('data-design'),'9');
 await go('Self-care');assert.equal(await page.getByRole('checkbox',{name:'Take a quiet moment',exact:true}).isChecked(),true);
 await go('Affirmations');assert.equal(await page.getByLabel('My affirmation',{exact:true}).inputValue(),'Sample affirmation');
-await page.getByRole('button',{name:'Year',exact:true}).click();assert.equal(await page.locator('#calendar button').count(),12);
-await page.getByRole('button',{name:'Month',exact:true}).click();assert.equal(await page.locator('#calendar button').count(),42);
-await page.getByRole('button',{name:'Week',exact:true}).click();assert.equal(await page.locator('#calendar button').count(),7);assert.equal(await page.locator('#calendar button:disabled').count(),4);
-await page.locator('#lang').click();assert.equal(await page.locator('html').getAttribute('lang'),'es');await go('Alimentación');assert.equal(await page.getByLabel('Desayuno',{exact:true}).inputValue(),'Sample meal');
+await page.locator('#nbMenuOpen').click();await page.getByRole('button',{name:'Year',exact:true}).click();assert.equal(await page.locator('#calendar button').count(),12);
+await page.locator('#nbMenuOpen').click();await page.getByRole('button',{name:'Month',exact:true}).click();assert.equal(await page.locator('#calendar button').count(),42);
+await page.locator('#nbMenuOpen').click();await page.getByRole('button',{name:'Week',exact:true}).click();assert.equal(await page.locator('#calendar button').count(),7);assert.equal(await page.locator('#calendar button:disabled').count(),4);
+await page.locator('#nbMenuOpen').click();await page.locator('#lang').click();assert.equal(await page.locator('html').getAttribute('lang'),'es');await go('Alimentación');assert.equal(await page.getByLabel('Desayuno',{exact:true}).inputValue(),'Sample meal');
 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Overflow at '+width);
 assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(name+' '+width+' PASS');
 }finally{await context.close()}}}finally{await browser.close()}}}finally{await new Promise(resolve=>server.close(resolve))}
