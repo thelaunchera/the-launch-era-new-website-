@@ -1,3 +1,4 @@
+import {handlePlannerOwnedStickers} from './planner-owned-stickers.mjs';
 import {handleApprovedPlannerIngest} from "./planner-2027-ingest.mjs";
 import {handlePrivatePlannerFile} from "./private-planner-file.mjs";
 import {handlePrivateGameAsset} from "./private-game-asset.mjs";
@@ -554,6 +555,8 @@ export default {async scheduled(event,env,ctx){
  const studioLibrary=await handleStudioLibrary(request,env);if(studioLibrary)return studioLibrary;
  const publicPreview=await handlePublicPreview(request,env);if(publicPreview)return publicPreview;
  const plannerFile=await handlePrivatePlannerFile(request,env);if(plannerFile)return plannerFile;
+ // Only the included catalogue has certified SQL. Purchased-sticker and persistence routes remain disconnected.
+ if(url.pathname==='/commerce/planner-engine/included-stickers'||url.pathname==='/commerce/planner-engine/included-sticker-image')return handlePlannerOwnedStickers(request,env);
  const gameAsset=await handlePrivateGameAsset(request,env);if(gameAsset)return gameAsset;
  const questRewards=await handlePrivateQuestRewards(request,env);if(questRewards)return questRewards;
  const mixedLibrary=await handlePrivateMixedLibrary(request,env);if(mixedLibrary)return mixedLibrary;
