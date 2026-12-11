@@ -10,16 +10,18 @@ for(const [label,engine] of [['Chromium',chromium],['WebKit',webkit]]){
  const browser=await engine.launch();
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}});
-  let mode='worker',legacy=0,stage=0,load=0,saved=null;
+  let mode='worker',legacy=0,legacyCover=0,stage=0,load=0,saved=null;
   await page.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
    if(url.origin===origin)return route.continue();
    const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
    const reply=(data,status=200)=>route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(data)});
    const old=url.hostname.endsWith('.supabase.co')&&url.pathname.endsWith('/pop-peel-card-extras');
-   if(req.url()!==base&&!old)return route.abort();
+   const oldCover=url.hostname.endsWith('.supabase.co')&&url.pathname.endsWith('/pop-peel-card-cover');
+   if(req.url()!==base&&!old&&!oldCover)return route.abort();
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
    const d=req.postDataJSON();assert.equal(d.card_key,key);
+   if(oldCover){legacyCover++;assert.equal(d.action,'load');assert.equal(d.ref,ref);assert.equal(d.delivery,'signed-link');return reply({coverData:cover});}
    if(old){legacy++;assert.equal(d.action,'load');assert.equal(d.ref,ref);return reply({settings:saved});}
    if(d.action==='stage'){
     stage++;
@@ -28,10 +30,10 @@ for(const [label,engine] of [['Chromium',chromium],['WebKit',webkit]]){
     return reply({ref,frontText:saved.frontText});
    }
    assert.equal(d.action,'load');assert.equal(d.ref,ref);load++;
-   if(d.coverOnly)return reply({coverData:cover});
-   if(mode==='legacy')return reply({error:'legacy_required'},404);
+      if(mode==='legacy')return reply({error:'legacy_required'},404);
    if(mode==='denied')return reply({error:'not_found'},404);
    if(mode==='unavailable')return reply({error:'private_storage_unavailable'},503);
+   if(d.coverOnly)return reply({coverData:cover});
    return reply({settings:saved,coverData:'',audioData:''});
   });
   await page.goto(origin+'/pop-and-peel/cards/?lang=en');
@@ -44,7 +46,10 @@ for(const [label,engine] of [['Chromium',chromium],['WebKit',webkit]]){
   mode='legacy';await page.evaluate(async({key,ref})=>window.PopPeelExtras.restore(key,ref,[]),{key,ref});assert.equal(legacy,1);
   mode='worker';
   const result=await page.evaluate(async({key,cover})=>{const saved=await privateCoverRequest({action:'stage',card_key:key,coverData:cover});return privateCoverRequest({action:'load',card_key:key,ref:saved.ref});},{key,cover});
-  assert.equal(result.coverData,cover);assert.equal(stage,2);assert.equal(load,5);console.log(label+': actual editor stage/restore, cover readback, explicit legacy and denied paths passed');
+  assert.equal(result.coverData,cover);assert.equal(stage,2);assert.equal(load,5);
+  for(const rejected of ['denied','unavailable']){mode=rejected;await assert.rejects(page.evaluate(async({key,ref})=>privateCoverRequest({action:'load',card_key:key,ref}),{key,ref}));assert.equal(legacyCover,0);}
+  mode='legacy';const oldCoverResult=await page.evaluate(async({key,ref})=>privateCoverRequest({action:'load',card_key:key,ref}),{key,ref});
+  assert.equal(oldCoverResult.coverData,cover);assert.equal(oldCoverResult.legacy,true);assert.equal(legacyCover,1);assert.equal(stage,2);console.log(label+': actual editor stage/restore, cover readback, explicit legacy and denied paths passed');
   await page.close();
  }finally{await browser.close();}
 }
