@@ -27,6 +27,8 @@ PP_NEON_TARGET = "production"
 PP_NEON_READINESS_ENABLED = "true"
 
 PP_STUDIO_PRICING_ENABLED = "true"
+# Owner-authorized exact 2027 artwork batch only; route expires automatically 2026-12-12T05:00Z.
+PP_PLANNER_2027_GITHUB_IMPORT_ENABLED = "true"
 # Owner-only card draft and explicit publication; existing handler verifies all four private objects.
 PP_STUDIO_CARD_UPLOAD_ENABLED = "true"
 PP_STUDIO_CARD_PUBLISH_ENABLED = "true"
