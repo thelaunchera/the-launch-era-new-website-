@@ -8,7 +8,7 @@ export function mountReviewEditor({edition,getState,getPage,apply,translate,host
  if(host){if(host.childElementCount||document.getElementById('stickerBoard')||document.getElementById('inkBoard'))throw Error('Editor already mounted');const template=document.createElement('template');template.innerHTML=markup;host.append(template.content.cloneNode(true))}
  const page=()=>{const id=getPage();if(!E.validPage(id))throw Error('Invalid review page');return id};
  const checkedApply=cmd=>getState().edition===edition&&cmd.page===page()&&apply(cmd);
- const stickers=mountStickerDrawer({getState,getPage:page,apply:checkedApply,translate});
+ const stickers=mountStickerDrawer({getState,getPage:page,apply:checkedApply,translate,edition});
  const drawing=mountDrawing({getPage:page,translate,edition});
  return Object.freeze({render(){stickers.render();drawing.render()},reset(){stickers.reset();drawing.reset()}});
 }

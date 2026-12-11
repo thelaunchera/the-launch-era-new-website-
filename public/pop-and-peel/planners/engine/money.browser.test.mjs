@@ -23,7 +23,7 @@ s=mark(s,k.subscriptions,'sub-2-inactive',true);assert.deepEqual(subscriptionTot
 assert.equal(restore(E.createState('wellness')).edition,'money');assert.equal(restore(s).revision,s.revision);
 const require=createRequire(process.env.PP_PLAYWRIGHT_PACKAGE_JSON);
 const {chromium,webkit}=require('playwright');
-const allowed=new Set(['/core.mjs','/money-review/index.html','/money-review/money.css','/money-review/money.mjs','/money-review/money-model.mjs','/review-editor.mjs','/review-editor.css','/everyday-review/stickers.mjs','/everyday-review/sticker-drawer.mjs','/everyday-review/drawing-tools.mjs','/everyday-review/drawing-model.mjs']);
+const allowed=new Set(['/core.mjs','/money-review/index.html','/money-review/money.css','/money-review/money.mjs','/money-review/money-model.mjs','/review-editor.mjs','/review-editor.css','/everyday-review/stickers.mjs','/everyday-review/sticker-drawer.mjs','/everyday-review/drawing-tools.mjs','/everyday-review/drawing-model.mjs','/edition-sticker-collections.mjs']);
 const server=createServer(async(req,res)=>{try{const path=new URL(req.url,'http://localhost').pathname;if(!allowed.has(path)){res.writeHead(404);res.end();return}const bytes=await readFile(new URL('.'+path,import.meta.url));res.writeHead(200,{'Content-Type':path.endsWith('.mjs')?'text/javascript':path.endsWith('.css')?'text/css':'text/html'});res.end(bytes)}catch{res.writeHead(500);res.end()}});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const origin='http://127.0.0.1:'+server.address().port;
@@ -39,7 +39,11 @@ await go('Expenses');await expand();await enter('Expense entry 1','Sample expens
 await go('Budget');await enter('Food','350');assert.equal(await page.locator('#total-remaining').innerText(),'$149.75');assert.match(await page.locator('#panel').innerText(),/Spent: \$200.25/);
 await go('Overview');assert.equal(await page.locator('#total-balance').innerText(),'$1,000.25');
 const placed=page.locator('#stickerBoard .placed-sticker'),ink=page.locator('#inkBoard'),paths=ink.locator('path');
-await page.getByRole('button',{name:'Add Focus',exact:true}).click();assert.equal(await placed.count(),1);
+await page.getByRole('button',{name:'Edition collection',exact:true}).click();assert.equal(await page.locator('#stickerChoices .sticker-tile').count(),30);
+     await page.getByRole('button',{name:'Add Payday',exact:true}).click();assert.equal(await page.locator('#stickerBoard .placed-sticker').count(),1);
+     await page.getByRole('button',{name:'Remove',exact:true}).click();assert.equal(await page.locator('#stickerBoard .placed-sticker').count(),0);
+     await page.getByRole('button',{name:'All samples',exact:true}).click();
+     await page.getByRole('button',{name:'Add Focus',exact:true}).click();assert.equal(await placed.count(),1);
 await page.getByRole('button',{name:'Rotate right',exact:true}).click();assert.match(await placed.first().getAttribute('style'),/rotate\(15deg\)/);
 await ink.scrollIntoViewIfNeeded();const box=await ink.boundingBox();await page.mouse.move(box.x+box.width*.25,box.y+box.height*.25);await page.mouse.down();await page.mouse.move(box.x+box.width*.5,box.y+box.height*.5,{steps:5});await page.mouse.up();assert.equal(await paths.count(),1);
 await page.getByRole('button',{name:'Undo drawing',exact:true}).click();assert.equal(await paths.count(),0);await page.getByRole('button',{name:'Redo drawing',exact:true}).click();assert.equal(await paths.count(),1);
