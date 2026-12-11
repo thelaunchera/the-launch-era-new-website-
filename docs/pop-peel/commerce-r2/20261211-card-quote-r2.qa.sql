@@ -14,6 +14,7 @@ BEGIN
  cr:=public.pp_stage_card_personalization(ck,'{}',NULL,0,'image/jpeg',128,true);
  IF NOT public.pp_finalize_card_personalization(ck,cr,NULL,repeat('c',64)) THEN RAISE EXCEPTION 'Cover finalize failed'; END IF;
  front:=public.pp_stage_card_personalization(ck,jsonb_build_object('frontOnly',true,'frontText',jsonb_build_object('text','QA'),'coverRef',cr::text),NULL,0,NULL,0,false);
+ IF NOT public.pp_finalize_card_personalization(ck,front,NULL,NULL) THEN RAISE EXCEPTION 'Front-only finalization failed'; END IF;
  q:=public.shop_quote_cards(jsonb_build_array(c||jsonb_build_object('id','vintage-new-personal-cover','format','digital','extras_ref',front::text)));
  IF q#>>'{cards,0,extras_ref}'<>front::text OR (q->>'total')::integer<1 THEN RAISE EXCEPTION 'Custom cover quote unavailable'; END IF;
  IF public.pp_card_quote_r2_ready(ck::text,front::text,'digital','birthday') THEN RAISE EXCEPTION 'Cover substitution accepted'; END IF;
