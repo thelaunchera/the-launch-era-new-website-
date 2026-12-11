@@ -40,6 +40,7 @@ jobs:
       - run: node public/pop-and-peel/planners/engine/stickers.test.mjs
       - run: node --test workers/pop-peel-downloads/planner-engine.test.mjs workers/pop-peel-downloads/planner-owned-stickers.test.mjs
       - run: node public/pop-and-peel/planners/engine/owned-sticker-client.test.mjs
+      - run: node --test public/pop-and-peel/planners/engine/planner-autosave.test.mjs
       - run: node --check public/pop-and-peel/planners/engine/everyday-review/everyday.mjs
       - run: node scripts/qa-route-integrity.mjs --static
       - name: Install isolated browser QA tools
