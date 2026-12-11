@@ -360,3 +360,28 @@ test("Studio physical audit rejects non-admin, duplicate offset and preview befo
  assert.equal(calls,0);
  const res=await get();assert.equal(res.status,200);assert.equal((await res.json()).checked,0);assert.equal(calls,1);
 });
+
+
+test("Natalia readback hashes four fixed private MP3s without writes or source-identity claim",async()=>{
+ const {readNataliaAudioInventory,NATALIA_TRACKS}=await import("./studio-natalia-audio.mjs");
+ const {createHash}=await import("node:crypto");
+ const bytes=new Uint8Array([255,251,144,100,1,2,3,4]);
+ const hash=createHash("sha256").update(bytes).digest("hex");
+ let reads=0;
+ const env={ASSETS:{head:async key=>{assert.ok(NATALIA_TRACKS.some(n=>key==="planner-audio/natalia/"+n));return {etag:"stable",size:bytes.length,httpMetadata:{contentType:"audio/mpeg"}};},get:async(key,opts)=>{reads++;assert.deepEqual(opts,{onlyIf:{etagMatches:"stable"}});return {etag:"stable",size:bytes.length,body:{},httpMetadata:{contentType:"audio/mpeg"},arrayBuffer:async()=>bytes.buffer};}}};
+ let result=await readNataliaAudioInventory(env);assert.equal(reads,4);assert.equal(result.confirmed,4);assert.equal(result.source_comparison,"not_performed");assert.ok(result.rows.every(x=>x.sha256===hash));assert.ok(!JSON.stringify(result).includes("planner-audio/"));
+ const originalHead=env.ASSETS.head;env.ASSETS.head=async k=>k.endsWith("close-day-en.mp3")?null:originalHead(k);
+ result=await readNataliaAudioInventory(env);assert.equal(result.confirmed,3);assert.equal(result.rows[3].status,"missing_object");
+ bytes[0]=0;result=await readNataliaAudioInventory(env);assert.equal(result.confirmed,0);assert.equal(result.rows[0].status,"invalid_mp3");
+});
+test("Natalia inventory uses production owner gate and rejects caller-supplied paths",async()=>{
+ const subject="12345678-1234-4234-8234-123456789abc",jwt="x."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".x";
+ const headers={Origin:"https://thelaunchera.com",Authorization:"Bearer "+jwt},url="https://downloads.thelaunchera.com/studio/api/v1/library?kind=natalia_audio_inventory";
+ let reads=0;const env={PP_NEON_TARGET:"production",PP_STUDIO_PRICING_ENABLED:"true",ASSETS:{head:async()=>{reads++;return null;}}};
+ const opts={authorize:async()=>true};
+ const call=(suffix="",e=env,o=opts)=>handleStudioLibrary(new Request(url+suffix,{headers}),e,o);
+ assert.equal((await call("",env,{authorize:async()=>false})).status,403);
+ assert.equal((await call("&key=anything")).status,400);
+ assert.equal((await call("",{...env,PP_NEON_TARGET:"preproduction"})).status,503);assert.equal(reads,0);
+ const res=await call();assert.equal(res.status,200);assert.equal((await res.json()).confirmed,0);assert.equal(reads,4);
+});
