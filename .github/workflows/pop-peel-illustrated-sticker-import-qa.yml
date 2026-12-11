@@ -1,0 +1,22 @@
+name: Pop & Peel Illustrated Sticker Import QA
+on:
+  pull_request:
+    paths:
+      - 'public/pop-and-peel/planners/engine/illustrated-sticker-import*'
+      - 'public/pop-and-peel/planners/engine/illustrated-import/**'
+      - '.github/workflows/pop-peel-illustrated-sticker-import-qa.yml'
+  push:
+    branches: ['feat/pp-planner-illustrated-sticker-import-2027']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test public/pop-and-peel/planners/engine/illustrated-sticker-import.test.mjs
+      - run: node --check public/pop-and-peel/planners/engine/illustrated-import/import.mjs
+      - run: node scripts/qa-route-integrity.mjs --static
