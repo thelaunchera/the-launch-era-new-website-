@@ -4,7 +4,7 @@ import { createHmac } from "node:crypto";
 import { createCheckoutHandler } from "../pop-peel-commerce-staging/checkout-handler.mjs";
 import { createNeonAdapter } from "../pop-peel-commerce-staging/neon-adapter.mjs";
 import { createStripeWebhook } from "../pop-peel-commerce-staging/stripe-webhook.mjs";
-import { liveCheckoutReady, handlePopPeelCommerce, handlePopPeelLiveWebhook } from "./commerce-routes.mjs";
+import { liveCheckoutReady, handlePopPeelCommerce, handlePopPeelLiveWebhook, cardDelivery } from "./commerce-routes.mjs";
 import worker from "./worker.mjs";
 import { publicCardClubCatalog, publicCardClubPreview } from "./card-club-public.mjs";
 import jpeg from "jpeg-js";
@@ -222,4 +222,16 @@ test("Card Club preview reads only verified reduced JPEG, not draft, original, p
  assert.equal(reads,1);
  const bad=Buffer.from(bytes);bad[50]^=255;
  assert.equal((await publicCardClubPreview(url,{...env,ASSETS:{async get(){return {size:bad.length,httpMetadata:{contentType:"image/jpeg"},arrayBuffer:async()=>bad};}}},q,{})).status,404);
+});
+
+test("recipient delivery only classifies explicit SQL null as legacy and rejects malformed or buyer results",async()=>{
+ const env={...base,PP_CARD_HISTORICAL_DELIVERY_ENABLED:"true"},share="12345678-1234-4234-8234-123456789abc";
+ const get=(token=share,path="/commerce/card-delivery")=>req(path,"GET","https://thelaunchera.com",{Authorization:"Bearer "+token});
+ for(const [rows,status,error] of [[[ {delivery:null} ],404,"legacy_required"],[[{delivery:{unavailable:true}}],403,"card_unavailable"],[[],503,"delivery_unavailable"],[[{}],503,"delivery_unavailable"],[[{delivery:[]}],503,"delivery_unavailable"]]){
+  const r=get(),res=await cardDelivery(r,env,async()=>({rows}),{},new URL(r.url));
+  assert.equal(res.status,status);assert.equal((await res.json()).error,error);
+ }
+ const buyer=get("Q".repeat(43),"/commerce/card-delivery?card_key=qa"),res=await cardDelivery(buyer,env,async()=>({rows:[{delivery:null}]}),{},new URL(buyer.url));
+ assert.equal(res.status,404);assert.equal((await res.json()).error,"not_found");
+ const malformed=get(share,"/commerce/card-delivery?unexpected=1"),bad=await cardDelivery(malformed,env,async()=>{throw Error("must not query")},{},new URL(malformed.url));assert.equal(bad.status,400);
 });
