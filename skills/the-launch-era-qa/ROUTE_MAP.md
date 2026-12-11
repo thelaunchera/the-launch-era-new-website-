@@ -1,3 +1,27 @@
+## 2026-12-11 — Mixed buyer library dispatch (candidate)
+- Existing Worker `GET /commerce/mixed-library` uses bearer purchase credentials and official origins. Neon `pp_private_mixed_library_route` classifies only unknown hashes as legacy, denies known unauthorized orders, reuses existing mixed metadata, includes the twelve Quest rewards separately, and retains existing Bonus Vault assignments. Strict sanitized response has no private storage keys or order IDs. Disabled unless mixed-library, game, planner and card delivery flags all enabled. Existing buyer library and checkout unchanged.
+
+## 2026-12-11 — Existing private game player page bridge (candidate)
+- Four existing `/play/` pages accept a separate `#purchase=<43-char-token>` fragment (not yet emitted by buyer library). Clear fragment; preserve same-game refresh via parent history state. Modern flow exclusively uses #1090 Worker adapter; no denial/network fallback. Historical `#ticket=` retains original POST and Studio preview. Modern iframe sandbox permits scripts/downloads but not same origin; exact Quest V1/V2 progress and language keys copied to scoped in-memory storage and validated parent messages. Quest library return uses fixed first-party destination in parent only; credentials never enter iframe. Browser fixture QA in Chromium/WebKit pending. Game delivery flag stays off.
+
+## 2026-12-11 — Private game player preparation (candidate)
+- Shared `public/play/shared/private-game-client.mjs` prepares all four owned game documents via authenticated Worker GET, preserving the existing premium Christmas presentation and preloading verified scenes and Quest reward PNGs as local data. No purchase token appears in HTML or asset URLs. Quest retains its original storage keys and requests return to library through a parent-frame event. Existing player pages, legacy tickets, game feature flag and library remain unchanged until safe frame integration and browser QA.
+
+## 2026-12-11 — Physical Quest reward audit (candidate)
+- Existing authenticated production readiness route adds `scope=quest-rewards&offset=0`, using the same fixed-manifest game auditor for the twelve original PNGs. No keys or image bytes returned; no public access, writes, or new infrastructure. Production release requires all twelve byte counts, MIME, ETag, PNG signature and SHA-256 checks to pass. Game delivery remains disabled.
+
+## 2026-12-11 — Sticker Quest reward delivery (candidate)
+- Existing Worker `GET /commerce/game-rewards?list=1` or `?sticker=<allowlisted-reward-id>` uses bearer purchase authorization, official origins and the same disabled game delivery flag. Neon authorizes the original twelve reward IDs only for a paid non-test Sticker Quest purchase; catalogue response excludes R2 keys, PNG downloads verify ETag, bytes, MIME, SHA-256 and signature. Historic links remain unchanged. Player and mixed-library reward integration pending.
+
+## 2026-12-11 — Physical private game audit (candidate, PR #1083)
+- Existing authenticated production probe `GET /internal/commercial-r2-readiness?scope=game-files&offset=0` checks all ten fixed Neon inventory receipts in one bounded read-only request. Four HTML and six WebP files, HEAD/GET ETag, MIME, byte count, format and SHA-256. Only indexes and statuses returned, no HTML or keys. Production release workflow requires ten verified results; game player route remains disabled.
+
+## 2026-12-11 — Private buyer game asset route (candidate, PR #1083)
+- Existing Worker `GET /commerce/game-asset?slug=<owned-game>&file=<allowlisted-filename>` accepts bearer purchase credentials only from official website origins. Production-only `PP_GAME_ASSET_DELIVERY_ENABLED` defaults off; Preview cannot read R2. Neon `pp_private_game_asset` checks exact paid order and verified asset receipt; Worker checks key, MIME, length, ETag, SHA-256 and HTML/WebP format. HTML is returned as JSON, never executable directly on download origin. Legacy classification is explicit, no fallback on denial. Existing play pages and tickets unchanged pending player/scene/premium/reward migration.
+
+## 2026-12-11 — Buyer planner file buttons (candidate)
+- `/pop-and-peel/download/` existing PDF, PNG and Wedding buttons use the same versioned private client. Modern tokens call the certified Worker `/commerce/planner-file`; only explicit `legacy_required` or old signed ticket uses the historical endpoint. Never fall back on denied/503/network errors. Preserve EN/ES, original filenames, feedback and existing library loading. No changes to cards, games, prices or checkout.
+
 ## 2026-12-11 — Planner buyer route activation candidate
 - `/commerce/planner-file` remains buyer-only; enable production flag after physical audit 18/18 (run 48787545546) and installed classifier RPC. For well-formed 43-character tokens, Neon identifies known orders (including revoked/pending/test) before entitlement checks. Only unknown tokens return explicit `legacy_required`; never fall back for `not_found`/503. Buyer buttons remain unchanged until deployed endpoint checks pass. Older signed ticket compatibility stays unchanged.
 
@@ -2166,3 +2190,6 @@ Production Neon read-only audit: 1186 eligible stickers; 963 catalog and 223 rec
 ## 2026-12-10 — Natalia audio in purchased planners
 
 The four full planner entry pages load the versioned planner-access.js. For buyers, audio uses POST https://downloads.thelaunchera.com/planner-audio with the existing purchase token in JSON and plays a local Blob URL. The administrative preview and planner HTML load still use the existing planner-app flow.
+
+## 2026-12-11 — Studio illustrated planner originals (candidate)
+- `/pop-peel-studio/` → Planners y juegos → Stickers ilustrados 2027 opens the existing `/pop-and-peel/planners/engine/illustrated-import/?embedded=1` admin panel before legacy secondary connection. Existing verified Neon session and admin-only Worker `/studio/api/v1/sticker-upload` remain mandatory for writes. Exact 127-PNG ZIP required, `commercial=false`. No buyer/shop publication or prior version changes. Live deployment and actual authorized transfer pending.

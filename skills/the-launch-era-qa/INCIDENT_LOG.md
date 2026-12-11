@@ -1,3 +1,27 @@
+## 2026-12-11 — Mixed library backend candidate
+- #1092 deployed and postmerge workflows all passed, including isolated Chromium/WebKit game QA. Verified existing mixed, reward and sticker SQL prerequisites in both Neon branches. New mixed dispatch RPC passed rehearsal rollback fixture covering sticker, card, planner, two games, twelve rewards, existing bonus and denied/unknown classification. Added gated Worker route and regression tests. Production RPC installation, CI, browser integration, card fallback hardening and real authorized mixed-library delivery remain pending. No customer/order/payment changes or feature activation.
+
+## 2026-12-11 — Private game page bridge candidate
+- #1090 passed four workflows and five focused tests; postmerge Pages deploy completed. Found overlapping premium-only PR #1089; reused merged adapter without duplicating it or modifying its files. Added distinct purchase fragment route to all four existing players, isolated iframe and narrowly allowlisted Quest local progress bridge, history refresh and fixed library navigation. Added unit and isolated Chromium/WebKit fixture QA using actual Quest repository source. No real buyer browser flow or private original Christmas/Wedding gameplay certification yet; no activation, library cutover, asset or customer mutation.
+
+## 2026-12-11 — Private game assets fully certified; player preparation candidate
+- Production run 48818825900 completed successfully: 18 planners, 10 game files, 12 Quest rewards verified physically. Ported existing premium CSS/interactions, prepared authenticated shared player document adapter with private scene/reward data and Quest progress keys preserved, and added fixture tests using actual repository Quest source. Still pending: CI, isolated frame/parent library navigation, real browser QA and buyer library integration. No change to current player pages, production flags, originals or customer data.
+
+## 2026-12-11 — Quest reward physical verification gate (candidate)
+- PR #1087 production deployment run 48805886801 completed successfully, including prior planner and game audits. Reward entitlement SQL installed and worker-only readback passed. Reconciled exact twelve original PNG receipts in Neon Production and extended the existing fixed-file physical auditor; added negative tests and a production release gate. Actual twelve-object physical readback, premium player integration and buyer library cutover remain pending. No customer, payment, asset, or feature flag mutations.
+
+## 2026-12-11 — Sticker Quest reward parity (candidate)
+- Physical game files certified 10/10 and planner files 18/18 in run 48803155923. `pp_private_game_asset` installed in Neon Production and worker-only readback confirmed. Reconciled twelve original Quest reward catalogue entries in both branches; all qualified, ready, verified. Added reward SQL and passed rehearsal rollback tests for all twelve and unauthorized/revoked/test/pending paths. Added gated Worker route and mock QA; no production reward SQL, physical reward readback, player cutover, or feature activation yet. Existing premium games and Quest functionality remain on legacy routes until player QA.
+
+## 2026-12-11 — Game physical integrity release gate (candidate, PR #1083)
+- Previous Worker candidate passed six GitHub workflows at 01fe3ae. Extended same PR with ten-file immutable production Neon inventory baseline, authenticated single-request R2 audit, isolated negative tests and existing release workflow gate. Actual physical readback and new CI pending. No R2 mutations, production SQL install, activation, or player changes.
+
+## 2026-12-11 — Private game delivery migration candidate (PR #1083)
+- Four existing play pages still call legacy game-launch; Sticker Quest also depends on reward catalog and private sticker endpoints. Ten verified inventory records exist in both Neon branches; physical readback pending. Rehearsal SQL rollback tests passed four game entitlements and invalid/revoked/test/pending/legacy cases. Added gated existing Worker game asset handler and mocked regression suite; no production SQL install or feature activation, no browser cutover. Full premium enhancements, scenes, Sticker Quest rewards and authenticated player QA remain necessary before removing legacy calls.
+
+## 2026-12-11 — Planner buyer file button cutover (candidate)
+- Independent live diagnostic run 48795935124: all four public endpoint security probes passed; previous failure not reproduced, root cause unknown. Merged diagnostic #1078, then prepared buyer PDF/PNG/Wedding button changes, retaining historical tickets and explicit legacy classification only. Added mock tests covering all 18 filenames, failed authorization, transport, MIME, untrusted legacy URL and button wiring. Actual customer entitlement/browser download and full mixed-library migration still pending; no customer orders, payment or storage mutations.
+
 ## 2026-12-11 — Planner physical readback passed; historical-token routing
 - Run 48787545546 passed all 18 actual files, production deploy, authenticated Neon readiness and provider checks. Legacy Supabase also uses 43-character purchase tokens, so syntax alone cannot distinguish authority. Added worker-only read-only `pp_private_planner_file_route` in rehearsal and production, exact body matched; rollback fixtures passed known paid/full, unowned, revoked, test, pending, unknown and malformed cases; production pp_worker readback confirmed unknown classification and invalid denial. Proposed Worker flag and live non-mutating endpoint checks; UI, actual entitled browser download and full mixed-order migration remain pending. No customer or R2 changes.
 
@@ -2466,3 +2490,6 @@ The deployed #1057 Worker returned 204 for the official-origin preflight and 404
 ## 2026-12-10 — Pop & Peel purchase follow-up scheduler migration
 
 Supabase still schedules the legacy follow-up processor. Neon has the live delivery trigger, and both follow-up queues were empty at inspection. The existing download Worker can now claim one due Neon job atomically, validate order eligibility, and preserve the Resend idempotency key. Only a provider response with an identifier transitions a job to sent. Uncertain outcomes require review. The Worker activation flag defaults off pending scheduler cutover. Production Neon function access and mocked provider responses were verified. No email was sent.
+
+## 2026-12-11 — Studio illustrated artwork ingestion (candidate)
+- PR #1091 merged and Pages/commerce push checks passed. Direct browser connector returned an originating-browser-context error; no authorized upload took place. Added Studio navigation entry reusing the single importer, not a duplicate storage integration. Public repository contains no paid PNG binaries. Confirm physical R2 readback and matching Neon receipts before claiming import success. No changes to auth, prior purchases, Mini or Wedding.

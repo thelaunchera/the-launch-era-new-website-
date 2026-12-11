@@ -1,0 +1,34 @@
+name: Pop & Peel dormant private card backend QA
+on:
+  pull_request:
+    paths:
+      - 'workers/pop-peel-downloads/private-card-*.mjs'
+      - 'workers/pop-peel-downloads/commerce-routes.mjs'
+      - 'workers/pop-peel-downloads/wrangler.toml'
+      - '.github/workflows/pp-dormant-card-backend-qa.yml'
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ensure card staging remains disabled and private library flags are coordinated
+        run: |
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          import assert from "node:assert/strict";
+          const c=fs.readFileSync("workers/pop-peel-downloads/wrangler.toml","utf8");
+          const production=c.split(/^\[previews\]/m)[0],preview=c.slice(production.length);
+          const enabled=(s,k)=>new RegExp("^\\s*"+k+"\\s*=\\s*(?:\"true\"|'true'|true)","m").test(s);
+          for(const k of ["PP_CARD_STAGE_ENABLED","PP_CARD_PERSONALIZATION_ENABLED"])assert(!enabled(production,k),k+" remains disabled until card release");
+          for(const k of ["PP_CARD_STAGE_ENABLED","PP_CARD_PERSONALIZATION_ENABLED","PP_MIXED_LIBRARY_ENABLED","PP_GAME_ASSET_DELIVERY_ENABLED"])assert(!enabled(preview,k),k+" must not enable in preview");
+          if(enabled(production,"PP_MIXED_LIBRARY_ENABLED"))for(const k of ["PP_GAME_ASSET_DELIVERY_ENABLED","PP_PLANNER_FILE_DELIVERY_ENABLED","PP_CARD_HISTORICAL_DELIVERY_ENABLED"])assert(enabled(production,k),k+" required for private mixed library");
+          JS
+      - run: npm install --prefix workers/pop-peel-downloads --no-save --package-lock=false --ignore-scripts --no-audit --no-fund pngjs@7.0.0
+      - run: node --test workers/pop-peel-downloads/private-card-personalization.test.mjs workers/pop-peel-downloads/private-card-decor.test.mjs workers/pop-peel-downloads/private-card-stage.test.mjs
+      - run: node --check workers/pop-peel-downloads/commerce-routes.mjs
+      - run: node scripts/qa-route-integrity.mjs --static

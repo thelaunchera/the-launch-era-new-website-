@@ -1,3 +1,6 @@
+import "./private-mixed-library.test.mjs";
+import "./private-quest-rewards.test.mjs";
+import "./private-game-asset.test.mjs";
 import "./private-planner-file.test.mjs";
 import "./studio-card-draft-upload.test.mjs";
 import "./commerce-routes.test.mjs";
@@ -425,4 +428,23 @@ test("planner download route reaches the actual Worker dispatcher before generic
  assert.equal(bad.status,404);assert.equal(bad.headers.get("Access-Control-Allow-Origin"),null);
  const unknown=await worker.fetch(new Request(url,{headers:{Origin:origin,Authorization:"Bearer "+"X".repeat(43)}}),e);
  assert.equal(unknown.status,503);assert.deepEqual(await unknown.json(),{error:"unavailable"});
+});
+
+test("versioned planner engine and sticker routes dispatch privately and remain dormant by default",async()=>{
+ const origin="https://thelaunchera.com",base="https://downloads.thelaunchera.com/commerce/planner-engine/";
+ const names=["read","save","included-stickers","included-sticker-image","my-stickers","sticker-image"];
+ let storage=0;const assets={head:async()=>{storage++;throw Error("unexpected storage")},get:async()=>{storage++;throw Error("unexpected storage")}};
+ const e={PP_NEON_TARGET:"production",ASSETS:assets};
+ const enabled={...e,PP_PLANNER_ENGINE_ENABLED:"true",PP_PLANNER_INCLUDED_STICKERS_ENABLED:"true",PP_PLANNER_OWNED_STICKERS_ENABLED:"true"};
+ for(const name of names){
+  const request=(method="POST",headers={},body={edition:"everyday",version:"2027.1"})=>new Request(base+name,{method,headers:{Origin:origin,"Content-Type":"application/json",...headers},...(method==="POST"?{body:JSON.stringify(body)}:{})});
+  const pre=await worker.fetch(request("OPTIONS",{"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"authorization,content-type"}),e);
+  assert.equal(pre.status,204);assert.equal(pre.headers.get("Access-Control-Allow-Origin"),origin);
+  const off=await worker.fetch(request(),e);assert.equal(off.status,503);assert.deepEqual(await off.json(),{error:"unavailable"});assert.equal(off.headers.get("Cache-Control"),"private, no-store");
+  const denied=await worker.fetch(request(),enabled);assert.equal(denied.status,401);assert.deepEqual(await denied.json(),{error:"authorization_required"});
+  const preview=await worker.fetch(request(),{...enabled,PP_NEON_TARGET:"preproduction"});assert.equal(preview.status,503);
+  const foreign=await worker.fetch(request("POST",{Origin:"https://untrusted.example"}),enabled);assert.equal(foreign.status,404);assert.equal(foreign.headers.get("Access-Control-Allow-Origin"),null);
+  assert.equal((await worker.fetch(request("GET"),enabled)).status,405);
+ }
+ assert.equal(storage,0);
 });

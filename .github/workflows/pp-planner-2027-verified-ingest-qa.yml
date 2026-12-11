@@ -1,0 +1,22 @@
+name: Pop & Peel exact planner ingest QA
+on:
+  pull_request:
+    paths:
+      - 'workers/pop-peel-downloads/planner-2027-ingest*'
+      - 'workers/pop-peel-downloads/worker.mjs'
+      - '.github/workflows/pp-planner-2027-verified-ingest-qa.yml'
+  push:
+    branches: [feat/pp-planner-2027-verified-private-ingest]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test workers/pop-peel-downloads/planner-2027-ingest.test.mjs
+      - run: node --check workers/pop-peel-downloads/worker.mjs
+      - run: node scripts/qa-route-integrity.mjs --static
