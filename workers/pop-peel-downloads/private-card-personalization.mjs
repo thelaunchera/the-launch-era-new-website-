@@ -21,7 +21,7 @@ function signature(b,m){
  if(m==="audio/mpeg")return tag(0,3)==="ID3"||(b[0]===255&&(b[1]&224)===224);
  return false;
 }
-async function mediaData(bucket,a,kind){
+export async function mediaData(bucket,a,kind){
  if(!a)return "";
  const audio=kind==="audio",prefix=audio?"audio":"photo",size=Number(a.bytes);
  if(!new RegExp("^card-delivery/"+prefix+"/"+uuid+"$").test(a.key||"")||!Number.isSafeInteger(size)||size<(audio?16:128)||size>(audio?2097152:360000)||!(audio?audioTypes.has(a.mime):a.mime==="image/jpeg")||!/^[a-f0-9]{64}$/.test(a.sha256||""))throw Error("Invalid private media manifest");
