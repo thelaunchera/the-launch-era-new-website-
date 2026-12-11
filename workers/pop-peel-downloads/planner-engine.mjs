@@ -15,7 +15,7 @@ async function boundedJSON(request){
  const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength}
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
 }
-// Candidate module only. Not registered in worker.mjs or enabled in production.
+// Existing registered routes. All access is gated; automatic claim has a separate opt-in.
 export async function handlePlannerEngine(request,env,{queryFactory=createPopPeelNeonQuery}={}){
  const url=new URL(request.url),action=url.pathname==='/commerce/planner-engine/read'?'read':url.pathname==='/commerce/planner-engine/save'?'save':null;
  if(!action)return null;
@@ -43,7 +43,7 @@ export async function handlePlannerEngine(request,env,{queryFactory=createPopPee
  try{
   const query=queryFactory(env);
   const args=[token,body.edition,version];
-  const statement=action==='read'?'select public.pp_planner_engine_read($1::text,$2::text,$3::text) as result':'select public.pp_planner_engine_save($1::text,$2::text,$3::text,$4::uuid,$5::bigint,$6::jsonb) as result';
+  const statement=action==='read'?(env.PP_PLANNER_ENGINE_CLAIM_ENABLED==='true'&&env.PP_PLANNER_INCLUDED_STICKERS_ENABLED==='true'?'select public.pp_planner_engine_claim($1::text,$2::text,$3::text) as result':'select public.pp_planner_engine_read($1::text,$2::text,$3::text) as result'):'select public.pp_planner_engine_save($1::text,$2::text,$3::text,$4::uuid,$5::bigint,$6::jsonb) as result';
   if(action==='save')args.push(body.instance_id,body.expected_revision,JSON.stringify(body.payload));
   const result=await query(statement,args);
   if(result.rows?.length!==1)return fail('unavailable',503);
