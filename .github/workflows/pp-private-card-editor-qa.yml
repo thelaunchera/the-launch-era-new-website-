@@ -1,0 +1,30 @@
+name: Pop & Peel private card editor QA
+on:
+  pull_request:
+    paths:
+      - 'public/pop-and-peel/cards/**'
+      - 'scripts/qa-pp-card-editor-private.browser.mjs'
+      - 'workers/pop-peel-downloads/private-card-*.mjs'
+      - '.github/workflows/pp-private-card-editor-qa.yml'
+permissions:
+  contents: read
+jobs:
+  editor:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --prefix workers/pop-peel-downloads --no-save --package-lock=false --ignore-scripts --no-audit --no-fund pngjs@7.0.0
+      - run: node --test workers/pop-peel-downloads/private-card-personalization.test.mjs workers/pop-peel-downloads/private-card-decor.test.mjs workers/pop-peel-downloads/private-card-stage.test.mjs workers/pop-peel-downloads/private-card-decor-snapshot.test.mjs
+      - run: node --check public/pop-and-peel/cards/extras-preview.js
+      - run: node scripts/qa-route-integrity.mjs --static
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/pp-editor-qa" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/pp-editor-qa/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Verify real editor source with isolated browser fixtures
+        run: |
+          python3 -m http.server 8768 --directory public >/tmp/pp-card-editor-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8768/pop-and-peel/cards/ >/dev/null && break; sleep 1; done
+          PP_PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/pp-editor-qa/package.json" node scripts/qa-pp-card-editor-private.browser.mjs
