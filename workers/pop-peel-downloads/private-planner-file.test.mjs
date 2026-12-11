@@ -8,14 +8,14 @@ const name="everyday_planner_en.pdf", key="planner-delivery/v2/"+name;
 const data=new TextEncoder().encode("%PDF-1.7\nfixture");
 const sha256=Buffer.from(await crypto.subtle.digest("SHA-256",data)).toString("hex");
 const request=(file=name,headers={},method="GET")=>new Request("https://downloads.thelaunchera.com/commerce/planner-file?file="+encodeURIComponent(file),{method,headers:{Origin:origin,Authorization:"Bearer "+token,...headers}});
-function fixture({asset={key,bytes:data.length,mime:"application/pdf",sha256},bytes=data,head=true}={}){
+function fixture({asset={key,bytes:data.length,mime:"application/pdf",sha256},bytes=data,head=true,route=asset===null?"denied":"worker"}={}){
  let db=0,reads=0;
  const meta={etag:"fixture",size:data.length,httpMetadata:{contentType:"application/pdf"}};
  const env={PP_NEON_TARGET:"production",PP_PLANNER_FILE_DELIVERY_ENABLED:"true",ASSETS:{
   async head(k){reads++;assert.equal(k,key);return head?meta:null},
   async get(k,options){reads++;assert.equal(k,key);assert.equal(options.onlyIf.etagMatches,"fixture");return {...meta,body:new Response(bytes).body,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)}}
  }};
- const deps={queryFactory:()=>async(sql,args)=>{db++;assert.match(sql,/pp_private_planner_file/);assert.deepEqual(args,[token,name]);return {rows:[{asset}]}}};
+ const deps={queryFactory:()=>async(sql,args)=>{db++;assert.match(sql,/pp_private_planner_file_route/);assert.deepEqual(args,[token,name]);return {rows:[{dispatch:route==="worker"?{route,asset}:{route}}]}}};
  return {env,deps,counts:()=>[db,reads]};
 }
 test("authorized file returns verified attachment with private cache and no storage URL",async()=>{
@@ -49,4 +49,13 @@ test("missing R2 object, corrupt bytes or unexpected key fail closed",async()=>{
 test("allowlisted CORS preflight never touches Neon or R2",async()=>{
  const f=fixture(),res=await handlePrivatePlannerFile(request(name,{"Access-Control-Request-Method":"GET","Access-Control-Request-Headers":"authorization"},"OPTIONS"),f.env,f.deps);
  assert.equal(res.status,204);assert.equal(res.headers.get("access-control-allow-origin"),origin);assert.deepEqual(f.counts(),[0,0]);
+});
+
+test("only explicitly classified historical credentials may use legacy delivery",async()=>{
+ const f=fixture({route:"legacy"}),res=await handlePrivatePlannerFile(request(),f.env,f.deps);
+ assert.equal(res.status,404);assert.deepEqual(await res.json(),{error:"legacy_required"});assert.deepEqual(f.counts(),[1,0]);
+ const denied=fixture({asset:null}),d=await handlePrivatePlannerFile(request(),denied.env,denied.deps);
+ assert.equal(d.status,404);assert.deepEqual(await d.json(),{error:"not_found"});assert.deepEqual(denied.counts(),[1,0]);
+ const unexpected=fixture({route:"unexpected"}),u=await handlePrivatePlannerFile(request(),unexpected.env,unexpected.deps);
+ assert.equal(u.status,503);assert.deepEqual(unexpected.counts(),[1,0]);
 });
