@@ -203,6 +203,25 @@ try{
       assert.ok(payload);const pageId=Object.keys(payload.pages)[0];assert.equal(payload.pages[pageId].elements[0].assetId,'planner-2027-everyday-01');assert.ok(!JSON.stringify(payload).includes('blob:'));
       assert.equal(await page.evaluate(p=>location.href.includes(p)||JSON.stringify(history.state).includes(p)||JSON.stringify(sessionStorage).includes(p)||JSON.stringify(localStorage).includes(p),proof),false);
       await page.locator('#nbIncludedDisconnect').click();await page.locator('#nbIncludedProof').waitFor();assert.equal(await page.locator('#stickerChoices img').count(),0);assert.equal(await page.locator('#stickerBoard .placed-sticker').count(),0);
+      // Existing Studio authorization, separate from purchase proof and paid persistence.
+      let studioSignedIn=false,studioAllowed=false,originalRequests=0;const jwt='fixture.studio.jwt';
+      await page.route('https://downloads.thelaunchera.com/studio/**',async route=>{
+       const req=route.request(),origin=new URL(url).origin,headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Expose-Headers':'set-auth-jwt','Access-Control-Allow-Methods':'GET, OPTIONS','Access-Control-Allow-Headers':'Authorization'};
+       if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+       if(req.url().endsWith('/get-session'))return route.fulfill({status:studioSignedIn?200:401,headers:{...headers,...(studioSignedIn?{'set-auth-jwt':jwt}:{})},contentType:'application/json',body:JSON.stringify(studioSignedIn?{session:{id:'fixture'},user:{emailVerified:true}}:{})});
+       if(req.url().includes('/private-original?')){originalRequests++;assert.equal(req.headers().authorization,'Bearer '+jwt);assert.match(new URL(req.url()).searchParams.get('storage_path'),/^catalog\/planner-2027-everyday-\d{2}\.png$/);assert.ok(!req.url().includes(jwt));return route.fulfill({status:studioAllowed?200:403,headers,contentType:studioAllowed?'image/png':'application/json',body:studioAllowed?png:'{}'})}
+       return route.fulfill({status:404,headers});
+      });
+      await page.goto(url+'?included=1&studio=neon');if(await page.locator('#nbOpen').isVisible())await page.locator('#nbOpen').click();
+      await page.locator('#nbView-stickers').click();assert.equal(await page.locator('#stickerChoices img').count(),0);
+      await page.locator('#nbStudioStickerOpen').click();await page.waitForFunction(()=>!document.getElementById('nbStudioStickerOpen').disabled);assert.equal(originalRequests,0);assert.equal(await page.locator('#stickerChoices img').count(),0);
+      studioSignedIn=true;await page.locator('#nbStudioStickerOpen').click();await page.waitForFunction(()=>!document.getElementById('nbStudioStickerOpen').disabled);assert.equal(await page.locator('#stickerChoices img').count(),0);
+      studioAllowed=true;await page.locator('#nbStudioStickerOpen').click();await page.locator('#stickerChoices img').first().waitFor();assert.equal(await page.locator('#stickerChoices img').count(),30);
+      await page.locator('#stickerChoices .sticker-tile > button').first().click();assert.equal(await placed.count(),1);const ownerPlacement=await placed.first().getAttribute('data-id');
+      await page.locator('#nbCloseStickers').click();await page.locator('#next').click();assert.equal(await placed.count(),0);await page.locator('#prev').click();assert.equal(await placed.first().getAttribute('data-id'),ownerPlacement);
+      assert.equal(await page.evaluate(p=>location.href.includes(p)||JSON.stringify(history.state).includes(p)||JSON.stringify(sessionStorage).includes(p)||JSON.stringify(localStorage).includes(p),jwt),false);
+      await page.locator('#nbView-stickers').click();await page.locator('#nbStudioStickerClose').click();assert.equal(await page.locator('#stickerChoices img').count(),0);assert.equal(await placed.count(),0);
+      await page.locator('#nbStudioStickerOpen').click();await page.locator('#stickerChoices img').first().waitFor();assert.equal(await placed.first().getAttribute('data-id'),ownerPlacement);
      }
      assert.deepEqual(errors,[]);
      console.log(name+' '+width+' PASS');
