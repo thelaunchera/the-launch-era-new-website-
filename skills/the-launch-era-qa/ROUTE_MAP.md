@@ -1,3 +1,6 @@
+## 2026-12-11 — Mixed buyer library dispatch (candidate)
+- Existing Worker `GET /commerce/mixed-library` uses bearer purchase credentials and official origins. Neon `pp_private_mixed_library_route` classifies only unknown hashes as legacy, denies known unauthorized orders, reuses existing mixed metadata, includes the twelve Quest rewards separately, and retains existing Bonus Vault assignments. Strict sanitized response has no private storage keys or order IDs. Disabled unless mixed-library, game, planner and card delivery flags all enabled. Existing buyer library and checkout unchanged.
+
 ## 2026-12-11 — Existing private game player page bridge (candidate)
 - Four existing `/play/` pages accept a separate `#purchase=<43-char-token>` fragment (not yet emitted by buyer library). Clear fragment; preserve same-game refresh via parent history state. Modern flow exclusively uses #1090 Worker adapter; no denial/network fallback. Historical `#ticket=` retains original POST and Studio preview. Modern iframe sandbox permits scripts/downloads but not same origin; exact Quest V1/V2 progress and language keys copied to scoped in-memory storage and validated parent messages. Quest library return uses fixed first-party destination in parent only; credentials never enter iframe. Browser fixture QA in Chromium/WebKit pending. Game delivery flag stays off.
 
