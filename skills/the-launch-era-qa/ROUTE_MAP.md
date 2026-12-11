@@ -1,3 +1,6 @@
+## 2026-12-11 — Sticker Quest reward delivery (candidate)
+- Existing Worker `GET /commerce/game-rewards?list=1` or `?sticker=<allowlisted-reward-id>` uses bearer purchase authorization, official origins and the same disabled game delivery flag. Neon authorizes the original twelve reward IDs only for a paid non-test Sticker Quest purchase; catalogue response excludes R2 keys, PNG downloads verify ETag, bytes, MIME, SHA-256 and signature. Historic links remain unchanged. Player and mixed-library reward integration pending.
+
 ## 2026-12-11 — Physical private game audit (candidate, PR #1083)
 - Existing authenticated production probe `GET /internal/commercial-r2-readiness?scope=game-files&offset=0` checks all ten fixed Neon inventory receipts in one bounded read-only request. Four HTML and six WebP files, HEAD/GET ETag, MIME, byte count, format and SHA-256. Only indexes and statuses returned, no HTML or keys. Production release workflow requires ten verified results; game player route remains disabled.
 
