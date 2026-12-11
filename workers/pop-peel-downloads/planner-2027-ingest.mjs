@@ -14,8 +14,11 @@ const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).joi
 const fromHex=s=>Uint8Array.from(s.match(/../g),x=>parseInt(x,16));
 const sha=async b=>new Uint8Array(await crypto.subtle.digest('SHA-256',b));
 const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(s.length/4)*4,'=')),c=>c.charCodeAt(0));
-export const AUTH_REVISION='20261211-identity-v3';
-export async function verifyImportIdentity(token,{fetcher=fetch,now=Date.now(),subjectSha=SUBJECT_SHA,report=()=>{}}={}){
+export const AUTH_REVISION='20261211-identity-v4';
+// Public GitHub issuer key fetched over HTTPS and independently verified in private run 48835214257.
+// Only this expiring one-off import trusts this exact key; unknown/rotated keys fail closed.
+export const PINNED_ISSUER_KEY=Object.freeze({"kid":"38826b17-6a30-5f9b-b169-8beb8202f723","kty":"RSA","n":"5Manmy-zwsk3wEftXNdKFZec4rSWENW4jTGevlvAcU9z3bgLBogQVvqYLtu9baVm2B3rfe5onadobq8po5UakJ0YsTiiEfXWdST7YI2Sdkvv-hOYMcZKYZ4dFvuSO1vQ2DgEkw_OZNiYI1S518MWEcNxnPU5u67zkawAGsLlmXNbOylgVfBRJrG8gj6scr-sBs4LaCa3kg5IuaCHe1pB-nSYHovGV_z0egE83C098FfwO1dNZBWeo4Obhb5Z-ZYFLJcZfngMY0zJnCVNmpHQWOgxfGikh3cwi4MYrFrbB4NTlxbrQ3bL-rGKR5X318veyDlo8Dyz2KWMobT4wB9U1Q","e":"AQAB"});
+export async function verifyImportIdentity(token,{issuerKey=PINNED_ISSUER_KEY,now=Date.now(),subjectSha=SUBJECT_SHA,report=()=>{}}={}){
  let stage='format';
  const deny=()=>{report(stage);return false};
  try{
@@ -23,11 +26,9 @@ export async function verifyImportIdentity(token,{fetcher=fetch,now=Date.now(),s
   const [a,b,s]=token.split('.'),h=JSON.parse(dec.decode(b64(a))),c=JSON.parse(dec.decode(b64(b))),t=Math.floor(now/1000);
   stage='claims';
   if(h.alg!=='RS256'||typeof h.kid!=='string'||h.kid.length>200||c.iss!=='https://token.actions.githubusercontent.com'||c.aud!==AUD||c.repository!==REPO||String(c.repository_id)!=='1487047276'||String(c.repository_owner_id)!=='307695564'||c.repository_visibility!=='private'||c.ref!==REF||c.ref_type!=='branch'||c.workflow_ref!==WORKFLOW||c.event_name!=='push'||typeof c.sub!=='string'||c.sub.length<1||c.sub.length>1024||hex(await sha(enc.encode(c.sub)))!==subjectSha||![c.exp,c.iat,c.nbf].every(Number.isSafeInteger)||c.exp<=t||c.iat>t+30||c.nbf>t+30||c.exp-c.iat>600||c.iat<t-600)return deny();
-  stage='issuer';
-  const response=await fetcher('https://token.actions.githubusercontent.com/.well-known/jwks',{redirect:'error',headers:{Accept:'application/json'}});
-  if(!response.ok)return deny();
   stage='key';
-  const keys=(await response.json()).keys,k=Array.isArray(keys)&&keys.find(x=>x.kid===h.kid&&x.kty==='RSA'&&(!x.alg||x.alg==='RS256'));
+  const k=issuerKey;
+  if(!k||k.kid!==h.kid||k.kty!=='RSA')return deny();
   if(!k||typeof k.n!=='string'||typeof k.e!=='string'||! /^[A-Za-z0-9_-]+$/.test(k.n)||! /^[A-Za-z0-9_-]+$/.test(k.e))return deny();
   // Import only the verified issuer's RSA public parameters, avoiding provider-specific optional JWK attributes.
   const key=await crypto.subtle.importKey('jwk',{kty:'RSA',n:k.n,e:k.e,alg:'RS256',ext:true,key_ops:['verify']},{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
