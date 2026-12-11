@@ -273,7 +273,7 @@ async function renderIntegrations(run){
   const progress=el('div','studio-note','La sincronización mostrará el avance de cada lote aquí. Puedes salir de esta pestaña; el proceso de esta pantalla se detendrá si se cierra o recarga.');
   a.append(el('p','','Conexión de archivos originales y previews. Las claves no se muestran; esta prueba no mueve ni elimina diseños.'),status,progress);
   const auditDetails=el('div','studio-list');a.append(auditDetails);
-  const auto=el('p','ok','La reconciliación de stickers consulta Neon y no inicia copias. Solo la herramienta histórica de audios de Natalia conserva su integración antigua hasta certificar la entrega privada de planners.');
+  const auto=el('p','ok','La reconciliación de stickers consulta Neon. Los audios de Natalia se comprueban directamente en R2. Ninguna de estas acciones inicia copias; la reproducción privada de planners aún requiere migración.');
   a.append(auto);
   let syncActive=false,syncFinished=false;
   const check=button('Verificar acceso de lectura R2',async()=>{
@@ -284,30 +284,32 @@ async function renderIntegrations(run){
    finally{check.disabled=false}
   });
   a.append(check);
-  const nataliaImport=button('Transferir audios de Natalia a R2',async()=>{
+  const nataliaStatus=el('p','muted','Cuatro MP3 históricos · pendientes de comparar con sus originales.');
+  const nataliaDetails=el('div','studio-list');
+  const nataliaImport=button('Comprobar los audios de Natalia en R2',async()=>{
    if(syncActive||auditActive||check.disabled)return;
-   nataliaImport.disabled=true;status.textContent='Recuperando los cuatro audios originales de Natalia…';
-   progress.textContent='Descargando y verificando cada MP3. No cierres esta pestaña durante la transferencia.';
+   syncActive=true;nataliaImport.disabled=true;retry.disabled=true;check.disabled=true;auditR2.disabled=true;
+   const owner=user?.id;
+   nataliaStatus.textContent='Leyendo los cuatro MP3 existentes, sin copiar ni generar archivos…';
+   nataliaDetails.replaceChildren();
    try{
-    const {data:sessionData,error:sessionError}=await sb.auth.getSession();
-    if(sessionError||!sessionData.session)throw Error('Sesión vencida. Inicia sesión nuevamente.');
-    const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-assets/migration',{
-     method:'POST',
-     headers:{Authorization:'Bearer '+sessionData.session.access_token,'Content-Type':'application/json'},
-     body:JSON.stringify({action:'import_natalia_audio'}),
-     cache:'no-store'
-    });
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok||!result.ok)throw Error(result.error||'Transferencia no confirmada (HTTP '+response.status+').');
-    const rows=Array.isArray(result.results)?result.results:[];
-    if(rows.length!==4)throw Error('Se recibieron '+rows.length+' resultados; se requieren cuatro.');
-    status.textContent='Natalia · '+rows.length+'/4 audios guardados y verificados en R2.';
-    progress.textContent=rows.map(x=>x.name+' · '+x.status+' · '+x.bytes+' bytes · SHA-256 '+x.sha256).join(' | ');
-   }catch(e){
-    status.textContent='Transferencia detenida · '+(e.message||'error desconocido');
-    progress.textContent='No se modificaron los audios originales de ElevenLabs. Corrige el error y vuelve a intentar.';
-   }finally{nataliaImport.disabled=false}
+    const token=await requirePricingToken();
+    if(!owner||user?.id!==owner||!token)throw Error('Sesión no disponible.');
+    const response=await fetch('https://downloads.thelaunchera.com/studio/api/v1/library?kind=natalia_audio_inventory',{headers:{Authorization:'Bearer '+token},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+    const data=await response.json().catch(()=>null);
+    if(run!==epoch||tab!=='integrations'||user?.id!==owner)return;
+    const names=['softer-day-es.mp3','softer-day-en.mp3','close-day-es.mp3','close-day-en.mp3'];
+    const labels={readback_confirmed:'Lectura confirmada',missing_object:'Archivo ausente',invalid_metadata:'Metadatos inválidos',changed_during_read:'Cambio durante lectura',invalid_mp3:'Cabecera MP3 inválida',read_error:'Error de lectura'};
+    if(!response.ok||data?.source_comparison!=='not_performed'||!Array.isArray(data.rows)||data.rows.length!==4||data.rows.some((x,i)=>x?.name!==names[i]||!Object.hasOwn(labels,x.status)||(x.status==='readback_confirmed'?(!Number.isSafeInteger(x.bytes)||x.bytes<4||!/^[a-f0-9]{64}$/.test(x.sha256||'')):(x.bytes!==null||x.sha256!==null)))||data.confirmed!==data.rows.filter(x=>x.status==='readback_confirmed').length)throw Error('Inventario de audio no confirmado.');
+    nataliaStatus.textContent=data.confirmed+'/4 audios leídos · huellas actuales calculadas · comparación con originales pendiente.';
+    for(const x of data.rows){const row=el('div','studio-row');row.append(el('strong','',x.name),el('p','muted',labels[x.status]+(x.bytes?' · '+x.bytes+' bytes':'')));nataliaDetails.append(row);}
+    const confirmed=data.rows.filter(x=>x.status==='readback_confirmed');
+    if(confirmed.length)nataliaDetails.append(studioCopy('Copiar huellas SHA-256 actuales',confirmed.map(x=>x.name+' · '+x.bytes+' bytes · '+x.sha256).join('\n')));
+    message('#notice',nataliaStatus.textContent,'pending');
+   }catch(e){if(run===epoch&&tab==='integrations'&&user?.id===owner)nataliaStatus.textContent='Comprobación detenida · '+(e.message||'error desconocido');}
+   finally{syncActive=false;nataliaImport.disabled=false;retry.disabled=false;check.disabled=false;auditR2.disabled=false;}
   });
+  a.append(nataliaStatus,nataliaDetails);
   a.append(nataliaImport);
   const reconciliationStatus=el('p','muted','Consulta los pendientes registrados en Neon antes de considerar cualquier recuperación.');
   const retry=button('Comprobar transferencias pendientes',async()=>{

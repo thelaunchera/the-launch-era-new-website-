@@ -205,3 +205,9 @@ assert.ok(worker.includes('public.pp_studio_r2_audit_page($1::uuid,$2::integer)'
 const reconciliation=tools.slice(tools.indexOf("const retry=button('Comprobar transferencias pendientes'"),tools.indexOf("a.append(reconciliationStatus)"));
 assert.ok(reconciliation.includes('await neonStorageRead()')&&reconciliation.includes('user?.id!==owner')&&reconciliation.includes('data.r2_readable')&&reconciliation.includes('x.total!==x.verified+x.pending+x.copied+x.failed')&&reconciliation.includes('No se iniciará una copia automática.'));
 assert.ok(!tools.includes("sb.functions.invoke('pop-peel-r2-copy-worker'")&&!reconciliation.includes('sb.')&&!reconciliation.includes('fetch('));
+
+
+const nataliaVerifier=fs.readFileSync('workers/pop-peel-downloads/studio-natalia-audio.mjs','utf8');
+assert.ok(tools.includes('?kind=natalia_audio_inventory')&&tools.includes('comparación con originales pendiente')&&!tools.includes("action:'import_natalia_audio'"));
+assert.ok(worker.includes('readNataliaAudioInventory(env)')&&nataliaVerifier.includes('source_comparison:"not_performed"')&&nataliaVerifier.includes('onlyIf:{etagMatches:head.etag}'));
+assert.ok(!/ASSETS\.(put|delete)\(/.test(nataliaVerifier));
