@@ -29,7 +29,13 @@ test("protected maintenance copies only approved audit decoration and returns co
   assert.equal((await handleCardDecorVersionSeed(req,env,{queryFactory})).status,status);
  }
  assert.equal(calls,0);assert.equal(f.writes.length,0);
- const response=await handleCardDecorVersionSeed(make(),env,{queryFactory});
+ const nonempty=new Request(url,{method:"POST",headers:{Authorization:"Bearer "+secret},body:"x"});
+ assert.equal((await handleCardDecorVersionSeed(nonempty,env,{queryFactory})).status,400);
+ const misleading=new Request(url,{method:"POST",headers:{Authorization:"Bearer "+secret,"Content-Length":"0"},body:"x"});
+ assert.equal((await handleCardDecorVersionSeed(misleading,env,{queryFactory})).status,400);
+ assert.equal(calls,0);assert.equal(f.writes.length,0);
+ const empty=new Request(url,{method:"POST",headers:{Authorization:"Bearer "+secret,"Content-Length":"0"},body:new ReadableStream({start(c){c.close()}}),duplex:"half"});
+ const response=await handleCardDecorVersionSeed(empty,env,{queryFactory});
  assert.equal(response.status,200);assert.deepEqual(await response.json(),{scope:"card-decor-version",offset:4,total:14,verified:1,outcome:"verified"});
  assert.deepEqual(f.writes,[destination]);
  const repeat=await handleCardDecorVersionSeed(make(),env,{queryFactory});
