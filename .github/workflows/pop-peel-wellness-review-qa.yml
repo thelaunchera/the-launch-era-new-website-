@@ -1,0 +1,34 @@
+name: Pop & Peel Wellness Review QA
+on:
+  pull_request:
+    paths:
+      - 'public/pop-and-peel/planners/engine/wellness-review/**'
+      - 'public/pop-and-peel/planners/engine/wellness.browser.test.mjs'
+      - 'public/pop-and-peel/planners/engine/core.mjs'
+      - '.github/workflows/pop-peel-wellness-review-qa.yml'
+  push:
+    branches:
+      - 'feat/pp-planner-wellness-2027'
+    paths:
+      - 'public/pop-and-peel/planners/engine/wellness-review/**'
+      - 'public/pop-and-peel/planners/engine/wellness.browser.test.mjs'
+      - '.github/workflows/pop-peel-wellness-review-qa.yml'
+permissions:
+  contents: read
+jobs:
+  wellness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check public/pop-and-peel/planners/engine/wellness-review/wellness.mjs
+      - run: node scripts/qa-route-integrity.mjs --static
+      - name: Install isolated browser QA tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pp-wellness-qa" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/pp-wellness-qa/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Test Wellness review in Chromium and WebKit
+        run: PP_PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/pp-wellness-qa/package.json" node public/pop-and-peel/planners/engine/wellness.browser.test.mjs
