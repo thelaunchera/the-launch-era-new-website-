@@ -2487,3 +2487,6 @@ The deployed #1057 Worker returned 204 for the official-origin preflight and 404
 ## 2026-12-10 — Pop & Peel purchase follow-up scheduler migration
 
 Supabase still schedules the legacy follow-up processor. Neon has the live delivery trigger, and both follow-up queues were empty at inspection. The existing download Worker can now claim one due Neon job atomically, validate order eligibility, and preserve the Resend idempotency key. Only a provider response with an identifier transitions a job to sent. Uncertain outcomes require review. The Worker activation flag defaults off pending scheduler cutover. Production Neon function access and mocked provider responses were verified. No email was sent.
+
+## 2026-12-11 — Studio illustrated artwork ingestion (candidate)
+- PR #1091 merged and Pages/commerce push checks passed. Direct browser connector returned an originating-browser-context error; no authorized upload took place. Added Studio navigation entry reusing the single importer, not a duplicate storage integration. Public repository contains no paid PNG binaries. Confirm physical R2 readback and matching Neon receipts before claiming import success. No changes to auth, prior purchases, Mini or Wedding.
