@@ -10,10 +10,29 @@ export function mountGraphicsControls(host,{includeDrawing=true}={}){
  if(!includeDrawing)template.content.querySelector('.ink-section')?.remove();
  host.append(template.content.cloneNode(true));
 }
-export function mountReviewEditor({edition,getState,getPage,apply,translate,host=null}){
+export function mountReviewEditor({edition,getState,getPage,apply,translate,host=null,getCalendar=null,getDate=null}){
  if(!E.editions.includes(edition)||getState().edition!==edition)throw TypeError('Invalid review edition');
  if(host)mountGraphicsControls(host);
- const page=()=>{const root=document.documentElement;const id=root.dataset.nbSurface==='cover'?'notes:review-cover':root.dataset.nbView==='extras'&&edition==='everyday'?(document.getElementById('interiorBody')?.dataset.graphicsPage||getPage()):getPage();if(!E.validPage(id))throw Error('Invalid review page');return id};
+ // Stable logical sheet identity: never infer placement from a reused DOM board.
+ // Preserve existing page IDs for the original/default layout; no silent migration or duplication.
+ const page=()=>{
+  const root=document.documentElement;
+  let id=getPage();
+  if(root.dataset.nbSurface==='cover')id='notes:review-cover';
+  else if(edition==='everyday'&&root.dataset.nbView==='extras')id=document.getElementById('interiorBody')?.dataset.graphicsPage||id;
+  else if(edition==='everyday'&&/^(year|month|week):/.test(id)&&document.querySelector('.paper')?.dataset.nbSheet==='writing')id=E.pageId('notes','review-writing-'+id.replace(':','-'));
+  else if(edition!=='everyday'&&getCalendar&&getDate){
+   const mode=getCalendar(),date=getDate();
+   // These editions show a section plus its calendar on one sheet.
+   // Changing the calendar layout creates a distinct decoration layer, not a new text/field record.
+   if(mode!=='month'){
+    const period=mode==='year'?'2027':mode==='week'?E.monday(date):date;
+    if(!['year','week','day'].includes(mode))throw Error('Invalid calendar view');
+    id=E.pageId('notes','review-'+mode+'-'+id.replace(':','-')+'-'+period);
+   }
+  }
+  if(!E.validPage(id))throw Error('Invalid review page');return id;
+ };
  const checkedApply=cmd=>getState().edition===edition&&cmd.page===page()&&apply(cmd);
  const stickers=mountStickerDrawer({getState,getPage:page,apply:checkedApply,translate});
  const drawing=mountDrawing({getPage:page,translate,edition});

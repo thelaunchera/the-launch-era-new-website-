@@ -6,9 +6,9 @@ export function mountStickerDrawer({getState,getPage,apply,translate,rerender,co
  const lookup=id=>collection?collection.get(id):getSticker(id);
  const choices=()=>collection?collection.items():sampleStickers;
  const getElements=()=>getState().pages[getPage()]?.elements||[];
- const current=()=>getElements().find(e=>e.id===selected&&e.kind==='sticker'&&lookup(e.assetId));
+ const current=()=>selectedPage===getPage()?getElements().find(e=>e.id===selected&&e.kind==='sticker'&&lookup(e.assetId)):undefined;
  const makeId=()=>crypto.randomUUID();
- const cmd=(element)=>apply({type:'element-upsert',page:getPage(),element});
+ const cmd=(element,page=getPage())=>page===getPage()&&apply({type:'element-upsert',page,element});
  const button=(label,handler)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=handler;return b};
  const label=s=>t(s.en,s.es);
  const shapes={'demo-heart':'M12 21 3 12C-1 4 7 0 12 7 17 0 25 4 21 12Z','demo-ribbon':'M12 12 3 4 2 16 12 12 22 4 23 16 12 12 8 23 12 19 16 23Z','demo-flower':'M12 7C6-4 0 5 7 12-4 18 6 25 12 17 18 25 28 18 17 12 24 5 18-4 12 7Z','demo-spark':'M12 0 15 8 24 12 15 15 12 24 9 15 0 12 9 8Z','demo-check':'M2 12 9 19 22 5','demo-dot':'M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3'};
@@ -25,7 +25,7 @@ export function mountStickerDrawer({getState,getPage,apply,translate,rerender,co
  function select(id){selected=id;selectedPage=getPage();renderTools();for(const n of board.querySelectorAll('button[data-id]'))n.setAttribute('aria-pressed',String(n.dataset.id===selected))}
  function add(s){const el=collection?{id:makeId(),kind:'sticker',assetId:s.id,x:.5,y:.5,scale:1,rotation:0}:createSticker(s.id,makeId());if(cmd(el)){recent=[s.id,...recent.filter(id=>id!==s.id)].slice(0,15);selected=el.id;selectedPage=getPage();render()}}
  function transformStyle(n,e){n.style.left=(e.x*100)+'%';n.style.top=(e.y*100)+'%';n.style.transform='translate(-50%,-50%) rotate('+e.rotation+'deg) scale('+e.scale+')'}
- function renderTools(){const e=current();tools.replaceChildren();status.textContent=e?t('Selected: ','Seleccionado: ')+label(lookup(e.assetId)):t('Choose a sticker to edit it.','Elige un sticker para editarlo.');
+ function renderTools(){const context=getPage(),e=current();tools.replaceChildren();status.textContent=e?t('Selected: ','Seleccionado: ')+label(lookup(e.assetId)):t('Choose a sticker to edit it.','Elige un sticker para editarlo.');
   const actions=[
    ['Size +','Tamaño +',()=>update(scaleSticker(e,.1))],['Size −','Tamaño −',()=>update(scaleSticker(e,-.1))],
    ['Rotate left','Girar izq.',()=>update(rotateSticker(e,-15))],['Rotate right','Girar der.',()=>update(rotateSticker(e,15))],
@@ -33,24 +33,24 @@ export function mountStickerDrawer({getState,getPage,apply,translate,rerender,co
    ['Backward','Atrás',()=>{const i=getElements().findIndex(x=>x.id===e.id);if(i>0&&apply({type:'element-layer',page:getPage(),id:e.id,index:i-1}))render()}],
    ['Duplicate','Duplicar',()=>{const v={...e,id:makeId(),x:clamp(e.x+.06,0,1),y:clamp(e.y+.06,0,1)};if(cmd(v)){selected=v.id;render()}}],
    ['Remove','Eliminar',()=>{if(apply({type:'element-remove',page:getPage(),id:e.id})){selected=null;render()}}]
-  ];for(const [en,es,fn] of actions){const b=button(t(en,es),fn);b.disabled=!e;tools.append(b)}
+  ];for(const [en,es,fn] of actions){const b=button(t(en,es),()=>{if(context===getPage()&&selectedPage===context&&current()?.id===e?.id&&e)fn()});b.disabled=!e;tools.append(b)}
  }
- function renderBoard(){board.replaceChildren();for(const e of getElements()){
+ function renderBoard(){const context=getPage();if(drag){const d=drag;drag=null;try{if(d.node.hasPointerCapture(d.id))d.node.releasePointerCapture(d.id)}catch{}}board.replaceChildren();for(const e of getElements()){
   const s=e.kind==='sticker'&&lookup(e.assetId);if(!s)continue;
-  const n=button(label(s),()=>select(e.id));n.textContent='';n.className='placed-sticker';n.dataset.id=e.id;n.setAttribute('aria-label',label(s));n.setAttribute('aria-pressed',String(e.id===selected));n.append(art(s));transformStyle(n,e);
-  n.onpointerdown=ev=>{if(ev.button!==0||drag)return;ev.preventDefault();select(e.id);n.focus({preventScroll:true});n.setPointerCapture(ev.pointerId);const rect=board.getBoundingClientRect();drag={id:ev.pointerId,node:n,startX:ev.clientX,startY:ev.clientY,element:e,width:rect.width,height:rect.height,page:getPage(),next:e}};
-  n.onpointermove=ev=>{if(drag?.id!==ev.pointerId||drag.node!==n)return;drag.next=moveSticker(drag.element,ev.clientX-drag.startX,ev.clientY-drag.startY,drag.width,drag.height);transformStyle(n,drag.next)};
-  n.onpointerup=ev=>{if(drag?.id!==ev.pointerId||drag.node!==n)return;const d=drag;drag=null;if(d.page===getPage()&&(d.next.x!==e.x||d.next.y!==e.y))cmd(d.next);render()};
+  const n=button(label(s),()=>{if(context===getPage())select(e.id)});n.textContent='';n.className='placed-sticker';n.dataset.id=e.id;n.setAttribute('aria-label',label(s));n.setAttribute('aria-pressed',String(e.id===selected));n.append(art(s));transformStyle(n,e);
+  n.onpointerdown=ev=>{if(ev.button!==0||drag||context!==getPage())return;ev.preventDefault();select(e.id);n.focus({preventScroll:true});n.setPointerCapture(ev.pointerId);const rect=board.getBoundingClientRect();drag={id:ev.pointerId,node:n,startX:ev.clientX,startY:ev.clientY,element:e,width:rect.width,height:rect.height,page:getPage(),next:e}};
+  n.onpointermove=ev=>{if(drag?.id!==ev.pointerId||drag.node!==n||drag.page!==getPage())return;drag.next=moveSticker(drag.element,ev.clientX-drag.startX,ev.clientY-drag.startY,drag.width,drag.height);transformStyle(n,drag.next)};
+  n.onpointerup=ev=>{if(drag?.id!==ev.pointerId||drag.node!==n)return;const d=drag;drag=null;if(d.page===getPage()&&(d.next.x!==e.x||d.next.y!==e.y))cmd(d.next,d.page);render()};
   const cancel=ev=>{if(drag?.id===ev.pointerId&&drag.node===n){drag=null;transformStyle(n,e)}};
   n.onpointercancel=cancel;n.onlostpointercapture=cancel;
-  n.onkeydown=ev=>{const v={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];if(!v)return;ev.preventDefault();selected=e.id;const rect=board.getBoundingClientRect();if(update(moveSticker(e,v[0]*10,v[1]*10,rect.width,rect.height)))board.querySelector('[data-id="'+e.id+'"]')?.focus()};
+  n.onkeydown=ev=>{if(context!==getPage())return;const v={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];if(!v)return;ev.preventDefault();selected=e.id;selectedPage=context;const rect=board.getBoundingClientRect();if(update(moveSticker(e,v[0]*10,v[1]*10,rect.width,rect.height)))board.querySelector('[data-id="'+e.id+'"]')?.focus()};
   board.append(n);
  }}
- function renderChoices(){const categories=collection?[['all','All included','Todos los incluidos'],['favorites','Favorites','Favoritos'],['recent','Recent','Recientes']]:[['all','All samples','Todos'],['functional','Functional','Funcionales'],['decorative','Decorative','Decorativos'],['labels','Labels','Etiquetas'],['washi','Washi','Cintas'],['icons','Icons','Iconos'],['favorites','Favorites','Favoritos'],['recent','Recent','Recientes']];
+ function renderChoices(){const context=getPage();const categories=collection?[['all','All included','Todos los incluidos'],['favorites','Favorites','Favoritos'],['recent','Recent','Recientes']]:[['all','All samples','Todos'],['functional','Functional','Funcionales'],['decorative','Decorative','Decorativos'],['labels','Labels','Etiquetas'],['washi','Washi','Cintas'],['icons','Icons','Iconos'],['favorites','Favorites','Favoritos'],['recent','Recent','Recientes']];
   cats.replaceChildren(...categories.map(([id,en,es])=>{const b=button(t(en,es),()=>{category=id;renderChoices()});b.setAttribute('aria-pressed',String(category===id));return b}));
   const items=category==='recent'?recent.map(lookup).filter(Boolean):choices().filter(s=>category==='all'||category===s.category||category==='favorites'&&favorites.has(s.id));grid.replaceChildren();
   if(!items.length){const p=document.createElement('p');p.textContent=collection&&collection.status()!=='ready'?(collection.status()==='loading'?t('Loading your stickers…','Cargando tus stickers…'):t('Private collection unavailable.','Colección privada no disponible.')):t('Nothing here yet.','Todavía no hay elementos.');grid.append(p)}
-  for(const s of items){const tile=document.createElement('div');tile.className='sticker-tile';const addButton=button('',()=>add(s));addButton.setAttribute('aria-label',t('Add ','Añadir ')+label(s));addButton.append(art(s));const fav=button(favorites.has(s.id)?t('Saved','Guardado'):t('Favorite','Favorito'),()=>{favorites.has(s.id)?favorites.delete(s.id):favorites.add(s.id);renderChoices()});fav.setAttribute('aria-pressed',String(favorites.has(s.id)));fav.setAttribute('aria-label',t('Favorite ','Favorito ')+label(s));tile.append(addButton,fav);grid.append(tile)}
+  for(const s of items){const tile=document.createElement('div');tile.className='sticker-tile';const addButton=button('',()=>{if(context===getPage())add(s)});addButton.setAttribute('aria-label',t('Add ','Añadir ')+label(s));addButton.append(art(s));const fav=button(favorites.has(s.id)?t('Saved','Guardado'):t('Favorite','Favorito'),()=>{favorites.has(s.id)?favorites.delete(s.id):favorites.add(s.id);renderChoices()});fav.setAttribute('aria-pressed',String(favorites.has(s.id)));fav.setAttribute('aria-label',t('Favorite ','Favorito ')+label(s));tile.append(addButton,fav);grid.append(tile)}
  }
  function render(){if(selectedPage!==getPage()){selected=null;selectedPage=getPage()}if(!current())selected=null;$('stickerTitle').textContent=t('Sticker Drawer','Cajón de stickers');$('stickerHint').textContent=collection?t('Your included original PNG stickers. Drag or use arrow keys.','Tus stickers PNG originales incluidos. Arrastra o usa las flechas.'):t('15 original review samples. Drag a sticker on the page or use its arrow keys. Purchased collections are not connected yet.','15 muestras originales de revisión. Arrastra un sticker o utiliza las flechas del teclado. Las colecciones compradas aún no están conectadas.');board.setAttribute('aria-label',t('Sticker placement area','Área de stickers'));renderChoices();renderBoard();renderTools()}
  return {render,reset(){selected=null;favorites.clear();recent=[];category='all';render()}};
