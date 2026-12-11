@@ -17,16 +17,21 @@ export async function freezeCardDecorations(bucket,query,key,ref,stickers){
  if(q.rows?.length!==1||!Array.isArray(items)||items.length!==stickers.length||items.length>2)throw Error("Snapshot reservation");
  for(let i=0;i<items.length;i++){
   const a=items[i];
-  if(a?.id!==stickers[i].id||typeof a.key!=="string"||!/^originals\/[a-zA-Z0-9_./-]+\.png$/.test(a.key)||a.key.includes("..")||a.key.includes("//")||a.key.startsWith("originals/card-decor-versions/")||a.mime!=="image/png"||!Number.isSafeInteger(a.bytes)||a.bytes<33||a.bytes>5242880||!/^[a-f0-9]{64}$/.test(a.sha256||"")||a.destination!=="originals/card-decor-versions/"+a.sha256+".png")throw Error("Snapshot manifest");
-  // Reuse a verified content-addressed object; never replace an existing object.
-  if(!await readExact(bucket,a.destination,a)){
-   const source=await readExact(bucket,a.key,a);
-   if(!source)throw Error("Snapshot source missing");
-   await bucket.put(a.destination,source,{onlyIf:{etagDoesNotMatch:"*"},sha256:a.sha256,httpMetadata:{contentType:"image/png"}});
-  }
-  // Same paid reader checks SHA-256, transparency and bounded PNG decode.
-  await reduce(bucket,{...a,key:a.destination});
+  if(a?.id!==stickers[i].id)throw Error("Snapshot manifest");
+  await ensureCardDecorVersion(bucket,a);
   const done=await query("select public.pp_verify_card_decor_snapshot($1::uuid,$2::uuid,$3::text,$4::text) as ready",[key,ref,a.id,a.sha256]);
   if(done.rows?.length!==1||done.rows[0].ready!==true)throw Error("Snapshot finalization");
  }
+}
+
+export async function ensureCardDecorVersion(bucket,a){
+ if(typeof a?.key!=="string"||!/^originals\/[a-zA-Z0-9_./-]+\.png$/.test(a.key)||a.key.includes("..")||a.key.includes("//")||a.key.startsWith("originals/card-decor-versions/")||a.mime!=="image/png"||!Number.isSafeInteger(a.bytes)||a.bytes<33||a.bytes>5242880||!/^[a-f0-9]{64}$/.test(a.sha256||"")||a.destination!=="originals/card-decor-versions/"+a.sha256+".png")throw Error("Snapshot manifest");
+ const existing=await readExact(bucket,a.destination,a);
+ if(!existing){
+  const source=await readExact(bucket,a.key,a);
+  if(!source)throw Error("Snapshot source missing");
+  await bucket.put(a.destination,source,{onlyIf:{etagDoesNotMatch:"*"},sha256:a.sha256,httpMetadata:{contentType:"image/png"}});
+ }
+ await reduce(bucket,{...a,key:a.destination});
+ return existing?"reused":"verified";
 }
