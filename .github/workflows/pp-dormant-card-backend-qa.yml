@@ -6,6 +6,7 @@ on:
       - 'workers/pop-peel-downloads/commerce-routes.mjs'
       - 'workers/pop-peel-downloads/wrangler.toml'
       - '.github/workflows/pp-dormant-card-backend-qa.yml'
+      - '.github/workflows/pp-card-decor-version-certify.yml'
 permissions:
   contents: read
 jobs:
@@ -31,4 +32,18 @@ jobs:
       - run: npm install --prefix workers/pop-peel-downloads --no-save --package-lock=false --ignore-scripts --no-audit --no-fund pngjs@7.0.0
       - run: node --test workers/pop-peel-downloads/private-card-personalization.test.mjs workers/pop-peel-downloads/private-card-decor.test.mjs workers/pop-peel-downloads/private-card-stage.test.mjs workers/pop-peel-downloads/private-card-decor-snapshot.test.mjs
       - run: node --check workers/pop-peel-downloads/commerce-routes.mjs
+      - name: Check protected certification workflow scripts
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          const source=fs.readFileSync('.github/workflows/pp-card-decor-version-certify.yml','utf8');
+          const scripts=[...source.matchAll(/node --input-type=module <<'NODE'\n([\s\S]*?)\n\s*NODE/g)];
+          assert.equal(scripts.length,2);
+          for(const script of scripts)execFileSync(process.execPath,['--input-type=module','--check'],{input:script[1]});
+          assert(source.includes("github.event.workflow_run.conclusion == 'success'"));
+          assert(source.includes("github.event.workflow_run.head_branch == 'main'"));
+          assert(source.includes("main.sha===sha"));
+          JS
       - run: node scripts/qa-route-integrity.mjs --static
