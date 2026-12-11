@@ -1,3 +1,5 @@
+import {handlePlannerEngine} from "./planner-engine.mjs";
+import {handlePlannerOwnedStickers} from "./planner-owned-stickers.mjs";
 import {handleApprovedPlannerIngest} from "./planner-2027-ingest.mjs";
 import {handlePrivatePlannerFile} from "./private-planner-file.mjs";
 import {handlePrivateGameAsset} from "./private-game-asset.mjs";
@@ -554,6 +556,9 @@ export default {async scheduled(event,env,ctx){
  const studioLibrary=await handleStudioLibrary(request,env);if(studioLibrary)return studioLibrary;
  const publicPreview=await handlePublicPreview(request,env);if(publicPreview)return publicPreview;
  const plannerFile=await handlePrivatePlannerFile(request,env);if(plannerFile)return plannerFile;
+ // Versioned planner engine and sticker routes remain fail-closed until explicit feature activation.
+ const plannerEngine=await handlePlannerEngine(request,env);if(plannerEngine)return plannerEngine;
+ const plannerStickers=await handlePlannerOwnedStickers(request,env);if(plannerStickers)return plannerStickers;
  const gameAsset=await handlePrivateGameAsset(request,env);if(gameAsset)return gameAsset;
  const questRewards=await handlePrivateQuestRewards(request,env);if(questRewards)return questRewards;
  const mixedLibrary=await handlePrivateMixedLibrary(request,env);if(mixedLibrary)return mixedLibrary;
