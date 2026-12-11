@@ -54,3 +54,5 @@ jobs:
         run: PP_PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/pp-planner-qa/package.json" node public/pop-and-peel/planners/engine/included-sticker-drawer.browser.test.mjs
       - name: Test mounted private editor save and restore in Chromium and WebKit
         run: PP_PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/pp-planner-qa/package.json" node public/pop-and-peel/planners/engine/private-planner-editor.browser.test.mjs
+      - name: Test actual authorized notebook controllers in Chromium and WebKit
+        run: PP_PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/pp-planner-qa/package.json" node public/pop-and-peel/planners/engine/private-notebook-runtime.browser.test.mjs

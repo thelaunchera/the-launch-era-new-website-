@@ -1,23 +1,28 @@
 import {plannerEngine as E} from '../core.mjs';
 import {mountReviewEditor} from '../review-editor.mjs';
 import {mountInterior} from './interior-pages.mjs';
+const buyerMode=new URLSearchParams(location.search).get('buyer')==='2027.1';
+function startNotebook(runtime){
 const $=id=>document.getElementById(id),key='pp-2027-everyday-review-v1';
 const tr=(en,es)=>state.preferences.language==='es'?es:en;
-let state=E.createState('everyday'),kind='month',day='2027-01-01',saved=false;
-try{const v=JSON.parse(sessionStorage.getItem(key)||'null');if(v?.state?.edition==='everyday'&&v.state.version===E.VERSION){const s=E.apply(v.state,{type:'preferences',patch:{}});state={...s,revision:v.state.revision};if(['year','month','week','day','notes'].includes(v.kind))kind=v.kind;if(E.validPage('day:'+v.day))day=v.day;}}catch{}
+let state=runtime?runtime.getState():E.createState('everyday'),kind='month',day='2027-01-01',saved=false;
+if(!runtime)try{const v=JSON.parse(sessionStorage.getItem(key)||'null');if(v?.state?.edition==='everyday'&&v.state.version===E.VERSION){const s=E.apply(v.state,{type:'preferences',patch:{}});state={...s,revision:v.state.revision};if(['year','month','week','day','notes'].includes(v.kind))kind=v.kind;if(E.validPage('day:'+v.day))day=v.day;}}catch{}
 const ids=['year','month','week','day','notes'],coverNames={linen:['Linen','Lino'],stripe:['Stripes','Rayas'],gingham:['Gingham','Cuadros'],dot:['Dots','Lunares'],ribbon:['Ribbon','Lazo'],classic:['Classic','Clásica']};
 const dateLabel=(v,options)=>new Intl.DateTimeFormat(state.preferences.language,{...options,timeZone:'UTC'}).format(E.parseDay(v));
 function currentPage(){return kind==='year'?E.pageId('year',2027):kind==='month'?E.pageId('month',day.slice(0,7)):kind==='notes'?E.pageId('notes','journal'):E.pageId(kind,day)}
-function persist(){try{sessionStorage.setItem(key,JSON.stringify({state,kind,day}));saved=true}catch{saved=false}if($('status'))$('status').textContent=saved?tr('Demo saved in this tab','Demo guardada en esta pestaña'):tr('Demo in memory only','Demo solo en memoria')}
-function change(cmd){try{state=E.apply(state,cmd);persist();return true}catch{$('status').textContent=tr('Limit reached or invalid input','Límite alcanzado o dato no válido');return false}}
+function commitField(next){if(runtime){if(!runtime.commitField(next))throw Error('Not saved');state=runtime.getState()}else state=next}
+function applyCommand(cmd){if(runtime){if(!runtime.apply(cmd))throw Error('Not saved');state=runtime.getState()}else state=E.apply(state,cmd)}
+if(runtime)runtime.subscribe(next=>{if(next)state=next});
+function persist(){if(runtime){runtime.status();return}try{sessionStorage.setItem(key,JSON.stringify({state,kind,day}));saved=true}catch{saved=false}if($('status'))$('status').textContent=saved?tr('Demo saved in this tab','Demo guardada en esta pestaña'):tr('Demo in memory only','Demo solo en memoria')}
+function change(cmd){try{applyCommand(cmd);persist();return true}catch{$('status').textContent=tr('Limit reached or invalid input','Límite alcanzado o dato no válido');return false}}
 function button(label,handler){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',handler);return b}
 function pickDate(value,toKind=kind){if(!E.validPage('day:'+value))return;day=value;kind=toKind;persist();render()}
 function shift(n){const d=E.parseDay(day);if(kind==='year'||kind==='notes')return;if(kind==='month'){d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n)}else d.setUTCDate(d.getUTCDate()+n*(kind==='week'?7:1));const v=d.toISOString().slice(0,10);if(v.slice(0,4)!=='2027')return;pickDate(v)}
-const editor=mountReviewEditor({edition:'everyday',getState:()=>state,getPage:currentPage,apply:change,translate:tr});
+const editor=(runtime?runtime.mountGraphics:mountReviewEditor)({edition:'everyday',getState:()=>state,getPage:currentPage,apply:change,translate:tr});
 function renderTasks(){const p=state.pages[currentPage()]||{tasks:[]};$('tasks').replaceChildren(...p.tasks.filter(t=>!t.id.startsWith('everyday-priority-')||t.text.trim()).map(t=>{const li=document.createElement('li'),l=document.createElement('label'),c=document.createElement('input'),span=document.createElement('span');c.type='checkbox';c.checked=t.done;span.textContent=t.text;l.append(c,span);c.onchange=()=>{change({type:'task-upsert',page:currentPage(),task:{...t,done:c.checked}});render()};const remove=button('×',()=>{change({type:'task-remove',page:currentPage(),id:t.id});render()});remove.setAttribute('aria-label',tr('Remove task','Eliminar tarea')+' '+t.text);li.append(l,remove);return li}));}
 const interior=mountInterior({getState:()=>state,getDate:()=>day,apply:change,translate:tr,refreshPriorities:()=>{if(kind==='day')renderTasks()}});
 function render(){const es=state.preferences.language==='es',p=state.pages[currentPage()]||{text:'',tasks:[]};document.documentElement.lang=state.preferences.language;document.documentElement.dataset.theme=state.preferences.theme;
-$('review').textContent=tr('Design review • sample data only. Do not enter personal information. No purchase access or cloud sync.','Revisión de diseño • Solo datos de ejemplo. No introduzcas información personal. Sin acceso de compra ni sincronización.');
+$('review').textContent=runtime?tr('Private planner • Automatic saving.','Agenda privada • Guardado automático.'):tr('Design review • sample data only. Do not enter personal information. No purchase access or cloud sync.','Revisión de diseño • Solo datos de ejemplo. No introduzcas información personal. Sin acceso de compra ni sincronización.');
 $('language').textContent=es?'EN':'ES';$('theme').textContent=state.preferences.theme==='dark'?tr('Light','Claro'):tr('Dark','Oscuro');$('cover').dataset.cover=state.preferences.cover;$('coversTitle').textContent=tr('Choose your cover','Elige tu portada');
 $('swatches').replaceChildren(...E.covers.map(c=>{const b=button(tr(...coverNames[c]),()=>{change({type:'preferences',patch:{cover:c}});render()});b.setAttribute('aria-pressed',String(c===state.preferences.cover));return b}));
 const labels=[tr('Year','Año'),tr('Month','Mes'),tr('Week','Semana'),tr('Day','Día'),tr('Notes','Notas')];$('nav').replaceChildren(...ids.map((k,i)=>{const b=button(labels[i],()=>{kind=k;persist();render()});if(k===kind)b.setAttribute('aria-current','page');return b}));
@@ -33,4 +38,7 @@ renderTasks();
 $('clear').textContent=tr('Reset demo','Reiniciar demo');$('print').textContent=tr('Print preview','Imprimir vista');editor.render();interior.render();persist()}
 $('language').onclick=()=>{change({type:'preferences',patch:{language:state.preferences.language==='en'?'es':'en'}});render()};$('theme').onclick=()=>{change({type:'preferences',patch:{theme:state.preferences.theme==='light'?'dark':'light'}});render()};$('date').onchange=e=>pickDate(e.target.value);$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('today').onclick=()=>{const n=new Date(),v=[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.getDate()).padStart(2,'0')].join('-');pickDate(v.startsWith('2027-')?v:v<'2027-01-01'?'2027-01-01':'2027-12-31','day')};
 $('taskForm').onsubmit=e=>{e.preventDefault();const input=$('taskInput'),value=input.value.trim();if(!value)return;if(change({type:'task-upsert',page:currentPage(),task:{id:'task-'+crypto.randomUUID(),text:value,done:false}})){input.value='';render();input.focus()}};
-$('notes').oninput=e=>change({type:'text',page:currentPage(),text:e.target.value});$('clear').onclick=()=>{if(confirm(tr('Reset this sample planner?','¿Reiniciar esta agenda de ejemplo?'))){state=E.createState('everyday');kind='month';day='2027-01-01';editor.reset();interior.reset();render()}};$('print').onclick=()=>window.print();render();
+$('notes').oninput=e=>change({type:'text',page:currentPage(),text:e.target.value});$('clear').onclick=()=>{if(runtime)return;if(confirm(tr('Reset this sample planner?','¿Reiniciar esta agenda de ejemplo?'))){state=E.createState('everyday');kind='month';day='2027-01-01';editor.reset();interior.reset();render()}};$('print').onclick=()=>window.print();render();
+if(runtime){$('clear').hidden=true;$('clear').style.display='none';runtime.controllerReady()}
+}
+if(buyerMode){void import('../private-notebook-runtime.mjs').then(m=>m.openPrivateNotebook('everyday')).then(runtime=>{if(runtime)startNotebook(runtime)})}else startNotebook(null);
