@@ -1,4 +1,4 @@
-import {auditGameFiles} from "./game-r2-audit.mjs";
+import {auditGameFiles,auditQuestRewards} from "./game-r2-audit.mjs";
 import {auditPlannerFiles} from "./planner-r2-audit.mjs";
 // Pop & Peel only. Edge-safe Neon HTTP adapter.
 // Secrets belong in Cloudflare Worker bindings, never source or browser code.
@@ -143,11 +143,11 @@ export async function commercialR2Readiness(request, env, json, options = {}) {
     } catch { return json({error:"audit_unavailable"},503); }
   }
   // Fixed game manifest, authenticated above. Never returns HTML or private keys.
-  if (url.searchParams.get("scope") === "game-files") {
+  if (["game-files","quest-rewards"].includes(url.searchParams.get("scope"))) {
     if (request.method !== "GET") return json({error:"method_not_allowed"},405);
     if (url.searchParams.get("offset")!=="0" || [...url.searchParams].length!==2 || url.searchParams.getAll("scope").length!==1 || url.searchParams.getAll("offset").length!==1) return json({error:"invalid_offset"},400);
     try {
-      const result=await auditGameFiles(env,0);
+      const result=await (url.searchParams.get("scope")==="game-files"?auditGameFiles:auditQuestRewards)(env,0);
       return json(result,result.failed?503:200);
     } catch { return json({error:"audit_unavailable"},503); }
   }
