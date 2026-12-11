@@ -84,7 +84,7 @@ new MutationObserver(syncSheet).observe(calendar,{childList:true});
 function renderGraphics(){document.dispatchEvent(new Event('pp:review-graphics-context'))}
 function refreshTools(){stickerSection.hidden=!picker;inkSection.hidden=!drawing;document.documentElement.classList.toggle('nb-drawing',drawing&&!picker);for(const b of [coverStickers,tabButtons.get('stickers')])b.setAttribute('aria-expanded',String(picker));for(const b of [coverDraw,tabButtons.get('draw')])b.setAttribute('aria-pressed',String(drawing));for(const k of available)tabButtons.get(k)?.setAttribute('aria-pressed',String(state.view===k))}
 function setPicker(value){picker=value;refreshTools();if(picker)renderGraphics()}
-function setDrawing(value){if(runtime)return;drawing=value;picker=false;refreshTools();renderGraphics()}
+function setDrawing(value){drawing=value;picker=false;refreshTools();renderGraphics()}
 function select(k,keepSheet=false){if(!available.includes(k))return;state.view=k;if(!keepSheet){sheet='auto';state.sheet=sheet}document.documentElement.dataset.nbView=k;drawing=false;picker=false;for(const [v,nodes] of Object.entries(groups))for(const n of nodes){n.hidden=v!==k;n.classList.add('nb-page-part')}refreshTools();syncSheet();renderGraphics();save()}
 function showBook(opened){setMenu(false);state.opened=opened;document.documentElement.dataset.nbSurface=opened?'page':'cover';cover.hidden=opened;layout.hidden=!opened;toolbar.hidden=!opened;closeCoverEditor();drawing=false;picker=false;const target=opened?surface:stage;target.append(inkBoard,stickerBoard);if(opened){paper.insertBefore(inkSection,surface);select(state.view,true)}else{cover.insertBefore(inkSection,stage);refreshTools();renderGraphics()}save();window.scrollTo(0,0)}
 function renderCover(){stage.dataset.design=String(state.design+1);stage.dataset.font=state.font;stage.dataset.size=state.size;stage.dataset.position=state.position;overlay.style.color=state.color;const src=asset(state.design);if(image.src!==src)image.src=src;year.textContent=state.year;title.textContent=state.title;name.textContent=state.name;phrase.textContent=state.phrase;designButtons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===state.design));b.setAttribute('aria-label',t('Cover ','Portada ')+(i+1))})}
@@ -92,6 +92,6 @@ function locale(){coverStickers.textContent=t('Stickers','Stickers');coverDraw.t
 nav.addEventListener('click',e=>{if(e.target.closest('button')){select('page');setMenu(false)}});calendarNav?.addEventListener('click',e=>{if(e.target.closest('button')){select('page');setMenu(false)}});preferences.addEventListener('click',e=>{if(e.target.closest('button'))setMenu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!menu.hidden)setMenu(false);else if(picker)setPicker(false)}});
 document.documentElement.classList.add('nb-ready');new MutationObserver(locale).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});locale();showBook(state.opened);
-if(runtime){for(const b of [coverDraw,tabButtons.get('draw')]){b.hidden=true;b.style.display='none'}void runtime.show()}
+if(runtime)void runtime.show()
 }
 if(buyerMode){void import('./private-notebook-runtime.mjs').then(m=>m.openPrivateNotebook(edition)).then(async runtime=>{if(runtime){await runtime.waitController();startNotebook(runtime)}})}else startNotebook(null);

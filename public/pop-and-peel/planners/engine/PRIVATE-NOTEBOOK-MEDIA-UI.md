@@ -1,0 +1,3 @@
+# Private media UI candidate
+
+Actual four commercial notebook controllers reuse the tactile drawing UI and existing authorized media API. Load each logical sheet before permitting edits; private JPEG compression, verified upload, per-sheet CAS and geometry, in-memory blob URLs released when navigating, and pending writes tracked across pages. No public sample browser storage imported. Existing review routes remain local. Browser fixture verifies field/cover/sticker/photo/ink save/reopen in Chromium and WebKit. Unused/replaced upload cleanup, real signed-in buyer QA, explicit error/conflict recovery and Wellness audio parity remain release gates. No activation, commercial catalogue or price changes.
