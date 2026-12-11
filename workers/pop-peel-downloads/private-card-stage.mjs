@@ -1,3 +1,4 @@
+import {mediaData} from "./private-card-personalization.mjs";
 // Existing card draft quota and immutable media ledger; no public R2 URLs.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const origin="https://thelaunchera.com";
@@ -58,6 +59,21 @@ export async function stageCardPersonalization(req,env,query){
  let data,s,photo,audio,cover;
  try{
   data=await boundedJson(req);
+  if(obj(data)&&data.action==="load"){
+   if(typeof data.card_key!=="string"||!UUID.test(data.card_key)||typeof data.ref!=="string"||!UUID.test(data.ref)||typeof data.coverOnly!=="boolean"||Object.keys(data).some(k=>!["action","card_key","ref","coverOnly","delivery"].includes(k)))return response({error:"invalid_request"},422);
+   try{
+    const r=await query("select public.pp_card_draft_manifest($1::uuid,$2::uuid,$3::boolean) as manifest",[data.card_key,data.ref,data.coverOnly]);
+    if(r.rows?.length!==1)return response({error:"private_storage_unavailable"},503);
+    const raw=r.rows[0].manifest,m=typeof raw==="string"?JSON.parse(raw):raw;
+    if(m?.route==="legacy")return response({error:"legacy_required"},404);
+    if(m?.route!=="worker"||!obj(m.settings)||!obj(m.media))return response({error:"not_found"},404);
+    const coverData=await mediaData(env.ASSETS,m.media.cover,"cover");
+    if(data.coverOnly)return coverData?response({coverData},200):response({error:"not_found"},404);
+    const photo=await mediaData(env.ASSETS,m.media.photo,"photo"),audioData=await mediaData(env.ASSETS,m.media.audio,"audio");
+    const clean=structuredClone(m.settings);if(clean.back||photo)clean.back={...(clean.back||{}),photo};
+    return response({settings:clean,coverData,audioData},200);
+   }catch{return response({error:"private_storage_unavailable"},503);}
+  }
   if(!obj(data)||data.action!=="stage"||typeof data.card_key!=="string"||!UUID.test(data.card_key)||Object.keys(data).some(k=>!["action","card_key","settings","audioData","coverData","delivery"].includes(k)))throw Error("invalid_body");
   cover=data.coverData!==undefined;
   if(cover){if(data.settings!==undefined||data.audioData!==undefined)throw Error("invalid_body");photo=media(data.coverData,"photo");if(!photo)throw Error("invalid_media");s={};audio=null;}
@@ -71,6 +87,6 @@ export async function stageCardPersonalization(req,env,query){
   const photoSha=await store(env.ASSETS,ref,"photo",photo),audioSha=await store(env.ASSETS,ref,"audio",audio);
   const done=await query("select public.pp_finalize_card_personalization($1::uuid,$2::uuid,$3::text,$4::text) as ready",[data.card_key,ref,audioSha,photoSha]);
   if(done.rows?.length!==1||done.rows[0].ready!==true)throw Error("finalization_failed");
-  return response({ref,...(cover?{coverData:data.coverData}:{})},200);
+  return response({ref,...(cover?{coverData:data.coverData}:s.frontText?{frontText:s.frontText}:{})},200);
  }catch{return response({error:"private_storage_unavailable"},503);}
 }
