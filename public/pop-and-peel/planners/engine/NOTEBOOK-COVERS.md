@@ -4,3 +4,6 @@ Twelve owner-approved blank PNG originals are archived privately in Drive; one s
 
 ## Tablet feedback — direct decoration candidate
 Compact chrome and cover; one shared sticker picker over active page. Existing boards move onto cover or page. Separate cover, daily reflection/gratitude and wellness-section contexts. Review still uses samples, original commercial artwork remains authorized-only. Photos remain in memory and strokes tab-local; QA pending.
+
+## Authorized notebook picker candidate
+Private editor optionally accepts a caller-provided active sheet/cover surface. Existing authorized PNG drawer is displayed as a floating picker, with a single movable transparent board, page-specific save/restore and cleanup. Existing standalone mount remains compatible. Synthetic browser fixtures cover all four editions, no real access grant or production flag change. The commercial notebook entry and private drawing/photo/cover-text storage are still separate work.
