@@ -1,3 +1,4 @@
+import {auditPlannerFiles} from "./planner-r2-audit.mjs";
 // Pop & Peel only. Edge-safe Neon HTTP adapter.
 // Secrets belong in Cloudflare Worker bindings, never source or browser code.
 // Only Pop & Peel's verified compute hosts. Preview must opt in explicitly.
@@ -130,6 +131,16 @@ export async function commercialR2Readiness(request, env, json, options = {}) {
   const supplied = request.headers.get("Authorization")?.replace(/^Bearer /, "") || "";
   if (!await sameToken(supplied, env.PP_NEON_PROBE_TOKEN)) return json({error:"forbidden"},403);
   const url = new URL(request.url);
+  // Fixed planner manifest; authenticate above before any R2 access.
+  if (url.searchParams.get("scope") === "planner-files") {
+    if (request.method !== "GET") return json({error:"method_not_allowed"},405);
+    const raw=url.searchParams.get("offset");
+    if (!["0","6","12"].includes(raw) || [...url.searchParams].length!==2) return json({error:"invalid_offset"},400);
+    try {
+      const result=await auditPlannerFiles(env,Number(raw));
+      return json(result,result.failed?503:200);
+    } catch { return json({error:"audit_unavailable"},503); }
+  }
   // Whole-bucket candidate scan: no prefix restriction, no writes, no key disclosure.
   if (url.searchParams.get("scope") === "candidate-scan") {
     if (request.method !== "GET") return json({error:"method_not_allowed"},405);
