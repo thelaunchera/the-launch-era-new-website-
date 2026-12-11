@@ -1,0 +1,44 @@
+name: Pop & Peel private card live gate
+on:
+  workflow_run:
+    workflows: ["Pop Peel production Neon credential check"]
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify activated card routes without creating drafts or orders
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {randomUUID} from 'node:crypto';
+          const c=fs.readFileSync('workers/pop-peel-downloads/wrangler.toml','utf8').split(/^\[previews\]/m)[0];
+          if(!/^PP_CARD_STAGE_ENABLED = "true"$/m.test(c)){console.log('Private staging remains disabled in certified revision');process.exit(0)}
+          assert.match(c,/^PP_CARD_PERSONALIZATION_ENABLED = "true"$/m);
+          const root='https://downloads.thelaunchera.com/commerce/';
+          const origin='https://thelaunchera.com';
+          async function expect(path,opts,status,error){
+            const r=await fetch(root+path,{...opts,redirect:'error',signal:AbortSignal.timeout(20000)});
+            assert.equal(r.status,status,path+' HTTP '+r.status);
+            if(opts.headers?.Origin===origin)assert.equal(r.headers.get('access-control-allow-origin'),origin);
+            if(error){const j=await r.json();assert.equal(j.error,error,path+' response classification');assert.deepEqual(Object.keys(j),['error']);}
+            console.log('PASS '+path+' '+status+' '+(error||''));
+          }
+          await expect('card-stage',{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'}},204);
+          await expect('card-stage',{method:'POST',headers:{Origin:'https://example.invalid','Content-Type':'application/json'},body:'{}'},403,'origin_denied');
+          await expect('card-stage',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({action:'load',card_key:randomUUID(),ref:randomUUID(),coverOnly:false})},404,'legacy_required');
+          await expect('card-delivery',{headers:{Origin:origin}},401,'authorization_required');
+          await expect('card-delivery',{headers:{Origin:origin,Authorization:'Bearer '+randomUUID()}},404,'legacy_required');
+          console.log('No draft, order, payment, email or R2 write; one rate-limit counter may increment.');
+          JS
