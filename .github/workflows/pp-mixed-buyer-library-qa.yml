@@ -1,0 +1,22 @@
+name: Pop & Peel private mixed buyer library QA
+on:
+  pull_request:
+    paths:
+      - 'public/pop-and-peel/download/**'
+      - 'scripts/qa-pp-mixed-library-client.test.mjs'
+      - '.github/workflows/pp-mixed-buyer-library-qa.yml'
+permissions:
+  contents: read
+jobs:
+  buyer-library:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/qa-pp-mixed-library-client.test.mjs
+      - name: Check buyer inline script syntax
+        run: |
+          node --input-type=module -e 'import fs from "node:fs";import vm from "node:vm";const html=fs.readFileSync("public/pop-and-peel/download/index.html","utf8");for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){if(!/\bsrc\s*=/.test(m[1])&&m[2].trim())new vm.Script(m[2]);}'
+      - run: node scripts/qa-route-integrity.mjs --static
