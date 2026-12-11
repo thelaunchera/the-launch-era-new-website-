@@ -34,11 +34,16 @@ const panes={covers:grid,text:fields,style:styleFields};const editTabButtons=new
 for(const k of Object.keys(panes)){const b=btn('',()=>setCoverPane(k));b.id='nbEditTab-'+k;panes[k].id=panes[k].id||'nbEditPane-'+k;b.setAttribute('aria-controls',panes[k].id);sheetTabs.append(b);editTabButtons.set(k,b)}
 const sheetContent=el('div','nb-sheet-content');sheetContent.append(grid,fields,styleFields);settings.append(sheetGrip,sheetHeader,sheetTabs,sheetContent);
 function setCoverPane(k){for(const [id,pane] of Object.entries(panes)){pane.hidden=id!==k;editTabButtons.get(id).setAttribute('aria-pressed',String(id===k))}sheetContent.scrollTop=0}
-function openCoverEditor(){if(settings.open)return;setMenu(false);setPicker(false);if(drawing)setDrawing(false);settings.hidden=false;setCoverPane('covers');settings.showModal();edit.setAttribute('aria-expanded','true');editTabButtons.get('covers').focus({preventScroll:true})}
+function openCoverEditor(){if(settings.open)return;backdropPressed=false;setMenu(false);setPicker(false);if(drawing)setDrawing(false);settings.hidden=false;setCoverPane('covers');settings.showModal();edit.setAttribute('aria-expanded','true');editTabButtons.get('covers').focus({preventScroll:true})}
 function closeCoverEditor(){if(settings.open)settings.close();settings.hidden=true;edit.setAttribute('aria-expanded','false')}
 settings.addEventListener('cancel',e=>{e.preventDefault();closeCoverEditor();edit.focus({preventScroll:true})});
-settings.addEventListener('close',()=>{settings.hidden=true;edit.setAttribute('aria-expanded','false')});
-settings.addEventListener('click',e=>{if(e.target!==settings)return;const r=settings.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeCoverEditor()});
+// A click opening a native modal can be retargeted to its backdrop in WebKit.
+settings.addEventListener('close',()=>{if(settings.open)return;settings.hidden=true;edit.setAttribute('aria-expanded','false')});
+let backdropPressed=false;
+const outsideModal=e=>{const r=settings.getBoundingClientRect();return e.target===settings&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
+settings.addEventListener('pointerdown',e=>{backdropPressed=settings.open&&outsideModal(e)});
+settings.addEventListener('pointercancel',()=>{backdropPressed=false});
+settings.addEventListener('click',e=>{const close=backdropPressed&&settings.open&&outsideModal(e);backdropPressed=false;if(close)closeCoverEditor()});
 cover.append(actions,stage);main.insertBefore(cover,layout);document.body.append(settings);setCoverPane('covers');
 const toolbar=el('div','nb-toolbar'),back=btn('',()=>showBook(false));back.id='nbBack';toolbar.append(back);const tabs=el('div','nb-tabs');tabs.setAttribute('role','group');toolbar.append(tabs);main.insertBefore(toolbar,layout);
 // Move the existing editing layers onto the active notebook sheet.
