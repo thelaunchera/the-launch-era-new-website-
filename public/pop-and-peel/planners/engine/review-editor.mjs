@@ -13,9 +13,9 @@ export function mountGraphicsControls(host,{includeDrawing=true}={}){
 export function mountReviewEditor({edition,getState,getPage,apply,translate,host=null}){
  if(!E.editions.includes(edition)||getState().edition!==edition)throw TypeError('Invalid review edition');
  if(host)mountGraphicsControls(host);
- const page=()=>{const id=getPage();if(!E.validPage(id))throw Error('Invalid review page');return id};
+ const page=()=>{const root=document.documentElement;const id=root.dataset.nbSurface==='cover'?'notes:review-cover':root.dataset.nbView==='extras'&&edition==='everyday'?(document.getElementById('interiorBody')?.dataset.graphicsPage||getPage()):getPage();if(!E.validPage(id))throw Error('Invalid review page');return id};
  const checkedApply=cmd=>getState().edition===edition&&cmd.page===page()&&apply(cmd);
  const stickers=mountStickerDrawer({getState,getPage:page,apply:checkedApply,translate});
  const drawing=mountDrawing({getPage:page,translate,edition});
- return Object.freeze({render(){stickers.render();drawing.render()},reset(){stickers.reset();drawing.reset()}});
+ const render=()=>{stickers.render();drawing.render()};document.addEventListener('pp:review-graphics-context',render);return Object.freeze({render,reset(){stickers.reset();drawing.reset()}});
 }

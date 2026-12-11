@@ -38,7 +38,7 @@ try{
     try{
      const page=await context.newPage(),errors=[];
      page.on('pageerror',e=>errors.push(e.message));
-     await page.goto(url);await page.locator('#nbCover').waitFor();await page.locator('#nbEdit').click();assert.equal(await page.locator('#nbDesigns button').count(),12);await page.locator('#nbDesigns button').nth(8).click();await page.locator('#nb-title').fill('Sample personal title');await page.locator('#nb-name').fill('Sample name');assert.equal(await page.locator('.nb-title').innerText(),'Sample personal title');assert.equal(await page.locator('#nbCoverArt').getAttribute('data-design'),'9');await page.locator('#nbOpen').click();
+     await page.goto(url);await page.locator('#nbCover').waitFor();await page.locator('#nbEdit').click();assert.equal(await page.locator('#nbDesigns button').count(),12);await page.locator('#nbDesigns button').nth(8).click();await page.locator('#nb-title').fill('Sample personal title');await page.locator('#nb-name').fill('Sample name');assert.equal(await page.locator('.nb-title').innerText(),'Sample personal title');assert.equal(await page.locator('#nbCoverArt').getAttribute('data-design'),'9');await page.locator('#nbCoverStickers').click();await page.getByRole('button',{name:'Add Focus',exact:true}).click();assert.equal(await page.locator('#nbCoverArt #stickerBoard .placed-sticker').count(),1);await page.locator('#nbCloseStickers').click();await page.locator('#nbCoverDraw').click();await page.locator('#inkBoard').scrollIntoViewIfNeeded();const cv=await page.locator('#inkBoard').boundingBox();await page.mouse.move(cv.x+cv.width*.3,cv.y+cv.height*.25);await page.mouse.down();await page.mouse.move(cv.x+cv.width*.5,cv.y+cv.height*.3,{steps:4});await page.mouse.up();assert.equal(await page.locator('#nbCoverArt #inkBoard path').count(),1);await page.locator('#nbOpen').click();
      await page.locator('#heading').waitFor();
      assert.match(await page.locator('#heading').innerText(),/January 2027/);
      
@@ -58,13 +58,13 @@ try{
      assert.match(await placed.first().getAttribute('style'),/scale\(1.1\)/);
      await page.getByRole('button',{name:'Rotate right',exact:true}).click();
      assert.match(await placed.first().getAttribute('style'),/rotate\(15deg\)/);
-     await placed.first().scrollIntoViewIfNeeded();
+     await page.locator('#nbCloseStickers').click();await placed.first().scrollIntoViewIfNeeded();
      const box=await placed.first().boundingBox();
      await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
      await page.mouse.down();await page.mouse.move(box.x+box.width/2+24,box.y+box.height/2+12,{steps:4});await page.mouse.up();
      const snapshot=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('pp-2027-everyday-review-v1')).state.pages['day:2027-01-01'].elements);
      let items=await snapshot();assert.ok(items[0].x>.5&&items[0].y>.5,'Pointer drag updates position');
-     await page.getByRole('button',{name:'Duplicate',exact:true}).click();
+     await page.locator('#nbView-stickers').click();await page.getByRole('button',{name:'Duplicate',exact:true}).click();
      assert.equal(await placed.count(),2);
      const duplicate=(await snapshot())[1].id;
      await page.getByRole('button',{name:'Backward',exact:true}).click();
@@ -119,9 +119,9 @@ try{
      await interior.getByLabel('Everything on my mind',{exact:true}).fill('Ideas');
      await interior.getByRole('button',{name:'Gratitude',exact:true}).click();
      await interior.getByLabel('I’m grateful for…',{exact:true}).fill('A sunny day');
-     await interior.getByRole('button',{name:'Reflections',exact:true}).click();
+     await interior.getByRole('button',{name:'Reflections',exact:true}).click();await page.locator('#nbView-stickers').click();await page.getByRole('button',{name:'Add Focus',exact:true}).click();assert.equal(await placed.count(),1);await page.locator('#nbCloseStickers').click();
      await interior.getByLabel('What went well?',{exact:true}).fill('Walked today');
-     await page.locator('#next').click();
+     await page.locator('#next').click();assert.equal(await placed.count(),0);
      assert.equal(await interior.getByLabel('What went well?',{exact:true}).inputValue(),'');
      await interior.getByRole('button',{name:'Routines',exact:true}).click();
      assert.equal(await interior.getByLabel('Step 1',{exact:true}).first().inputValue(),'Morning walk');
@@ -133,8 +133,8 @@ try{
      assert.equal(await interior.getByLabel('I’m grateful for…',{exact:true}).inputValue(),'A sunny day');
      await interior.getByRole('button',{name:'Reflections',exact:true}).click();
      assert.equal(await interior.getByLabel('What went well?',{exact:true}).inputValue(),'Walked today');
-     await interior.getByRole('button',{name:'Habit tracker',exact:true}).click();
-     assert.equal(await interior.getByRole('checkbox',{name:'Habit 1 2027-01-01',exact:true}).isChecked(),true);
+     assert.equal(await placed.count(),1);await interior.getByRole('button',{name:'Habit tracker',exact:true}).click();
+     assert.equal(await interior.getByRole('checkbox',{name:'Habit 1 2027-01-01',exact:true}).isChecked(),true);await page.locator('#nbView-page').click();
      assert.equal(await paths.count(),2);assert.equal(await ink.locator('image').count(),0);
      assert.equal(await placed.count(),1);
      assert.match(await placed.first().getAttribute('style'),/rotate\(15deg\)/);
@@ -143,7 +143,7 @@ try{
      await page.locator('#nbBack').click();
      assert.equal(await page.locator('#nbCoverArt').getAttribute('data-design'),'9');
      assert.equal(await page.locator('.nb-title').innerText(),'Sample personal title');
-     assert.equal(await page.locator('.nb-name').innerText(),'Sample name');
+     assert.equal(await page.locator('.nb-name').innerText(),'Sample name');assert.equal(await placed.count(),1);assert.equal(await paths.count(),1);
      assert.equal(await page.locator('.nb-cover-image').evaluate(async img=>{await img.decode();return img.naturalWidth}),720);
      await page.locator('#nbOpen').click();
      await page.locator('#language').click();

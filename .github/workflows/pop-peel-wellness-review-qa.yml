@@ -5,6 +5,11 @@ on:
       - 'public/pop-and-peel/planners/engine/wellness-review/**'
       - 'public/pop-and-peel/planners/engine/wellness.browser.test.mjs'
       - 'public/pop-and-peel/planners/engine/core.mjs'
+      - 'public/pop-and-peel/planners/engine/notebook-review.*'
+      - 'public/pop-and-peel/planners/engine/review-editor.*'
+      - 'public/pop-and-peel/planners/engine/everyday-review/sticker-drawer.mjs'
+      - 'public/pop-and-peel/planners/engine/everyday-review/drawing-*.mjs'
+      - 'public/pop-and-peel/planners/engine/cover-previews/**'
       - '.github/workflows/pop-peel-wellness-review-qa.yml'
   push:
     branches:
