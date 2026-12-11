@@ -46,6 +46,9 @@ PP_DELIVERY_MIXED_READY = "true"
 PP_CARD_HISTORICAL_DELIVERY_ENABLED = "true"
 # Physical planner inventory certified in run 48787545546; buyer UI remains unchanged until route is live-tested.
 PP_PLANNER_FILE_DELIVERY_ENABLED = "true"
+# Physical release gate 48845296833: 54/54 objects; backend-only activation.
+PP_GAME_ASSET_DELIVERY_ENABLED = "true"
+PP_MIXED_LIBRARY_ENABLED = "true"
 # Free sticker checkout is gated until Neon, R2, Resend and frontend certification.
 PP_FREE_CHECKOUT_ENABLED = "true"
 
