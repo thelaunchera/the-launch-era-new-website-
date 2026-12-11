@@ -150,3 +150,34 @@ test("candidate scan rejects unauthorized, non-GET, invalid sizes and changed ob
  assert.equal(calls,0);
  assert.equal((await commercialR2Readiness(scanReq(),e,reply)).status,503);
 });
+
+test("planner physical audit is authenticated, bounded and never returns private keys",async()=>{
+ const {commercialR2Readiness}=await import("./neon.mjs");
+ const {plannerAuditManifest}=await import("./planner-r2-audit.mjs");
+ assert.equal(plannerAuditManifest.length,18);
+ assert.equal(new Set(plannerAuditManifest.map(x=>x.file)).size,18);
+ let reads=0;
+ const e={PP_NEON_TARGET:"production",PP_NEON_READINESS_ENABLED:"true",PP_NEON_PROBE_TOKEN:token,ASSETS:{head:async()=>{reads++;return null;}}};
+ const request=(offset,auth=token,extra="")=>new Request("https://downloads.thelaunchera.com/internal/commercial-r2-readiness?scope=planner-files&offset="+offset+extra,{headers:auth?{Authorization:"Bearer "+auth}:{}});
+ assert.equal((await commercialR2Readiness(request(0,""),e,reply)).status,403);
+ assert.equal((await commercialR2Readiness(request(1),e,reply)).status,400);
+ assert.equal((await commercialR2Readiness(request(0,token,"&key=other"),e,reply)).status,400);
+ assert.equal(reads,0);
+ for(const offset of [0,6,12]){
+   const res=await commercialR2Readiness(request(offset),e,reply),b=await res.json();
+   assert.equal(res.status,503);assert.equal(b.checked,6);assert.equal(b.failed,6);assert.equal(b.verified,0);
+   assert.equal(b.next,offset===12?null:offset+6);
+   assert.deepEqual(b.results,Array.from({length:6},(_,i)=>({index:offset+i,status:"missing_object"})));
+   assert.ok(!JSON.stringify(b).includes("planner-delivery/"));
+ }
+ assert.equal(reads,18);
+});
+test("planner physical audit rejects corrupt bytes even when size, MIME and ETag match",async()=>{
+ const {auditPlannerFiles,plannerAuditManifest}=await import("./planner-r2-audit.mjs");
+ const index=new Map(plannerAuditManifest.map(x=>["planner-delivery/"+x.file,x]));
+ let gets=0;
+ const e={ASSETS:{head:async k=>{const item=index.get(k);return {etag:"same",size:item.bytes,httpMetadata:{contentType:item.mime}};},
+ get:async(k,opts)=>{const item=index.get(k);assert.equal(opts.onlyIf.etagMatches,"same");gets++;return {body:{cancel:async()=>{}},etag:"same",size:item.bytes,httpMetadata:{contentType:item.mime},arrayBuffer:async()=>new ArrayBuffer(item.bytes)};}}};
+ const b=await auditPlannerFiles(e,0);
+ assert.equal(gets,6);assert.equal(b.failed,6);assert.ok(b.results.every(x=>x.status==="integrity_mismatch"));
+});
