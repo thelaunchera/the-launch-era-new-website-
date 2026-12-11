@@ -39,7 +39,7 @@ export async function handlePlannerEngine(request,env,{queryFactory=createPopPee
  let body;
  try{body=await boundedJSON(request)}catch(e){return fail('invalid_payload',e.message==='body_size'?413:400)}
  if(!exact(body,action==='read'?['edition','version']:['edition','version','instance_id','expected_revision','payload'])||!editions.has(body.edition)||body.version!==version)return fail('invalid_payload',400);
- if(action==='save'&&(!uuid.test(body.instance_id)||!revision(body.expected_revision)||body.expected_revision>=Number.MAX_SAFE_INTEGER||!exact(body.payload,['preferences','pages'])||!object(body.payload.preferences)||!object(body.payload.pages)))return fail('invalid_payload',400);
+ if(action==='save'&&(typeof body.instance_id!=='string'||!uuid.test(body.instance_id)||!revision(body.expected_revision)||body.expected_revision>=Number.MAX_SAFE_INTEGER||!exact(body.payload,['preferences','pages'])||!object(body.payload.preferences)||!object(body.payload.pages)))return fail('invalid_payload',400);
  try{
   const query=queryFactory(env);
   const args=[token,body.edition,version];
@@ -50,7 +50,7 @@ export async function handlePlannerEngine(request,env,{queryFactory=createPopPee
   const raw=result.rows[0].result,record=typeof raw==='string'?JSON.parse(raw):raw;
   if(record===null)return fail('not_found',404);
   if(action==='read'){
-   if(!exact(record,['instance_id','edition','version','revision','payload'])||!uuid.test(record.instance_id)||record.edition!==body.edition||record.version!==version||!revision(record.revision)||(record.revision===0?record.payload!==null:!exact(record.payload,['preferences','pages'])))return fail('unavailable',503);
+   if(!exact(record,['instance_id','edition','version','revision','payload'])||typeof record.instance_id!=='string'||!uuid.test(record.instance_id)||record.edition!==body.edition||record.version!==version||!revision(record.revision)||(record.revision===0?record.payload!==null:!exact(record.payload,['preferences','pages'])))return fail('unavailable',503);
    return json(record);
   }
   if(exact(record,['status'])&&record.status==='invalid_payload')return fail('invalid_payload',400);
