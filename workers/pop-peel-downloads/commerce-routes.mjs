@@ -1,5 +1,6 @@
 import {handleCardDecorVersionSeed} from "./private-card-decor-seed.mjs";
 import {stageCardPersonalization} from "./private-card-stage.mjs";
+import {cardStageRate} from "./private-card-stage-rate.mjs";
 import {readCardPersonalization} from "./private-card-personalization.mjs";
 // Pop & Peel commercial routes mounted on the existing pop-peel-downloads Worker.
 // All LIVE mutation and delivery paths are disabled unless the complete release gate is configured.
@@ -213,7 +214,14 @@ export async function handlePopPeelCommerce(request,env){
       if(!Array.isArray(page))throw Error("Invalid catalog");
       return json(page,200,headers);
     }
-    if(path==="/commerce/card-stage")return await stageCardPersonalization(request,env,query);
+    if(path==="/commerce/card-stage"){
+      if(env.PP_CARD_STAGE_ENABLED==="true"&&env.ASSETS&&origin==="https://thelaunchera.com"&&!url.search&&/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type")||"")){
+        const allowance=await cardStageRate(request,query);
+        if(allowance==="limited")return json({error:"rate_limited"},429,{...headers,"Retry-After":"60"});
+        if(allowance!=="allowed")return json({error:"private_storage_unavailable"},503,headers);
+      }
+      return await stageCardPersonalization(request,env,query);
+    }
     if(path==="/commerce/card-preview")return await publicCardClubPreview(url,env,query,headers);
     if(path==="/commerce/card-delivery")return await cardDelivery(request,env,query,headers,url);
     if(path==="/commerce/shared-card-original")return await sharedHistoricalCardAsset(request,env,query,headers);
