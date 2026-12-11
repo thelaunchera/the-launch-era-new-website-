@@ -2446,3 +2446,7 @@ Production Neon read-only audit: 1186 eligible stickers; 963 catalog and 223 rec
 
 ## 2026-12-10 — Natalia planner audio authorization migration (candidate)
 - Neon production authorization function installed from #1056; worker-only grant, unknown token denied. Existing R2 bytes pinned to #1055 readback baseline. Candidate Worker validates token, entitlement, exact key, stable ETag, MIME, length, MP3 signature and SHA-256 before streaming; no source comparison to ElevenLabs, no new copies or customer data changes. Pending CI, production endpoint verification and client playback cutover.
+
+## 2026-12-10 — Natalia audio in purchased planners
+
+The deployed #1057 Worker returned 204 for the official-origin preflight and 404 for an unknown purchase token. This candidate connects the four buyer planner pages to that endpoint and revokes audio Blob URLs on stop or page exit. Playback with an authorized purchase in Safari remains a release check.

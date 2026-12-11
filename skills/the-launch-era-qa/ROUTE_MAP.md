@@ -2150,3 +2150,7 @@ Production Neon read-only audit: 1186 eligible stickers; 963 catalog and 223 rec
 
 ## 2026-12-10 — Private Natalia planner audio (candidate)
 - Existing `pop-peel-downloads` Worker: `POST /planner-audio` from the official Pop & Peel website. Existing purchase token in JSON body, full purchased edition, language and track; Neon validates payment and revocation. Returns verified MP3 bytes, not an R2 URL; no token in URL. Existing purchased-planner runtime remains unchanged until endpoint deployment is verified and client playback is migrated separately.
+
+## 2026-12-10 — Natalia audio in purchased planners
+
+The four full planner entry pages load the versioned planner-access.js. For buyers, audio uses POST https://downloads.thelaunchera.com/planner-audio with the existing purchase token in JSON and plays a local Blob URL. The administrative preview and planner HTML load still use the existing planner-app flow.
