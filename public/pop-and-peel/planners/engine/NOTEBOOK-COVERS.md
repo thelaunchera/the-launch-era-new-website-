@@ -7,3 +7,6 @@ Compact chrome and cover; one shared sticker picker over active page. Existing b
 
 ## Authorized notebook picker candidate
 Private editor optionally accepts a caller-provided active sheet/cover surface. Existing authorized PNG drawer is displayed as a floating picker, with a single movable transparent board, page-specific save/restore and cleanup. Existing standalone mount remains compatible. Synthetic browser fixtures cover all four editions, no real access grant or production flag change. The commercial notebook entry and private drawing/photo/cover-text storage are still separate work.
+
+## Owner iPhone feedback — compact notebook candidate
+Video review: cover-first, single small tool strip, month tabs at tablet widths, separate calendar and writing sheets. Replace two persistent navigation rows with one icon toolbar and accessible popover including existing section controls, language/theme and month jump. Retain explicit review privacy notice. Everyday calendar uses lined cells and its existing tasks/notes on a separate sheet; no commerce changes. All four browser suites updated; physical iPhone/iPad QA pending.

@@ -40,13 +40,13 @@ try{
      page.on('pageerror',e=>errors.push(e.message));
      await page.goto(url);await page.locator('#nbCover').waitFor();await page.locator('#nbEdit').click();assert.equal(await page.locator('#nbDesigns button').count(),12);await page.locator('#nbDesigns button').nth(8).click();await page.locator('#nb-title').fill('Sample personal title');await page.locator('#nb-name').fill('Sample name');assert.equal(await page.locator('.nb-title').innerText(),'Sample personal title');assert.equal(await page.locator('#nbCoverArt').getAttribute('data-design'),'9');await page.locator('#nbCoverStickers').click();await page.getByRole('button',{name:'Add Focus',exact:true}).click();assert.equal(await page.locator('#nbCoverArt #stickerBoard .placed-sticker').count(),1);await page.locator('#nbCloseStickers').click();await page.locator('#nbCoverDraw').click();await page.locator('#inkBoard').scrollIntoViewIfNeeded();const cv=await page.locator('#inkBoard').boundingBox();await page.mouse.move(cv.x+cv.width*.3,cv.y+cv.height*.25);await page.mouse.down();await page.mouse.move(cv.x+cv.width*.5,cv.y+cv.height*.3,{steps:4});await page.mouse.up();assert.equal(await page.locator('#nbCoverArt #inkBoard path').count(),1);await page.locator('#nbOpen').click();
      await page.locator('#heading').waitFor();
-     assert.match(await page.locator('#heading').innerText(),/January 2027/);
+     assert.match(await page.locator('#heading').innerText(),/January 2027/);assert.equal(await page.locator('#nav').isVisible(),false);assert.equal(await page.locator('#calendar').isVisible(),true);assert.equal(await page.locator('.writing').isVisible(),false);await page.locator('#nbSheet').click();assert.equal(await page.locator('.writing').isVisible(),true);assert.equal(await page.locator('#calendar').isVisible(),false);await page.locator('#nbSheet').click();assert.equal(await page.locator('#calendar').isVisible(),true);if(width>=768)assert.equal(await page.locator('#nbMonthRail button').count(),12);await page.locator('#nbMenuOpen').click();await page.locator('#nbMonthSelect').selectOption('2');assert.match(await page.locator('#heading').innerText(),/February 2027/);await page.locator('#nbMenuOpen').click();await page.locator('#nbMonthSelect').selectOption('1');assert.match(await page.locator('#heading').innerText(),/January 2027/);
      
      
      assert.equal(await page.locator('#nbCoverArt').getAttribute('data-design'),'9');
-     await page.locator('#theme').click();
+     await page.locator('#nbMenuOpen').click();await page.locator('#theme').click();
      assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
-     await page.getByRole('button',{name:'Day',exact:true}).click();
+     await page.locator('#nbMenuOpen').click();await page.getByRole('button',{name:'Day',exact:true}).click();
      await page.locator('#taskInput').fill('Sample task');
      await page.locator('#addTask').click();
      await page.getByRole('checkbox',{name:'Sample task'}).check();
@@ -146,19 +146,19 @@ try{
      assert.equal(await page.locator('.nb-name').innerText(),'Sample name');assert.equal(await placed.count(),1);assert.equal(await paths.count(),1);
      assert.equal(await page.locator('.nb-cover-image').evaluate(async img=>{await img.decode();return img.naturalWidth}),720);
      await page.locator('#nbOpen').click();
-     await page.locator('#language').click();
+     await page.locator('#nbMenuOpen').click();await page.locator('#language').click();
      assert.equal(await page.locator('html').getAttribute('lang'),'es');
      assert.equal(await page.locator('#notes').inputValue(),'Sample note');
-     await page.getByRole('button',{name:'Mes',exact:true}).click();
+     await page.locator('#nbMenuOpen').click();await page.getByRole('button',{name:'Mes',exact:true}).click();
      assert.equal(await page.locator('#calendar button').count(),42);
      assert.equal(await page.locator('#notes').inputValue(),'');
      assert.equal(await placed.count(),0);
      assert.equal(await paths.count(),0);
-     await page.getByRole('button',{name:'Año',exact:true}).click();
+     await page.locator('#nbMenuOpen').click();await page.getByRole('button',{name:'Año',exact:true}).click();
      assert.equal(await page.locator('#calendar button').count(),12);
-     await page.getByRole('button',{name:'Semana',exact:true}).click();
+     await page.locator('#nbMenuOpen').click();await page.getByRole('button',{name:'Semana',exact:true}).click();
      assert.equal(await page.locator('#calendar button').count(),7);
-     await page.getByRole('button',{name:'Día',exact:true}).click();
+     await page.locator('#nbMenuOpen').click();await page.getByRole('button',{name:'Día',exact:true}).click();
      assert.equal(await page.locator('#notes').inputValue(),'Sample note');
      assert.equal(await placed.count(),1);
      assert.equal(await paths.count(),2);
