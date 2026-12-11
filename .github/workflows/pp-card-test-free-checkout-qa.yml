@@ -1,0 +1,23 @@
+name: Pop & Peel private card free checkout QA
+on:
+  pull_request:
+    paths:
+      - 'workers/pop-peel-downloads/private-card-test-checkout*'
+      - 'workers/pop-peel-downloads/commerce-routes.mjs'
+      - 'docs/pop-peel/commerce-r2/20261211-cardtest100-private-draft.sql'
+      - 'public/pop-and-peel/index.html'
+      - '.github/workflows/pp-card-test-free-checkout-qa.yml'
+permissions:
+  contents: read
+jobs:
+  card-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test workers/pop-peel-downloads/private-card-test-checkout.test.mjs
+      - run: node --check workers/pop-peel-downloads/commerce-routes.mjs
+      - run: node scripts/qa-pop-peel-free-checkout.mjs
+      - run: node scripts/qa-route-integrity.mjs --static

@@ -54,6 +54,8 @@ PP_GAME_ASSET_DELIVERY_ENABLED = "true"
 PP_MIXED_LIBRARY_ENABLED = "true"
 # Free sticker checkout is gated until Neon, R2, Resend and frontend certification.
 PP_FREE_CHECKOUT_ENABLED = "true"
+# Private one-use owner-authorized card QA; empty grant table denies every coupon.
+PP_CARD_TEST_CHECKOUT_ENABLED = "true"
 
 # Preview bindings deliberately omit R2, production routes and cron.
 [previews]
