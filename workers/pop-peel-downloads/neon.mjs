@@ -135,7 +135,7 @@ export async function commercialR2Readiness(request, env, json, options = {}) {
   if (url.searchParams.get("scope") === "planner-files") {
     if (request.method !== "GET") return json({error:"method_not_allowed"},405);
     const raw=url.searchParams.get("offset");
-    if (!["0","6","12"].includes(raw) || [...url.searchParams].length!==2) return json({error:"invalid_offset"},400);
+    if (raw!=="0" || [...url.searchParams].length!==2 || url.searchParams.getAll("scope").length!==1 || url.searchParams.getAll("offset").length!==1) return json({error:"invalid_offset"},400);
     try {
       const result=await auditPlannerFiles(env,Number(raw));
       return json(result,result.failed?503:200);
