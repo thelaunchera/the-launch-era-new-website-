@@ -2187,3 +2187,6 @@ Production Neon read-only audit: 1186 eligible stickers; 963 catalog and 223 rec
 ## 2026-12-10 — Natalia audio in purchased planners
 
 The four full planner entry pages load the versioned planner-access.js. For buyers, audio uses POST https://downloads.thelaunchera.com/planner-audio with the existing purchase token in JSON and plays a local Blob URL. The administrative preview and planner HTML load still use the existing planner-app flow.
+
+## 2026-12-11 — Studio illustrated planner originals (candidate)
+- `/pop-peel-studio/` → Planners y juegos → Stickers ilustrados 2027 opens the existing `/pop-and-peel/planners/engine/illustrated-import/?embedded=1` admin panel before legacy secondary connection. Existing verified Neon session and admin-only Worker `/studio/api/v1/sticker-upload` remain mandatory for writes. Exact 127-PNG ZIP required, `commercial=false`. No buyer/shop publication or prior version changes. Live deployment and actual authorized transfer pending.
