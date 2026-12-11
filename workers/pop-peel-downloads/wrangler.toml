@@ -44,6 +44,9 @@ PP_LIVE_WEBHOOK_ENABLED = "true"
 PP_DELIVERY_R2_READY = "true"
 PP_DELIVERY_MIXED_READY = "true"
 PP_CARD_HISTORICAL_DELIVERY_ENABLED = "true"
+# Backend #1120 production certification 48865756802; Neon stage/quote/recipient QA passed.
+PP_CARD_STAGE_ENABLED = "true"
+PP_CARD_PERSONALIZATION_ENABLED = "true"
 # Physical planner inventory certified in run 48787545546; buyer UI remains unchanged until route is live-tested.
 PP_PLANNER_FILE_DELIVERY_ENABLED = "true"
 # Physical release gate 48845296833: 54/54 objects; backend-only activation.
