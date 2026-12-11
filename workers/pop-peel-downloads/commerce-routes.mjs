@@ -1,3 +1,4 @@
+import {handleCardDecorVersionSeed} from "./private-card-decor-seed.mjs";
 import {stageCardPersonalization} from "./private-card-stage.mjs";
 import {readCardPersonalization} from "./private-card-personalization.mjs";
 // Pop & Peel commercial routes mounted on the existing pop-peel-downloads Worker.
@@ -171,6 +172,7 @@ async function cardDelivery(request,env,query,headers,url){
 
 // Return null for unrelated R2 paths. No path reaches this router in Preview mode.
 export async function handlePopPeelCommerce(request,env){
+  const seed=await handleCardDecorVersionSeed(request,env);if(seed)return seed;
   const url=new URL(request.url),path=url.pathname;
   const isCatalog=path.startsWith("/commerce/catalog/");
   const isCommerce=isCatalog||new Set(["/commerce/status","/commerce/card-prices","/commerce/planner-prices",
