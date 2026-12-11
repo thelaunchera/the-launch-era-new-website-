@@ -1,3 +1,6 @@
+## 2026-12-11 — Mixed library backend candidate
+- #1092 deployed and postmerge workflows all passed, including isolated Chromium/WebKit game QA. Verified existing mixed, reward and sticker SQL prerequisites in both Neon branches. New mixed dispatch RPC passed rehearsal rollback fixture covering sticker, card, planner, two games, twelve rewards, existing bonus and denied/unknown classification. Added gated Worker route and regression tests. Production RPC installation, CI, browser integration, card fallback hardening and real authorized mixed-library delivery remain pending. No customer/order/payment changes or feature activation.
+
 ## 2026-12-11 — Private game page bridge candidate
 - #1090 passed four workflows and five focused tests; postmerge Pages deploy completed. Found overlapping premium-only PR #1089; reused merged adapter without duplicating it or modifying its files. Added distinct purchase fragment route to all four existing players, isolated iframe and narrowly allowlisted Quest local progress bridge, history refresh and fixed library navigation. Added unit and isolated Chromium/WebKit fixture QA using actual Quest repository source. No real buyer browser flow or private original Christmas/Wedding gameplay certification yet; no activation, library cutover, asset or customer mutation.
 
