@@ -4,6 +4,7 @@ const origin='https://downloads.thelaunchera.com';
 const ids=/^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/;
 const counts={everyday:30,wellness:35,creative:30,money:32};
 const includedId=(edition,id)=>typeof id==='string'&&/^planner-2027-(everyday|wellness|creative|money)-[0-9]{2}$/.test(id)&&id.startsWith('planner-2027-'+edition+'-')&&Number(id.slice(-2))>=1&&Number(id.slice(-2))<=counts[edition];
+const validProof=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{43}$/.test(x);
 export function createOwnedStickerClient({edition,plannerToken,sourceToken,included=false,fetcher=fetch,urlAPI=URL}){
  if(!['everyday','wellness','creative','money'].includes(edition)||!validProof(plannerToken)||(!included&&!validProof(sourceToken)))throw new TypeError('Missing purchase authorization');
  let disposed=false;const urls=new Set(),controller=new AbortController();
