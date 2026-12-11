@@ -1,0 +1,39 @@
+name: Pop & Peel private transfer capability (read only)
+on:
+  push:
+    branches: [qa/pp-planner-private-r2-transfer-capability]
+    paths: ['.github/workflows/pp-planner-private-transfer-capability.yml']
+permissions:
+  contents: read
+jobs:
+  capability:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GH_REPO_TOKEN: ${{ github.token }}
+    steps:
+      - name: Probe existing credentials without reading originals or changing storage
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, re, urllib.request, urllib.error
+          def probe(url,token):
+              if not token:return 'not configured'
+              req=urllib.request.Request(url,headers={'Authorization':'Bearer '+token,'Accept':'application/json','User-Agent':'pp-private-transfer-preflight'})
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as r:return 'HTTP '+str(r.status)
+              except urllib.error.HTTPError as e:return 'HTTP '+str(e.code)
+              except Exception:return 'unavailable'
+          cf=os.environ.get('CF_TOKEN','')
+          account=os.environ.get('CF_ACCOUNT','')
+          print('Existing Cloudflare token configured:',bool(cf))
+          print('Existing Cloudflare account configured:',bool(re.fullmatch('[a-f0-9]{32}',account)))
+          if cf and re.fullmatch('[a-f0-9]{32}',account):
+              endpoint=f'https://api.cloudflare.com/client/v4/accounts/{account}/r2/buckets/pop-peel-assets/objects?limit=1&prefix=originals%2Fcatalog%2Fplanner-2027-'
+              print('R2 restricted-prefix list capability:',probe(endpoint,cf))
+          else:print('R2 restricted-prefix list capability: not configured')
+          print('Repository-scoped GitHub token private-repository access:',probe('https://api.github.com/repos/thelaunchera/business-infrastructure-backup',os.environ.get('GH_REPO_TOKEN','')))
+          print('Read-only: no uploads, credentials copied, or production changes.')
+          PY
