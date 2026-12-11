@@ -8,7 +8,6 @@ const safeJSON=value=>JSON.stringify(value).replace(/</g,"\\u003c").replace(/>/g
 export function readPurchaseFragment(hash,historyState,slug){
  const params=new URLSearchParams(hash.slice(1));
  if(hash){
-  if(params.has("ticket"))return {mode:"legacy"};
   if(!params.has("purchase"))return {mode:"legacy"};
   const token=params.get("purchase");
   return [...params].length===1&&tokenPattern.test(token||"")?{mode:"private",token}:{mode:"invalid"};
