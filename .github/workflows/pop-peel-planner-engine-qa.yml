@@ -1,0 +1,39 @@
+name: Pop & Peel Planner Engine QA
+on:
+  pull_request:
+    paths:
+      - 'public/pop-and-peel/planners/engine/**'
+      - 'workers/pop-peel-downloads/planner-engine*.mjs'
+      - 'docs/pop-peel/commerce-r2/20261211-planner-engine-persistence*.sql'
+      - '.github/workflows/pop-peel-planner-engine-qa.yml'
+  push:
+    branches:
+      - 'feat/pp-planner-engine-2027'
+    paths:
+      - 'public/pop-and-peel/planners/engine/**'
+      - 'workers/pop-peel-downloads/planner-engine*.mjs'
+      - 'docs/pop-peel/commerce-r2/20261211-planner-engine-persistence*.sql'
+      - '.github/workflows/pop-peel-planner-engine-qa.yml'
+permissions:
+  contents: read
+jobs:
+  core:
+    # Playwright 1.51.1 supports Ubuntu 24.04; pin the runner to avoid OS drift.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check public/pop-and-peel/planners/engine/core.mjs
+      - run: node public/pop-and-peel/planners/engine/core.test.mjs
+      - run: node --test workers/pop-peel-downloads/planner-engine.test.mjs
+      - run: node --check public/pop-and-peel/planners/engine/everyday-review/everyday.mjs
+      - run: node scripts/qa-route-integrity.mjs --static
+      - name: Install isolated browser QA tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pp-planner-qa" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/pp-planner-qa/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Test Everyday review in Chromium and WebKit
+        run: PP_PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/pp-planner-qa/package.json" node public/pop-and-peel/planners/engine/everyday.browser.test.mjs
