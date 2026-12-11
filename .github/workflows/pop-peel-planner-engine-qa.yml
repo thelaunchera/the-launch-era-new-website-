@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - 'feat/pp-planner-engine-2027'
+      - 'feat/pp-planner-sticker-drawer-2027'
     paths:
       - 'public/pop-and-peel/planners/engine/**'
       - 'workers/pop-peel-downloads/planner-engine*.mjs'
@@ -28,6 +29,7 @@ jobs:
           node-version: '22'
       - run: node --check public/pop-and-peel/planners/engine/core.mjs
       - run: node public/pop-and-peel/planners/engine/core.test.mjs
+      - run: node public/pop-and-peel/planners/engine/stickers.test.mjs
       - run: node --test workers/pop-peel-downloads/planner-engine.test.mjs
       - run: node --check public/pop-and-peel/planners/engine/everyday-review/everyday.mjs
       - run: node scripts/qa-route-integrity.mjs --static
