@@ -1,3 +1,6 @@
+## 2026-12-11 — Sticker Quest reward parity (candidate)
+- Physical game files certified 10/10 and planner files 18/18 in run 48803155923. `pp_private_game_asset` installed in Neon Production and worker-only readback confirmed. Reconciled twelve original Quest reward catalogue entries in both branches; all qualified, ready, verified. Added reward SQL and passed rehearsal rollback tests for all twelve and unauthorized/revoked/test/pending paths. Added gated Worker route and mock QA; no production reward SQL, physical reward readback, player cutover, or feature activation yet. Existing premium games and Quest functionality remain on legacy routes until player QA.
+
 ## 2026-12-11 — Game physical integrity release gate (candidate, PR #1083)
 - Previous Worker candidate passed six GitHub workflows at 01fe3ae. Extended same PR with ten-file immutable production Neon inventory baseline, authenticated single-request R2 audit, isolated negative tests and existing release workflow gate. Actual physical readback and new CI pending. No R2 mutations, production SQL install, activation, or player changes.
 
