@@ -1,0 +1,51 @@
+import { plannerEngine } from './core.mjs';
+function runCoreTests(engine){
+ let count=0;
+ const assert=(v,msg)=>{if(!v)throw Error(msg);count++};
+ const rejects=(fn,msg)=>{let threw=false;try{fn()}catch{threw=true}assert(threw,msg)};
+ assert(engine.editions.length===4,"Four editions");
+ for(const e of engine.editions)assert(engine.createState(e).edition===e,"Edition "+e);
+ rejects(()=>engine.createState("wedding"),"Wedding excluded");
+ rejects(()=>engine.createState("mini"),"Mini excluded");
+ assert(engine.pageId("week","2027-01-01")==="week:2026-12-28","Year boundary week");
+ assert(engine.validPage("week:2026-12-28"),"Boundary week valid");
+ assert(!engine.validPage("week:2026-12-21"),"Out-of-year week denied");
+ assert(engine.pageId("week","2027-12-31")==="week:2027-12-27","December boundary");
+ rejects(()=>engine.pageId("day","2027-02-29"),"Non-leap day denied");
+ rejects(()=>engine.pageId("day","2028-01-01"),"Outside year denied");
+ rejects(()=>engine.pageId("notes","__proto__"),"Unsafe note id denied");
+ for(let m=1;m<=12;m++)for(const start of [0,1]){
+  const cells=engine.monthGrid(m,start);
+  assert(cells.length===42,"Grid length");
+  assert(cells.filter(x=>x.inMonth).length===new Date(Date.UTC(2027,m,0)).getUTCDate(),"Correct month length");
+  assert(new Date(cells[0].date+"T00:00:00Z").getUTCDay()===start,"Week start");
+  assert(cells.every((c,i)=>i===0||Date.parse(c.date)-Date.parse(cells[i-1].date)===86400000),"Consecutive UTC dates");
+ }
+ const initial=engine.createState("everyday"),page="day:2027-01-15";
+ let s=engine.apply(initial,{type:"preferences",patch:{theme:"dark",language:"es",cover:"gingham"}});
+ assert(s.preferences.theme==="dark"&&initial.preferences.theme==="light","Immutable preferences");
+ rejects(()=>engine.apply(s,{type:"preferences",patch:{theme:"neon"}}),"Invalid theme");
+ rejects(()=>engine.apply(s,{type:"preferences",patch:{owner:"other"}}),"Ownership not mutable");
+ s=engine.apply(s,{type:"text",page,text:"Hola"});
+ s=engine.apply(s,{type:"task-upsert",page,task:{id:"task-1",text:"Read",done:false}});
+ s=engine.apply(s,{type:"task-upsert",page,task:{id:"task-1",text:"Read",done:true}});
+ assert(s.pages[page].tasks.length===1&&s.pages[page].tasks[0].done,"Task idempotent upsert");
+ assert(initial.pages[page]===undefined,"No original page mutation");
+ const a={id:"s1",kind:"sticker",assetId:"fixture-asset",x:.4,y:.5,scale:1,rotation:0};
+ s=engine.apply(s,{type:"element-upsert",page,element:a});
+ s=engine.apply(s,{type:"element-upsert",page,element:{...a,id:"s2"}});
+ s=engine.apply(s,{type:"element-layer",page,id:"s2",index:0});
+ assert(s.pages[page].elements[0].id==="s2","Layer ordering");
+ s=engine.apply(s,{type:"element-upsert",page,element:{...a,x:.7,rotation:90}});
+ assert(s.pages[page].elements[1].rotation===90,"Transform");
+ rejects(()=>engine.apply(s,{type:"element-upsert",page,element:{...a,assetId:"https://private.example/file"}}),"Only opaque asset reference");
+ rejects(()=>engine.apply(s,{type:"element-upsert",page,element:{...a,x:Infinity}}),"Invalid coordinate");
+ rejects(()=>engine.apply(s,{type:"text",page:"day:2027-02-30",text:"bad"}),"Bad page");
+ s=engine.apply(s,{type:"element-remove",page,id:"s1"});
+ s=engine.apply(s,{type:"task-remove",page,id:"task-1"});
+ assert(s.pages[page].elements.length===1&&s.pages[page].tasks.length===0,"Remove");
+ assert(s.revision===10,"Revision progression");
+ assert(JSON.parse(JSON.stringify(s)).pages[page].text==="Hola","Serializable state");
+ return count;
+}
+console.log('Planner Engine core: '+runCoreTests(plannerEngine)+' assertions passed');
