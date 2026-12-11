@@ -25,7 +25,7 @@ assert.deepEqual(habitProgress(demo,'2027-01-01'),{completed:1,total:3});
 assert.deepEqual(habitProgress(demo,'2027-01-04'),{completed:0,total:7});
 const require=createRequire(process.env.PP_PLAYWRIGHT_PACKAGE_JSON);
 const {chromium,webkit}=require('playwright');
-const allowed=new Set(['/everyday-review/index.html','/everyday-review/everyday.css','/everyday-review/everyday.mjs','/core.mjs','/everyday-review/stickers.mjs','/everyday-review/sticker-drawer.mjs','/everyday-review/drawing-tools.mjs','/everyday-review/drawing-model.mjs','/everyday-review/interior-model.mjs','/everyday-review/interior-pages.mjs','/review-editor.mjs','/review-editor.css','/notebook-review.mjs','/notebook-review.css','/notebook-art/tab-normal.png','/notebook-art/tab-selected.png','/notebook-art/everyday-left.svg','/notebook-art/everyday-right.svg',"/cover-previews/01-blush-lavender.webp","/cover-previews/02-rose-gold.webp","/cover-previews/03-watercolor-blossom.webp","/cover-previews/04-blush-leather.webp","/cover-previews/05-botanical-ribbon.webp","/cover-previews/06-colorful-daisies.webp","/cover-previews/07-terracotta-arch.webp","/cover-previews/08-burgundy-bloom.webp","/cover-previews/09-sage-garden.webp","/cover-previews/10-blue-serenity.webp","/cover-previews/11-peach-botanical.webp","/cover-previews/12-lavender-moon.webp"]);
+const allowed=new Set(['/everyday-review/index.html','/everyday-review/everyday.css','/everyday-review/everyday.mjs','/core.mjs','/everyday-review/stickers.mjs','/everyday-review/sticker-drawer.mjs','/everyday-review/drawing-tools.mjs','/everyday-review/drawing-model.mjs','/everyday-review/interior-model.mjs','/everyday-review/interior-pages.mjs','/review-editor.mjs','/review-editor.css','/notebook-review.mjs','/notebook-review.css','/private-planner-session.mjs','/planner-autosave.mjs','/included-sticker-drawer.mjs','/owned-sticker-client.mjs','/notebook-art/tab-normal.png','/notebook-art/tab-selected.png','/notebook-art/everyday-left.svg','/notebook-art/everyday-right.svg',"/cover-previews/01-blush-lavender.webp","/cover-previews/02-rose-gold.webp","/cover-previews/03-watercolor-blossom.webp","/cover-previews/04-blush-leather.webp","/cover-previews/05-botanical-ribbon.webp","/cover-previews/06-colorful-daisies.webp","/cover-previews/07-terracotta-arch.webp","/cover-previews/08-burgundy-bloom.webp","/cover-previews/09-sage-garden.webp","/cover-previews/10-blue-serenity.webp","/cover-previews/11-peach-botanical.webp","/cover-previews/12-lavender-moon.webp"]);
 const server=createServer(async(req,res)=>{try{const path=new URL(req.url,'http://localhost').pathname;if(!allowed.has(path)){res.writeHead(404);res.end();return}const body=await readFile(new URL('.'+path,import.meta.url));res.writeHead(200,{'Content-Type':path.endsWith('.mjs')?'text/javascript':path.endsWith('.css')?'text/css':path.endsWith('.webp')?'image/webp':path.endsWith('.png')?'image/png':path.endsWith('.svg')?'image/svg+xml':'text/html'});res.end(body)}catch{res.writeHead(500);res.end()}});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port+'/everyday-review/index.html';
@@ -180,6 +180,30 @@ try{
      assert.equal(await placed.count(),1);
      assert.equal(await paths.count(),2);
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Horizontal overflow at '+width);
+     if(width===390){
+      // Real notebook selector with synthetic API responses: no production proof or private artwork.
+      let authorized=false,rev=0,payload=null;const proof='Q'.repeat(43),png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jh1sAAAAASUVORK5CYII=','base64');
+      await page.route('https://downloads.thelaunchera.com/commerce/planner-engine/**',async route=>{
+       const req=route.request(),headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type'};
+       if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+       assert.equal(req.headers().authorization,'Bearer '+proof);assert.ok(!req.url().includes(proof));const b=req.postDataJSON();assert.equal(b.edition,'everyday');
+       const json=(body,status=200)=>route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(body)});
+       if(!authorized)return json({},404);
+       if(req.url().endsWith('/read'))return json({edition:'everyday',version:'2027.1',instance_id:'11111111-1111-4111-8111-111111111111',revision:rev,payload});
+       if(req.url().endsWith('/included-stickers'))return json({items:Array.from({length:30},(_,i)=>({id:'planner-2027-everyday-'+String(i+1).padStart(2,'0'),title:'Included fixture '+(i+1)}))});
+       if(req.url().endsWith('/included-sticker-image'))return route.fulfill({status:200,headers,contentType:'image/png',body:png});
+       if(req.url().endsWith('/save')){assert.equal(b.expected_revision,rev);payload=b.payload;return json({status:'saved',revision:++rev})}
+       return json({},404);
+      });
+      await page.goto(url+'?included=1');if(await page.locator('#nbOpen').isVisible())await page.locator('#nbOpen').click();
+      await page.locator('#nbView-stickers').click();assert.equal(await page.locator('#stickerChoices img').count(),0);assert.equal(await page.locator('#stickerChoices .sticker-tile').count(),0);
+      await page.locator('#nbIncludedProof').fill(proof);await page.locator('#nbIncludedUnlock').click();await page.waitForFunction(()=>!document.getElementById('nbIncludedUnlock').disabled);assert.equal(await page.locator('#stickerChoices img').count(),0);
+      authorized=true;await page.locator('#nbIncludedProof').fill(proof);await page.locator('#nbIncludedUnlock').click();await page.locator('#stickerChoices img').first().waitFor();assert.equal(await page.locator('#stickerChoices img').count(),30);
+      await page.locator('#stickerChoices .sticker-tile > button').first().click();await page.waitForFunction(()=>document.getElementById('nbIncludedStatus').textContent.includes('saved')||document.getElementById('nbIncludedStatus').textContent.includes('guardados'));
+      assert.ok(payload);const pageId=Object.keys(payload.pages)[0];assert.equal(payload.pages[pageId].elements[0].assetId,'planner-2027-everyday-01');assert.ok(!JSON.stringify(payload).includes('blob:'));
+      assert.equal(await page.evaluate(p=>location.href.includes(p)||JSON.stringify(history.state).includes(p)||JSON.stringify(sessionStorage).includes(p)||JSON.stringify(localStorage).includes(p),proof),false);
+      await page.locator('#nbIncludedDisconnect').click();await page.locator('#nbIncludedProof').waitFor();assert.equal(await page.locator('#stickerChoices img').count(),0);assert.equal(await page.locator('#stickerBoard .placed-sticker').count(),0);
+     }
      assert.deepEqual(errors,[]);
      console.log(name+' '+width+' PASS');
     }finally{await context.close()}
