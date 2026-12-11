@@ -1,3 +1,4 @@
+import "./private-mixed-library.test.mjs";
 import "./private-quest-rewards.test.mjs";
 import "./private-game-asset.test.mjs";
 import "./private-planner-file.test.mjs";
