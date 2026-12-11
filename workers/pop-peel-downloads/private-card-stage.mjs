@@ -1,3 +1,4 @@
+import {freezeCardDecorations} from "./private-card-decor-snapshot.mjs";
 import {mediaData} from "./private-card-personalization.mjs";
 // Existing card draft quota and immutable media ledger; no public R2 URLs.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -84,6 +85,7 @@ export async function stageCardPersonalization(req,env,query){
   if(s.stickers?.length){const check=await query("select public.pp_card_stage_decor_allowed($1::jsonb) as allowed",[JSON.stringify(s.stickers.map(x=>x.id))]);if(check.rows?.length!==1||check.rows[0].allowed!==true)return response({error:"invalid_decorations"},422);}
   const r=await query("select public.pp_stage_card_personalization($1::uuid,$2::jsonb,$3::text,$4::integer,$5::text,$6::integer,$7::boolean) as ref",[data.card_key,JSON.stringify(s),audio?.mime??null,audio?.bytes.length??0,photo?.mime??null,photo?.bytes.length??0,cover]);
   const ref=r.rows?.[0]?.ref;if(r.rows?.length!==1||typeof ref!=="string"||!UUID.test(ref))throw Error("reservation_failed");
+  await freezeCardDecorations(env.ASSETS,query,data.card_key,ref,s.stickers);
   const photoSha=await store(env.ASSETS,ref,"photo",photo),audioSha=await store(env.ASSETS,ref,"audio",audio);
   const done=await query("select public.pp_finalize_card_personalization($1::uuid,$2::uuid,$3::text,$4::text) as ready",[data.card_key,ref,audioSha,photoSha]);
   if(done.rows?.length!==1||done.rows[0].ready!==true)throw Error("finalization_failed");
