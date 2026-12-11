@@ -1,0 +1,42 @@
+name: Pop & Peel certify immutable card decoration versions
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  certify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify and freeze approved decoration originals
+        env:
+          PP_NEON_PROBE_TOKEN: ${{ secrets.PP_NEON_PRODUCTION_PROBE_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const base='https://downloads.thelaunchera.com/internal/';
+          const secret=process.env.PP_NEON_PROBE_TOKEN;
+          if(!secret)throw Error('Production probe unavailable');
+          const headers={Authorization:'Bearer '+secret,'Cache-Control':'no-cache'};
+          const url=base+'card-decor-version-seed?offset=';
+          const get=offset=>fetch(base+'commercial-r2-readiness?scope=card-private-media&offset='+offset,{headers,redirect:'error',signal:AbortSignal.timeout(90000)});
+          const deny=await fetch(url+'0',{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000)});
+          assert.equal(deny.status,403);
+          let offset=0,total=null,decor=0,created=0,reused=0;
+          do{
+            const r=await get(offset),d=await r.json();
+            if(total===null)total=d.total;
+            assert.equal(r.status,200);assert.equal(d.total,total);assert.equal(d.offset,offset);assert.equal(d.verified,1);assert.equal(d.failed,0);assert.equal(d.results?.length,1);
+            if(d.results[0].kind==='decor'){
+              const a=await fetch(url+offset,{method:'POST',headers,redirect:'error',signal:AbortSignal.timeout(90000)}),b=await a.json();
+              assert.equal(a.status,200,'Decoration copy failed at audit offset '+offset);
+              assert.equal(b.offset,offset);assert.equal(b.total,total);assert.equal(b.scope,'card-decor-version');assert.equal(b.verified,1);
+              assert(['verified','reused'].includes(b.outcome));decor++;if(b.outcome==='verified')created++;else reused++;
+              const again=await fetch(url+offset,{method:'POST',headers,redirect:'error',signal:AbortSignal.timeout(90000)}),second=await again.json();
+              assert.equal(again.status,200);assert.equal(second.outcome,'reused');assert.equal(second.verified,1);
+            }
+            offset=d.next;
+          }while(offset!==null);
+          assert.equal(decor,10,'Approved decoration inventory changed');
+          console.log('Immutable private decoration versions certified: '+decor+'/10; created '+created+'; reused '+reused+'; repeat readback passed');
+          NODE
