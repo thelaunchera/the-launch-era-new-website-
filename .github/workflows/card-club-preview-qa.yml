@@ -126,7 +126,7 @@ jobs:
           const { cardArtwork } = await import('./supabase/functions/pop-peel-card-gift/card-art.mjs');
           const card = {id:'birthday',format:'digital',lang:'es',bg:'',to:'QA',from:'Pop & Peel',message:'Tarjeta de prueba',...cardArtwork('birthday','es')};
           try {
-            for (const [neonStatus,expectLegacy] of [[200,false],[404,true],[403,false]]) {
+            for (const [neonStatus,error,expectLegacy] of [[200,null,false],[404,'legacy_required',true],[404,'not_found',false],[403,'authorization_required',false],[403,'card_unavailable',false],[405,'method_not_allowed',false],[503,'delivery_unavailable',false]]) {
               const page = await browser.newPage({viewport:{width:390,height:844}});
               let neonReads=0, legacyReads=0;
               await page.route('**/*', async route => {
@@ -145,10 +145,10 @@ jobs:
                   legacyReads++;
                   assert.deepEqual(req.postDataJSON(),{action:'open',id:share,delivery:'signed-link'});
                 }
-                return route.fulfill({status:isNeon?neonStatus:200,headers,json:{card}});
+                return route.fulfill({status:isNeon?neonStatus:200,headers,json:isNeon&&error?{error}:{card}});
               });
               await page.goto(origin+'/pop-and-peel/cards/receive/?lang=es#'+share);
-              if(neonStatus===403){
+              if(neonStatus!==200&&!expectLegacy){
                 await page.getByText('No hemos podido abrir esta tarjeta.',{exact:false}).waitFor();
               }else{
                 await page.locator('#downloads button').filter({hasText:'Descargar PNG'}).waitFor({state:'attached'}).catch(async error=>{
