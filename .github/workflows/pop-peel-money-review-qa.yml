@@ -1,0 +1,34 @@
+name: Pop & Peel Money Review QA
+on:
+  pull_request:
+    paths:
+      - 'public/pop-and-peel/planners/engine/money-review/**'
+      - 'public/pop-and-peel/planners/engine/money.browser.test.mjs'
+      - 'public/pop-and-peel/planners/engine/core.mjs'
+      - '.github/workflows/pop-peel-money-review-qa.yml'
+  push:
+    branches:
+      - 'feat/pp-planner-money-2027'
+    paths:
+      - 'public/pop-and-peel/planners/engine/money-review/**'
+      - 'public/pop-and-peel/planners/engine/money.browser.test.mjs'
+      - '.github/workflows/pop-peel-money-review-qa.yml'
+permissions:
+  contents: read
+jobs:
+  money:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check public/pop-and-peel/planners/engine/money-review/money.mjs
+      - run: node scripts/qa-route-integrity.mjs --static
+      - name: Install isolated browser QA tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pp-money-qa" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/pp-money-qa/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Test Money review in Chromium and WebKit
+        run: PP_PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/pp-money-qa/package.json" node public/pop-and-peel/planners/engine/money.browser.test.mjs
