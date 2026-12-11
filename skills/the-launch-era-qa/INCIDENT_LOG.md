@@ -1,3 +1,6 @@
+## 2026-12-11 — Game physical integrity release gate (candidate, PR #1083)
+- Previous Worker candidate passed six GitHub workflows at 01fe3ae. Extended same PR with ten-file immutable production Neon inventory baseline, authenticated single-request R2 audit, isolated negative tests and existing release workflow gate. Actual physical readback and new CI pending. No R2 mutations, production SQL install, activation, or player changes.
+
 ## 2026-12-11 — Private game delivery migration candidate (PR #1083)
 - Four existing play pages still call legacy game-launch; Sticker Quest also depends on reward catalog and private sticker endpoints. Ten verified inventory records exist in both Neon branches; physical readback pending. Rehearsal SQL rollback tests passed four game entitlements and invalid/revoked/test/pending/legacy cases. Added gated existing Worker game asset handler and mocked regression suite; no production SQL install or feature activation, no browser cutover. Full premium enhancements, scenes, Sticker Quest rewards and authenticated player QA remain necessary before removing legacy calls.
 
