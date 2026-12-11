@@ -1,3 +1,4 @@
+import {stageCardPersonalization} from "./private-card-stage.mjs";
 import {readCardPersonalization} from "./private-card-personalization.mjs";
 // Pop & Peel commercial routes mounted on the existing pop-peel-downloads Worker.
 // All LIVE mutation and delivery paths are disabled unless the complete release gate is configured.
@@ -174,7 +175,7 @@ export async function handlePopPeelCommerce(request,env){
   const isCatalog=path.startsWith("/commerce/catalog/");
   const isCommerce=isCatalog||new Set(["/commerce/status","/commerce/card-prices","/commerce/planner-prices",
     "/commerce/game-prices","/commerce/discount-quote","/commerce/checkout","/commerce/free-checkout",
-    "/commerce/library","/commerce/asset","/commerce/card-original","/commerce/shared-card-original","/commerce/card-delivery","/commerce/card-preview"]).has(path);
+    "/commerce/library","/commerce/asset","/commerce/card-original","/commerce/shared-card-original","/commerce/card-delivery","/commerce/card-preview","/commerce/card-stage"]).has(path);
   if(!isCommerce)return null;
   const headers=cors(request);
   const origin=request.headers.get("Origin");
@@ -185,7 +186,7 @@ export async function handlePopPeelCommerce(request,env){
       return json({error:"cors_denied"},403,headers);
     return new Response(null,{status:204,headers});
   }
-  const post=path==="/commerce/checkout"||path==="/commerce/free-checkout"||path==="/commerce/discount-quote";
+  const post=path==="/commerce/checkout"||path==="/commerce/free-checkout"||path==="/commerce/discount-quote"||path==="/commerce/card-stage";
   if(request.method!==(post?"POST":"GET"))return json({error:"method_not_allowed"},405,headers);
   if(post&&!ORIGINS.has(origin))return json({error:"origin_denied"},403,headers);
   if(path==="/commerce/checkout"&&!liveCheckoutReady(env))return json({error:"checkout_unavailable"},503,headers);
@@ -206,6 +207,7 @@ export async function handlePopPeelCommerce(request,env){
       if(!Array.isArray(page))throw Error("Invalid catalog");
       return json(page,200,headers);
     }
+    if(path==="/commerce/card-stage")return await stageCardPersonalization(request,env,query);
     if(path==="/commerce/card-preview")return await publicCardClubPreview(url,env,query,headers);
     if(path==="/commerce/card-delivery")return await cardDelivery(request,env,query,headers,url);
     if(path==="/commerce/shared-card-original")return await sharedHistoricalCardAsset(request,env,query,headers);
