@@ -10,3 +10,6 @@ Private editor optionally accepts a caller-provided active sheet/cover surface. 
 
 ## Owner iPhone feedback — compact notebook candidate
 Video review: cover-first, single small tool strip, month tabs at tablet widths, separate calendar and writing sheets. Replace two persistent navigation rows with one icon toolbar and accessible popover including existing section controls, language/theme and month jump. Retain explicit review privacy notice. Everyday calendar uses lined cells and its existing tasks/notes on a separate sheet; no commerce changes. All four browser suites updated; physical iPhone/iPad QA pending.
+
+## 2026-12-11 — refinement after owner iPhone feedback
+Reopened the 69-second video: cover first, discreet notebook tools, light/dark paper and narrow tabs, with sticker and handwriting layers on the paper. Retain the existing cover collection and review privacy warning. Add moderate safe-area spacing, understated Open and Edit cover actions, a native cover editor modal bottom sheet on phones and side panel on tablets with Covers/Text/Style tabs, and relocate demo reset/print/status to the existing menu. Preserve current edits and existing commerce boundaries. Browser QA extended; physical iPhone/iPad validation still required. No Pinterest pin images imported.

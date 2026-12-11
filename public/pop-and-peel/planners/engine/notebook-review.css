@@ -99,3 +99,45 @@ html.nb-ready[data-notebook-edition=everyday] .writing textarea{min-height:200px
 @media(min-width:768px){html.nb-ready .book,html.nb-ready .layout{grid-template-columns:minmax(0,1fr) 44px;gap:0}html.nb-ready .nb-month-rail{display:flex;flex-direction:column;gap:2px;margin:0;padding:6px 0 0;align-self:start}html.nb-ready .nb-month-rail button{min-height:44px;font-size:11px;padding:2px;border-radius:0 5px 5px 0;border-left:0;background:var(--paper);color:var(--muted);text-align:center}html.nb-ready .nb-month-rail button[aria-current=date]{background:var(--button,var(--soft));color:var(--accent);border-color:var(--accent)}}
 @media(max-width:480px){html.nb-ready .datebar{width:100%}html.nb-ready .datebar input{flex:1}html.nb-ready .paper,html.nb-ready article{padding:8px}html.nb-ready .nb-toolbar{gap:0}html.nb-ready .nb-tabs{gap:0}}
 @media print{html.nb-ready .nb-menu,html.nb-ready .nb-month-rail{display:none!important}}
+
+/* Calm, padded notebook frame; 44px hit targets without large colored blocks. */
+html.nb-ready main{padding:calc(env(safe-area-inset-top,0px) + 12px) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+html.nb-ready .notice,html.nb-ready .review{margin:0 3px 9px;line-height:1.35;font-size:10px}
+html.nb-ready .nb-toolbar,html.nb-ready .nb-cover-actions{padding:0 0 6px;margin:0 0 8px;gap:2px;border-bottom:1px solid var(--line);align-items:center}
+html.nb-ready .nb-tabs{gap:1px;justify-content:space-evenly;flex:1}
+html.nb-ready button.nb-icon-button svg{width:19px;height:19px}
+html.nb-ready button.nb-icon-button[aria-pressed=true],html.nb-ready button.nb-icon-button[aria-expanded=true]{background:transparent;border-color:transparent;color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
+html.nb-ready #nbOpen{background:transparent;color:var(--ink)}
+html.nb-ready .nb-cover-actions{width:100%;justify-content:center;gap:4px}
+html.nb-ready .nb-cover-actions .nb-labeled-tool{display:flex;justify-content:center;gap:5px;width:auto;flex:0 0 auto;padding:0 9px;font-size:12px}
+html.nb-ready #nbEdit{border:1px solid var(--line);border-radius:22px}
+.nb-tool-label{white-space:nowrap}
+html.nb-ready .nb-cover-art{width:min(100%,calc((100svh - 112px - env(safe-area-inset-top,0px))*.75),850px);box-shadow:0 6px 20px var(--shadow);border-radius:5px}
+html.nb-ready .paper,html.nb-ready article{border-radius:5px}
+html.nb-ready .nb-menu{top:calc(env(safe-area-inset-top,0px) + 12px)}
+html.nb-ready .nb-menu-footer{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding-top:10px;margin-top:6px;border-top:1px solid var(--line)}
+html.nb-ready .nb-menu-footer #status{grid-column:1/-1;font-size:11px}
+html.nb-ready .nb-menu-footer button{font-size:12px;min-height:44px}
+html.nb-ready #inkBoard path{vector-effect:non-scaling-stroke}
+html.nb-ready dialog.nb-settings{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,540px);max-width:100%;max-height:min(72vh,650px);max-height:min(72dvh,650px);padding:10px 18px max(16px,env(safe-area-inset-bottom,0px));border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;background:var(--paper);color:var(--ink);box-shadow:0 -12px 50px #0003;overflow:hidden}
+html.nb-ready dialog.nb-settings[open]{display:flex;flex-direction:column;gap:12px}
+html.nb-ready dialog.nb-settings::backdrop{background:rgba(30,20,24,.25)}
+.nb-sheet-grip{height:4px;width:34px;flex:none;border-radius:8px;background:var(--line);margin:0 auto}
+.nb-sheet-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+.nb-sheet-intro h2{font:400 26px/1.12 Georgia,serif;margin:0;color:var(--ink)}
+.nb-sheet-subtitle{margin:4px 0 0;color:var(--muted);font-size:12px}
+html.nb-ready #nbEditDone{min-height:44px;padding:0 16px;background:transparent;border:1px solid var(--line);border-radius:24px;color:var(--ink);font-size:13px}
+.nb-edit-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:none;border-bottom:1px solid var(--line);gap:6px}
+html.nb-ready .nb-edit-tabs button{border:0;border-radius:0;background:none;color:var(--muted);font-size:13px;min-height:44px;padding:3px 4px}
+html.nb-ready .nb-edit-tabs button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -2px var(--accent);font-weight:650}
+.nb-sheet-content{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px 3px 8px}
+html.nb-ready .nb-sheet-content .nb-cover-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;max-height:none;overflow:visible;padding:3px}
+html.nb-ready .nb-sheet-content .nb-cover-grid button{border:1px solid var(--line);border-radius:6px;background:transparent;padding:3px}
+html.nb-ready .nb-sheet-content .nb-cover-grid img{border-radius:3px;aspect-ratio:3/4}
+html.nb-ready .nb-sheet-content .nb-cover-grid button[aria-pressed=true]{outline:1px solid var(--accent);outline-offset:2px;border-color:var(--accent)}
+html.nb-ready .nb-sheet-content .nb-fields{grid-template-columns:minmax(0,1fr);gap:13px;margin:0}
+html.nb-ready .nb-sheet-content .nb-fields label{font-size:12px;color:var(--muted);gap:5px}
+html.nb-ready .nb-sheet-content .nb-fields input,html.nb-ready .nb-sheet-content .nb-fields select{border-radius:8px;font-size:16px;min-height:46px;padding:9px 12px;color:var(--ink);background:var(--bg)}
+@media(min-width:768px){html.nb-ready main{padding-top:calc(env(safe-area-inset-top,0px) + 16px)}html.nb-ready dialog.nb-settings{inset:calc(env(safe-area-inset-top,0px) + 18px) 18px auto auto;margin:0;width:min(390px,42vw);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 36px);border:1px solid var(--line);border-radius:18px;padding:18px}html.nb-ready dialog.nb-settings .nb-sheet-grip{display:none}}
+@media(max-width:360px){html.nb-ready main{padding-inline:8px}html.nb-ready .nb-cover-actions{gap:1px}html.nb-ready .nb-cover-actions .nb-labeled-tool{padding-inline:4px}html.nb-ready .nb-cover-actions #nbOpen .nb-tool-label{display:none}html.nb-ready .nb-toolbar,html.nb-ready .nb-tabs{gap:0}}
+@media print{html.nb-ready dialog.nb-settings{display:none!important}html.nb-ready main{padding:0}}
