@@ -1,3 +1,4 @@
+import {handleApprovedPlannerIngest} from "./planner-2027-ingest.mjs";
 import {handlePrivatePlannerFile} from "./private-planner-file.mjs";
 import {handlePrivateGameAsset} from "./private-game-asset.mjs";
 import {handlePrivateQuestRewards} from "./private-quest-rewards.mjs";
@@ -547,6 +548,7 @@ export default {async scheduled(event,env,ctx){
  const cardReplacement=await handleStudioCardReplacement(request,env);if(cardReplacement)return cardReplacement;
  const cardPublish=await handleStudioCardPublish(request,env);if(cardPublish)return cardPublish;
  const cardDraftUpload=await handleStudioCardDraftUpload(request,env);if(cardDraftUpload)return cardDraftUpload;
+ const plannerIngest=await handleApprovedPlannerIngest(request,env);if(plannerIngest)return plannerIngest;
  const studioUpload=await handleStudioStickerUpload(request,env);if(studioUpload)return studioUpload;
  const studioOriginal=await handleStudioPrivateOriginal(request,env);if(studioOriginal)return studioOriginal;
  const studioLibrary=await handleStudioLibrary(request,env);if(studioLibrary)return studioLibrary;
