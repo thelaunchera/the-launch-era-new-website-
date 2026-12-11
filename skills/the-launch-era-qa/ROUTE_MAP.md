@@ -1,3 +1,6 @@
+## 2026-12-11 — Physical private game audit (candidate, PR #1083)
+- Existing authenticated production probe `GET /internal/commercial-r2-readiness?scope=game-files&offset=0` checks all ten fixed Neon inventory receipts in one bounded read-only request. Four HTML and six WebP files, HEAD/GET ETag, MIME, byte count, format and SHA-256. Only indexes and statuses returned, no HTML or keys. Production release workflow requires ten verified results; game player route remains disabled.
+
 ## 2026-12-11 — Private buyer game asset route (candidate, PR #1083)
 - Existing Worker `GET /commerce/game-asset?slug=<owned-game>&file=<allowlisted-filename>` accepts bearer purchase credentials only from official website origins. Production-only `PP_GAME_ASSET_DELIVERY_ENABLED` defaults off; Preview cannot read R2. Neon `pp_private_game_asset` checks exact paid order and verified asset receipt; Worker checks key, MIME, length, ETag, SHA-256 and HTML/WebP format. HTML is returned as JSON, never executable directly on download origin. Legacy classification is explicit, no fallback on denial. Existing play pages and tickets unchanged pending player/scene/premium/reward migration.
 
