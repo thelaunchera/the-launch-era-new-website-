@@ -3,6 +3,8 @@
 export const PATH='/internal/planner-2027-approved-ingest';
 export const ROOT='fcb199fba6b9e1aea56b9d673e8c4970c73fdf2e8a98f9d311aaf4d9caae09d3';
 export const AUD='pop-peel-planner-2027-exact-import';
+// Fingerprint of the configured subject observed in the private GitHub run 48830463527.
+export const SUBJECT_SHA='180846515a56860813bbb6e7c0981ec8cc73a92f09c74382a6a7df8354829199';
 export const DEADLINE=Date.parse('2026-12-12T00:00:00Z');
 const REPO='thelaunchera/business-infrastructure-backup';
 const REF='refs/heads/pp-planner-2027-private-original-transfer';
@@ -12,11 +14,11 @@ const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).joi
 const fromHex=s=>Uint8Array.from(s.match(/../g),x=>parseInt(x,16));
 const sha=async b=>new Uint8Array(await crypto.subtle.digest('SHA-256',b));
 const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(s.length/4)*4,'=')),c=>c.charCodeAt(0));
-export async function verifyImportIdentity(token,{fetcher=fetch,now=Date.now()}={}){
+export async function verifyImportIdentity(token,{fetcher=fetch,now=Date.now(),subjectSha=SUBJECT_SHA}={}){
  try{
   if(now>=DEADLINE||typeof token!=='string'||token.length>12000||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))return false;
   const [a,b,s]=token.split('.'),h=JSON.parse(dec.decode(b64(a))),c=JSON.parse(dec.decode(b64(b))),t=Math.floor(now/1000);
-  if(h.alg!=='RS256'||typeof h.kid!=='string'||h.kid.length>200||c.iss!=='https://token.actions.githubusercontent.com'||c.aud!==AUD||c.repository!==REPO||String(c.repository_id)!=='1487047276'||String(c.repository_owner_id)!=='307695564'||c.repository_visibility!=='private'||c.ref!==REF||c.ref_type!=='branch'||c.workflow_ref!==WORKFLOW||c.event_name!=='push'||c.sub!=='repo:'+REPO+':ref:'+REF||![c.exp,c.iat,c.nbf].every(Number.isSafeInteger)||c.exp<=t||c.iat>t+30||c.nbf>t+30||c.exp-c.iat>600||c.iat<t-600)return false;
+  if(h.alg!=='RS256'||typeof h.kid!=='string'||h.kid.length>200||c.iss!=='https://token.actions.githubusercontent.com'||c.aud!==AUD||c.repository!==REPO||String(c.repository_id)!=='1487047276'||String(c.repository_owner_id)!=='307695564'||c.repository_visibility!=='private'||c.ref!==REF||c.ref_type!=='branch'||c.workflow_ref!==WORKFLOW||c.event_name!=='push'||typeof c.sub!=='string'||c.sub.length<1||c.sub.length>1024||hex(await sha(enc.encode(c.sub)))!==subjectSha||![c.exp,c.iat,c.nbf].every(Number.isSafeInteger)||c.exp<=t||c.iat>t+30||c.nbf>t+30||c.exp-c.iat>600||c.iat<t-600)return false;
   const response=await fetcher('https://token.actions.githubusercontent.com/.well-known/jwks',{redirect:'error',headers:{Accept:'application/json'}});
   if(!response.ok)return false;
   const keys=(await response.json()).keys,k=Array.isArray(keys)&&keys.find(x=>x.kid===h.kid&&x.kty==='RSA'&&(!x.alg||x.alg==='RS256'));
