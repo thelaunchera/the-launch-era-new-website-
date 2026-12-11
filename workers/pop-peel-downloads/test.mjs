@@ -385,3 +385,30 @@ test("Natalia inventory uses production owner gate and rejects caller-supplied p
  assert.equal((await call("",{...env,PP_NEON_TARGET:"preproduction"})).status,503);assert.equal(reads,0);
  const res=await call();assert.equal(res.status,200);assert.equal((await res.json()).confirmed,0);assert.equal(reads,4);
 });
+
+
+test("Private Natalia playback authorizes full planner before reading exact verified MP3",async()=>{
+ const {handlePrivateNataliaPlayback}=await import("./studio-natalia-audio.mjs");
+ const {createHash}=await import("node:crypto");
+ const bytes=new Uint8Array([255,251,144,100,1,2,3,4]);
+ const digest=createHash("sha256").update(bytes).digest("hex"),key="planner-audio/natalia/softer-day-es.mp3";
+ const input={purchase_token:"A".repeat(43),edition:"everyday",lang:"es",track:"soft"};
+ const source={key,bytes:bytes.length,mime:"audio/mpeg",sha256:digest};let queries=0,reads=0,heads=0;
+ const e={PP_NEON_TARGET:"production",ASSETS:{head:async k=>{heads++;assert.equal(k,key);return {etag:"stable",size:bytes.length,httpMetadata:{contentType:"audio/mpeg"}};},get:async(k,o)=>{reads++;assert.equal(k,key);assert.deepEqual(o,{onlyIf:{etagMatches:"stable"}});return {etag:"stable",size:bytes.length,body:{},httpMetadata:{contentType:"audio/mpeg"},arrayBuffer:async()=>bytes.buffer};}}};
+ const options=data=>({queryFactory:()=>async(sql,args)=>{queries++;assert.match(sql,/pp_private_planner_natalia_audio/);assert.deepEqual(args,[input.purchase_token,input.edition,input.lang,input.track]);return {rows:[{data}]};}});
+ const request=(payload=input,origin="https://thelaunchera.com",suffix="",method="POST")=>new Request("https://downloads.thelaunchera.com/planner-audio"+suffix,{method,headers:{Origin:origin,"Content-Type":"application/json"},...(method==="POST"?{body:JSON.stringify(payload)}:{})});
+ assert.equal((await handlePrivateNataliaPlayback(request(),e,options(null))).status,404);
+ assert.equal((await handlePrivateNataliaPlayback(request({...input,track:"../soft"}),e,options(source))).status,404);
+ assert.equal((await handlePrivateNataliaPlayback(request(input,"https://other.example"),e,options(source))).status,404);
+ assert.equal((await handlePrivateNataliaPlayback(request(input,undefined,"?token=anything"),e,options(source))).status,404);
+ assert.equal((await handlePrivateNataliaPlayback(request(input,undefined,"","GET"),e,options(source))).status,405);
+ assert.equal((await handlePrivateNataliaPlayback(request(),{...e,PP_NEON_TARGET:"preproduction"},options(source))).status,503);
+ assert.equal(queries,1);assert.equal(heads,0);assert.equal(reads,0);
+ assert.equal((await handlePrivateNataliaPlayback(request(),e,options({...source,key:"other"}))).status,503);assert.equal(heads,0);
+ const good=await handlePrivateNataliaPlayback(request(),e,options(source));assert.equal(good.status,200);assert.equal(good.headers.get("content-type"),"audio/mpeg");assert.equal(good.headers.get("cache-control"),"private, no-store");assert.deepEqual(new Uint8Array(await good.arrayBuffer()),bytes);
+ assert.equal((await handlePrivateNataliaPlayback(request(),e,options({...source,sha256:"0".repeat(64)}))).status,503);
+ assert.equal(reads,2);
+ const preflight=new Request("https://downloads.thelaunchera.com/planner-audio",{method:"OPTIONS",headers:{Origin:"https://thelaunchera.com","Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"content-type"}});
+ assert.equal((await worker.fetch(preflight,e)).status,204);
+ assert.equal((await worker.fetch(request({...input,track:"invalid"}),e)).status,404);
+});
