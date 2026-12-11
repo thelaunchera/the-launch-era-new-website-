@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install --prefix workers/pop-peel-downloads --no-save --package-lock=false --ignore-scripts --no-audit --no-fund pngjs@7.0.0
-      - run: node --test workers/pop-peel-downloads/private-card-personalization.test.mjs workers/pop-peel-downloads/private-card-decor.test.mjs workers/pop-peel-downloads/private-card-stage.test.mjs workers/pop-peel-downloads/private-card-decor-snapshot.test.mjs
+      - run: node --test workers/pop-peel-downloads/private-card-personalization.test.mjs workers/pop-peel-downloads/private-card-decor.test.mjs workers/pop-peel-downloads/private-card-stage.test.mjs workers/pop-peel-downloads/private-card-decor-snapshot.test.mjs workers/pop-peel-downloads/private-card-stage-rate.test.mjs
       - run: node --check public/pop-and-peel/cards/extras-preview.js
       - run: node scripts/qa-route-integrity.mjs --static
       - run: |
