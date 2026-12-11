@@ -1,4 +1,5 @@
 import {createPopPeelNeonQuery} from './neon.mjs';
+import {handlePlannerMedia} from './planner-engine-media.mjs';
 const origins=new Set(['https://thelaunchera.com','https://www.thelaunchera.com']);
 const editions=new Set(['everyday','wellness','creative','money']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -18,7 +19,7 @@ async function boundedJSON(request){
 // Existing registered routes. All access is gated; automatic claim has a separate opt-in.
 export async function handlePlannerEngine(request,env,{queryFactory=createPopPeelNeonQuery}={}){
  const url=new URL(request.url),action=url.pathname==='/commerce/planner-engine/read'?'read':url.pathname==='/commerce/planner-engine/save'?'save':null;
- if(!action)return null;
+ if(!action)return handlePlannerMedia(request,env,{queryFactory});
  const headers=new Headers({'Cache-Control':'private, no-store','Vary':'Origin','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
  const json=(data,status=200)=>Response.json(data,{status,headers}),fail=(error,status)=>json({error},status);
  const origin=request.headers.get('Origin');
