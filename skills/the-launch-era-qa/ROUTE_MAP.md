@@ -1,3 +1,6 @@
+## 2026-12-11 — Existing private game player page bridge (candidate)
+- Four existing `/play/` pages accept a separate `#purchase=<43-char-token>` fragment (not yet emitted by buyer library). Clear fragment; preserve same-game refresh via parent history state. Modern flow exclusively uses #1090 Worker adapter; no denial/network fallback. Historical `#ticket=` retains original POST and Studio preview. Modern iframe sandbox permits scripts/downloads but not same origin; exact Quest V1/V2 progress and language keys copied to scoped in-memory storage and validated parent messages. Quest library return uses fixed first-party destination in parent only; credentials never enter iframe. Browser fixture QA in Chromium/WebKit pending. Game delivery flag stays off.
+
 ## 2026-12-11 — Private game player preparation (candidate)
 - Shared `public/play/shared/private-game-client.mjs` prepares all four owned game documents via authenticated Worker GET, preserving the existing premium Christmas presentation and preloading verified scenes and Quest reward PNGs as local data. No purchase token appears in HTML or asset URLs. Quest retains its original storage keys and requests return to library through a parent-frame event. Existing player pages, legacy tickets, game feature flag and library remain unchanged until safe frame integration and browser QA.
 
