@@ -47,9 +47,11 @@ async function getCard(v){
  const purchaseToken=token,cacheKey=purchaseToken+':'+v.key;
  if(cardCache.has(cacheKey))return cardCache.get(cacheKey);
  const opts={cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'};
- let response=await fetch(workerLibrary+'/card-delivery?'+new URLSearchParams({card_key:v.key}),{...opts,headers:{Authorization:'Bearer '+purchaseToken}});
- const legacy=!mixedLibraryMode&&([404,405].includes(response.status)||(response.status===403&&(await response.clone().json().catch(()=>null))?.error==='authorization_required'));
- if(legacy)response=await fetch(api,{...opts,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:purchaseToken,card_key:v.key,delivery:'signed-link'})});
+ // loadOrder already classified the credential. Never downgrade a modern order on a card error.
+ const legacy=!mixedLibraryMode;
+ const response=legacy
+   ?await fetch(api,{...opts,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:purchaseToken,card_key:v.key,delivery:'signed-link'})})
+   :await fetch(workerLibrary+'/card-delivery?'+new URLSearchParams({card_key:v.key}),{...opts,headers:{Authorization:'Bearer '+purchaseToken}});
  const d=await response.json();
  if(!response.ok||!d.card||d.card.key!==v.key||token!==purchaseToken)throw Error('Card unavailable');
  if(!legacy)d.card.share_id=d.share_id;
