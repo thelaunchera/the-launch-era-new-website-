@@ -56,6 +56,15 @@ PP_MIXED_LIBRARY_ENABLED = "true"
 PP_FREE_CHECKOUT_ENABLED = "true"
 # Private one-use owner-authorized card QA; empty grant table denies every coupon.
 PP_CARD_TEST_CHECKOUT_ENABLED = "true"
+# Owner-only free planner checkout; Neon coupon remains draft until production verification.
+PP_PLANNER_TEST_CHECKOUT_ENABLED = "true"
+# Version routing still requires an immutable order snapshot and a valid private entitlement.
+PP_PLANNER_RELEASE_ROUTING_ENABLED = "true"
+PP_PLANNER_ENGINE_ENABLED = "true"
+PP_PLANNER_INCLUDED_STICKERS_ENABLED = "true"
+PP_PLANNER_ENGINE_CLAIM_ENABLED = "true"
+PP_PLANNER_MEDIA_ENABLED = "true"
+
 
 # Preview bindings deliberately omit R2, production routes and cron.
 [previews]
