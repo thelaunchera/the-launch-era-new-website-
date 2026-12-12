@@ -4,6 +4,8 @@ import {createPrivatePlannerSession} from './private-planner-session.mjs';
 import {createPrivateNotebookFields} from './private-notebook-fields.mjs';
 import {mountIncludedStickerDrawer} from './included-sticker-drawer.mjs';
 import {mountGraphicsControls} from './review-editor.mjs';
+import {createPrivatePlannerMedia} from './private-planner-media-client.mjs';
+import {mountDrawing} from './everyday-review/drawing-tools.mjs';
 const proofPattern=/^[A-Za-z0-9_-]{43}$/;
 let opening=null,activeEdition=null;
 export function openPrivateNotebook(edition){
@@ -22,14 +24,14 @@ async function initialize(edition){
  function clearHistory(){const h={...history.state};delete h[contextKey];history.replaceState(h,'',location.pathname+location.search)}
  clearHistory();
  form.onsubmit=e=>{e.preventDefault();let v=input.value.trim();input.value='';if(!proofPattern.test(v)){try{const u=new URL(v);if(u.origin!==location.origin)throw Error();v=u.hash.match(/^#(?:purchase=)?([A-Za-z0-9_-]{43})$/)?.[1]||''}catch{v=''}}if(!proofPattern.test(v)){message.textContent='Use the private link from your order / Usa el enlace privado de tu pedido';return}history.replaceState({...history.state,[contextKey]:{edition,path:samePath,proof:v}},'',location.pathname+location.search);location.reload()};
- let session=null,drawer=null,resolveController;const controllerReady=new Promise(r=>{resolveController=r});
- function fail(){clearHistory();drawer?.close();session?.close();proof='';main.hidden=true;main.inert=true;main.style.display='none';gate.hidden=false;message.textContent='We could not open your planner. Use your private order link or try again. / No pudimos abrir tu agenda. Usa tu enlace privado o inténtalo nuevamente.';form.hidden=false}
+ let session=null,drawer=null,media=null,drawing=null,resolveController;const controllerReady=new Promise(r=>{resolveController=r});
+ function fail(){clearHistory();drawer?.close();media?.close();session?.close();proof='';main.hidden=true;main.inert=true;main.style.display='none';gate.hidden=false;message.textContent='We could not open your planner. Use your private order link or try again. / No pudimos abrir tu agenda. Usa tu enlace privado o inténtalo nuevamente.';form.hidden=false}
  if(!proofPattern.test(proof)){fail();return null}
  const listeners=new Set();let lastStatus={status:'loading',dirty:false};
- function statusText(){const s=lastStatus.status,es=document.documentElement.lang==='es';const texts={ready:['Private planner ready','Agenda privada lista'],saved:['Saved','Guardado'],pending:['Saving…','Guardando…'],saving:['Saving…','Guardando…'],error:['Changes not confirmed. Keep this page open.','Cambios sin confirmar. Mantén esta página abierta.'],conflict:['Another session changed this planner. Keep this page open.','Otra sesión modificó esta agenda. Mantén esta página abierta.']};const n=document.getElementById('status');if(n)n.textContent=(texts[s]||texts.ready)[es?1:0]}
+ function statusText(){const ms=media?.summary(),s=ms?.status==='conflict'||ms?.status==='error'?ms.status:ms?.dirty?ms.status:lastStatus.status,es=document.documentElement.lang==='es';const texts={ready:['Private planner ready','Agenda privada lista'],saved:['Saved','Guardado'],pending:['Saving…','Guardando…'],saving:['Saving…','Guardando…'],error:['Changes not confirmed. Keep this page open.','Cambios sin confirmar. Mantén esta página abierta.'],conflict:['Another session changed this planner. Keep this page open.','Otra sesión modificó esta agenda. Mantén esta página abierta.']};const n=document.getElementById('status');if(n)n.textContent=(texts[s]||texts.ready)[es?1:0]}
  try{
   session=createPrivatePlannerSession({edition,plannerToken:proof,onStatus:s=>{lastStatus=s;statusText()},onChange:s=>{for(const fn of listeners)fn(s)}});
-  await session.open();
+  await session.open();media=createPrivatePlannerMedia({edition,plannerToken:proof,onStatus:statusText});
   const fields=createPrivateNotebookFields({edition,getState:session.getState,apply:session.apply,applyBatch:session.applyBatch});
   // Validate restored cover before rendering anything.
   fields.getCover();
@@ -64,13 +66,14 @@ async function initialize(edition){
     if(!E.validPage(id))throw Error('Invalid planner page');return id;
    };
    drawer=mountIncludedStickerDrawer({edition,plannerToken:proof,getState:session.getState,getPage:page,apply:cmd=>cmd.page===page()&&apply(cmd),translate});
-   document.addEventListener('pp:review-graphics-context',()=>drawer.render());
-   return {render:()=>drawer.render(),reset:()=>{}};
+   drawing=mountDrawing({getPage:page,translate,edition,storage:media});
+   const render=()=>{drawer.render();drawing.render()};document.addEventListener('pp:review-graphics-context',render);
+   return {render,reset:()=>{}};
   }
-  async function show(){await controllerReady;if(!drawer||!await drawer.ready){fail();return false}history.replaceState({...history.state,[contextKey]:{edition,path:samePath,proof}},'',location.pathname+location.search);proof='';gate.remove();main.hidden=false;main.inert=false;main.style.removeProperty('display');status();return true}
-  window.addEventListener('beforeunload',e=>{if(session.getStatus().dirty){e.preventDefault();e.returnValue=''}});
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void session.flush()});
-  window.addEventListener('pagehide',e=>{if(!e.persisted){drawer?.close();session.close();proof=''}});
+  async function show(){await controllerReady;if(!drawer||!await drawer.ready||!drawing||!await drawing.ready()){fail();return false}history.replaceState({...history.state,[contextKey]:{edition,path:samePath,proof}},'',location.pathname+location.search);proof='';gate.remove();main.hidden=false;main.inert=false;main.style.removeProperty('display');status();return true}
+  window.addEventListener('beforeunload',e=>{if(session.getStatus().dirty||media.summary().dirty){e.preventDefault();e.returnValue=''}});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){void session.flush();void media.flushAll()}});
+  window.addEventListener('pagehide',e=>{if(!e.persisted){drawer?.close();media.close();session.close();proof=''}});
   return Object.freeze({getState:session.getState,apply:session.apply,commitField,fields,subscribe:fn=>listeners.add(fn),status,mountGraphics,controllerReady:()=>resolveController(),show,waitController:()=>controllerReady});
  }catch{fail();return null}
 }
