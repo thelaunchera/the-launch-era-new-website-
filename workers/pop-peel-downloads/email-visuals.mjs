@@ -80,10 +80,11 @@ export async function handleEmailVisuals(request,env,{authorize=authenticatedAdm
   if(!await authorize(request,undefined,env,queryFactory))return reply({error:"forbidden"},403);
   const q=queryFactory(env);
   if(parts.length===3&&request.method==="GET"){
-   const items=await Promise.all(emailTemplateIds.map(async id=>{
-    const cfg=asObject(row(await q("select public.pp_email_visuals_get($1::text) as data",[id]),"data"));
+   const all=asObject(row(await q("select public.pp_email_visuals_list() as data"),"data"));
+   const items=emailTemplateIds.map(id=>{
+    const cfg=asObject(all[id]);
     return {id,...Object.fromEntries([...roles].map(role=>[role,hash.test(cfg[role]||"")?root+"/email-visuals/file/"+cfg[role]+".png":emailVisualUrl(id,role,"20261212")]))};
-   }));return reply({items});
+   });return reply({items});
   }
   if(parts.length!==5||!ids.has(parts[3])||!roles.has(parts[4])||request.method!=="POST")return reply({error:"invalid_request"},400);
   const template=parts[3],role=parts[4];let d=null;
