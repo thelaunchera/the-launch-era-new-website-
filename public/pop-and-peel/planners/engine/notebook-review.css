@@ -205,3 +205,24 @@ html.nb-ready .nb-included-access label{font-size:12px;color:var(--muted)}
 html.nb-ready .nb-included-access input{min-width:0;min-height:44px;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:6px 10px}
 html.nb-ready .nb-included-access button{min-height:44px;font-size:12px}
 html.nb-ready .nb-included-access p{margin:0;font-size:11px;line-height:1.4}
+
+
+/* Compact notebook controls — keep the canvas clear on touch devices. */
+html.nb-ready .nb-toolbar{gap:6px;padding:5px 4px 9px;border-bottom:1px solid var(--line);align-items:center}
+html.nb-ready .nb-toolbar button{flex-shrink:0;min-width:44px;min-height:44px;border:0;background:transparent;border-radius:12px}
+html.nb-ready .nb-toolbar button[aria-pressed=true],html.nb-ready .nb-toolbar button[aria-expanded=true]{background:color-mix(in srgb,var(--accent,#91475a) 10%,transparent);color:var(--accent,#91475a)}
+html.nb-ready .nb-tabs{gap:3px;justify-content:flex-end;min-width:0}
+html.nb-ready .nb-ink-toolbar:not([hidden]){display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px 0;position:relative;z-index:8}
+html.nb-ready .nb-ink-toolbar>.ink-controls{display:inline-flex;flex-wrap:wrap;margin:0}
+html.nb-ready .nb-ink-toolbar #inkTools{gap:3px}
+html.nb-ready .nb-ink-toolbar #inkStatus{flex-basis:100%}
+html.nb-ready .nb-tool-popover{position:relative;flex:0 0 auto}
+html.nb-ready .nb-tool-popover summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:44px;padding:5px 12px;border:1px solid var(--line);border-radius:12px;font-size:12px;font-weight:600}
+html.nb-ready .nb-tool-popover summary::-webkit-details-marker{display:none}
+html.nb-ready .nb-tool-popover[open] summary{border-color:var(--accent,#91475a)}
+html.nb-ready .nb-tool-panel{position:absolute;top:calc(100% + 5px);left:0;z-index:30;width:min(245px,calc(100vw - 32px));padding:10px;background:var(--paper,#fffaf5);color:var(--ink,#302b2d);border:1px solid var(--line,#dfd4d7);border-radius:14px;box-shadow:0 5px 22px #30272e20}
+html.nb-ready .nb-tool-popover:not([open]) .nb-tool-panel{display:none}
+html.nb-ready .nb-tool-panel .ink-controls{display:flex;flex-wrap:wrap;gap:6px}
+html.nb-ready .nb-tool-panel .ink-photo{display:grid;width:100%;gap:8px}
+html.nb-ready .nb-tool-panel input[type=file]{max-width:100%;font-size:16px}
+@media(max-width:480px){html.nb-ready .nb-toolbar{gap:2px;padding-inline:0}html.nb-ready .nb-tabs{gap:1px}html.nb-ready .nb-tool-panel{position:fixed;top:auto;bottom:max(12px,env(safe-area-inset-bottom));left:12px;right:12px;width:auto;max-width:420px;margin:auto;z-index:100}html.nb-ready .nb-ink-toolbar #inkTools{flex-basis:100%}}
