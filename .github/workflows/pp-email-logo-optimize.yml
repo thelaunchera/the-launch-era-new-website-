@@ -12,15 +12,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: Resize original logo without changing design
         run: |
-          python -m pip install Pillow==11.3.0
+          python -m pip install Pillow==11.3.0 CairoSVG==2.8.2
           python - <<'PY'
+          import cairosvg
           from PIL import Image
           from pathlib import Path
           p=Path('public/pop-and-peel/assets')
-          with Image.open(p/'checkout-logo.png') as original:
+          cairosvg.svg2png(url=str(p/'logo.svg'),write_to=str(p/'checkout-logo-email.png'),output_width=450,output_height=156)
+          with Image.open(p/'checkout-logo-email.png') as original:
+              original.load()
               im=original.convert('RGBA')
-              im.thumbnail((450,150),Image.Resampling.LANCZOS)
-              im.save(p/'checkout-logo-email.png',optimize=True)
+          im.save(p/'checkout-logo-email.png',optimize=True)
+          assert im.getchannel('A').getextrema()[0] == 0
           out=p/'checkout-logo-email.png'
           assert out.stat().st_size < 120000
           print('Optimized PNG:', im.size, out.stat().st_size, 'bytes')
