@@ -3,7 +3,7 @@ import {emailVisuals} from "./email-visuals.mjs";
 const origin="https://thelaunchera.com",site=origin+"/pop-and-peel/",endpoint="https://downloads.thelaunchera.com/marketing/unsubscribe",landing=site+"email/";
 const days={day1:1,day3:3,day6:6,day10:10},promoDays={promo14:14,promo18:18,promo23:23,promo30:30};
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]||c));
-const obj=x=>typeof x==="string"?JSON.parse(x):x;
+const obj=x=>{if(typeof x!=="string")return x;try{return JSON.parse(x)}catch{return x}};
 const read=async(q,sql,p=[])=>obj((await q(sql,p)).rows?.[0]?.data);
 const setting=(q,k)=>read(q,"select public.pp_marketing_setting($1::text) as data",[k]);
 const readiness=q=>read(q,"select public.pp_marketing_ready() as data");
