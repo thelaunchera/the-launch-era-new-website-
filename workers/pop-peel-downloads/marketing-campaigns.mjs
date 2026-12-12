@@ -40,13 +40,13 @@ export async function renderMarketing(query,j,{http=fetch}={}){
  return {from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[s.email],subject:template.subject,html,text:body+"\n"+label+": "+link+"\n"+footer+": "+optout+"\nPop & Peel Studio · "+address,reply_to:"hello@thelaunchera.com",headers:{"List-Unsubscribe":"<"+endpoint+"?token="+encodeURIComponent(unsubToken)+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}};
 }
 export async function runMarketingCampaigns(env,{queryFactory=createPopPeelNeonQuery,send=fetch,http=fetch}={}){
- if(env.PP_NEON_TARGET!=="production"||!/^re_/.test(env.RESEND_API_KEY||""))return {enabled:false};
+ if(env.PP_NEON_TARGET!=="production"||env.PP_MARKETING_CAMPAIGNS_ENABLED!=="true"||!/^re_/.test(env.RESEND_API_KEY||""))return {enabled:false};
  const q=queryFactory(env),state=await readiness(q);if(!ready(state))return {enabled:false};
  await q("select public.pp_marketing_reconcile()");
  const result={enabled:true,sent:0,skipped:0,review:0};
  const drop=await setting(q,"pop_peel_sticker_drop_campaign");
  const dropReady=drop?.status==="active"&&drop.send_enabled===true&&await verifyLegacyArt(drop.image_url,http);
- if(dropReady)await q("select public.pp_prepare_sticker_drop()");
+ if(dropReady)await q("select public.pp_marketing_prepare_drop()");
  for(const [kind,limit] of [["sequence",10],["drop",5]]){
   if(kind==="drop"&&!dropReady)continue;
   for(let i=0;i<limit;i++){
