@@ -1,11 +1,12 @@
-// Non-mutating live checks: the new routes must be connected but disabled.
+// Non-mutating live checks: active routes require authorization; unpublished routes stay disabled.
+const active=new Set(['read','save','included-stickers','included-sticker-image']);
 const origin='https://thelaunchera.com',base='https://downloads.thelaunchera.com/commerce/planner-engine/';
 const names=['read','save','included-stickers','included-sticker-image','my-stickers','sticker-image'];
 let checked=0,failed=0;
 for(const name of names){
  for(const spec of [
   {label:'preflight',method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,content-type'},status:204,cors:origin},
-  {label:'disabled',method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},status:503,error:'unavailable',cors:origin},
+  {label:active.has(name)?'anonymous-denied':'disabled',method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},status:active.has(name)?401:503,error:active.has(name)?'authorization_required':'unavailable',cors:origin},
   {label:'foreign-origin',method:'POST',headers:{Origin:'https://untrusted.example','Content-Type':'application/json'},status:404,error:'not_found',cors:null}
  ]){
   checked++;
@@ -18,5 +19,5 @@ for(const name of names){
   }catch{console.log(name+' '+spec.label+' transport FAIL');failed++}
  }
 }
-console.log('Dormant planner route checks: '+(checked-failed)+'/'+checked);
+console.log('Private planner route checks: '+(checked-failed)+'/'+checked);
 if(failed)process.exitCode=1;
