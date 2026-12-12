@@ -51,3 +51,19 @@ test("one-click unsubscribe requires POST, exact form and valid signature shape;
  const r=await handleMarketingUnsubscribe(new Request(base+"?token="+token,{method:"POST",body:"List-Unsubscribe=One-Click"}),env,f.deps);
  assert.equal(r.status,200);assert.deepEqual(await r.json(),{ok:true});
 });
+
+test("legacy server mirror works during dormant cutover and requires exact server credential",async()=>{
+ const base="https://downloads.thelaunchera.com/marketing/unsubscribe?token="+token,bridge="b".repeat(72);
+ let calls=0;
+ const query=async(sql,p)=>{calls++;assert.match(sql,/pp_marketing_legacy_optout/);assert.deepEqual(p,[token,bridge]);return {rows:[{state:"mirrored"}]}};
+ const req=(value,body="List-Unsubscribe=One-Click")=>new Request(base,{method:"POST",headers:{"X-Pop-Peel-Worker":value},body});
+ const r=await handleMarketingUnsubscribe(req(bridge),env,{queryFactory:()=>query});
+ assert.equal(r.status,200);assert.deepEqual(await r.json(),{ok:true,state:"mirrored"});
+ assert.equal((await handleMarketingUnsubscribe(req("bad"),env,{queryFactory:()=>query})).status,403);
+ assert.equal((await handleMarketingUnsubscribe(req(bridge,"bad"),env,{queryFactory:()=>query})).status,400);
+ assert.equal(calls,1);
+ const denied=await handleMarketingUnsubscribe(req(bridge),env,{queryFactory:()=>async()=>({rows:[{state:"denied"}]})});
+ assert.equal(denied.status,403);
+ const missing=await handleMarketingUnsubscribe(req(bridge),env,{queryFactory:()=>async()=>({rows:[{state:"legacy_only"}]})});
+ assert.equal(missing.status,200);assert.equal((await missing.json()).state,"legacy_only");
+});

@@ -2217,3 +2217,6 @@ The four full planner entry pages load the versioned planner-access.js. For buye
 ## 2026-12-12 — Starter pack consent migration candidate
 - Existing Worker GET /freebies/starter-pack/status validates five exact R2 originals and reports cutover gate; POST /freebies/starter-pack preserves optional consent and issues 10-minute signed URLs via existing /download. No new storage or service. Existing access token compatibility uses the matching Neon signing key and only verified starter subscriber scope.
 - Keep legacy browser writers unchanged until final single-writer cutover. Existing unsubscribed users retain verified downloads without re-enrolling. Old confirmation links and one-click unsubscribe compatibility must be verified before legacy scheduler retirement.
+
+## 2026-12-12 — Legacy unsubscribe mirror (candidate)
+Existing Supabase pop-peel-email URL remains compatible. Local unsubscribe occurs before authenticated POST to existing Worker /marketing/unsubscribe, using existing server-only scheduler credential and existing signed token. Neon mirrors opt-out even with campaigns disabled. Legacy-only records remain opted out locally and must be reconciled at cutover. No new infrastructure. Deploy Worker first, then legacy function; do not retire crons before all writers are reconciled.

@@ -83,7 +83,14 @@ export async function handleMarketingUnsubscribe(request,env,{queryFactory=creat
   if(token){if(new URLSearchParams(raw).get("List-Unsubscribe")!=="One-Click")return out({error:"invalid"},400)}
   else {if(request.headers.get("Origin")!==origin)return out({error:"forbidden"},403);token=JSON.parse(raw).token}
   if(typeof token!=="string"||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.[A-Za-z0-9_-]{43}$/.test(token))return out({error:"invalid"},400);
-  const q=queryFactory(env);if(!ready(await readiness(q)))return out({error:"unavailable"},503);
+  const q=queryFactory(env);
+  const bridge=request.headers.get("X-Pop-Peel-Worker");
+  if(bridge!==null){
+   if(bridge.length!==72||!u.searchParams.has("token"))return out({error:"forbidden"},403);
+   const status=(await q("select public.pp_marketing_legacy_optout($1::text,$2::text) as state",[token,bridge])).rows?.[0]?.state;
+   return status==="mirrored"||status==="legacy_only"?out({ok:true,state:status}):out({error:"forbidden"},403);
+  }
+  if(!ready(await readiness(q)))return out({error:"unavailable"},503);
   const ok=(await q("select public.pp_marketing_unsubscribe($1::text) as ok",[token])).rows?.[0]?.ok===true;
   return ok?out({ok:true}):out({error:"invalid"},400);
  }catch{return out({error:"unavailable"},503)}

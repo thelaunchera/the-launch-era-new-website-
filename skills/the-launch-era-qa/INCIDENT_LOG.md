@@ -2519,3 +2519,6 @@ Owner reported photos fixed in center, shared decorations between sheets and ove
 ## 2026-12-12 — Starter pack migration readiness
 - PR #1156 production deployment and public email visual verification passed. Existing business mailing footer matched in three historical Resend receipts and was installed in Neon without printing or changing it.
 - Five starter originals match verified Neon R2 ledger. Rehearsal starter RPCs returned all five; rollback fixture verified optional consent, single welcome job, historical confirmation and refresh, and unsubscribe retains download without resubscription; zero fixture rows. Registration remains gated pending old writers and unsubscribe compatibility. No real email sent or cron disabled.
+
+## 2026-12-12 — Legacy one-click unsubscribe cutover
+Verified signing and scheduler credential equality by digest, without printing secrets. Added server-authorized mirror with invalid credential denial, idempotent repeat and queued-job cancellation. Rehearsal rollback passed, zero fixture rows; production SQL installed dormant. Current deployed legacy function v68 differs from repository by existing visual changes; preserve deployed source when applying isolated relay. No actual subscriber opt-out or email sent. Legacy edge activation and live proof pending Worker release.
