@@ -2193,3 +2193,8 @@ The four full planner entry pages load the versioned planner-access.js. For buye
 
 ## 2026-12-11 — Studio illustrated planner originals (candidate)
 - `/pop-peel-studio/` → Planners y juegos → Stickers ilustrados 2027 opens the existing `/pop-and-peel/planners/engine/illustrated-import/?embedded=1` admin panel before legacy secondary connection. Existing verified Neon session and admin-only Worker `/studio/api/v1/sticker-upload` remain mandatory for writes. Exact 127-PNG ZIP required, `commercial=false`. No buyer/shop publication or prior version changes. Live deployment and actual authorized transfer pending.
+
+## 2026-12-12 — Mini Planner email access and private Card Club test guard (candidate)
+- Both brands continue to use the same canonical https://thelaunchera.com/pop-and-peel/planners/mini/ landing. New access via POST https://downloads.thelaunchera.com/freebies/mini-planner: request, explicit confirmation of one-time email link, and persisted access validation (no repeated OTP). Existing local notes, media and backup keys preserved. Only official storefront Origins; no new service.
+- Private CARDTEST100 coupon remains owner-bound, one-use, single animated card. Paid /commerce/checkout explicitly refuses the private code; stale or unapplied card-test code never falls through to Stripe. Existing checkout, prices, and gift delivery unchanged.
+- Candidate SQL in docs/pop-peel/commerce-r2/20261212-mini-planner-email-access.sql. Rehearsal worker-role rollback test passed. CI, production migration/deploy and real authorized email/checkout proof pending.
