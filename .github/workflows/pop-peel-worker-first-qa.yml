@@ -17,6 +17,11 @@ jobs:
           node-version: '22'
       - run: npm install --ignore-scripts --no-audit --no-fund
         working-directory: workers/pop-peel-downloads
+      - name: Build optimized approved email images
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pp-email-visuals-venv"
+          "$RUNNER_TEMP/pp-email-visuals-venv/bin/pip" install --disable-pip-version-check --quiet Pillow==11.3.0
+          "$RUNNER_TEMP/pp-email-visuals-venv/bin/python" workers/pop-peel-downloads/build-email-visuals.py
       - run: node --test workers/pop-peel-downloads/test.mjs
       - run: node --test workers/pop-peel-downloads/neon.test.mjs
       - run: node --test workers/pop-peel-downloads/commerce-routes.test.mjs
