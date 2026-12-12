@@ -55,6 +55,14 @@ begin
  on conflict(subscriber_id,step) do nothing;
  get diagnostics n=row_count;return n;
 end $$;
+create or replace function public.pp_marketing_prepare_drop()
+returns uuid language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
+declare ready jsonb;
+begin
+ ready:=public.pp_marketing_ready();
+ if ready->'enabled' is distinct from 'true'::jsonb or ready->'signing_ready' is distinct from 'true'::jsonb or ready->'address_ready' is distinct from 'true'::jsonb then return null; end if;
+ return public.pp_prepare_sticker_drop();
+end $$;
 create or replace function public.pp_marketing_claim(p_kind text)
 returns jsonb language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
 declare j record; s record; welcome boolean; promo boolean; eligible boolean; why text; snapshot jsonb; cfg jsonb; ready jsonb;
@@ -111,7 +119,7 @@ begin
  if p_provider is not null and p_provider !~ '^[A-Za-z0-9_-]{8,128}$' then return false; end if;
  if p_reason not in ('provider_unconfirmed','not_authorized','template_unavailable','image_unavailable') and p_reason is not null then return false; end if;
  if p_kind='sequence' then
-  update public.shop_email_jobs set status=case when p_provider is not null then 'sent' else 'review' end,provider_id=p_provider,sent_at=case when p_provider is not null then now() else null end,reason=case when p_provider is not null then null else coalesce(p_reason,'provider_unconfirmed') end where id=p_id and status='sending' returning * into j;
+  update public.shop_email_jobs set status=case when p_provider is not null then 'sent' when p_reason='not_authorized' then 'queued' else 'review' end,provider_id=p_provider,sent_at=case when p_provider is not null then now() else null end,reason=case when p_provider is not null then null else coalesce(p_reason,'provider_unconfirmed') end where id=p_id and status='sending' returning * into j;
   ok:=found;
   if ok and p_provider is not null and j.step='confirm' then
    insert into public.shop_email_jobs(subscriber_id,step,due_at)
@@ -121,12 +129,12 @@ begin
   end if;
   return ok;
  elsif p_kind='drop' then
-  update public.pp_sticker_drop_deliveries set status=case when p_provider is not null then 'sent' else 'review' end,provider_id=p_provider,sent_at=case when p_provider is not null then now() else null end,reason=case when p_provider is not null then null else coalesce(p_reason,'provider_unconfirmed') end where id=p_id and status='sending';
+  update public.pp_sticker_drop_deliveries set status=case when p_provider is not null then 'sent' when p_reason='not_authorized' then 'queued' else 'review' end,provider_id=p_provider,sent_at=case when p_provider is not null then now() else null end,reason=case when p_provider is not null then null else coalesce(p_reason,'provider_unconfirmed') end where id=p_id and status='sending';
   return found;
  end if;
  return false;
 end $$;
 -- Only Worker role; never expose signer or the queue to browser users.
-revoke all on function public.pp_marketing_ready(),public.pp_marketing_setting(text),public.pp_marketing_token(uuid,text),public.pp_marketing_unsubscribe(text),public.pp_marketing_promo_active(),public.pp_marketing_reconcile(),public.pp_marketing_claim(text),public.pp_marketing_authorize(uuid,text),public.pp_marketing_finish(uuid,text,text,text) from public;
-grant execute on function public.pp_marketing_ready(),public.pp_marketing_setting(text),public.pp_marketing_token(uuid,text),public.pp_marketing_unsubscribe(text),public.pp_marketing_promo_active(),public.pp_marketing_reconcile(),public.pp_marketing_claim(text),public.pp_marketing_authorize(uuid,text),public.pp_marketing_finish(uuid,text,text,text) to pp_worker;
+revoke all on function public.pp_marketing_ready(),public.pp_marketing_setting(text),public.pp_marketing_token(uuid,text),public.pp_marketing_unsubscribe(text),public.pp_marketing_promo_active(),public.pp_marketing_reconcile(),public.pp_marketing_prepare_drop(),public.pp_marketing_claim(text),public.pp_marketing_authorize(uuid,text),public.pp_marketing_finish(uuid,text,text,text) from public;
+grant execute on function public.pp_marketing_ready(),public.pp_marketing_setting(text),public.pp_marketing_token(uuid,text),public.pp_marketing_unsubscribe(text),public.pp_marketing_promo_active(),public.pp_marketing_reconcile(),public.pp_marketing_prepare_drop(),public.pp_marketing_claim(text),public.pp_marketing_authorize(uuid,text),public.pp_marketing_finish(uuid,text,text,text) to pp_worker;
 commit;
