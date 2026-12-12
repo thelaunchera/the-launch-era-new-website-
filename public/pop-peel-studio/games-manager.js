@@ -31,12 +31,14 @@ window.ppGamesAdmin=async({sb,view,isCurrent,feedback=()=>{}})=>{
  const weddingVerifyButton=btn('Verify Wedding Bundle files',async()=>{
   weddingVerifyButton.disabled=true;weddingVerifyButton.textContent='Verifying private files…';weddingVerifyNotice.textContent='Comprobando PDFs, stickers y juego. No cierres esta pantalla.';
   try{
-   const sessionResult=await sb.auth.getSession(),session=sessionResult?.data?.session;
-   if(sessionResult?.error||!session?.access_token)throw Error('Tu sesión del Studio expiró. Vuelve a iniciar sesión.');
-   const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-wedding-bundle-admin',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'verify-and-copy'}),cache:'no-store'});
+   const worker='https://downloads.thelaunchera.com';
+   const session=await fetch(worker+'/studio/pricing-auth/get-session',{credentials:'include',cache:'no-store',redirect:'error'});
+   const token=session.headers.get('set-auth-jwt'),details=await session.json();
+   if(!session.ok||!token||details?.user?.emailVerified!==true||!details.session)throw Error('Tu sesión del Studio expiró. Vuelve a iniciar sesión.');
+   const response=await fetch(worker+'/studio/api/v1/wedding-bundle/verify',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}',credentials:'omit',cache:'no-store',redirect:'error'});
    const result=await response.json().catch(()=>({}));
    if(!response.ok||result.ok!==true)throw Error(result.error||('Verification failed (HTTP '+response.status+').'));
-   notify(weddingVerifyNotice,'VERIFIED · '+result.sticker_count+' stickers · '+result.planner_files.map(x=>x.edition+' '+x.pages+' pages').join(' · ')+' · Wedding Guest Quest in private R2. Sales remain OFF until the full test order passes.','ok');
+   notify(weddingVerifyNotice,'VERIFIED · '+result.sticker_count+' stickers · '+result.planner_files.map(x=>x.edition+' PDF verified').join(' · ')+' · Wedding Guest Quest verified. Sales unchanged pending the full test order.','ok');
    weddingVerifyButton.textContent='Wedding files verified';
   }catch(error){notify(weddingVerifyNotice,error.message||'Could not verify Wedding files.');weddingVerifyButton.disabled=false;weddingVerifyButton.textContent='Retry Wedding Bundle verification'}
  },true);
