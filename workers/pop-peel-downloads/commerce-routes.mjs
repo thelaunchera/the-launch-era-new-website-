@@ -244,7 +244,7 @@ export async function handlePopPeelCommerce(request,env){
       try{s=JSON.parse(raw);}catch{return json({error:"invalid_selection"},400,headers);}
       if(isPlannerTestAttempt(s?.promo_code)){
         if(!plannerTestReady(env))return json({error:"free_planner_unavailable"},503,headers);
-        if(!env.PP_CHECKOUT_RATE_LIMIT||!(await env.PP_CHECKOUT_RATE_LIMIT.limit({key:request.headers.get("CF-Connecting-IP")||"unknown"})).success)return json({error:"rate_limited"},429,headers);
+        if(await cardStageRate(request,query)!=="allowed")return json({error:"rate_limited"},429,headers);
         const result=await plannerTestRedeem(s,{query,send:order=>resendFreeOrder(env,order),finish:adapter.finish});
         return json(result.body,result.status,headers);
       }
@@ -318,7 +318,7 @@ export async function handlePopPeelCommerce(request,env){
       const selection=JSON.parse(raw);
       if(isPlannerTestAttempt(selection?.code)){
         if(!plannerTestReady(env))return json({valid:false},200,headers);
-        if(!env.PP_CHECKOUT_RATE_LIMIT||!(await env.PP_CHECKOUT_RATE_LIMIT.limit({key:request.headers.get("CF-Connecting-IP")||"unknown"})).success)return json({valid:false},200,headers);
+        if(await cardStageRate(request,query)!=="allowed")return json({valid:false},200,headers);
         return json(await plannerTestQuote(selection,query),200,headers);
       }
       if(isCardTestAttempt(selection?.code)){
