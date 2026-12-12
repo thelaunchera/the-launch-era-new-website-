@@ -1,3 +1,4 @@
+import {runCardGifts} from "./card-gift-delivery.mjs";
 import {handleMiniPlannerAccess} from "./mini-planner-access.mjs";
 import {handlePlannerEngine} from "./planner-engine.mjs";
 import {handlePlannerOwnedStickers} from "./planner-owned-stickers.mjs";
@@ -538,6 +539,7 @@ export async function cleanupIncoming(bucket, now=Date.now()){
 export default {async scheduled(event,env,ctx){
  if(event.cron==="*/2 * * * *"){
   ctx.waitUntil(runPurchaseFollowups(env).catch(()=>console.error("Pop & Peel purchase follow-up processing failed")));
+  ctx.waitUntil(runCardGifts(env).catch(()=>console.error("Pop & Peel card gift processing failed")));
   return;
  }
  if(env.PP_NEON_TARGET!=="preproduction")ctx.waitUntil(cleanupIncoming(env.ASSETS));
