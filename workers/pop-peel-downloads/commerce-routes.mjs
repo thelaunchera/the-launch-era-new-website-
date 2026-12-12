@@ -2,6 +2,7 @@ import {handleCardDecorVersionSeed} from "./private-card-decor-seed.mjs";
 import {stageCardPersonalization} from "./private-card-stage.mjs";
 import {cardStageRate} from "./private-card-stage-rate.mjs";
 import {isCardTestAttempt,cardTestQuote,cardTestRedeem} from "./private-card-test-checkout.mjs";
+import {isPlannerTestAttempt,plannerTestQuote,plannerTestRedeem} from "./private-planner-test-checkout.mjs";
 import {readCardPersonalization} from "./private-card-personalization.mjs";
 // Pop & Peel commercial routes mounted on the existing pop-peel-downloads Worker.
 // All LIVE mutation and delivery paths are disabled unless the complete release gate is configured.
@@ -51,6 +52,7 @@ export function cardPurchaseCapabilities(env,prices){
 }
 function freeCheckoutReady(env){return liveCheckoutReady(env)&&env?.PP_FREE_CHECKOUT_ENABLED==="true";}
 function cardTestReady(env){return freeCheckoutReady(env)&&mixedDeliveryReady(env)&&env.PP_CARD_TEST_CHECKOUT_ENABLED==="true"&&env.PP_CARD_STAGE_ENABLED==="true"&&env.PP_CARD_PERSONALIZATION_ENABLED==="true"&&env.PP_CARD_HISTORICAL_DELIVERY_ENABLED==="true";}
+function plannerTestReady(env){return freeCheckoutReady(env)&&mixedDeliveryReady(env)&&env.PP_PLANNER_TEST_CHECKOUT_ENABLED==="true";}
 function validatedQuery(env){
   if(!isProduction(env))throw Error("Cross-environment commerce disabled");
   return createPopPeelNeonQuery(env);
@@ -240,6 +242,12 @@ export async function handlePopPeelCommerce(request,env){
       if(raw.length>8192)return json({error:"request_too_large"},413,headers);
       let s;
       try{s=JSON.parse(raw);}catch{return json({error:"invalid_selection"},400,headers);}
+      if(isPlannerTestAttempt(s?.promo_code)){
+        if(!plannerTestReady(env))return json({error:"free_planner_unavailable"},503,headers);
+        if(!env.PP_CHECKOUT_RATE_LIMIT||!(await env.PP_CHECKOUT_RATE_LIMIT.limit({key:request.headers.get("CF-Connecting-IP")||"unknown"})).success)return json({error:"rate_limited"},429,headers);
+        const result=await plannerTestRedeem(s,{query,send:order=>resendFreeOrder(env,order),finish:adapter.finish});
+        return json(result.body,result.status,headers);
+      }
       if(isCardTestAttempt(s?.promo_code)){
         if(!cardTestReady(env))return json({error:"free_card_unavailable"},503,headers);
         const allowance=await cardStageRate(request,query);
@@ -284,6 +292,8 @@ export async function handlePopPeelCommerce(request,env){
         url:"https://thelaunchera.com/pop-and-peel/download/?lang="+locale+"#"+order.token},200,headers);
     }
     if(path==="/commerce/checkout"){
+      let promoGuard;try{promoGuard=await request.clone().json();}catch{return json({error:"invalid_selection"},400,headers);}
+      if(isPlannerTestAttempt(promoGuard?.promo_code))return json({error:"free_planner_checkout_required"},400,headers);
       if(!mixedDeliveryReady(env)){
         let requestSelection;
         try{requestSelection=await request.clone().json();}catch{return json({error:"invalid_selection"},400,headers);}
@@ -306,6 +316,11 @@ export async function handlePopPeelCommerce(request,env){
       const raw=await request.text();
       if(raw.length>8192)return json({error:"request_too_large"},413,headers);
       const selection=JSON.parse(raw);
+      if(isPlannerTestAttempt(selection?.code)){
+        if(!plannerTestReady(env))return json({valid:false},200,headers);
+        if(!env.PP_CHECKOUT_RATE_LIMIT||!(await env.PP_CHECKOUT_RATE_LIMIT.limit({key:request.headers.get("CF-Connecting-IP")||"unknown"})).success)return json({valid:false},200,headers);
+        return json(await plannerTestQuote(selection,query),200,headers);
+      }
       if(isCardTestAttempt(selection?.code)){
         if(!cardTestReady(env))return json({valid:false},200,headers);
         const allowance=await cardStageRate(request,query);
@@ -322,6 +337,7 @@ export async function handlePopPeelCommerce(request,env){
     if(path==="/commerce/status")return json({...(snapshot.status||{}),
       checkout_enabled:liveCheckoutReady(env)&&snapshot.status?.checkout_enabled===true,
       free_checkout_enabled:freeCheckoutReady(env)&&snapshot.status?.checkout_enabled===true,
+      free_planner_checkout_enabled:plannerTestReady(env)&&snapshot.status?.checkout_enabled===true,
       free_card_checkout_enabled:cardTestReady(env)&&snapshot.status?.checkout_enabled===true,
       catalog_enabled:catalogReady(env),card_historical_delivery_enabled:liveCheckoutReady(env)&&env.PP_CARD_HISTORICAL_DELIVERY_ENABLED==='true'},200,headers);
     const mapping={"/commerce/card-prices":"card_prices",
