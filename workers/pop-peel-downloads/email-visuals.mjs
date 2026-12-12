@@ -31,11 +31,13 @@ const coverDefaults={
  "creative-notion-en":"assets/pp-creative-freebie-notion-en.jpg","creative-notion-es":"assets/pp-creative-freebie-notion-es.jpg","creative-90s":"assets/pp-freebie-90s-cartoon-stickers.png",
  "mini-planner-en":"planners/engine/cover-previews/01-blush-lavender.webp","mini-planner-es":"planners/engine/cover-previews/01-blush-lavender.webp"
 };
-async function publicDefault(template,role,http){
+async function publicDefault(template,role,http,source){
  if(role==="logo")return {body:bytes(defaultLogo),type:"image/png"};
  if(!template.startsWith("card-gift-")){
   const path=coverDefaults[template]||"assets/pop-peel-hero.png";
-  try{const res=await http(storefront+path,{redirect:"error",signal:AbortSignal.timeout(4000)});const type=res.headers.get("Content-Type")?.split(";")[0];if(res.ok&&["image/png","image/jpeg","image/webp"].includes(type)){const body=await res.arrayBuffer();if(body.byteLength>0&&body.byteLength<=3*1024*1024)return {body,type}}}catch{}
+  // Preserve existing marketing/freebie artwork only on the two explicitly allowed public asset paths.
+  const sourceAllowed=typeof source==="string"&&(/^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png$/.test(source)||Object.values(coverDefaults).some(p=>source===storefront+p)||source===storefront+"assets/pop-peel-hero.png");
+  try{const res=await http(sourceAllowed?source:storefront+path,{redirect:"error",signal:AbortSignal.timeout(4000)});const type=res.headers.get("Content-Type")?.split(";")[0];if(res.ok&&["image/png","image/jpeg","image/webp"].includes(type)){const body=await res.arrayBuffer();if(body.byteLength>0&&body.byteLength<=3*1024*1024)return {body,type}}}catch{}
  }
  return {body:bytes(defaultGiftHero),type:"image/webp"};
 }
@@ -72,8 +74,8 @@ export async function handleEmailVisuals(request,env,{authorize=authenticatedAdm
   }
   if(parts[2]!=="admin"&&parts.length===4&&ids.has(parts[2])&&roles.has(parts[3])&&["GET","HEAD"].includes(request.method)){
    let d;try{const q=queryFactory(env);d=asObject(row(await q("select public.pp_email_visuals_get($1::text) as data",[parts[2]]),"data"))[parts[3]]}catch{}
-   const obj=await imageObject(env.ASSETS,d);if(obj)return imageResponse(request,obj.body,"image/png");
-   const def=await publicDefault(parts[2],parts[3],http);return imageResponse(request,def.body,def.type);
+   const obj=await imageObject(env.ASSETS,d).catch(()=>null);if(obj)return imageResponse(request,obj.body,"image/png");
+   const def=await publicDefault(parts[2],parts[3],http,u.searchParams.get("source"));return imageResponse(request,def.body,def.type);
   }
   if(parts[2]!=="admin"||!origins.has(origin))return reply({error:"not_found"},404);
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
