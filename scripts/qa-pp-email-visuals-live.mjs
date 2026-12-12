@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 // Read-only live email visual checks. No customer email, no asset mutation.
 import assert from "node:assert/strict";
 const root="https://downloads.thelaunchera.com/email-visuals/";
@@ -8,7 +9,7 @@ async function image(path){
   const r=await fetch(root+path+"?v=20261212",{headers:{Accept:"image/png,image/webp,image/jpeg"},redirect:"error",signal:AbortSignal.timeout(15000)});
   const type=r.headers.get("content-type")?.split(";")[0],body=Buffer.from(await r.arrayBuffer());
   console.log("Public image",path,"HTTP",r.status,"type",type,"bytes",body.length);
-  if(r.ok&&magic(type,body)&&body.length>33)return;
+  if(r.ok&&magic(type,body)&&body.length>33&&(!process.argv.includes("--require-generated")||type!=="image/webp")){console.log("Public image SHA-256",path,createHash("sha256").update(body).digest("hex"));return;}
   if(!r.ok&&body.length<512)console.log("Safe error code",body.toString().match(/"error"\s*:\s*"([a-z_]+)"/)?.[1]||"not_json");
   if(i<4)await sleep(3000);
  }

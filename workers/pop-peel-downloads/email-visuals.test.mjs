@@ -1,3 +1,4 @@
+import {generatedHeroes} from "./email-visual-generated.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {PNG} from "pngjs";
@@ -16,7 +17,7 @@ const make=(r,g,b)=>{const png=new PNG({width:2,height:2});for(let i=0;i<16;i+=4
 test("public image defaults are bundled real PNG/WebP bytes and not dependent on website",async()=>{
  const f=fixture(),logo=await handleEmailVisuals(req("/card-gift-es/logo"),f.env,f.deps),photo=await handleEmailVisuals(req("/card-gift-es/hero"),f.env,f.deps);
  assert.equal(logo.status,200);assert.equal(logo.headers.get("content-type"),"image/png");const a=PNG.sync.read(Buffer.from(await logo.arrayBuffer()));assert.ok(a.width>100&&a.height>30);
- assert.equal(photo.status,200);assert.equal(photo.headers.get("content-type"),"image/webp");assert.equal(Buffer.from(await photo.arrayBuffer()).subarray(8,12).toString(),"WEBP");
+ assert.equal(photo.status,200);const kind=photo.headers.get("content-type"),raw=Buffer.from(await photo.arrayBuffer());if(Object.keys(generatedHeroes).length){assert.equal(kind,"image/jpeg");assert.equal(raw.subarray(0,3).toString("hex"),"ffd8ff");}else{assert.equal(kind,"image/webp");assert.equal(raw.subarray(8,12).toString(),"WEBP");}
  assert.equal((await handleEmailVisuals(req("/card-gift-es/logo","HEAD"),f.env,f.deps)).status,200);
  assert.equal((await handleEmailVisuals(req("/../../originals/private.png"),f.env,f.deps)),null);
  assert.equal((await handleEmailVisuals(req("/file/"+"a".repeat(64)+".png"),f.env,f.deps)).status,404);
@@ -39,11 +40,23 @@ test("reject unauthenticated or off-brand edits, invalid PNG, preview and arbitr
  assert.equal((await handleEmailVisuals(req("/admin/card-gift-es/logo","POST",new Uint8Array(40),hdr),f.env,f.deps)).status,400);
  assert.equal((await handleEmailVisuals(req("/admin/self-love-gym/logo","POST",data,hdr),f.env,f.deps)).status,400);
  assert.equal((await handleEmailVisuals(req("/card-gift-es/logo"),{...f.env,PP_NEON_TARGET:"preproduction"},f.deps)).status,503);assert.equal(f.saves(),0);
- let called;await handleEmailVisuals(req("/creative-notion-es/hero?source=https://evil.invalid/private"),f.env,{...f.deps,http:async u=>{called=u;throw Error()}});assert.match(called,/^https:\/\/thelaunchera\.com\/pop-and-peel\//);
+ let called;await handleEmailVisuals(req("/creative-notion-es/hero?source=https://evil.invalid/private"),f.env,{...f.deps,http:async u=>{called=u;throw Error()}});assert.equal(called,undefined);
 });
 test("purchase keeps actual product and bonus images and private links unless owner changes product photo",async()=>{
  const f=fixture(),html='<html><body><img src="https://thelaunchera.com/pop-and-peel/assets/checkout-logo-email.png" alt="Pop &amp; Peel Studio"><h1>Thanks</h1><img src="https://example.invalid/paid.jpg" alt="Purchased design"><img src="https://example.invalid/bonus.jpg" alt="Bonus"><a href="https://thelaunchera.com/pop-and-peel/download/#PRIVATE">Open</a></body></html>';
  let out=await applyPurchaseVisuals(html,"es",f.query);assert.match(out,/email-visuals\/purchase-es\/logo/);assert.match(out,/paid\.jpg/);assert.match(out,/bonus\.jpg/);assert.match(out,/#PRIVATE/);
  f.settings.set("purchase-es",{hero:"a".repeat(64)});out=await applyPurchaseVisuals(html,"es",f.query);assert.doesNotMatch(out,/paid\.jpg/);assert.match(out,/file\/a{64}\.png/);assert.match(out,/bonus\.jpg/);
  const noPhoto=await applyPurchaseVisuals("<body><h1>Thanks</h1></body>","en",f.query);assert.match(noPhoto,/purchase-en\/hero/);
+});
+
+test("generated production defaults preserve every original product image, not a generic envelope",async()=>{
+ if(!Object.keys(generatedHeroes).length)return;
+ assert.equal(Object.keys(generatedHeroes).length,8);
+ assert.equal(new Set(Object.values(generatedHeroes)).size,8);
+ const f=fixture();
+ for(const [template,key] of [["creative-notion-es","creative-notion-es"],["creative-canva-en","creative-canva-en"],["mini-planner-es","mini-planner"],["purchase-en","general"],["card-gift-es","card-gift"]]){
+  const response=await handleEmailVisuals(req("/"+template+"/hero"),f.env,f.deps);
+  assert.equal(response.headers.get("content-type"),"image/jpeg");
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()),Buffer.from(generatedHeroes[key],"base64"));
+ }
 });
