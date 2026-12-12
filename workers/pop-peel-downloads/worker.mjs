@@ -1,3 +1,4 @@
+import {handleWeddingVerification} from "./studio-wedding-verification.mjs";
 import {handlePlannerEngine} from "./planner-engine.mjs";
 import {handlePlannerOwnedStickers} from "./planner-owned-stickers.mjs";
 import {handleApprovedPlannerIngest} from "./planner-2027-ingest.mjs";
@@ -546,6 +547,7 @@ export default {async scheduled(event,env,ctx){
  if(url.pathname==='/surprise/claim')return handleBusinessSurprise(request,env);
  const pricingAuth=await handleStudioPricingAuth(request,env);if(pricingAuth)return pricingAuth;
  const studioPricing=await handleStudioPricing(request,env);if(studioPricing)return studioPricing;
+ const weddingVerification=await handleWeddingVerification(request,env);if(weddingVerification)return weddingVerification;
  const studioCommerceAdmin=await handleStudioCommerceAdmin(request,env);if(studioCommerceAdmin)return studioCommerceAdmin;
  const cardReplacement=await handleStudioCardReplacement(request,env);if(cardReplacement)return cardReplacement;
  const cardPublish=await handleStudioCardPublish(request,env);if(cardPublish)return cardPublish;
