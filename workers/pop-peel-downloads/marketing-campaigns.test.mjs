@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {renderMarketing,runMarketingCampaigns,handleMarketingUnsubscribe} from "./marketing-campaigns.mjs";
+const id="12345678-1234-4234-8234-123456789abc",token=id+"."+"a".repeat(43);
+const env={PP_NEON_TARGET:"production",PP_MARKETING_CAMPAIGNS_ENABLED:"true",RESEND_API_KEY:"re_fixture"};
+const row=data=>({rows:[{data}]}),ready={enabled:true,signing_ready:true,address_ready:true},job={id,subscriber_id:id,email:"fixture@example.invalid",language:"es",source:"starter-freebie",step:"day1",kind:"sequence"};
+function fixture({allow=true,provider=true,state=ready,jobData=job}={}){
+ let claim=0,sendCount=0,finish=[],queries=[];
+ const q=async(sql,p=[])=>{
+  queries.push(sql);
+  if(sql.includes("pp_marketing_ready"))return row(state);
+  if(sql.includes("pp_marketing_reconcile"))return row(0);
+  if(sql.includes("pp_marketing_setting")){
+   if(p[0]==="pop_peel_sticker_drop_campaign")return row({status:"paused"});
+   if(p[0]==="pp_marketing_mailing_address")return row("100 Example Road, Example City");
+   return row({subject:"Una nota para ti",body:"Gracias por estar aquí.",cta:"Visitar la tienda",status:"published"});
+  }
+  if(sql.includes("pp_marketing_claim"))return row(claim++===0?jobData:null);
+  if(sql.includes("pp_marketing_token"))return {rows:[{token}]};
+  if(sql.includes("pp_email_visuals_get"))return row({});
+  if(sql.includes("pp_marketing_authorize"))return {rows:[{ok:allow}]};
+  if(sql.includes("pp_marketing_finish")){finish.push(p);return {rows:[{ok:true}]}}
+  if(sql.includes("pp_marketing_unsubscribe")){assert.equal(p[0],token);return {rows:[{ok:true}]}}
+  throw Error("unexpected query");
+ };
+ const send=async(url,opts)=>{
+  sendCount++;assert.equal(url,"https://api.resend.com/emails");assert.equal(opts.headers["Idempotency-Key"],"pop-peel-email-"+id);
+  const d=JSON.parse(opts.body);assert.deepEqual(d.to,[job.email]);assert.match(d.html,/email-visuals\/subscriber-day1-es\/logo/);assert.match(d.html,/email-visuals\/subscriber-day1-es\/hero/);assert.match(d.headers["List-Unsubscribe"],/\/marketing\/unsubscribe\?token=/);assert.equal(d.headers["List-Unsubscribe-Post"],"List-Unsubscribe=One-Click");return provider?Response.json({id:"fixture-provider-id"}):new Response("",{status:503});
+ };
+ return {q,send,queries,finish,sends:()=>sendCount,deps:{queryFactory:()=>q,send}};
+}
+test("preview, unset flag and disabled cutover do not claim jobs or call Resend",async()=>{
+ for(const e of [{...env,PP_NEON_TARGET:"preproduction"},{...env,PP_MARKETING_CAMPAIGNS_ENABLED:"false"}]){
+  const f=fixture();assert.equal((await runMarketingCampaigns(e,f.deps)).enabled,false);assert.equal(f.queries.length,0);assert.equal(f.sends(),0);
+ }
+ const f=fixture({state:{...ready,enabled:false}});assert.equal((await runMarketingCampaigns(env,f.deps)).enabled,false);assert.equal(f.queries.length,1);assert.equal(f.sends(),0);
+});
+test("preserves old idempotency key, localized copy, footer, visual slots and receipt",async()=>{
+ const f=fixture();const result=await runMarketingCampaigns(env,f.deps);
+ assert.equal(result.sent,1);assert.equal(f.sends(),1);assert.deepEqual(f.finish,[[id,"sequence","fixture-provider-id",null]]);
+});
+test("provider failure is review, not successful; failed final authorization makes no send",async()=>{
+ const f=fixture({provider:false});const res=await runMarketingCampaigns(env,f.deps);assert.equal(res.review,1);assert.deepEqual(f.finish,[[id,"sequence",null,"provider_unconfirmed"]]);
+ const denied=fixture({allow:false});await runMarketingCampaigns(env,denied.deps);assert.equal(denied.sends(),0);assert.deepEqual(denied.finish,[[id,"sequence",null,"not_authorized"]]);
+});
+test("one-click unsubscribe requires POST, exact form and valid signature shape; no browser-origin bypass",async()=>{
+ const f=fixture(),base="https://downloads.thelaunchera.com/marketing/unsubscribe";
+ assert.equal((await handleMarketingUnsubscribe(new Request(base+"?token="+token),env,f.deps)).status,405);
+ assert.equal((await handleMarketingUnsubscribe(new Request(base,{method:"POST",body:JSON.stringify({token}),headers:{Origin:"https://evil.invalid"}}),env,f.deps)).status,403);
+ assert.equal((await handleMarketingUnsubscribe(new Request(base+"?token=bad",{method:"POST",body:"List-Unsubscribe=One-Click"}),env,f.deps)).status,400);
+ const r=await handleMarketingUnsubscribe(new Request(base+"?token="+token,{method:"POST",body:"List-Unsubscribe=One-Click"}),env,f.deps);
+ assert.equal(r.status,200);assert.deepEqual(await r.json(),{ok:true});
+});

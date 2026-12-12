@@ -1,3 +1,4 @@
+import {runMarketingCampaigns,handleMarketingUnsubscribe} from "./marketing-campaigns.mjs";
 import {handleEmailVisuals} from "./email-visuals.mjs";
 import {runCardGifts} from "./card-gift-delivery.mjs";
 import {handleMiniPlannerAccess} from "./mini-planner-access.mjs";
@@ -541,12 +542,14 @@ export default {async scheduled(event,env,ctx){
  if(event.cron==="*/2 * * * *"){
   ctx.waitUntil(runPurchaseFollowups(env).catch(()=>console.error("Pop & Peel purchase follow-up processing failed")));
   ctx.waitUntil(runCardGifts(env).catch(()=>console.error("Pop & Peel card gift processing failed")));
+  ctx.waitUntil(runMarketingCampaigns(env).catch(()=>console.error("Pop & Peel marketing processing requires review")));
   return;
  }
  if(env.PP_NEON_TARGET!=="preproduction")ctx.waitUntil(cleanupIncoming(env.ASSETS));
  ctx.waitUntil(logNeonConnectivity(env));
 },async fetch(request,env){
  const url=new URL(request.url);
+ if(url.pathname==="/marketing/unsubscribe")return handleMarketingUnsubscribe(request,env);
  if(url.pathname.startsWith("/email-visuals/"))return handleEmailVisuals(request,env);
  if(url.pathname==="/freebies/mini-planner")return handleMiniPlannerAccess(request,env);
  if(url.pathname==='/surprise/claim')return handleBusinessSurprise(request,env);

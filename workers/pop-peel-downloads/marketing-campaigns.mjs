@@ -1,0 +1,90 @@
+import {createPopPeelNeonQuery} from "./neon.mjs";
+import {emailVisuals} from "./email-visuals.mjs";
+const origin="https://thelaunchera.com",site=origin+"/pop-and-peel/",endpoint="https://downloads.thelaunchera.com/marketing/unsubscribe",landing=site+"email/";
+const days={day1:1,day3:3,day6:6,day10:10},promoDays={promo14:14,promo18:18,promo23:23,promo30:30};
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]||c));
+const obj=x=>{if(typeof x!=="string")return x;try{return JSON.parse(x)}catch{return x}};
+const read=async(q,sql,p=[])=>obj((await q(sql,p)).rows?.[0]?.data);
+const setting=(q,k)=>read(q,"select public.pp_marketing_setting($1::text) as data",[k]);
+const readiness=q=>read(q,"select public.pp_marketing_ready() as data");
+const ready=x=>x?.enabled===true&&x.signing_ready===true&&x.address_ready===true;
+async function verifyLegacyArt(url,http){
+ if(typeof url!=="string"||!/^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png$/.test(url))return false;
+ try{const r=await http(url,{headers:{Range:"bytes=0-7"},redirect:"error",signal:AbortSignal.timeout(8000)});if(!r.ok||!r.body)return false;const reader=r.body.getReader();try{const v=(await reader.read()).value;return !!v&&v.length>=8&&[137,80,78,71,13,10,26,10].every((b,i)=>v[i]===b)}finally{await reader.cancel()}}catch{return false}
+}
+export async function renderMarketing(query,j,{http=fetch}={}){
+ const s=j,step=j.step,es=s.language==="es",first=step==="confirm",creative=s.source==="creative-freebie",buyer=s.source==="buyer-opt-in",promo=Object.hasOwn(promoDays,step),drop=step==="sticker_drop",dropSnapshot=j.snapshot;
+ const template=drop?{...dropSnapshot?.[es?"es":"en"],image_url:dropSnapshot?.image_url}:await setting(query,"pop_peel_"+(promo?"promo_email_draft_":buyer?"buyer_email_draft_":creative?"creative_email_draft_":"email_draft_")+(promo?promoDays[step]:first?0:days[step])+"_"+(es?"es":"en"));
+ if(!template||!template.subject||!template.body||!template.cta||promo&&template.status!=="published")throw Error("template_unavailable");
+ if(!promo&&/(?:\$\s*\d|\b\d+(?:[.,]\d+)?\s*(?:USD|dollars|dólares|%))/i.test([template.subject,template.body,template.preheader,template.cta].join(" ")))throw Error("template_unavailable");
+ if((promo||drop)&&!await verifyLegacyArt(template.image_url,http))throw Error("image_unavailable");
+ const unsubToken=(await query("select public.pp_marketing_token($1::uuid,$2::text) as token",[j.subscriber_id,"unsubscribe"])).rows?.[0]?.token;
+ if(typeof unsubToken!=="string"||!/[a-f0-9-]{36}\.[A-Za-z0-9_-]{43}$/.test(unsubToken))throw Error("template_unavailable");
+ const address=await setting(query,"pp_marketing_mailing_address");
+ if(typeof address!=="string"||address.trim().length<10)throw Error("template_unavailable");
+ const optout=landing+"#unsubscribe="+unsubToken+"&lang="+(es?"es":"en");
+ const target=(creative||buyer)?{confirm:{query:"view=collections",art:"welcome"},day1:{query:"view=collections",art:"mix"},day3:{query:"view=mix",art:"mix"},day6:{query:"collection=functional-planning",art:"planning"},day10:{query:"view=collections",art:"discover"}}:{confirm:{query:"view=collections",art:"welcome"},day1:{query:"collection=fitness",art:"fitness"},day3:{query:"view=mix",art:"mix"},day6:{query:"collection=functional-planning",art:"planning"},day10:{query:"view=collections",art:"discover"}};
+ const featuredPack=drop&&typeof dropSnapshot?.featured_pack==="string"&&/^[a-z0-9][a-z0-9_-]{0,160}$/.test(dropSnapshot.featured_pack)?dropSnapshot.featured_pack:"";
+ const selected=drop?{query:featuredPack?"featured_pack="+encodeURIComponent(featuredPack):"view=new",art:"discover"}:promo?{query:"view=mix",art:"mix"}:target[step];if(!selected)throw Error("invalid_step");
+ const shop=site+"?lang="+(es?"es":"en")+"&"+selected.query+"&utm_source=pop_peel_email&utm_medium=email&utm_campaign="+(drop?"new_":promo?"promotion_":"welcome_")+step+(drop?(featuredPack?"#books":"#all"):"");
+ const directArt=typeof template.image_url==="string"&&/^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png$/.test(template.image_url)?template.image_url:"";if((promo||drop)&&!directArt)throw Error("marketing_image_required");// Evergreen mail uses the R2 image chosen in Studio. The public store cover is only a safe fallback until an owner uploads a campaign-specific R2 image; no Supabase Storage/Edge image dependency.
+ const visualKey=(drop?"sticker-drop":promo?"promo-day"+promoDays[step]:(buyer?"buyer":creative?"creative":"subscriber")+"-day"+(first?0:days[step]))+"-"+(es?"es":"en");
+ const visuals=await emailVisuals(query,visualKey);
+ const art=visuals.hero+(directArt&&!visuals.hero.includes('/file/')?"&source="+encodeURIComponent(directArt):"");
+ let body=String(template.body), label=String(template.cta), link=shop;
+ if(first){link=shop;} // Until collection click tracking is installed, the day-6 draft is general, not personalized.
+ const footer=es?"Cancelar suscripción":"Unsubscribe", note=s.source==="buyer-opt-in"?(es?"Recibiste este mensaje porque aceptaste recibir novedades de Pop & Peel Studio al comprar.":"You received this message because you opted in to Pop & Peel Studio updates at checkout."):creative?(es?"Recibiste este mensaje porque solicitaste un recurso gratuito y aceptaste recibir novedades de Pop & Peel Studio.":"You received this message because you requested a free resource and opted in to Pop & Peel Studio updates."):(es?"Recibiste este mensaje porque solicitaste el pack de Pop & Peel.":"You received this message because you requested the Pop & Peel pack.");
+ const heading=esc(promo?(template.title||template.subject):template.subject), preheader=esc(template.preheader||""), featured=drop?(es?"NUEVOS STICKERS":"NEW STICKER DROPS"):(creative||buyer)?(es?"UN DETALLE CREATIVO":"A LITTLE CREATIVE PICK"):(es?"EL STICKER DE HOY":"TODAY’S STICKER"), alt=drop?(es?"Novedades de Pop & Peel Studio":"Pop & Peel Studio new arrivals"):(creative||buyer)?(es?"Vista creativa de Pop & Peel":"Pop & Peel creative preview"):(es?"Diseño de muestra de Pop & Peel, protegido":"Protected Pop & Peel sticker preview");
+ const paragraphs=(body+(promo&&template.signature?"\n\n"+template.signature:"")).split(/\n\n+/).map(p=>'<p style="margin:0 0 15px;line-height:1.65;text-align:left;font-size:16px;color:#30282b">'+esc(p).replace(/\n/g,"<br>")+'</p>').join("");
+ const html='<div style="display:none;max-height:0;overflow:hidden;opacity:0">'+preheader+'</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#FBE9E8" style="background:#FBE9E8;font-family:Arial,sans-serif"><tr><td align="center" style="padding:20px 8px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#FFF8EF" style="max-width:560px;background:#FFF8EF;border-radius:22px;overflow:hidden"><tr><td align="center" style="padding:23px 18px 12px"><img src="'+esc(visuals.logo)+'" width="150" alt="Pop &amp; Peel Studio" style="display:block;width:150px;max-width:100%;height:auto"><h1 style="font-size:28px;line-height:1.18;letter-spacing:-.5px;color:#3C2530;margin:22px 0 4px">'+heading+'</h1></td></tr><tr><td align="center" style="padding:10px 18px 20px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#F2D4D9" style="background:#F2D4D9;border-radius:18px;max-width:360px"><tr><td align="center" style="padding:12px 10px 10px"><p style="font-size:10px;font-weight:bold;letter-spacing:2px;color:#79425C;margin:0 0 7px">'+featured+'</p><a href="'+esc(link)+'" style="text-decoration:none"><img src="'+esc(art)+'" width="320" height="320" alt="'+alt+'" style="display:block;width:100%;max-width:320px;height:auto;border-radius:12px;border:0"></a></td></tr></table></td></tr><tr><td style="padding:0 26px">'+paragraphs+'</td></tr><tr><td align="center" style="padding:8px 24px 28px"><table role="presentation" cellspacing="0" cellpadding="0"><tr><td bgcolor="#79425C" style="background:#79425C;border-radius:30px"><a href="'+esc(link)+'" style="display:block;padding:15px 24px;color:#FFFFFF;font-size:15px;font-weight:bold;text-decoration:none;border-radius:30px">'+esc(label)+'</a></td></tr></table></td></tr><tr><td align="center" style="border-top:1px solid #EAD7D3;padding:20px 24px;color:#635D56;font-size:12px;line-height:1.65">'+esc(note)+'<br>Pop &amp; Peel Studio · '+esc(address)+'<br><a href="'+esc(optout)+'" style="color:#79425C;text-decoration:underline">'+footer+'</a></td></tr></table></td></tr></table>';
+ return {from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[s.email],subject:template.subject,html,text:body+"\n"+label+": "+link+"\n"+footer+": "+optout+"\nPop & Peel Studio · "+address,reply_to:"hello@thelaunchera.com",headers:{"List-Unsubscribe":"<"+endpoint+"?token="+encodeURIComponent(unsubToken)+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}};
+}
+export async function runMarketingCampaigns(env,{queryFactory=createPopPeelNeonQuery,send=fetch,http=fetch}={}){
+ if(env.PP_NEON_TARGET!=="production"||env.PP_MARKETING_CAMPAIGNS_ENABLED!=="true"||!/^re_/.test(env.RESEND_API_KEY||""))return {enabled:false};
+ const q=queryFactory(env),state=await readiness(q);if(!ready(state))return {enabled:false};
+ await q("select public.pp_marketing_reconcile()");
+ const result={enabled:true,sent:0,skipped:0,review:0};
+ const drop=await setting(q,"pop_peel_sticker_drop_campaign");
+ const dropReady=drop?.status==="active"&&drop.send_enabled===true&&await verifyLegacyArt(drop.image_url,http);
+ if(dropReady)await q("select public.pp_marketing_prepare_drop()");
+ for(const [kind,limit] of [["sequence",10],["drop",5]]){
+  if(kind==="drop"&&!dropReady)continue;
+  for(let i=0;i<limit;i++){
+   const j=await read(q,"select public.pp_marketing_claim($1::text) as data",[kind]);
+   if(!j)break;if(j.skipped){result.skipped++;continue}
+   let provider=null,reason="provider_unconfirmed";
+   try{
+    const doc=await renderMarketing(q,j,{http});
+    const auth=(await q("select public.pp_marketing_authorize($1::uuid,$2::text) as ok",[j.id,kind])).rows?.[0]?.ok===true;
+    if(!auth)reason="not_authorized";
+    else {
+     const response=await send("https://api.resend.com/emails",{method:"POST",redirect:"error",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pop-peel-email-"+j.id},body:JSON.stringify(doc),signal:AbortSignal.timeout(20000)});
+     if(response.ok){const data=await response.json();if(typeof data.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(data.id))provider=data.id}
+    }
+   }catch(e){if(["template_unavailable","image_unavailable"].includes(e?.message))reason=e.message}
+   const done=await q("select public.pp_marketing_finish($1::uuid,$2::text,$3::text,$4::text) as ok",[j.id,kind,provider,provider?null:reason]);
+   if(done.rows?.[0]?.ok!==true)throw Error("marketing_receipt");
+   if(provider)result.sent++;else result.review++;
+  }
+ }
+ return result;
+}
+// Public unsubscribe endpoint supports old signed tokens without exposing signing secret.
+export async function handleMarketingUnsubscribe(request,env,{queryFactory=createPopPeelNeonQuery}={}){
+ const u=new URL(request.url);if(u.pathname!=="/marketing/unsubscribe")return null;
+ const headers={"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff","Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST,OPTIONS","Access-Control-Allow-Headers":"Content-Type"};
+ const out=(body,status=200)=>Response.json(body,{status,headers});
+ if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(request.method!=="POST")return out({error:"method"},405);
+ if(env.PP_NEON_TARGET!=="production")return out({error:"unavailable"},503);
+ let token=u.searchParams.get("token");
+ try{
+  const raw=await request.text();if(raw.length>512)return out({error:"invalid"},400);
+  if(token){if(new URLSearchParams(raw).get("List-Unsubscribe")!=="One-Click")return out({error:"invalid"},400)}
+  else {if(request.headers.get("Origin")!==origin)return out({error:"forbidden"},403);token=JSON.parse(raw).token}
+  if(typeof token!=="string"||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.[A-Za-z0-9_-]{43}$/.test(token))return out({error:"invalid"},400);
+  const q=queryFactory(env);if(!ready(await readiness(q)))return out({error:"unavailable"},503);
+  const ok=(await q("select public.pp_marketing_unsubscribe($1::text) as ok",[token])).rows?.[0]?.ok===true;
+  return ok?out({ok:true}):out({error:"invalid"},400);
+ }catch{return out({error:"unavailable"},503)}
+}
