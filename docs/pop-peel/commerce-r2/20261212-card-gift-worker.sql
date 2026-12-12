@@ -30,6 +30,15 @@ create or replace function public.pp_claim_paid_card_gift()
 returns jsonb language sql security definer set search_path=pg_catalog,pg_temp as $$
  select public.shop_claim_auto_gift()
 $$;
+create or replace function public.pp_authorize_card_gift(p_order uuid,p_card text,p_recipient text,p_share uuid)
+returns boolean language sql stable security definer set search_path=pg_catalog,pg_temp as $
+ select public.pp_card_gift_enabled() and exists(
+  select 1 from public.shop_card_gift_deliveries d join public.shop_order_cards c on c.order_id=d.order_id and c.card_key=d.card_key
+  join public.shop_checkout_attempts a on a.order_id=d.order_id join public.orders o on o.id=d.order_id
+  where d.order_id=p_order and d.card_key=p_card and d.recipient_email=p_recipient and c.share_id=p_share
+   and d.status='sending' and a.access_revoked_at is null and o.status in ('paid','fulfilled')
+   and ((a.payment_confirmed_at is not null and a.stripe_session_id like 'cs_live_%' and o.is_test=false) or pop_peel_private.pp_card_test_entitled(p_order)))
+$;
 create or replace function public.pp_finish_card_gift(p_order uuid,p_card text,p_provider text)
 returns boolean language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
 begin
@@ -37,6 +46,6 @@ begin
  update public.shop_card_gift_deliveries set status=case when p_provider is null then 'review' else 'accepted' end,provider_id=p_provider where order_id=p_order and card_key=p_card and status='sending';
  return found;
 end $$;
-revoke all on function public.pp_card_gift_enabled(),public.pp_card_test_redeem_gift(uuid,text,jsonb,integer,text,text,jsonb),public.pp_claim_paid_card_gift(),public.pp_finish_card_gift(uuid,text,text) from public;
-grant execute on function public.pp_card_gift_enabled(),public.pp_card_test_redeem_gift(uuid,text,jsonb,integer,text,text,jsonb),public.pp_claim_paid_card_gift(),public.pp_finish_card_gift(uuid,text,text) to pp_worker;
+revoke all on function public.pp_card_gift_enabled(),public.pp_card_test_redeem_gift(uuid,text,jsonb,integer,text,text,jsonb),public.pp_claim_paid_card_gift(),public.pp_authorize_card_gift(uuid,text,text,uuid),public.pp_finish_card_gift(uuid,text,text) from public;
+grant execute on function public.pp_card_gift_enabled(),public.pp_card_test_redeem_gift(uuid,text,jsonb,integer,text,text,jsonb),public.pp_claim_paid_card_gift(),public.pp_authorize_card_gift(uuid,text,text,uuid),public.pp_finish_card_gift(uuid,text,text) to pp_worker;
 commit;
