@@ -23,11 +23,13 @@ assert.match(home, /FREEBIE READY/, "Fitness sticker freebie success opens confi
 assert.match(home, /MESSAGE RECEIVED/, "Pop & Peel inquiry success opens confirmation");
 assert.match(home, /Your five stickers are ready below/, "Freebie confirmation explains where downloads appear");
 assert.match(home, /We received your message\. We’ll review it and reply by email\./, "Inquiry copy confirms receipt without claiming delivery or payment");
-assert.match(mini, /id="signupName"[^>]*required/, "Mini Planner requires local name");
 assert.match(mini, /id="signupEmail"[^>]*required/, "Mini Planner requires email");
-assert.match(mini, /localStorage\.setItem\(profileKey,JSON\.stringify\(\{name,email\}\)\)/, "Mini Planner saves profile locally");
-assert.match(mini, /unlocked=true;draw\(\)/, "Mini Planner opens immediately");
-assert.doesNotMatch(mini, /verification_pending|action:'request'|action:'confirm'/, "Mini Planner does not require email activation");
+assert.match(mini, /downloads\.thelaunchera\.com\/freebies\/mini-planner/, "Uses existing Neon/Resend Worker");
+assert.match(mini, /action:'request'[\s\S]*?verification_pending!==true/, "Request must be acknowledged by server");
+assert.match(mini, /action:'confirm'[\s\S]*?planner_ready!==true[\s\S]*?localStorage\.setItem\(accessKey,access\)/, "Only verified activation persists access");
+assert.match(mini, /action:'validate'[\s\S]*?planner_ready!==true[\s\S]*?unlocked=true/, "Saved access is validated without OTP");
+assert.doesNotMatch(mini, /pop-peel-mini-local-profile-v1|No verification needed/, "Local name/email cannot unlock planner");
+assert.match(home, /enteredCardCode\.startsWith\('CARDTEST100'\)[\s\S]*?await submitFreeOrder\(\);return;/, "Card test cannot fall through to paid checkout");
 assert.match(bonus, /id="successModal"/, "Bonus Vault retains its previously added success popup");
 
 const targets = [
