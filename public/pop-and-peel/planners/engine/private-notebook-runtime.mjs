@@ -70,7 +70,7 @@ async function initialize(edition){
    const render=()=>{drawer.render();drawing.render()};document.addEventListener('pp:review-graphics-context',render);
    return {render,reset:()=>{}};
   }
-  async function show(){await controllerReady;if(!drawer||!await drawer.ready||!drawing||!await drawing.ready()){fail();return false}history.replaceState({...history.state,[contextKey]:{edition,path:samePath,proof}},'',location.pathname+location.search);proof='';gate.remove();main.hidden=false;main.inert=false;main.style.removeProperty('display');status();return true}
+  async function show(){await controllerReady;if(!drawer||!await drawer.ready||!drawing||!await drawing.ready()){fail();return false}history.replaceState({...history.state,[contextKey]:{edition,path:samePath,proof}},'',location.pathname+location.search);proof='';main.hidden=false;main.inert=false;main.style.removeProperty('display');status();document.documentElement.removeAttribute('data-pp-buyer-boot');gate.remove();return true}
   window.addEventListener('beforeunload',e=>{if(session.getStatus().dirty||media.summary().dirty){e.preventDefault();e.returnValue=''}});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){void session.flush();void media.flushAll()}});
   window.addEventListener('pagehide',e=>{if(!e.persisted){drawer?.close();media.close();session.close();proof=''}});
