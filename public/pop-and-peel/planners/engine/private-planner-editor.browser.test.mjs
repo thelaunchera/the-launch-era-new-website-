@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 const require=createRequire(process.env.PP_PLAYWRIGHT_PACKAGE_JSON);
 const {chromium,webkit}=require('playwright');
-const paths=new Set(['/core.mjs','/private-planner-editor.mjs','/private-planner-session.mjs','/private-notebook-fields.mjs','/wellness-review/wellness-model.mjs','/creative-review/creative-model.mjs','/money-review/money-model.mjs','/everyday-review/interior-model.mjs','/planner-autosave.mjs','/included-sticker-drawer.mjs','/owned-sticker-client.mjs','/review-editor.mjs','/review-editor.css','/everyday-review/everyday.css','/everyday-review/sticker-drawer.mjs','/everyday-review/stickers.mjs','/everyday-review/drawing-tools.mjs','/everyday-review/drawing-model.mjs']);
+const paths=new Set(['/core.mjs','/private-planner-editor.mjs','/private-planner-session.mjs','/private-notebook-fields.mjs','/wellness-review/wellness-model.mjs','/creative-review/creative-model.mjs','/money-review/money-model.mjs','/everyday-review/interior-model.mjs','/planner-autosave.mjs','/included-sticker-drawer.mjs','/owned-sticker-client.mjs','/personal-sticker-client.mjs','/review-editor.mjs','/review-editor.css','/everyday-review/everyday.css','/everyday-review/sticker-drawer.mjs','/everyday-review/stickers.mjs','/everyday-review/drawing-tools.mjs','/everyday-review/drawing-model.mjs']);
 const html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/everyday-review/everyday.css"><link rel="stylesheet" href="/review-editor.css"><main><div id="host"></div><section id="sheet" style="min-height:420px"><label>Page note<input id="pageNote"></label></section><section id="cover" style="min-height:420px" hidden>Cover</section></main>';
 const server=createServer(async(req,res)=>{try{const p=new URL(req.url,'http://localhost').pathname;if(p==='/'){res.writeHead(200,{'Content-Type':'text/html'});res.end(html);return}if(!paths.has(p)){res.writeHead(404);res.end();return}res.writeHead(200,{'Content-Type':p.endsWith('.css')?'text/css':'text/javascript'});res.end(await readFile(new URL('.'+p,import.meta.url)))}catch{res.writeHead(500);res.end()}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -25,6 +25,7 @@ try{for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
      if(deny)return Response.json({}, {status:404});
      if(url.endsWith('/read'))return Response.json({edition,version:'2027.1',instance_id:instance,revision:rev,payload});
      if(url.endsWith('/save')){if(b.expected_revision!==rev)return Response.json({status:'conflict',revision:rev},{status:409});payload=b.payload;return Response.json({status:'saved',revision:++rev})}
+     if(url.endsWith('/personal-stickers'))return Response.json({}, {status:503});
      if(url.endsWith('/included-stickers'))return Response.json({items:Array.from({length:count},(_,i)=>({id:'planner-2027-'+edition+'-'+String(i+1).padStart(2,'0'),title:'Fixture '+(i+1)}))});
      if(url.endsWith('/included-sticker-image'))return new Response(png,{headers:{'Content-Type':'image/png'}});
      throw Error('Unexpected request');
