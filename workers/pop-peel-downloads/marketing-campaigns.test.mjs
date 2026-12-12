@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {renderMarketing,runMarketingCampaigns,handleMarketingUnsubscribe} from "./marketing-campaigns.mjs";
+import {renderMarketing,runMarketingCampaigns,handleMarketingUnsubscribe,handleMarketingOwnerPreview} from "./marketing-campaigns.mjs";
 const id="12345678-1234-4234-8234-123456789abc",token=id+"."+"a".repeat(43);
 const env={PP_NEON_TARGET:"production",PP_MARKETING_CAMPAIGNS_ENABLED:"true",RESEND_API_KEY:"re_fixture"};
 const row=data=>({rows:[{data}]}),ready={enabled:true,signing_ready:true,address_ready:true},job={id,subscriber_id:id,email:"fixture@example.invalid",language:"es",source:"starter-freebie",step:"day1",kind:"sequence"};
@@ -66,4 +66,19 @@ test("legacy server mirror works during dormant cutover and requires exact serve
  assert.equal(denied.status,403);
  const missing=await handleMarketingUnsubscribe(req(bridge),env,{queryFactory:()=>async()=>({rows:[{state:"legacy_only"}]})});
  assert.equal(missing.status,200);assert.equal((await missing.json()).state,"legacy_only");
+});
+
+test("owner preview reads Neon while campaigns paused, rejects recipient overrides and never claims or signs customer jobs",async()=>{
+ const f=fixture(),e={...env,PP_MARKETING_CAMPAIGNS_ENABLED:"false",PP_MARKETING_PREVIEW_EMAIL:"owner@example.invalid"};
+ const payload={family:"subscriber",language:"es",step:"day1",batch:id};
+ const req=(d=payload)=>new Request("https://downloads.thelaunchera.com/marketing/owner-preview",{method:"POST",headers:{Origin:"https://thelaunchera.com"},body:JSON.stringify(d)});
+ let sends=0;
+ const deps={authorize:async()=>true,queryFactory:()=>f.q,send:async(url,opts)=>{
+  sends++;const doc=JSON.parse(opts.body);assert.deepEqual(doc.to,["owner@example.invalid"]);assert.deepEqual(doc.headers,{});assert.match(doc.subject,/^\[Preview\]/);assert.match(doc.html,/email-visuals\/subscriber-day1-es\/hero/);assert.match(doc.html,/email-visuals\/subscriber-day1-es\/logo/);assert.equal(opts.headers["Idempotency-Key"],"pp-owner-preview-"+id+"-subscriber-es-day1");return Response.json({id:"fixture-preview-id"});
+ }};
+ assert.equal((await handleMarketingOwnerPreview(req(),e,{...deps,authorize:async()=>false})).status,403);
+ assert.equal((await handleMarketingOwnerPreview(req({...payload,email:"other@example.invalid"}),e,deps)).status,400);
+ assert.equal((await handleMarketingOwnerPreview(req(),{...e,PP_MARKETING_PREVIEW_EMAIL:undefined},deps)).status,503);
+ assert.equal((await handleMarketingOwnerPreview(req(),e,deps)).status,200);
+ assert.equal(sends,1);assert.ok(f.queries.every(q=>! /claim|finish|reconcile|marketing_token/.test(q)));
 });
