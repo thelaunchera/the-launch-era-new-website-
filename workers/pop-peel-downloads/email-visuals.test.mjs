@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {PNG} from "pngjs";
+import {handleEmailVisuals,emailVisuals,applyPurchaseVisuals,emailTemplateIds} from "./email-visuals.mjs";
+const base="https://downloads.thelaunchera.com/email-visuals",origin="https://thelaunchera.com";
+const req=(path,method="GET",body,headers={})=>new Request(base+path,{method,body,headers:{Origin:origin,...headers}});
+const row=(data)=>({rows:[{data}]});
+function fixture(){
+ const settings=new Map(),objects=new Map();let saves=0;
+ const query=async(sql,p=[])=>{if(sql.includes("pp_email_visuals_get"))return row(settings.get(p[0])||{});if(sql.includes("pp_email_visuals_list"))return row(Object.fromEntries(settings));if(sql.includes("pp_email_visuals_set")){saves++;const next={...settings.get(p[0]),[p[1]]:p[2]};settings.set(p[0],next);return row(next)}throw Error("unexpected query")};
+ const bucket={get:async k=>objects.get(k)||null,head:async k=>objects.get(k)||null,put:async(k,v,m)=>{objects.set(k,{...m,size:v.length,body:v})}};
+ const env={PP_NEON_TARGET:"production",ASSETS:bucket},deps={authorize:async()=>true,queryFactory:()=>query,http:async()=>{throw Error("public site unavailable")}};
+ return {settings,objects,env,deps,query,saves:()=>saves};
+}
+const make=(r,g,b)=>{const png=new PNG({width:2,height:2});for(let i=0;i<16;i+=4){png.data[i]=r;png.data[i+1]=g;png.data[i+2]=b;png.data[i+3]=255}return PNG.sync.write(png)};
+test("public image defaults are bundled real PNG/WebP bytes and not dependent on website",async()=>{
+ const f=fixture(),logo=await handleEmailVisuals(req("/card-gift-es/logo"),f.env,f.deps),photo=await handleEmailVisuals(req("/card-gift-es/hero"),f.env,f.deps);
+ assert.equal(logo.status,200);assert.equal(logo.headers.get("content-type"),"image/png");const a=PNG.sync.read(Buffer.from(await logo.arrayBuffer()));assert.ok(a.width>100&&a.height>30);
+ assert.equal(photo.status,200);assert.equal(photo.headers.get("content-type"),"image/webp");assert.equal(Buffer.from(await photo.arrayBuffer()).subarray(8,12).toString(),"WEBP");
+ assert.equal((await handleEmailVisuals(req("/card-gift-es/logo","HEAD"),f.env,f.deps)).status,200);
+ assert.equal((await handleEmailVisuals(req("/../../originals/private.png"),f.env,f.deps)),null);
+ assert.equal((await handleEmailVisuals(req("/file/"+"a".repeat(64)+".png"),f.env,f.deps)).status,404);
+});
+test("logo and hero can be independently changed and restored; assets deduplicate and remain email-only",async()=>{
+ const f=fixture(),data=make(255,12,170),hdr={"Content-Type":"image/png"};
+ let r=await handleEmailVisuals(req("/admin/card-gift-es/logo","POST",data,hdr),f.env,f.deps);assert.equal(r.status,200);const logo=(await r.json()).url;
+ r=await handleEmailVisuals(req("/admin/card-gift-es/hero","POST",data,hdr),f.env,f.deps);assert.equal(r.status,200);const hero=(await r.json()).url;
+ assert.equal(logo,hero);assert.equal(f.objects.size,1);assert.equal(f.saves(),2);
+ const art=await emailVisuals(f.query,"card-gift-es");assert.deepEqual(art,{logo,hero});
+ const other=await emailVisuals(f.query,"card-gift-en");assert.match(other.logo,/card-gift-en\/logo/);
+ const file=await handleEmailVisuals(new Request(logo),f.env,f.deps);assert.equal(file.status,200);assert.equal(file.headers.get("content-type"),"image/png");
+ const reset=await handleEmailVisuals(req("/admin/card-gift-es/logo?reset=1","POST"),f.env,f.deps);assert.equal(reset.status,200);assert.match((await reset.json()).url,/card-gift-es\/logo/);assert.equal((await emailVisuals(f.query,"card-gift-es")).hero,hero);
+ const listing=await handleEmailVisuals(req("/admin"),f.env,f.deps);const items=(await listing.json()).items;assert.equal(items.length,emailTemplateIds.length);assert.ok(items.find(x=>x.id==="card-gift-es").hero===hero);
+});
+test("reject unauthenticated or off-brand edits, invalid PNG, preview and arbitrary source URLs",async()=>{
+ const f=fixture(),data=make(1,2,3),hdr={"Content-Type":"image/png"};
+ assert.equal((await handleEmailVisuals(req("/admin/card-gift-es/logo","POST",data,hdr),f.env,{...f.deps,authorize:async()=>false})).status,403);
+ assert.equal((await handleEmailVisuals(req("/admin/card-gift-es/logo","POST",data,{...hdr,Origin:"https://evil.invalid"}),f.env,f.deps)).status,404);
+ assert.equal((await handleEmailVisuals(req("/admin/card-gift-es/logo","POST",new Uint8Array(40),hdr),f.env,f.deps)).status,400);
+ assert.equal((await handleEmailVisuals(req("/admin/self-love-gym/logo","POST",data,hdr),f.env,f.deps)).status,400);
+ assert.equal((await handleEmailVisuals(req("/card-gift-es/logo"),{...f.env,PP_NEON_TARGET:"preproduction"},f.deps)).status,503);assert.equal(f.saves(),0);
+ let called;await handleEmailVisuals(req("/creative-notion-es/hero?source=https://evil.invalid/private"),f.env,{...f.deps,http:async u=>{called=u;throw Error()}});assert.match(called,/^https:\/\/thelaunchera\.com\/pop-and-peel\//);
+});
+test("purchase keeps actual product and bonus images and private links unless owner changes product photo",async()=>{
+ const f=fixture(),html='<html><body><img src="https://thelaunchera.com/pop-and-peel/assets/checkout-logo-email.png" alt="Pop &amp; Peel Studio"><h1>Thanks</h1><img src="https://example.invalid/paid.jpg" alt="Purchased design"><img src="https://example.invalid/bonus.jpg" alt="Bonus"><a href="https://thelaunchera.com/pop-and-peel/download/#PRIVATE">Open</a></body></html>';
+ let out=await applyPurchaseVisuals(html,"es",f.query);assert.match(out,/email-visuals\/purchase-es\/logo/);assert.match(out,/paid\.jpg/);assert.match(out,/bonus\.jpg/);assert.match(out,/#PRIVATE/);
+ f.settings.set("purchase-es",{hero:"a".repeat(64)});out=await applyPurchaseVisuals(html,"es",f.query);assert.doesNotMatch(out,/paid\.jpg/);assert.match(out,/file\/a{64}\.png/);assert.match(out,/bonus\.jpg/);
+ const noPhoto=await applyPurchaseVisuals("<body><h1>Thanks</h1></body>","en",f.query);assert.match(noPhoto,/purchase-en\/hero/);
+});
