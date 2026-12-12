@@ -14,6 +14,10 @@ begin
  returning value into v;
  return v;
 end $$;
-revoke all on function public.pp_email_visuals_get(text),public.pp_email_visuals_set(text,text,text) from public;
-grant execute on function public.pp_email_visuals_get(text),public.pp_email_visuals_set(text,text,text) to pp_worker;
+create or replace function public.pp_email_visuals_list()
+returns jsonb language sql stable security definer set search_path=pg_catalog,pg_temp as $$
+ select coalesce(jsonb_object_agg(substring(key from 18),value),'{}'::jsonb) from public.studio_settings where key like 'pp\_email\_visuals\_%' escape '\'
+$$;
+revoke all on function public.pp_email_visuals_get(text),public.pp_email_visuals_set(text,text,text),public.pp_email_visuals_list() from public;
+grant execute on function public.pp_email_visuals_get(text),public.pp_email_visuals_set(text,text,text),public.pp_email_visuals_list() to pp_worker;
 commit;
