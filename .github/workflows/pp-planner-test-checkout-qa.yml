@@ -1,0 +1,19 @@
+name: Pop & Peel planner free checkout QA
+on:
+  pull_request:
+    paths:
+      - 'workers/pop-peel-downloads/**'
+      - 'public/pop-and-peel/index.html'
+      - '.github/workflows/pp-planner-test-checkout-qa.yml'
+permissions:
+  contents: read
+jobs:
+  planner-free-checkout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check workers/pop-peel-downloads/commerce-routes.mjs
+      - run: node --test workers/pop-peel-downloads/private-planner-test-checkout.test.mjs
