@@ -1,3 +1,4 @@
+import {generatedHeroes} from "./email-visual-generated.mjs";
 import {createPopPeelNeonQuery} from "./neon.mjs";
 import {authenticatedAdmin} from "./studio-neon-admin-auth.mjs";
 import {defaultLogo,defaultGiftHero} from "./email-visual-defaults.mjs";
@@ -33,12 +34,15 @@ const coverDefaults={
 };
 async function publicDefault(template,role,http,source){
  if(role==="logo")return {body:bytes(defaultLogo),type:"image/png"};
- if(!template.startsWith("card-gift-")){
-  const path=coverDefaults[template]||"assets/pop-peel-hero.png";
-  // Preserve existing marketing/freebie artwork only on the two explicitly allowed public asset paths.
-  const sourceAllowed=typeof source==="string"&&(/^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png$/.test(source)||Object.values(coverDefaults).some(p=>source===storefront+p)||source===storefront+"assets/pop-peel-hero.png");
-  try{const res=await http(sourceAllowed?source:storefront+path,{redirect:"error",signal:AbortSignal.timeout(4000)});const type=res.headers.get("Content-Type")?.split(";")[0];if(res.ok&&["image/png","image/jpeg","image/webp"].includes(type)){const body=await res.arrayBuffer();if(body.byteLength>0&&body.byteLength<=3*1024*1024)return {body,type}}}catch{}
+ const heroKey=template.startsWith("card-gift-")?"card-gift":template.startsWith("mini-planner-")?"mini-planner":Object.hasOwn(coverDefaults,template)?template:"general";
+ // Only an explicitly configured legacy public marketing R2 photo overrides the
+ // packaged product default. No network fetch is required for normal product images.
+ const legacyArt=typeof source==="string"&&/^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png$/.test(source);
+ if(legacyArt){
+  try{const res=await http(source,{redirect:"error",signal:AbortSignal.timeout(4000)});const type=res.headers.get("Content-Type")?.split(";")[0];if(res.ok&&["image/png","image/jpeg","image/webp"].includes(type)){const body=await res.arrayBuffer();if(body.byteLength>0&&body.byteLength<=3*1024*1024)return {body,type}}}catch{}
  }
+ if(typeof generatedHeroes[heroKey]==="string")return {body:bytes(generatedHeroes[heroKey]),type:"image/jpeg"};
+ // The approved envelope is a last-resort fallback for an unbuilt preview, not the default for all live products.
  return {body:bytes(defaultGiftHero),type:"image/webp"};
 }
 function imageResponse(request,body,type,immutable=false){
