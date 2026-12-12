@@ -1,0 +1,34 @@
+name: Pop & Peel email logo optimization
+on:
+  push:
+    branches: [fix/pp-purchase-email-images]
+    paths: ['.github/workflows/pp-email-logo-optimize.yml']
+permissions:
+  contents: write
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resize original logo without changing design
+        run: |
+          python -m pip install Pillow==11.3.0
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          p=Path('public/pop-and-peel/assets')
+          with Image.open(p/'checkout-logo.png') as original:
+              im=original.convert('RGBA')
+              im.thumbnail((450,150),Image.Resampling.LANCZOS)
+              im.save(p/'checkout-logo-email.png',optimize=True)
+          out=p/'checkout-logo-email.png'
+          assert out.stat().st_size < 120000
+          print('Optimized PNG:', im.size, out.stat().st_size, 'bytes')
+          PY
+      - name: Commit optimized original
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/pop-and-peel/assets/checkout-logo-email.png
+          git diff --cached --quiet || git commit -m 'Optimize existing Pop & Peel logo for email'
+          git push origin HEAD:fix/pp-purchase-email-images
