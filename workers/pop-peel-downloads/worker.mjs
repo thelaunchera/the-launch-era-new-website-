@@ -1,3 +1,4 @@
+import {handleEmailVisuals} from "./email-visuals.mjs";
 import {runCardGifts} from "./card-gift-delivery.mjs";
 import {handleMiniPlannerAccess} from "./mini-planner-access.mjs";
 import {handlePlannerEngine} from "./planner-engine.mjs";
@@ -546,6 +547,7 @@ export default {async scheduled(event,env,ctx){
  ctx.waitUntil(logNeonConnectivity(env));
 },async fetch(request,env){
  const url=new URL(request.url);
+ if(url.pathname.startsWith("/email-visuals/"))return handleEmailVisuals(request,env);
  if(url.pathname==="/freebies/mini-planner")return handleMiniPlannerAccess(request,env);
  if(url.pathname==='/surprise/claim')return handleBusinessSurprise(request,env);
  const pricingAuth=await handleStudioPricingAuth(request,env);if(pricingAuth)return pricingAuth;

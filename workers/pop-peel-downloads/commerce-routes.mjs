@@ -1,3 +1,4 @@
+import {applyPurchaseVisuals} from "./email-visuals.mjs";
 import {giftReady,sendCardGift} from "./card-gift-delivery.mjs";
 import {handleCardDecorVersionSeed} from "./private-card-decor-seed.mjs";
 import {stageCardPersonalization} from "./private-card-stage.mjs";
@@ -66,6 +67,7 @@ async function resendPaidOrder(env,{order_id,to,locale,html}){
   if(!liveCheckoutReady(env)||!/^[0-9a-f-]{36}$/i.test(order_id||"")||
     typeof to!=="string"||to.length>254||!/^\S+@\S+\.\S+$/.test(to)||
     typeof html!=="string"||!html||html.length>150000)throw Error("Unsafe delivery");
+  html=await applyPurchaseVisuals(html,locale,validatedQuery(env));
   const result=await fetch(new Request("https://api.resend.com/emails",{
     method:"POST",
     headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pop-peel-purchase/"+order_id},
@@ -84,6 +86,7 @@ async function resendFreeOrder(env,order){
     !Array.isArray(doc.to)||doc.to.length!==1||doc.to[0]!==order.email||
     typeof doc.html!=="string"||!doc.html.startsWith("<!doctype html>")||
     doc.html.length>150000||typeof doc.subject!=="string"||doc.subject.length>160)throw Error("Unsafe free delivery");
+  doc.html=await applyPurchaseVisuals(doc.html,order.locale,validatedQuery(env));
   const response=await fetch(new Request("https://api.resend.com/emails",{
     method:"POST",redirect:"manual",headers:{
       "Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json",
