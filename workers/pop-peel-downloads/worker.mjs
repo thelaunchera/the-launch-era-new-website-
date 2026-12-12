@@ -1,3 +1,4 @@
+import {handleMiniPlannerAccess} from "./mini-planner-access.mjs";
 import {handlePlannerEngine} from "./planner-engine.mjs";
 import {handlePlannerOwnedStickers} from "./planner-owned-stickers.mjs";
 import {handleApprovedPlannerIngest} from "./planner-2027-ingest.mjs";
@@ -543,6 +544,7 @@ export default {async scheduled(event,env,ctx){
  ctx.waitUntil(logNeonConnectivity(env));
 },async fetch(request,env){
  const url=new URL(request.url);
+ if(url.pathname==="/freebies/mini-planner")return handleMiniPlannerAccess(request,env);
  if(url.pathname==='/surprise/claim')return handleBusinessSurprise(request,env);
  const pricingAuth=await handleStudioPricingAuth(request,env);if(pricingAuth)return pricingAuth;
  const studioPricing=await handleStudioPricing(request,env);if(studioPricing)return studioPricing;
