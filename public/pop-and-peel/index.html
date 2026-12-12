@@ -1416,12 +1416,13 @@ header .cart-trigger svg{width:18px;height:18px}
       pendingFreeRequest.attempted=true;
       const {r,d}=await checkoutFetch(WORKER_COMMERCE+'/free-checkout',{
         method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({request_id:requestId,promo_code:code,singles:[...bag.singles],packs:[],expected_total:expected,email,locale:checkoutLanguageOverride||lang,...(code==='PLANNERTEST100'?{cards:[],planners:[...bag.planners],games:[]}:cardTest?{cards:bag.cards,planners:[],games:[]}: {})})
+        body:JSON.stringify({request_id:requestId,promo_code:code,singles:[...bag.singles],packs:[],expected_total:expected,email,locale:checkoutLanguageOverride||lang,...(code==='PLANNERTEST100'?{cards:[],planners:[...bag.planners],games:[]}:cardTest?{cards:bag.cards,planners:[],games:[],auto_gifts:bag.cards.flatMap(card=>{try{const v=JSON.parse(sessionStorage.getItem('pp-gift-contact-v1:'+card.key)||'null');return v?.autoEmail===true&&typeof v.email==='string'&&Number.isFinite(v.at)&&Date.now()-v.at>=0&&Date.now()-v.at<86400000?[{card_key:card.key,email:v.email,confirm:true}]:[]}catch{return []}})}: {})})
       },38000);
       if(!r.ok||d?.status!=='ready'||d?.total_cents!==0)throw Error('Free order unavailable');
       const link=new URL(d.url);
       if(link.origin!==location.origin||link.pathname!=='/pop-and-peel/download/'||!/^#[A-Za-z0-9_-]{43}$/.test(link.hash))throw Error('Invalid private link');
       if(d.email_sent!==true)alert(tr('Your private library is ready, but the confirmation email is pending. You can access your order now.','Tu biblioteca privada está lista, pero el correo de confirmación está pendiente. Puedes acceder a tu pedido ahora.'));
+      if(d.gift_status&&d.gift_status!=='accepted')alert(tr('Your card is ready, but the gift email has not been confirmed. You can share the card from your private order.','Tu tarjeta está lista, pero el envío al destinatario no está confirmado. Puedes compartirla desde tu pedido privado.'));
       location.assign(link.href);
     }catch(error){message=tr('Could not complete your free order. Check the code or try again.','No pudimos completar el pedido gratuito. Revisa el código o inténtalo de nuevo.');}
     finally{checkoutBusy=false;renderBag();if(message)$('#bagStatus').textContent=message;}

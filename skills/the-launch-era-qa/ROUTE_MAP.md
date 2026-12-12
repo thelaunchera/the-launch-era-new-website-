@@ -2198,3 +2198,8 @@ The four full planner entry pages load the versioned planner-access.js. For buye
 - Both brands continue to use the same canonical https://thelaunchera.com/pop-and-peel/planners/mini/ landing. New access via POST https://downloads.thelaunchera.com/freebies/mini-planner: request, explicit confirmation of one-time email link, and persisted access validation (no repeated OTP). Existing local notes, media and backup keys preserved. Only official storefront Origins; no new service.
 - Private CARDTEST100 coupon remains owner-bound, one-use, single animated card. Paid /commerce/checkout explicitly refuses the private code; stale or unapplied card-test code never falls through to Stripe. Existing checkout, prices, and gift delivery unchanged.
 - Candidate SQL in docs/pop-peel/commerce-r2/20261212-mini-planner-email-access.sql. Rehearsal worker-role rollback test passed. CI, production migration/deploy and real authorized email/checkout proof pending.
+
+## 2026-12-12 — Card Club automatic gift and pocket video candidate
+- GET https://downloads.thelaunchera.com/commerce/auto-gift-status replaces the editor legacy capability lookup. Private free checkout carries explicit card-key/recipient confirmation; paid checkout retains staged gift intent and the existing Worker schedule processes authorized paid gift jobs. Recipient email includes only the recipient card share link.
+- Shared renderer version 20261212pocketextract1: card fits pocket, flap opens first, fixed-scale extraction clears mouth before enlargement, then front/back reveal. No new asset storage or service.
+- SQL: docs/pop-peel/commerce-r2/20261212-card-gift-worker.sql. Production install and real recipient proof are required before declaring complete.

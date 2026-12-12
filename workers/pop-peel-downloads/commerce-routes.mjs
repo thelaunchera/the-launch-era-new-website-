@@ -1,3 +1,4 @@
+import {giftReady,sendCardGift} from "./card-gift-delivery.mjs";
 import {handleCardDecorVersionSeed} from "./private-card-decor-seed.mjs";
 import {stageCardPersonalization} from "./private-card-stage.mjs";
 import {cardStageRate} from "./private-card-stage-rate.mjs";
@@ -190,7 +191,7 @@ export async function handlePopPeelCommerce(request,env){
   const url=new URL(request.url),path=url.pathname;
   const isCatalog=path.startsWith("/commerce/catalog/");
   const isCommerce=isCatalog||new Set(["/commerce/status","/commerce/card-prices","/commerce/planner-prices",
-    "/commerce/game-prices","/commerce/discount-quote","/commerce/checkout","/commerce/free-checkout",
+    "/commerce/game-prices","/commerce/auto-gift-status","/commerce/discount-quote","/commerce/checkout","/commerce/free-checkout",
     "/commerce/library","/commerce/asset","/commerce/card-original","/commerce/shared-card-original","/commerce/card-delivery","/commerce/card-preview","/commerce/card-stage"]).has(path);
   if(!isCommerce)return null;
   const headers=cors(request);
@@ -223,6 +224,7 @@ export async function handlePopPeelCommerce(request,env){
       if(!Array.isArray(page))throw Error("Invalid catalog");
       return json(page,200,headers);
     }
+    if(path==="/commerce/auto-gift-status"){const enabled=giftReady(env)&&liveCheckoutReady(env)&&(await query("select public.pp_card_gift_enabled() as enabled")).rows?.[0]?.enabled===true;return json({enabled,email:enabled,sms:false},200,headers);}
     if(path==="/commerce/card-stage"){
       if(env.PP_CARD_STAGE_ENABLED==="true"&&env.ASSETS&&origin==="https://thelaunchera.com"&&!url.search&&/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type")||"")){
         const allowance=await cardStageRate(request,query);
@@ -252,7 +254,7 @@ export async function handlePopPeelCommerce(request,env){
         if(!cardTestReady(env))return json({error:"free_card_unavailable"},503,headers);
         const allowance=await cardStageRate(request,query);
         if(allowance!=="allowed")return json({error:allowance==="limited"?"rate_limited":"free_card_unavailable"},allowance==="limited"?429:503,headers);
-        const result=await cardTestRedeem(s,{query,send:order=>resendFreeOrder(env,order),finish:adapter.finish});
+        const result=await cardTestRedeem(s,{query,send:order=>resendFreeOrder(env,order),finish:adapter.finish,sendGift:gift=>sendCardGift(env,gift,{query})});
         return json(result.body,result.status,headers);
       }
       if(!s||typeof s!=="object"||Object.keys(s).some(k=>!["request_id","promo_code","singles","packs","expected_total","email","locale"].includes(k))||s.promo_code!=="BUILDTEST100"||

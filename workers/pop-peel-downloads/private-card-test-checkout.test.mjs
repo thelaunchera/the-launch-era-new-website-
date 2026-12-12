@@ -23,3 +23,20 @@ test("provider failure not reported as sent",async()=>{
  const r=await cardTestRedeem(request,{query:q,send:async()=>{throw Error("provider")},finish:async()=>{throw Error("must not finish")}});
  assert.equal(r.status,200);assert.equal(r.body.email_sent,false);assert.equal(failure,1);
 });
+
+test("explicit matched gift is atomically staged and independently delivered",async()=>{
+ const gifts=[{card_key:id,email:"recipient@example.invalid",confirm:true}],gift={order_id:id,card_key:id,share_id:id,recipient_email:gifts[0].email,locale:"es"};
+ const base={status:"ready",order_id:id,token:"A".repeat(43),email:request.email,locale:"es",send:false,email_status:"sent",gift_status:"sending"};
+ let sends=0,queries=0;
+ const query=async(sql,p)=>{queries++;assert.match(sql,/pp_card_test_redeem_gift/);assert.deepEqual(JSON.parse(p[6]),gifts);return {rows:[{result:{...base,...(queries===1?{gift}:{gift_status:"accepted"})}}]}};
+ const sendGift=async j=>{sends++;assert.deepEqual(j,gift);return "accepted"};
+ const first=await cardTestRedeem({...request,auto_gifts:gifts},{query,sendGift});
+ assert.equal(first.body.gift_status,"accepted");assert.equal(first.body.email_sent,true);assert.equal(first.body.gift,undefined);assert.equal(sends,1);
+ const repeat=await cardTestRedeem({...request,auto_gifts:gifts},{query,sendGift});
+ assert.equal(repeat.body.gift_status,"accepted");assert.equal(sends,1);
+ for(const bad of [[{...gifts[0],confirm:false}],[{...gifts[0],card_key:"other"}],[{...gifts[0],email:"invalid"}],gifts.concat(gifts)]){
+  assert.equal((await cardTestRedeem({...request,auto_gifts:bad},{query:async()=>{throw Error("must not query")},sendGift})).status,400);
+ }
+ const failed=await cardTestRedeem({...request,auto_gifts:gifts},{query:async()=>({rows:[{result:{...base,gift}}]}),sendGift:async()=>{throw Error("provider")}});
+ assert.equal(failed.body.gift_status,"review");assert.equal(failed.body.email_sent,true);
+});
