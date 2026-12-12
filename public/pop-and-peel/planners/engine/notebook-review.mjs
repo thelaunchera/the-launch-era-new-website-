@@ -59,7 +59,7 @@ for(const [id,en,es] of [['inkPalette','Color','Color'],['inkWidths','Stroke wid
  details.addEventListener('toggle',()=>{if(details.open)for(const m of inkMenus)if(m.details!==details)m.details.open=false});
  if(id!=='inkPhoto')target.addEventListener('click',e=>{if(e.target.closest('button'))details.open=false});
 }
-document.addEventListener('pointerdown',e=>{for(const m of inkMenus)if(m.details.open&&!m.details.contains(e.target))m.details.open=false},true);
+document.addEventListener('click',e=>{for(const m of inkMenus)if(m.details.open&&!m.details.contains(e.target))m.details.open=false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const m of inkMenus)m.details.open=false});
 
 const coverStickers=btn('',()=>setPicker(!picker));coverStickers.id='nbCoverStickers';coverStickers.setAttribute('aria-controls','nbStickerPicker');
