@@ -95,8 +95,8 @@ try{
      await page.getByRole('button',{name:'Undo drawing',exact:true}).click();assert.equal(await paths.count(),0);
      await page.getByRole('button',{name:'Redo drawing',exact:true}).click();assert.equal(await paths.count(),1);
      await page.getByRole('button',{name:'Marker',exact:true}).click();
-     await page.getByRole('button',{name:'Rose',exact:true}).click();
-     await page.getByRole('button',{name:'Stroke width 16',exact:true}).click();
+     await page.locator('.nb-tool-popover summary').filter({hasText:/^Color$/}).click();await page.getByRole('button',{name:'Rose',exact:true}).click();assert.equal(await page.locator('.nb-tool-popover[open]').count(),0);
+     await page.locator('.nb-tool-popover summary').filter({hasText:/^Stroke width$/}).click();await page.getByRole('button',{name:'Stroke width 16',exact:true}).click();assert.equal(await page.locator('.nb-tool-popover[open]').count(),0);
      await ink.scrollIntoViewIfNeeded();const ib2=await ink.boundingBox();
      await page.mouse.move(ib2.x+ib2.width*.2,ib2.y+ib2.height*.8);
      await page.mouse.down();await page.mouse.move(ib2.x+ib2.width*.5,ib2.y+ib2.height*.8,{steps:5});await page.mouse.up();
@@ -106,14 +106,14 @@ try{
      await page.mouse.click(ib3.x+ib3.width*.35,ib3.y+ib3.height*.8);
      assert.equal(await paths.count(),1);
      await page.getByRole('button',{name:'Undo drawing',exact:true}).click();assert.equal(await paths.count(),2);
-     await page.locator('#inkPhoto').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jh1sAAAAASUVORK5CYII=','base64')});
+     await page.locator('.nb-tool-popover summary').filter({hasText:/^Photo$/}).click();await page.locator('#inkPhoto').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jh1sAAAAASUVORK5CYII=','base64')});
      await ink.locator('image').waitFor();
      const photoSnapshot=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('pp-2027-everyday-photo-review-v1'))['day:2027-01-01']);
      const original=await photoSnapshot();await page.getByRole('button',{name:'Larger +',exact:true}).click();assert.ok((await photoSnapshot()).w>original.w);
      await ink.scrollIntoViewIfNeeded();const photoBox=await ink.locator('image').boundingBox();await page.mouse.move(photoBox.x+photoBox.width/2,photoBox.y+photoBox.height/2);await page.mouse.down();await page.mouse.move(photoBox.x+photoBox.width/2+18,photoBox.y+photoBox.height/2+10,{steps:4});await page.mouse.up();const moved=await photoSnapshot();assert.ok(moved.x>original.x);assert.ok(moved.y>original.y);
      await page.locator('#next').click();assert.equal(await ink.locator('image').count(),0);await page.locator('#prev').click();assert.equal(await ink.locator('image').count(),1);assert.deepEqual(await photoSnapshot(),moved);
      await page.reload();assert.equal(await ink.locator('image').count(),1);assert.deepEqual(await photoSnapshot(),moved);await page.locator('#nbView-draw').click();
-     await page.getByRole('button',{name:'Remove photo',exact:true}).click();assert.equal(await ink.locator('image').count(),0);
+     await page.locator('.nb-tool-popover summary').filter({hasText:/^Photo$/}).click();await page.getByRole('button',{name:'Remove photo',exact:true}).click();assert.equal(await ink.locator('image').count(),0);
      const interior=page.locator('.interior-section');await page.locator('#nbView-extras').click();
      await interior.getByRole('button',{name:'Routines',exact:true}).click();
      await interior.getByLabel('Step 1',{exact:true}).first().fill('Morning walk');
