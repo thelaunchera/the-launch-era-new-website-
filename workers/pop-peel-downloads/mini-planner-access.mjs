@@ -1,3 +1,4 @@
+import {emailVisuals,logoMarkup,heroMarkup} from "./email-visuals.mjs";
 import {createPopPeelNeonQuery} from "./neon.mjs";
 const allowed=new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
 const pattern=/^[a-f0-9]{64}$/;
@@ -33,9 +34,10 @@ export async function handleMiniPlannerAccess(request,env,{queryFactory=createPo
   if(!id)return reply({error:"try_later"},429);
   const es=b.language==="es",url="https://thelaunchera.com/pop-and-peel/planners/mini/?lang="+b.language+"#activate="+code;
   const subject=es?"Tu Mini Planner te espera":"Your Mini Planner is waiting",intro=es?"Tu pequeño espacio para organizar tus días. Activa tu planner una vez y vuelve cuando quieras.":"A little space for your daily plans. Activate once and come back whenever you like.",cta=es?"Abrir mi Mini Planner":"Open my Mini Planner",note=es?"El enlace es válido durante 24 horas. Si no lo solicitaste, ignora este correo.":"Your link is valid for 24 hours. If you did not request it, ignore this email.";
+  const art=await emailVisuals(q,"mini-planner-"+b.language);
   let provider;
   try{
-   const r=await send("https://api.resend.com/emails",{method:"POST",redirect:"manual",signal:AbortSignal.timeout(15000),headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-mini-access/"+id},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[email],reply_to:"hello@thelaunchera.com",subject,text:intro+"\n\n"+cta+": "+url+"\n\n"+note,html:"<!doctype html><html lang='"+b.language+"'><body style='margin:0;background:#FAF8F3;padding:24px;font-family:Arial;color:#30272e'><div style='max-width:520px;margin:auto;background:#fff;border-radius:22px;padding:24px'><img width='150' alt='Pop &amp; Peel Studio' src='https://thelaunchera.com/pop-and-peel/assets/checkout-logo.png'><h1 style='color:#743b58'>"+subject+"</h1><p>"+intro+"</p><p><a style='display:inline-block;background:#743b58;color:white;padding:14px 20px;border-radius:24px;text-decoration:none' href='"+url+"'>"+cta+"</a></p><p>"+note+"</p></div></body></html>"})});
+   const r=await send("https://api.resend.com/emails",{method:"POST",redirect:"manual",signal:AbortSignal.timeout(15000),headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-mini-access/"+id},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[email],reply_to:"hello@thelaunchera.com",subject,text:intro+"\n\n"+cta+": "+url+"\n\n"+note,html:"<!doctype html><html lang='"+b.language+"'><body style='margin:0;background:#FAF8F3;padding:24px;font-family:Arial;color:#30272e'><div style='max-width:520px;margin:auto;background:#fff;border-radius:22px;padding:24px'>"+logoMarkup(art.logo)+heroMarkup(art.hero)+"<h1 style='color:#743b58'>"+subject+"</h1><p>"+intro+"</p><p><a style='display:inline-block;background:#743b58;color:white;padding:14px 20px;border-radius:24px;text-decoration:none' href='"+url+"'>"+cta+"</a></p><p>"+note+"</p></div></body></html>"})});
    if(!r.ok){await q("select public.pp_mini_mark($1::uuid,$2::text,$3::boolean) as ok",[id,null,false]);return reply({error:"unavailable"},503)}
    provider=(await r.json()).id;
    if(typeof provider!=="string"||!/^[A-Za-z0-9_-]{8,128}$/.test(provider))return reply({error:"unavailable"},503);
