@@ -229,3 +229,5 @@ assert.ok(banner.includes("kind==='error'?'alert':'status'")&&banner.includes('h
 
 assert.ok(html.includes("button('Archivar mensaje'")&&html.includes("update({status:'closed'})")&&!html.includes("sb.from('inquiries').delete()"),'Keep inquiry history instead of destructive delete');
 assert.ok(reply.includes('uncertain=true')&&follow.includes('uncertain=true')&&reply.includes('if(uncertain)')&&follow.includes('if(uncertain)'),'Prevent same-view uncertain delivery retries');
+
+assert.ok(html.includes("window.PP_INQUIRY_NEON_ENABLED!==true")&&html.includes("/studio/api/v1/inquiry-delivery")&&html.includes("expected_recipient:r.email")&&html.includes("id:crypto.randomUUID()"),"Inquiry UI uses gated authenticated Worker with recipient reconciliation and no post-attempt fallback");

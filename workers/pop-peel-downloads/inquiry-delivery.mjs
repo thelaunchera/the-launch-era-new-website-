@@ -22,7 +22,7 @@ export async function handleInquiryDelivery(request,env,{authorize=authenticated
   const reader=request.body.getReader(),decoder=new TextDecoder();let raw="",size=0;
   try{for(;;){const {done,value:chunk}=await reader.read();if(done)break;size+=chunk.byteLength;if(size>32000){await reader.cancel();return reply({error:"invalid"},413)}raw+=decoder.decode(chunk,{stream:true})}raw+=decoder.decode()}finally{reader.releaseLock()}
   let d;try{d=JSON.parse(raw)}catch{return reply({error:"invalid"},400)}
-  if(!d||Object.keys(d).length!==5||!Object.keys(d).every(k=>["id","inquiry_id","mode","subject","message"].includes(k))||!uuid.test(d.id)||!uuid.test(d.inquiry_id)||!["reply","follow_up"].includes(d.mode)||typeof d.subject!=="string"||!d.subject.trim()||d.subject.length>200||/[\r\n]/.test(d.subject)||typeof d.message!=="string"||!d.message.trim()||d.message.length>6000)return reply({error:"invalid"},400);
+  if(!d||Object.keys(d).length!==6||!Object.keys(d).every(k=>["id","inquiry_id","mode","subject","message","expected_recipient"].includes(k))||typeof d.expected_recipient!=="string"||d.expected_recipient.length>254||!uuid.test(d.id)||!uuid.test(d.inquiry_id)||!["reply","follow_up"].includes(d.mode)||typeof d.subject!=="string"||!d.subject.trim()||d.subject.length>200||/[\r\n]/.test(d.subject)||typeof d.message!=="string"||!d.message.trim()||d.message.length>6000)return reply({error:"invalid"},400);
   const subject=d.subject.trim(),message=d.message.trim();
   const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify([subject,message])))),x=>x.toString(16).padStart(2,"0")).join("");
   const q=queryFactory(env),claim=value(await q("select public.pp_inquiry_delivery_reserve($1::uuid,$2::uuid,$3::uuid,$4::text,$5::text) as data",[actor,d.id,d.inquiry_id,d.mode,fingerprint]));
@@ -30,6 +30,7 @@ export async function handleInquiryDelivery(request,env,{authorize=authenticated
   if(claim.id!==d.id||claim.state!=="reserved")return reply({error:"review_required"},409);
   const resolve=async(state,provider=null)=>value(await q("select public.pp_inquiry_delivery_resolve($1::uuid,$2::uuid,$3::text,$4::text) as data",[actor,d.id,state,provider]));
   if(typeof claim.recipient!=="string"||claim.recipient.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(claim.recipient)){await resolve("rejected");return reply({error:"invalid_recipient"},422)}
+  if(claim.recipient.trim().toLowerCase()!==d.expected_recipient.trim().toLowerCase()){await resolve("rejected");return reply({error:"review_required"},409)}
   let receipt=null;
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
   try{
