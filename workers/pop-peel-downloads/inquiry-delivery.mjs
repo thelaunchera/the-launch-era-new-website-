@@ -19,7 +19,7 @@ export async function handleInquiryDelivery(request,env,{authorize=authenticated
    const actor=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(part.length/4)*4,"=")),c=>c.charCodeAt(0)))).sub;
    if(!uuid.test(actor))return reply({error:"forbidden"},403);
    const q=queryFactory(env);
-   if(path.endsWith("/list")){const rows=value(await q("select public.pp_inquiry_admin_list($1::uuid) as data",[actor]));return Array.isArray(rows)?reply({ok:true,rows}):reply({error:"unavailable"},503)}
+   if(path.endsWith("/list")){const rows=value(await q("select public.pp_inquiry_admin_list($1::uuid) as data",[actor]));return Array.isArray(rows)?reply({ok:true,rows,delivery_enabled:env.PP_INQUIRY_DELIVERY_ENABLED==='true'&&/^re_/.test((env.RESEND_API_KEY||'').trim())}):reply({error:"unavailable"},503)}
    const raw=await request.text();if(raw.length>1024)return reply({error:"invalid"},400);
    const d=JSON.parse(raw);if(!d||Object.keys(d).length!==2||!uuid.test(d.id)||!["read","follow_up","archive"].includes(d.action))return reply({error:"invalid"},400);
    const result=value(await q("select public.pp_inquiry_admin_state($1::uuid,$2::uuid,$3::text) as data",[actor,d.id,d.action]));return result?.ok===true?reply(result):reply({error:"unavailable"},503);
@@ -41,8 +41,8 @@ export async function handleInquiryDelivery(request,env,{authorize=authenticated
     return typeof data?.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(data.id)?reply({ok:true,accepted:true}):reply({error:"review_required"},409);
    }catch{return reply({error:"review_required"},409)}finally{clearTimeout(timer)}
   }
-  // Deliberately dormant until explicit production cutover after reconciliation.
-  if(env.PP_INQUIRY_DELIVERY_ENABLED!=="true"||!/^re_/.test(env.RESEND_API_KEY||""))return reply({error:"unavailable"},503);
+  // Explicit production gate; authenticated owner actions only.
+  if(env.PP_INQUIRY_DELIVERY_ENABLED!=="true"||!/^re_/.test((env.RESEND_API_KEY||"").trim()))return reply({error:"unavailable"},503);
   const part=request.headers.get("Authorization").split(".")[1];
   const actor=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(part.length/4)*4,"=")),c=>c.charCodeAt(0)))).sub;
   if(!uuid.test(actor))return reply({error:"forbidden"},403);
@@ -62,7 +62,7 @@ export async function handleInquiryDelivery(request,env,{authorize=authenticated
   let receipt=null;
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
   try{
-   const response=await http("https://api.resend.com/emails",{method:"POST",redirect:"manual",signal:controller.signal,headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-inquiry-"+d.id},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[claim.recipient],reply_to:"hello@thelaunchera.com",subject,text:message,html:'<div style="font-family:Arial;white-space:pre-wrap;color:#30272e">'+escapeHtml(message)+'</div>'})});
+   const response=await http("https://api.resend.com/emails",{method:"POST",redirect:"manual",signal:controller.signal,headers:{Authorization:"Bearer "+env.RESEND_API_KEY.trim(),"Content-Type":"application/json","Idempotency-Key":"pp-inquiry-"+d.id},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[claim.recipient],reply_to:"hello@thelaunchera.com",subject,text:message,html:'<div style="font-family:Arial;white-space:pre-wrap;color:#30272e">'+escapeHtml(message)+'</div>'})});
    if(response.ok){const data=await response.json().catch(()=>null);if(typeof data?.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(data.id))receipt=data.id}
   }catch{}finally{clearTimeout(timer)}
   const result=await resolve(receipt?"accepted":"unknown",receipt);
