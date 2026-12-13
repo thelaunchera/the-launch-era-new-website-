@@ -26,6 +26,7 @@ PP_BUSINESS_SURPRISE_ENABLED = "true"
 PP_NEON_TARGET = "production"
 PP_NEON_READINESS_ENABLED = "true"
 PP_MARKETING_CAMPAIGNS_ENABLED = "true"
+PP_PURCHASE_FOLLOWUPS_ENABLED = "true"
 
 PP_STUDIO_PRICING_ENABLED = "true"
 # Owner-only card draft and explicit publication; existing handler verifies all four private objects.
