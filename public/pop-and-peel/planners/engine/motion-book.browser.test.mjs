@@ -58,7 +58,8 @@ try{
    await page.locator('.pp-motion-accessory-field:not([hidden])').getByRole('button',{name:'Sage',exact:true}).click();
    await page.locator('.pp-motion-customize summary').click();
    const clasp=page.getByRole('button',{name:'Close planner',exact:true});await clasp.waitFor();
-   const cb=await clasp.boundingBox(),mb=await page.locator('.nb-month-rail').boundingBox();assert.ok(cb.x+cb.width<=mb.x,'Leather clasp must not obscure month tabs');
+   const cb=await clasp.boundingBox(),mb=await page.locator('.nb-month-rail').boundingBox();assert.ok(cb.x>=mb.x+mb.width-1,'Leather clasp must sit outside the month tabs on the right');
+   assert.ok(cb.x>=0&&cb.x+cb.width<=1024+1,'Leather clasp must remain within the landscape viewport');
    await clasp.click();assert.equal(await page.locator('#nbCoverArt').isVisible(),true);
    await page.locator('#nbOpen').click();await page.locator('.pp-motion-facing').waitFor();
    await page.setViewportSize({width:820,height:1180});
