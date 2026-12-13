@@ -50,6 +50,8 @@ jobs:
           "$RUNNER_TEMP/pp-planner-qa/node_modules/.bin/playwright" install --with-deps chromium webkit
       - name: Test Everyday review in Chromium and WebKit
         run: PP_PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/pp-planner-qa/package.json" node public/pop-and-peel/planners/engine/everyday.browser.test.mjs
+      - name: Test Motion Book tablet layout in Chromium and WebKit
+        run: PP_PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/pp-planner-qa/package.json" node public/pop-and-peel/planners/engine/motion-book.browser.test.mjs
       - name: Test included private PNG selectors in Chromium and WebKit
         run: PP_PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/pp-planner-qa/package.json" node public/pop-and-peel/planners/engine/included-sticker-drawer.browser.test.mjs
       - name: Test mounted private editor save and restore in Chromium and WebKit
