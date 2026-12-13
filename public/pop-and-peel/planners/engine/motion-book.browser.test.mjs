@@ -29,6 +29,10 @@ try{
    assert.equal(await page.locator('.pp-motion-left-graphics>#stickerBoard').count(),1);
    await page.getByRole('button',{name:'Add Focus',exact:true}).click();
    assert.equal(await page.locator('.pp-motion-left-graphics .placed-sticker').count(),1);
+   const quick=page.locator('.pp-sticker-quick:visible');await quick.waitFor();assert.ok((await quick.boundingBox()).width<100,'Sticker quick actions must remain compact');
+   await quick.getByRole('button',{name:/Adjust size and rotation/}).click();
+   await quick.getByRole('button',{name:/Smaller/}).waitFor();
+   await quick.getByRole('button',{name:/Done/}).click();
    const overlay=await page.locator('.pp-motion-left-graphics').evaluate(node=>{const a=node.getBoundingClientRect(),b=node.parentElement.getBoundingClientRect(),sticker=node.querySelector('.placed-sticker').getBoundingClientRect();return {position:getComputedStyle(node).position,width:a.width,height:a.height,dx:Math.abs(a.left-b.left),dy:Math.abs(a.top-b.top),dw:Math.abs(a.width-b.width),dh:Math.abs(a.height-b.height),stickerVisible:sticker.width>0&&sticker.height>0&&sticker.right>a.left&&sticker.left<a.right&&sticker.bottom>a.top&&sticker.top<a.bottom}});
    assert.equal(overlay.position,'absolute');assert.ok(overlay.width>100&&overlay.height>100&&overlay.dx<3&&overlay.dy<3&&overlay.dw<3&&overlay.dh<3,'Notes graphics must overlay the entire writing canvas');assert.ok(overlay.stickerVisible,'Placed sticker must intersect the visible Notes canvas');
    await page.locator('#nbCloseStickers').click();
@@ -46,7 +50,12 @@ try{
    await page.waitForFunction(()=>!document.querySelector('.pp-motion-spread')?.dataset.motionTurning);
    const dock=await page.locator('.pp-motion-tool-dock').boundingBox(), canvas=await page.locator('.pp-motion-note-canvas').boundingBox();assert.ok(dock.y>=canvas.y+canvas.height-1,'Notes controls must not cover annotation canvas');
    await page.locator('.pp-motion-customize summary').click();
-   await page.locator('.pp-motion-customize select').nth(4).selectOption('leather');
+   await page.locator('.pp-motion-category').filter({hasText:'Cover'}).click();
+   await page.locator('.pp-motion-accessory-field:not([hidden])').getByRole('button',{name:'Sage',exact:true}).click();
+   assert.equal(await page.locator('.pp-motion-spread').getAttribute('data-motion-cover'),'sage');
+   const tone=await page.locator('.nb-month-rail button').first().evaluate(n=>getComputedStyle(n).backgroundColor);assert.equal(tone,'rgb(220, 224, 204)');
+   await page.locator('.pp-motion-category').filter({hasText:'Clasp'}).click();
+   await page.locator('.pp-motion-accessory-field:not([hidden])').getByRole('button',{name:'Sage',exact:true}).click();
    await page.locator('.pp-motion-customize summary').click();
    const clasp=page.getByRole('button',{name:'Close planner',exact:true});await clasp.waitFor();
    const cb=await clasp.boundingBox(),mb=await page.locator('.nb-month-rail').boundingBox();assert.ok(cb.x+cb.width<=mb.x,'Leather clasp must not obscure month tabs');
