@@ -99,37 +99,30 @@ function refreshTools(){if(!drawing)for(const m of inkMenus)m.details.open=false
 function setPicker(value){if(value)drawing=false;picker=value;refreshTools();renderGraphics()}
 function setDrawing(value){drawing=value;picker=false;refreshTools();renderGraphics()}
 function select(k,keepSheet=false){graphicsSide='right';if(!available.includes(k))return;state.view=k;if(!keepSheet){sheet='auto';state.sheet=sheet}document.documentElement.dataset.nbView=k;drawing=false;picker=false;for(const [v,nodes] of Object.entries(groups))for(const n of nodes){n.hidden=v!==k;n.classList.add('nb-page-part')}refreshTools();syncSheet();renderGraphics();save()}
-let bookTransition=false, bookTransitionCancel=null;
-async function animateBook(opened){
+let bookGhost=null;
+function animateBook(opened){
  if(state.opened===opened)return;
- if(bookTransition){try{bookTransitionCancel?.()}catch{}finally{bookTransition=false;bookTransitionCancel=null;showBook(opened)}return}
- if(matchMedia('(prefers-reduced-motion: reduce)').matches||typeof stage.animate!=='function'){showBook(opened);return}
- bookTransition=true;
- const latchMotion=opened?coverLatch.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(105deg)'}],{duration:260,fill:'both'}):null;
- const rect=opened?stage.getBoundingClientRect():paper.getBoundingClientRect();
- const ghost=el('div','pp-book-transition'),leaf=el('div','pp-book-transition-leaf'),front=el('div','pp-book-transition-front'),inside=el('div','pp-book-transition-inside');
- const artwork=image.cloneNode(false);artwork.removeAttribute('id');artwork.className='pp-transition-artwork';artwork.alt='';front.append(artwork);
- const lettering=overlay.cloneNode(true);lettering.removeAttribute('id');for(const node of lettering.querySelectorAll('*')){node.removeAttribute('id');node.className=String(node.className).replace(/\bnb-/g,'pp-transition-')}lettering.className='pp-transition-lettering';lettering.style.cssText='position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;font-family:Georgia,serif;pointer-events:none';front.append(lettering);
- const tone=getComputedStyle(layout).getPropertyValue('--pp-cover-tone').trim()||'#b79a91';
- ghost.style.cssText='position:fixed;pointer-events:none;z-index:9999;perspective:1600px;left:'+rect.left+'px;top:'+rect.top+'px;width:'+rect.width+'px;height:'+rect.height+'px';
- leaf.style.cssText='position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d;border-radius:12px;will-change:transform';
- front.style.cssText='position:absolute;inset:0;backface-visibility:hidden;overflow:hidden;border-radius:12px;background:'+tone+';box-shadow:0 8px 26px #30251e55';
- artwork.style.cssText='width:100%;height:100%;object-fit:fill;display:block';
- inside.style.cssText='position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden;border:8px solid '+tone+';border-radius:12px;background:#f5ebd9;box-shadow:inset 0 0 0 1px #b8a489';
- ghost.setAttribute('aria-hidden','true');leaf.append(front,inside);ghost.append(leaf);document.body.append(ghost);
- let cancelled=false;
- bookTransitionCancel=()=>{cancelled=true;ghost.getAnimations({subtree:true}).forEach(a=>a.cancel());latchMotion?.cancel();ghost.remove();open.disabled=back.disabled=coverLatch.disabled=false;bookTransition=false;bookTransitionCancel=null};
+ if(bookGhost){bookGhost.remove();bookGhost=null}
+ const rect=(opened?stage:paper).getBoundingClientRect();
+ // The actual book must always open, even when WebKit rejects a decorative effect.
+ showBook(opened);
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||!rect.width||!rect.height)return;
+ let ghost;
  try{
-  // Closing must commit synchronously; the decorative animation is not the state owner.
-  showBook(opened);
-  if(latchMotion)await latchMotion.finished.catch(()=>{});
-  if(cancelled)return;
-  const target=(opened?paper:stage).getBoundingClientRect();
-  const dx=target.left-rect.left,dy=target.top-rect.top;
-  if(target.width&&target.height){ghost.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate('+dx+'px,'+dy+'px) scale('+target.width/Math.max(rect.width,1)+','+target.height/Math.max(rect.height,1)+')'}],{duration:1300,easing:'ease-in-out',fill:'forwards'});ghost.style.transformOrigin='left top'}
-  const frames=opened?[{transform:'rotateY(0deg)',opacity:1},{transform:'rotateY(-80deg)',opacity:1,offset:.5},{transform:'rotateY(-150deg)',opacity:.85,offset:.85},{transform:'rotateY(-178deg)',opacity:0}]:[{transform:'rotateY(-178deg)',opacity:0},{transform:'rotateY(-90deg)',opacity:1,offset:.5},{transform:'rotateY(0deg)',opacity:1}];
-  await leaf.animate(frames,{duration:1600,easing:'cubic-bezier(.35,.12,.25,1)',fill:'forwards'}).finished;
- }catch{}finally{ghost.remove();if(!cancelled){coverLatch.getAnimations().forEach(a=>a.cancel());bookTransition=false;bookTransitionCancel=null;open.disabled=back.disabled=coverLatch.disabled=false}}
+ const target=(opened?paper:stage).getBoundingClientRect();
+ ghost=el('div','pp-book-transition');const leaf=el('div','pp-book-transition-leaf'),front=el('div','pp-book-transition-front'),inside=el('div','pp-book-transition-inside');
+ const art=image.cloneNode(false);art.className='pp-transition-artwork';art.removeAttribute('id');art.style.cssText='width:100%;height:100%;object-fit:contain;display:block';front.append(art);
+ const lettering=overlay.cloneNode(true);lettering.removeAttribute('id');for(const node of lettering.querySelectorAll('*')){node.removeAttribute('id');node.className='pp-transition-text'}lettering.className='pp-transition-lettering';lettering.style.cssText='position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-family:Georgia,serif;pointer-events:none';front.append(lettering);
+ ghost.style.cssText='position:fixed;pointer-events:none;z-index:9999;perspective:1600px;left:'+target.left+'px;top:'+target.top+'px;width:'+target.width+'px;height:'+target.height+'px';
+ leaf.style.cssText='position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d;pointer-events:none';
+ front.style.cssText='position:absolute;inset:0;backface-visibility:hidden;border-radius:10px;background:#ede1d2;overflow:hidden';
+ inside.style.cssText='position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden;background:#f5ebd9;border:6px solid #b79a91;border-radius:10px';
+ ghost.setAttribute('aria-hidden','true');leaf.append(front,inside);ghost.append(leaf);document.body.append(ghost);bookGhost=ghost;
+ const cleanup=()=>{ghost.remove();if(bookGhost===ghost)bookGhost=null};
+ const timeout=setTimeout(cleanup,1800);
+ const a=leaf.animate(opened?[{transform:'rotateY(0deg)'},{transform:'rotateY(-175deg)',opacity:0}]:[{transform:'rotateY(-175deg)',opacity:0},{transform:'rotateY(0deg)'}],{duration:1400,easing:'ease-in-out'});
+ a.finished.catch(()=>{}).finally(()=>{clearTimeout(timeout);cleanup()});
+ }catch{ghost?.remove();bookGhost=null}
 }
 function showBook(opened){graphicsSide='right';setMenu(false);state.opened=opened;document.documentElement.dataset.nbSurface=opened?'page':'cover';cover.hidden=opened;layout.hidden=!opened;toolbar.hidden=!opened;closeCoverEditor();drawing=false;picker=false;const target=opened?surface:stage;target.append(inkBoard,stickerBoard);if(opened){paper.insertBefore(inkSection,surface);select(state.view,true)}else{cover.insertBefore(inkSection,stage);refreshTools();renderGraphics()}save();window.scrollTo(0,0)}
 function renderCover(){stage.dataset.design=String(state.design+1);stage.dataset.font=state.font;stage.dataset.size=state.size;stage.dataset.position=state.position;overlay.style.color=state.color;const src=asset(state.design);if(image.src!==src)image.src=src;year.textContent=state.year;title.textContent=state.title;name.textContent=state.name;phrase.textContent=state.phrase;designButtons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===state.design));b.setAttribute('aria-label',t('Cover ','Portada ')+(i+1))})}
