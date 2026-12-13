@@ -99,12 +99,12 @@ function refreshTools(){if(!drawing)for(const m of inkMenus)m.details.open=false
 function setPicker(value){if(value)drawing=false;picker=value;refreshTools();renderGraphics()}
 function setDrawing(value){drawing=value;picker=false;refreshTools();renderGraphics()}
 function select(k,keepSheet=false){graphicsSide='right';if(!available.includes(k))return;state.view=k;if(!keepSheet){sheet='auto';state.sheet=sheet}document.documentElement.dataset.nbView=k;drawing=false;picker=false;for(const [v,nodes] of Object.entries(groups))for(const n of nodes){n.hidden=v!==k;n.classList.add('nb-page-part')}refreshTools();syncSheet();renderGraphics();save()}
-let bookTransition=false;
+let bookTransition=false, bookTransitionCancel=null;
 async function animateBook(opened){
  if(state.opened===opened)return;
- if(bookTransition){return}
+ if(bookTransition){bookTransitionCancel?.();showBook(opened);return}
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||typeof stage.animate!=='function'){showBook(opened);return}
- bookTransition=true;open.disabled=back.disabled=coverLatch.disabled=true;
+ bookTransition=true;
  const latchMotion=opened?coverLatch.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(105deg)'}],{duration:260,fill:'both'}):null;
  const rect=opened?stage.getBoundingClientRect():paper.getBoundingClientRect();
  const ghost=el('div','pp-book-transition'),leaf=el('div','pp-book-transition-leaf'),front=el('div','pp-book-transition-front'),inside=el('div','pp-book-transition-inside');
@@ -117,16 +117,19 @@ async function animateBook(opened){
  artwork.style.cssText='width:100%;height:100%;object-fit:fill;display:block';
  inside.style.cssText='position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden;border:8px solid '+tone+';border-radius:12px;background:#f5ebd9;box-shadow:inset 0 0 0 1px #b8a489';
  ghost.setAttribute('aria-hidden','true');leaf.append(front,inside);ghost.append(leaf);document.body.append(ghost);
+ let cancelled=false;
+ bookTransitionCancel=()=>{cancelled=true;ghost.getAnimations({subtree:true}).forEach(a=>a.cancel());latchMotion?.cancel();ghost.remove();open.disabled=back.disabled=coverLatch.disabled=false;bookTransition=false;bookTransitionCancel=null};
  try{
   // Closing must commit synchronously; the decorative animation is not the state owner.
   showBook(opened);
   if(latchMotion)await latchMotion.finished.catch(()=>{});
+  if(cancelled)return;
   const target=(opened?paper:stage).getBoundingClientRect();
   const dx=target.left-rect.left,dy=target.top-rect.top;
   if(target.width&&target.height){ghost.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate('+dx+'px,'+dy+'px) scale('+target.width/Math.max(rect.width,1)+','+target.height/Math.max(rect.height,1)+')'}],{duration:1300,easing:'ease-in-out',fill:'forwards'});ghost.style.transformOrigin='left top'}
   const frames=opened?[{transform:'rotateY(0deg)',opacity:1},{transform:'rotateY(-80deg)',opacity:1,offset:.5},{transform:'rotateY(-150deg)',opacity:.85,offset:.85},{transform:'rotateY(-178deg)',opacity:0}]:[{transform:'rotateY(-178deg)',opacity:0},{transform:'rotateY(-90deg)',opacity:1,offset:.5},{transform:'rotateY(0deg)',opacity:1}];
   await leaf.animate(frames,{duration:1600,easing:'cubic-bezier(.35,.12,.25,1)',fill:'forwards'}).finished;
- }catch{}finally{ghost.remove();coverLatch.getAnimations().forEach(a=>a.cancel());bookTransition=false;open.disabled=back.disabled=coverLatch.disabled=false}
+ }catch{}finally{ghost.remove();if(!cancelled){coverLatch.getAnimations().forEach(a=>a.cancel());bookTransition=false;bookTransitionCancel=null;open.disabled=back.disabled=coverLatch.disabled=false}}
 }
 function showBook(opened){graphicsSide='right';setMenu(false);state.opened=opened;document.documentElement.dataset.nbSurface=opened?'page':'cover';cover.hidden=opened;layout.hidden=!opened;toolbar.hidden=!opened;closeCoverEditor();drawing=false;picker=false;const target=opened?surface:stage;target.append(inkBoard,stickerBoard);if(opened){paper.insertBefore(inkSection,surface);select(state.view,true)}else{cover.insertBefore(inkSection,stage);refreshTools();renderGraphics()}save();window.scrollTo(0,0)}
 function renderCover(){stage.dataset.design=String(state.design+1);stage.dataset.font=state.font;stage.dataset.size=state.size;stage.dataset.position=state.position;overlay.style.color=state.color;const src=asset(state.design);if(image.src!==src)image.src=src;year.textContent=state.year;title.textContent=state.title;name.textContent=state.name;phrase.textContent=state.phrase;designButtons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===state.design));b.setAttribute('aria-label',t('Cover ','Portada ')+(i+1))})}
