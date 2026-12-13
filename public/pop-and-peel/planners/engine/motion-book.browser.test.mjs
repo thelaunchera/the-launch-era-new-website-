@@ -29,11 +29,16 @@ try{
    assert.equal(await page.locator('.pp-motion-left-graphics>#stickerBoard').count(),1);
    await page.getByRole('button',{name:'Add Focus',exact:true}).click();
    assert.equal(await page.locator('.pp-motion-left-graphics .placed-sticker').count(),1);
+   const overlay=await page.locator('.pp-motion-left-graphics').evaluate(node=>{const a=node.getBoundingClientRect(),b=node.parentElement.getBoundingClientRect(),sticker=node.querySelector('.placed-sticker').getBoundingClientRect();return {position:getComputedStyle(node).position,width:a.width,height:a.height,dx:Math.abs(a.left-b.left),dy:Math.abs(a.top-b.top),dw:Math.abs(a.width-b.width),dh:Math.abs(a.height-b.height),stickerVisible:sticker.width>0&&sticker.height>0&&sticker.right>a.left&&sticker.left<a.right&&sticker.bottom>a.top&&sticker.top<a.bottom}});
+   assert.equal(overlay.position,'absolute');assert.ok(overlay.width>100&&overlay.height>100&&overlay.dx<3&&overlay.dy<3&&overlay.dw<3&&overlay.dh<3,'Notes graphics must overlay the entire writing canvas');assert.ok(overlay.stickerVisible,'Placed sticker must intersect the visible Notes canvas');
    await page.locator('#nbCloseStickers').click();
    await page.getByRole('button',{name:'Draw on notes',exact:true}).click();
    assert.equal(await page.locator('html').evaluate(node=>node.classList.contains('nb-drawing')),true);
    assert.equal(await page.locator('.pp-motion-left-graphics>#inkBoard').count(),1);
    await page.getByRole('button',{name:'Draw',exact:true}).click();
+   // Exercise an overflowing sheet without touching any real purchase or saved data.
+   const scroll=await page.locator('.pp-motion-spread>.paper').evaluate(paper=>{const surface=paper.querySelector('.nb-page-surface'),probe=document.createElement('button');probe.textContent='QA end of sheet';probe.style.cssText='display:block;flex:0 0 900px;min-height:900px';surface.append(probe);const overflow=getComputedStyle(paper).overflowY;paper.scrollTop=paper.scrollHeight;const p=paper.getBoundingClientRect(),q=probe.getBoundingClientRect(),result={overflow,scrolled:paper.scrollTop>0,endReachable:q.bottom<=p.bottom+2};probe.remove();paper.scrollTop=0;return result});
+   assert.equal(scroll.overflow,'auto');assert.ok(scroll.scrolled&&scroll.endReachable,'Long sheet content must remain reachable within the bound book');
    const next=page.getByRole('button',{name:'Next page',exact:true});await next.waitFor();await page.waitForFunction(()=>!document.querySelector('.pp-motion-page-controls button:last-child').disabled);
    await next.click();
    const duration=await page.locator('.pp-motion-leaf').evaluate(node=>node.getAnimations()[0]?.effect?.getTiming().duration);
