@@ -18,3 +18,15 @@ html.nb-ready .pp-motion-spread>.nb-month-rail{grid-column:4;grid-row:1}
 .pp-motion-leaf[data-direction=previous]{transform-origin:left center}
 }
 @media print{.pp-motion-facing,.pp-motion-binding,.pp-motion-leaf{display:none!important}}
+
+/* Original decorative artwork from the owner's Drive kit. No remote Drive fetches. */
+@media screen and (min-width:900px) and (orientation:landscape){
+html.nb-ready .pp-motion-spread{background:#d9adb9 url('./motion-art/cover-blush.png') center/100% 100% no-repeat}
+html.nb-ready .pp-motion-facing{background:#fdfaf2 url('./motion-art/paper-left.png') center/100% 100% no-repeat;padding-inline:clamp(20px,3vw,36px)}
+html.nb-ready .pp-motion-spread>.paper,html.nb-ready .pp-motion-spread>article{background:#fffaf3 url('./motion-art/paper-right.png') center/100% 100% no-repeat;padding-left:clamp(22px,3vw,38px)}
+.pp-motion-binding{background:url('./motion-art/binding-rose.png') center/100% 100% no-repeat;align-self:stretch;width:36px;margin-left:-7px}
+.pp-motion-binding .pp-motion-ring{visibility:hidden}
+.pp-motion-facing::after{content:'';position:absolute;right:20%;bottom:-22px;width:20px;height:95px;background:url('./motion-art/bookmark-ivory.png') center/contain no-repeat;pointer-events:none;z-index:2}
+.pp-motion-facing::before{content:'';position:absolute;left:0;top:0;width:32px;height:32px;background:url('./motion-art/corner-gold.png') center/contain no-repeat;pointer-events:none}
+.pp-motion-spread .pp-motion-leaf.pp-motion-turning{background:#fcf8ef url('./motion-art/paper-right.png') center/100% 100% no-repeat}
+}
