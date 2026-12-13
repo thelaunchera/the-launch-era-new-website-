@@ -48,3 +48,5 @@ html.nb-ready .pp-motion-spread>.pp-motion-binding{grid-column:2;grid-row:1;posi
 .pp-motion-notes{display:block;box-sizing:border-box;width:100%;min-height:180px;resize:vertical;font:inherit;font-size:16px;line-height:1.7;color:inherit;background:transparent;border:1px solid #bda8a070;border-radius:8px;padding:10px;touch-action:auto;user-select:text;-webkit-user-select:text}
 .pp-motion-note-status{font-size:12px;margin:4px 0;color:inherit}
 }
+
+@media screen and (min-width:900px) and (orientation:landscape){.pp-motion-left-graphics{position:relative;min-height:220px;isolation:isolate;touch-action:pan-y}.pp-motion-left-graphics:not(.nb-annotation-target){display:none}.pp-motion-left-graphics #inkBoard,.pp-motion-left-graphics #stickerBoard{position:absolute;inset:0;width:100%;height:100%}.nb-drawing .pp-motion-left-graphics #inkBoard{touch-action:none}.pp-motion-controls button[aria-pressed=true]{background:#f1dce1;border-color:#a97480}}
