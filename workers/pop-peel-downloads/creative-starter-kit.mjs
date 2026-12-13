@@ -18,20 +18,16 @@ async function fingerprint(request,secret){
  return hex(await crypto.subtle.sign("HMAC",key,enc.encode("request:"+ip)));
 }
 // Keep the Worker fetch receiver bound and use a portable timeout for Workers.
-const workerFetch=(url,options)=>globalThis.fetch(url,options);
+const workerFetch=(url,options)=>fetch(url,options);
 const transportKind=error=>["AbortError","TimeoutError","TypeError","NetworkError"].includes(error?.name)?error.name:"OtherError";
 function privateDiagnostic(stage,fields={}){
  console.error(JSON.stringify({component:"pp-creative-freebie",stage,...fields}));
 }
 async function sendBounded(send,url,options,ms){
- const controller=new AbortController();
- const timer=setTimeout(()=>controller.abort(),ms);
- try{
-  const response=await send(url,{...options,signal:controller.signal});
-  // Consume the body within the same deadline, preserving HTTP status.
-  const data=await response.json().catch(()=>null);
-  return {ok:response.ok,status:response.status,data};
- }finally{clearTimeout(timer)}
+ // Match the proven Mini Planner transport: native Workers timeout, no custom timer.
+ const response=await send(url,{...options,signal:AbortSignal.timeout(ms)});
+ const data=await response.json().catch(()=>null);
+ return {ok:response.ok,status:response.status,data};
 }
 async function adminNotice(env,claim,email,language,send){
  const to=env.PP_MARKETING_PREVIEW_EMAIL;
@@ -80,7 +76,7 @@ export async function handleCreativeStarterKit(request,env,{queryFactory=createP
   const idempotencyKey="pp-creative-freebie-"+claim.id;
   for(let attempt=0;attempt<2;attempt++){
    let response;
-   try{response=await sendBounded(send,"https://api.resend.com/emails",{method:"POST",redirect:"manual",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:payload},9000)}
+   try{response=await sendBounded(send,"https://api.resend.com/emails",{method:"POST",redirect:"manual",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:payload},15000)}
    catch(error){privateDiagnostic("delivery_transport",{attempt:attempt+1,kind:transportKind(error)});continue}
    const data=response.data;
    if(response.ok&&typeof data?.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(data.id)){receipt=data.id;state="accepted";break}
