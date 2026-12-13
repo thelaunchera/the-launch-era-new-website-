@@ -14,7 +14,7 @@ try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]])
  try{for(const [edition,count] of Object.entries({everyday:30,wellness:35,creative:30,money:32})){
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
-   let payload=null,revision=0,allow=false;const media=new Map(),asset='22222222-2222-4222-8222-222222222222';
+   let payload=null,revision=0,allow=false,personalUploaded=false;const personalId='personal-33333333-3333-4333-8333-333333333333';const media=new Map(),asset='22222222-2222-4222-8222-222222222222';
    await page.route('https://downloads.thelaunchera.com/commerce/planner-engine/**',async route=>{
     const req=route.request(),headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type'};
     if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
@@ -26,6 +26,9 @@ try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]])
     if(req.url().endsWith('/photo-upload')){assert.equal(b.mime,'image/jpeg');assert.ok(b.data.length>40);return json({asset_id:asset})}
     if(req.url().endsWith('/photo-read')){assert.equal(b.asset_id,asset);return route.fulfill({status:200,headers,contentType:'image/png',body:png})}
     if(req.url().endsWith('/read'))return json({edition,version:'2027.1',instance_id:instance,revision,payload});
+    if(req.url().endsWith('/personal-stickers'))return json({items:personalUploaded?[{id:personalId,title:'Personal fixture'}]:[]});
+    if(req.url().endsWith('/personal-sticker-upload')){assert.ok(b.data.length>40);personalUploaded=true;return json({id:personalId})}
+    if(req.url().endsWith('/personal-sticker-image')){assert.equal(b.asset_id,personalId);return route.fulfill({status:200,headers,contentType:'image/png',body:png})}
     if(req.url().endsWith('/included-stickers'))return json({items:Array.from({length:count},(_,i)=>({id:'planner-2027-'+edition+'-'+String(i+1).padStart(2,'0'),title:'Included fixture '+(i+1)}))});
     if(req.url().endsWith('/included-sticker-image'))return route.fulfill({status:200,headers,contentType:'image/png',body:png});
     if(req.url().endsWith('/save')){assert.equal(b.expected_revision,revision);payload=b.payload;return json({status:'saved',revision:++revision})}
@@ -46,10 +49,10 @@ try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]])
     if(edition==='creative'){await page.getByLabel('Post title',{exact:true}).fill('Private fixture post');return}
     await openPanel('Budget');await page.getByLabel('Food',{exact:true}).fill('350');await page.getByLabel('Food',{exact:true}).press('Tab');
    };
-   await edit();await page.locator('#nbView-stickers').click();await page.getByRole('button',{name:'Add Included fixture 2',exact:true}).click();await page.locator('#nbCloseStickers').click();
+   await edit();await page.locator('#nbView-stickers').click();await page.getByRole('button',{name:'Add Included fixture 2',exact:true}).click();await page.getByRole('button',{name:'My Stickers',exact:true}).click();await page.locator('.pp-personal-upload input').setInputFiles({name:'Personal fixture.png',mimeType:'image/png',buffer:png});await page.getByRole('button',{name:'Add Personal fixture',exact:true}).click();assert.equal(await page.locator('#stickerBoard .placed-sticker').count(),2);await page.locator('#nbCloseStickers').click();
    await page.locator('#nbView-draw').click();await page.locator('.nb-tool-popover summary').filter({hasText:/^Photo$/}).click();await page.locator('#inkPhoto').waitFor();await page.waitForFunction(()=>!document.getElementById('inkPhoto').disabled);await page.locator('#inkPhoto').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:png});const ink=page.locator('#inkBoard');await ink.locator('image').waitFor();await page.getByRole('button',{name:'Larger +',exact:true}).click();await page.getByRole('button',{name:'Pen',exact:true}).click();await ink.scrollIntoViewIfNeeded();const box=await ink.boundingBox();assert.equal(await ink.evaluate(el=>getComputedStyle(el).touchAction),'none');assert.equal(await ink.evaluate(el=>getComputedStyle(el).pointerEvents),'all');await page.touchscreen.tap(box.x+box.width*.12,box.y+box.height*.12);assert.equal(await ink.locator('path').count(),1);await page.getByRole('button',{name:'Undo drawing',exact:true}).click();assert.equal(await ink.locator('path').count(),0);await page.waitForFunction(()=>document.getElementById('inkStatus').textContent==='Drawing and photo saved');await ink.scrollIntoViewIfNeeded();const nextBox=await ink.boundingBox();await page.mouse.move(nextBox.x+nextBox.width*.15,nextBox.y+nextBox.height*.15);await page.mouse.down();await page.mouse.move(nextBox.x+nextBox.width*.25,nextBox.y+nextBox.height*.25,{steps:5});await page.mouse.up();assert.equal(await ink.locator('path').count(),1);await page.waitForFunction(()=>document.getElementById('inkStatus').textContent==='Drawing and photo saved');const storedMedia=[...media.values()].find(v=>v.photo);assert.equal(storedMedia.photo.asset_id,asset);assert.ok(storedMedia.photo.w>.38);assert.equal(storedMedia.strokes.length,1);assert.ok(!JSON.stringify(storedMedia).includes('blob:'));await page.locator('#nbView-draw').click();
    await page.waitForFunction(()=>document.getElementById('status')?.textContent==='Saved');
-   assert.ok(revision>0);assert.equal(JSON.parse(payload.pages['notes:review-cover-settings'].text).title,'Private fixture cover');assert.equal(payload.pages['notes:review-cover'].elements.length,1);const saved=JSON.stringify(payload);assert.ok(!saved.includes('blob:')&&!saved.includes(proof));
+   assert.ok(revision>0);assert.ok(Object.values(payload.pages).some(p=>p.elements.some(e=>e.assetId===personalId)));assert.equal(JSON.parse(payload.pages['notes:review-cover-settings'].text).title,'Private fixture cover');assert.equal(payload.pages['notes:review-cover'].elements.length,1);const saved=JSON.stringify(payload);assert.ok(!saved.includes('blob:')&&!saved.includes(proof));
    assert.ok(saved.includes(edition==='everyday'?'Private fixture note':edition==='wellness'?'Private fixture meal':edition==='creative'?'Private fixture post':'350'));
    assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).some(k=>k.startsWith('pp-2027-'))||Object.keys(localStorage).some(k=>k.startsWith('pp-2027-'))),false);
    await page.reload();await page.locator('#nbCover').waitFor();assert.equal(await page.locator('#nbCoverArt .nb-title').innerText(),'Private fixture cover');assert.equal(await page.locator('#nbCoverArt #stickerBoard .placed-sticker').count(),1);
@@ -58,7 +61,7 @@ try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]])
    else if(edition==='wellness'){await openPanel('Meals');assert.equal(await page.getByLabel('Breakfast',{exact:true}).inputValue(),'Private fixture meal')}
    else if(edition==='creative')assert.equal(await page.getByLabel('Post title',{exact:true}).inputValue(),'Private fixture post');
    else{await openPanel('Budget');assert.equal(await page.getByLabel('Food',{exact:true}).inputValue(),'350')}
-   assert.equal(await page.locator('#stickerBoard .placed-sticker').count(),1);
+   await page.locator('#stickerBoard .placed-sticker[aria-label="Personal fixture"]').waitFor();assert.equal(await page.locator('#stickerBoard .placed-sticker').count(),2);
    await page.locator('#nbView-draw').click();await page.locator('#inkBoard image').waitFor();assert.equal(await page.locator('#inkBoard path').count(),1);await page.locator('#nbView-draw').click();
    allow=false;await page.reload();await page.locator('#ppPrivateGate form').waitFor();assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.locator('#stickerChoices img').count(),0);assert.deepEqual(errors,[]);
    console.log(browserName+' '+edition+' actual private notebook fixture PASS');
