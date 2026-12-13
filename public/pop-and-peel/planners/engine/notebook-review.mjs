@@ -107,7 +107,7 @@ if(edition==='everyday'){
  const previous=document.getElementById('prev'),next=document.getElementById('next');
  if(previous&&next){
   const style=document.createElement('link');style.rel='stylesheet';style.href=new URL('./motion-book.css',import.meta.url).href;
-  style.addEventListener('load',()=>{void import('./motion-book.mjs').then(({mountMotionBook})=>mountMotionBook({layout,paper,dateInput,previous,next,isEditing:()=>drawing||picker||settings.open||!state.opened||!menu.hidden||state.view!=='page',translate:t})).catch(()=>{})},{once:true});
+  style.addEventListener('load',()=>{void import('./motion-book.mjs').then(({mountMotionBook})=>mountMotionBook({layout,paper,dateInput,previous,next,isEditing:()=>drawing||picker||settings.open||!state.opened||!menu.hidden||state.view!=='page',translate:t,notesStore:runtime?{read:key=>runtime.fields.getState().pages[key]?.text||'',write:(key,value)=>runtime.fields.note(key,value)}:{read:key=>{try{return sessionStorage.getItem('pp-motion-review:'+key)||''}catch{return ''}},write:(key,value)=>{try{sessionStorage.setItem('pp-motion-review:'+key,value);return true}catch{return false}}}})).catch(()=>{})},{once:true});
   document.head.append(style);
  }
 }
