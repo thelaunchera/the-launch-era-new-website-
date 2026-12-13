@@ -62,9 +62,14 @@ try{
    assert.ok(cb.x>=0&&cb.x+cb.width<=1024+1,'Leather clasp must remain within the landscape viewport');
    await clasp.click();assert.equal(await page.locator('#nbCoverArt').isVisible(),true);
    await page.locator('#nbOpen').click();await page.locator('.pp-motion-facing').waitFor();
+   const selectedSide=await page.locator('.pp-motion-spread').getAttribute('data-motion-side');
+   assert.ok(['left','right'].includes(selectedSide));
    await page.setViewportSize({width:820,height:1180});
    await page.locator('.pp-motion-orientation').waitFor();
-   assert.equal(await page.locator('.pp-motion-facing').isVisible(),false);
+   await page.waitForFunction(()=>document.querySelector('.pp-motion-compact')!==null);
+   assert.equal(await page.locator('.pp-motion-compact').getAttribute('data-motion-side'),selectedSide,'Rotation must preserve the selected sheet');
+   assert.equal(await page.locator('.pp-motion-facing').isVisible(),selectedSide==='left');
+   assert.equal(await page.locator('.paper').isVisible(),selectedSide==='right');
    assert.match(await page.locator('.pp-motion-orientation-text').innerText(),/Turn your tablet sideways/);
    assert.equal(await page.locator('.pp-motion-compact .pp-motion-binding').isVisible(),true);
    assert.equal(await page.locator('.pp-motion-compact .pp-motion-ring:visible').count(),10);
