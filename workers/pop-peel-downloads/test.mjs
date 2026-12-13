@@ -449,3 +449,24 @@ test("versioned planner engine and sticker routes dispatch privately and remain 
  }
  assert.equal(storage,0);
 });
+
+
+test("Public mascot only serves the fixed authorized transparent preview cache",async()=>{
+ const {handlePublicMascot}=await import("./public-mascot.mjs");
+ const {PNG}=await import("pngjs");
+ const id="20261128-creator-coffee-and-work-girl",path="/public/mascot/"+id,key="previews/planner-mascot-v2/640/"+id+".png";
+ const png=new PNG({width:640,height:640});png.data[3]=255;
+ const bytes=PNG.sync.write(png,{colorType:6});
+ let authorized=false,reads=0,queries=0,available=true,bad=false;
+ const env={PP_NEON_TARGET:"production",PP_PUBLIC_CATALOG_ENABLED:"true",ASSETS:{get:async k=>{reads++;assert.equal(k,key);return available?{size:bytes.length,httpMetadata:{contentType:bad?"image/jpeg":"image/png"},arrayBuffer:async()=>Uint8Array.from(bytes).buffer}:null;}}};
+ const queryFactory=()=>async(sql,params)=>{queries++;assert.equal(sql,"select public.pp_public_preview_source($1::text) as data");assert.deepEqual(params,[id]);return {rows:[{data:authorized?{public_id:id}:null}]};};
+ const call=(p=path,method="GET",e=env)=>handlePublicMascot(new Request("https://downloads.thelaunchera.com"+p,{method}),e,{queryFactory});
+ assert.equal((await call("/public/mascot/private")).status,404);
+ assert.equal((await call(path+"?key=original")).status,404);
+ assert.equal((await call(path,"POST")).status,405);
+ assert.equal((await call(path,"GET",{...env,PP_PUBLIC_CATALOG_ENABLED:"false"})).status,503);
+ assert.equal((await call()).status,404);assert.equal(reads,0);assert.equal(queries,1);
+ authorized=true;let res=await call();assert.equal(res.status,200);assert.equal(res.headers.get("content-type"),"image/png");assert.equal(res.headers.get("cache-control"),"no-store");assert.deepEqual(Buffer.from(await res.arrayBuffer()),bytes);
+ res=await call(path,"HEAD");assert.equal(res.status,200);assert.equal((await res.arrayBuffer()).byteLength,0);
+ bad=true;assert.equal((await call()).status,503);bad=false;available=false;assert.equal((await call()).status,503);
+});
