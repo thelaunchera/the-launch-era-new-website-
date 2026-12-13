@@ -278,7 +278,7 @@ html.nb-ready .nb-tool-panel input[type=file]{max-width:100%;font-size:16px}
 
 /* Keep form controls editable outside annotation mode, and confine ink to content. */
 html.nb-ready:not(.nb-drawing) #inkBoard,html.nb-ready:not(.nb-drawing) #inkBoard *{pointer-events:none!important}
-html.nb-ready:not(.nb-drawing):not(.nb-sticker-editing) #stickerBoard .placed-sticker{pointer-events:none!important}
+html.nb-ready:not(.nb-drawing) .nb-annotation-target:focus-within #stickerBoard .placed-sticker:not(:focus){pointer-events:none}
 html.nb-ready .nb-page-surface{isolation:isolate}
 html.nb-ready #notes{display:block;width:100%;min-width:0;font-size:16px;touch-action:auto;-webkit-user-select:text;user-select:text}
 html.nb-ready .nb-annotation-target{position:relative;isolation:isolate;min-width:0;overflow:hidden}
