@@ -72,6 +72,12 @@
       outline: 3px solid #b76d8c;
       outline-offset: 3px;
     }
+    .pp-confirmation-panel { position:relative; padding:54px 26px 30px; }
+    .pp-confirmation-x { position:absolute; top:12px; right:12px; width:44px; height:44px; border-radius:50%; border:1px solid #ead3df; background:#fffdfa; color:#242021; font:24px/1 Arial; cursor:pointer; }
+    .pp-confirmation-mark { width:84px; height:84px; border-radius:24px; background:#fbe9ef; }
+    .pp-confirmation-mark svg { width:62px; height:62px; }
+    .pp-confirmation-x:focus-visible { outline:3px solid #b76d8c; }
+    @media (prefers-reduced-motion:no-preference) { dialog.pp-confirmation[open] .pp-confirmation-mark { animation:pp-confirm-reveal .36s ease both; } @keyframes pp-confirm-reveal { from {opacity:0;transform:translateY(6px)} to {opacity:1;transform:translateY(0)} } }
     @media (prefers-reduced-motion: reduce) {
       dialog.pp-confirmation, .pp-confirmation-close { transition: none !important; }
     }
@@ -87,7 +93,7 @@
   dialog.setAttribute('aria-labelledby', 'pp-confirmation-title');
   dialog.setAttribute('aria-describedby', 'pp-confirmation-message');
   dialog.innerHTML = `
-    <section class="pp-confirmation-panel">
+    <section class="pp-confirmation-panel"><button type="button" class="pp-confirmation-x" aria-label="Close">×</button>
       <div class="pp-confirmation-mark" aria-hidden="true">P&amp;P</div>
       <p class="pp-confirmation-kicker" id="pp-confirmation-kicker"></p>
       <h2 class="pp-confirmation-title" id="pp-confirmation-title"></h2>
@@ -96,11 +102,15 @@
     </section>`;
   document.body.append(dialog);
 
+  let timer, returnFocus;
   const kicker = dialog.querySelector('#pp-confirmation-kicker');
   const title = dialog.querySelector('#pp-confirmation-title');
   const message = dialog.querySelector('#pp-confirmation-message');
   const close = dialog.querySelector('#pp-confirmation-close');
 
+  const mark=dialog.querySelector('.pp-confirmation-mark'), x=dialog.querySelector('.pp-confirmation-x');
+  x.addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('close',()=>{if(dialog.open)return;clearTimeout(timer);if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});});
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => {
     if (event.target === dialog) dialog.close();
@@ -108,12 +118,20 @@
 
   window.PPConfirm = Object.freeze({
     show(options = {}) {
+      clearTimeout(timer);
+      if(!dialog.open)returnFocus=document.activeElement;
+      x.setAttribute('aria-label',options.closeLabel||'Close');
+      mark.textContent='P&P';
+      if(options.kind){
+        mark.innerHTML='<svg viewBox="0 0 80 80" aria-hidden="true"><rect x="8" y="21" width="64" height="42" rx="7" fill="#efb9d0" stroke="#79425c" stroke-width="2"/><path d="M9 25L40 46L71 25" fill="none" stroke="#79425c" stroke-width="2.5" stroke-linejoin="round"/>'+ (options.kind==='success'?'<circle cx="60" cy="59" r="13" fill="#fffdfa" stroke="#79425c" stroke-width="2"/><path d="M54 59l4 4 8-9" fill="none" stroke="#79425c" stroke-width="3" stroke-linecap="round"/>':'')+'</svg>';
+      }
       kicker.textContent = String(options.kicker || 'REQUEST RECEIVED');
       title.textContent = String(options.title || 'Thank you.');
       message.textContent = String(options.message || 'Your request has been received.');
       close.textContent = String(options.button || 'Got it');
       if (!dialog.open) dialog.showModal();
       close.focus({ preventScroll: true });
+      if(options.kind==='success'&&options.autoCloseMs>0)timer=setTimeout(()=>{if(dialog.open)dialog.close()},options.autoCloseMs);
     },
     close() {
       if (dialog.open) dialog.close();
