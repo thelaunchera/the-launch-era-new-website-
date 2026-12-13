@@ -410,6 +410,8 @@ html.nb-ready .pp-motion-compact:not([data-motion-ribbon=bow],[data-motion-ribbo
 html.nb-ready .pp-motion-compact>.pp-motion-customize:not([hidden]){left:50%;bottom:-116px;transform:translateX(-50%);padding:0;border:0;background:none;box-shadow:none}
 html.nb-ready .pp-motion-compact>.pp-motion-customize[open]{bottom:8px;padding:12px;background:var(--paper,#fffaf3);box-shadow:0 8px 30px #231a1933}
 html.nb-ready .pp-motion-compact{margin-bottom:138px}
+/* On phones preserve the certified compact geometry; expanded controls are tablet-only. */
+@media(max-width:480px){html.nb-ready .pp-motion-compact>.pp-motion-customize:not([hidden]){left:8px;bottom:12px;transform:none}html.nb-ready .pp-motion-compact{margin-bottom:85px}html.nb-ready .pp-motion-compact .pp-motion-binding .pp-motion-ring{left:55%;width:clamp(38px,6vw,58px)}}
 }
 html.nb-ready[data-theme=dark] :is(.pp-motion-spread,.pp-motion-compact)>.pp-motion-facing:not([hidden]){background:#30292c!important;color:#fff4eb;--motion-ink:#fff4eb;--motion-muted:#d7c5c0;--motion-rule:#806c70}
 html.nb-ready[data-theme=dark] .pp-motion-note-canvas{background:repeating-linear-gradient(to bottom,transparent 0 31px,#e5c7b633 31px 32px)}
