@@ -105,7 +105,7 @@ async function animateBook(opened){
  if(bookTransition){return}
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||typeof stage.animate!=='function'){showBook(opened);return}
  bookTransition=true;open.disabled=back.disabled=coverLatch.disabled=true;
- if(opened){try{await coverLatch.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(105deg)'}],{duration:260,fill:'both'}).finished}catch{} }
+ const latchMotion=opened?coverLatch.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(105deg)'}],{duration:260,fill:'both'}):null;
  const rect=opened?stage.getBoundingClientRect():paper.getBoundingClientRect();
  const ghost=el('div','pp-book-transition'),leaf=el('div','pp-book-transition-leaf'),front=el('div','pp-book-transition-front'),inside=el('div','pp-book-transition-inside');
  const artwork=image.cloneNode(false);artwork.removeAttribute('id');artwork.className='pp-transition-artwork';artwork.alt='';front.append(artwork);
@@ -118,8 +118,11 @@ async function animateBook(opened){
  inside.style.cssText='position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden;border:8px solid '+tone+';border-radius:12px;background:#f5ebd9;box-shadow:inset 0 0 0 1px #b8a489';
  ghost.setAttribute('aria-hidden','true');leaf.append(front,inside);ghost.append(leaf);document.body.append(ghost);
  try{
-  if(!opened)showBook(false);
-  if(opened){showBook(true);const target=paper.getBoundingClientRect();if(target.width&&target.height){ghost.style.left=target.left+'px';ghost.style.top=target.top+'px';ghost.style.width=target.width+'px';ghost.style.height=target.height+'px'}}
+  if(latchMotion)await latchMotion.finished.catch(()=>{});
+  showBook(opened);
+  const target=(opened?paper:stage).getBoundingClientRect();
+  const dx=target.left-rect.left,dy=target.top-rect.top;
+  if(target.width&&target.height){ghost.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate('+dx+'px,'+dy+'px) scale('+target.width/Math.max(rect.width,1)+','+target.height/Math.max(rect.height,1)+')'}],{duration:1300,easing:'ease-in-out',fill:'forwards'});ghost.style.transformOrigin='left top'}
   const frames=opened?[{transform:'rotateY(0deg)',opacity:1},{transform:'rotateY(-80deg)',opacity:1,offset:.5},{transform:'rotateY(-150deg)',opacity:.85,offset:.85},{transform:'rotateY(-178deg)',opacity:0}]:[{transform:'rotateY(-178deg)',opacity:0},{transform:'rotateY(-90deg)',opacity:1,offset:.5},{transform:'rotateY(0deg)',opacity:1}];
   await leaf.animate(frames,{duration:1600,easing:'cubic-bezier(.35,.12,.25,1)',fill:'forwards'}).finished;
  }catch{}finally{ghost.remove();coverLatch.getAnimations().forEach(a=>a.cancel());bookTransition=false;open.disabled=back.disabled=coverLatch.disabled=false}
