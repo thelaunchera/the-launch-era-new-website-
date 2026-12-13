@@ -227,7 +227,7 @@ for(const message of ['HTTP 503','TypeError: fetch failed','Bearer fake-token','
 const banner=html.slice(html.indexOf('function studioFeedback('),html.indexOf('function message('));
 assert.ok(banner.includes("kind==='error'?'alert':'status'")&&banner.includes('host.replaceChildren()')&&banner.includes("if(kind==='ok')ppFeedbackTimer=setTimeout")&&banner.includes('3000')&&!banner.includes("else if(kind==='error')ppFeedbackTimer"));
 
-assert.ok(html.includes("button('Archivar mensaje'")&&html.includes("update({status:'closed'})")&&!html.includes("sb.from('inquiries').delete()"),'Keep inquiry history instead of destructive delete');
+assert.ok(html.includes("button('Archivar mensaje'")&&html.includes("changeState('archive'")&&!html.includes("sb.from('inquiries').delete()"),'Keep inquiry history instead of destructive delete');
 assert.ok(reply.includes('uncertain=true')&&follow.includes('uncertain=true')&&reply.includes('if(uncertain)')&&follow.includes('if(uncertain)'),'Prevent same-view uncertain delivery retries');
 
 assert.ok(html.includes("window.PP_INQUIRY_NEON_ENABLED!==true")&&html.includes("/studio/api/v1/inquiry-delivery")&&html.includes("expected_recipient:r.email")&&html.includes("id:crypto.randomUUID()"),"Inquiry UI uses gated authenticated Worker with recipient reconciliation and no post-attempt fallback");
@@ -236,3 +236,5 @@ assert.ok(html.includes("button('Enviar prueba privada'")&&html.includes("/inqui
 
 assert.ok(reply.includes("sendReply.disabled=uncertain")&&follow.includes("sendFollowUp.disabled=uncertain")&&!reply.includes("message('#notice',deliveryStatus.textContent)")&&!follow.includes("message('#notice',deliveryStatus.textContent)"),"Uncertain inquiry sends remain blocked with one inline status");
 assert.ok(!html.includes("sb.functions.invoke('pop-peel-studio-email'"),"Never invoke failed legacy inquiry transport");
+
+assert.ok(html.includes("inquiryAdmin('list')")&&html.includes("inquiryAdmin('state'")&&!html.includes("sb.from('inquiries').update"),"Inquiry list and state use Neon Worker exclusively");
