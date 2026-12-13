@@ -1,5 +1,5 @@
 // Shared notebook presentation for the four sample-only review editions.
-const designs=Object.freeze(["01-blush-lavender","02-rose-gold","03-watercolor-blossom","04-blush-leather","05-botanical-ribbon","06-colorful-daisies","07-terracotta-arch","08-burgundy-bloom","09-sage-garden","10-blue-serenity","11-peach-botanical","12-lavender-moon"]);
+const designs=Object.freeze(["01-blush-lavender","02-rose-gold","03-watercolor-blossom","04-blush-leather","05-botanical-ribbon","06-colorful-daisies","07-terracotta-arch","08-burgundy-bloom","09-sage-garden","10-blue-serenity","11-peach-botanical","12-lavender-moon","13-editorial-lavender-heart","14-editorial-blush-peony","15-editorial-sage-magnolia","16-editorial-lilac-charms","17-editorial-ivory-sage","18-editorial-botanical-ivory"]);
 const editions=['everyday','wellness','creative','money'];
 const edition=document.documentElement.dataset.notebookEdition;
 if(!editions.includes(edition))throw Error('Invalid notebook edition');
@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id),main=document.querySelector('main'),layo
 const key='pp-2027-'+edition+'-cover-review-v2';
 const defaults={design:edition==='wellness'?8:edition==='creative'?11:edition==='money'?6:0,title:'My planner',name:'',year:'2027',phrase:'',font:'serif',color:'#392a29',size:'medium',position:'center',opened:false,view:'page',sheet:'auto'};
 const enums={font:['serif','sans','italic'],color:['#392a29','#6b3549','#334c40','#223f62','#fffaf3','#171717'],size:['small','medium','large'],position:['upper','center','lower'],view:['page','extras'],sheet:['auto','writing','calendar']};
-let state={...defaults,...(runtime?runtime.fields.getCover():{})};if(!runtime)try{const saved=JSON.parse(sessionStorage.getItem(key)||'null');if(saved&&typeof saved==='object'){for(const k of ['title','name','phrase','year'])if(typeof saved[k]==='string')state[k]=saved[k].slice(0,k==='year'?8:80);if(Number.isInteger(saved.design)&&saved.design>=0&&saved.design<12)state.design=saved.design;for(const [k,values] of Object.entries(enums))if(values.includes(saved[k]))state[k]=saved[k];state.opened=saved.opened===true}}catch{}
+let state={...defaults,...(runtime?runtime.fields.getCover():{})};if(!runtime)try{const saved=JSON.parse(sessionStorage.getItem(key)||'null');if(saved&&typeof saved==='object'){for(const k of ['title','name','phrase','year'])if(typeof saved[k]==='string')state[k]=saved[k].slice(0,k==='year'?8:80);if(Number.isInteger(saved.design)&&saved.design>=0&&saved.design<designs.length)state.design=saved.design;for(const [k,values] of Object.entries(enums))if(values.includes(saved[k]))state[k]=saved[k];state.opened=saved.opened===true}}catch{}
 const t=(en,es)=>document.documentElement.lang==='es'?es:en;
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 const btn=(label,fn)=>{const b=el('button','',label);b.type='button';b.onclick=fn;return b};

@@ -10,7 +10,7 @@ const defaults=edition=>({design:edition==='wellness'?8:edition==='creative'?11:
 function validateCover(p){
  if(!p||typeof p!=='object'||Array.isArray(p)||!Object.keys(p).every(k=>Object.hasOwn(defaults('everyday'),k)))throw TypeError('Invalid cover settings');
  for(const [k,v] of Object.entries(p)){
-  if(k==='design'){if(!Number.isInteger(v)||v<0||v>11)throw TypeError('Invalid design')}
+  if(k==='design'){if(!Number.isInteger(v)||v<0||v>17)throw TypeError('Invalid design')}
   else if(Object.hasOwn(enums,k)){if(!enums[k].includes(v))throw TypeError('Invalid cover style')}
   else if(typeof v!=='string'||v.length>(k==='year'?8:80))throw TypeError('Invalid cover text');
  }
