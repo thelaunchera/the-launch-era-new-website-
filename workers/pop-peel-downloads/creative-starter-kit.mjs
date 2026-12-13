@@ -17,13 +17,29 @@ async function fingerprint(request,secret){
  const key=await crypto.subtle.importKey("raw",enc.encode("pp-creative-starter-v1:"+secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
  return hex(await crypto.subtle.sign("HMAC",key,enc.encode("request:"+ip)));
 }
+// Keep the Worker fetch receiver bound and use a portable timeout for Workers.
+const workerFetch=(url,options)=>globalThis.fetch(url,options);
+const transportKind=error=>["AbortError","TimeoutError","TypeError","NetworkError"].includes(error?.name)?error.name:"OtherError";
+function privateDiagnostic(stage,fields={}){
+ console.error(JSON.stringify({component:"pp-creative-freebie",stage,...fields}));
+}
+async function sendBounded(send,url,options,ms){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),ms);
+ try{
+  const response=await send(url,{...options,signal:controller.signal});
+  // Consume the body within the same deadline, preserving HTTP status.
+  const data=await response.json().catch(()=>null);
+  return {ok:response.ok,status:response.status,data};
+ }finally{clearTimeout(timer)}
+}
 async function adminNotice(env,claim,email,language,send){
  const to=env.PP_MARKETING_PREVIEW_EMAIL;
  if(typeof to!=="string"||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to))return;
  const detail="A visitor requested "+claim.title+" ("+language.toUpperCase()+").";
- try{await send("https://api.resend.com/emails",{method:"POST",redirect:"error",signal:AbortSignal.timeout(12000),headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-admin-freebie-"+claim.id},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[to],reply_to:"hello@thelaunchera.com",subject:"New freebie request at Pop & Peel Studio",text:detail+"\nRequested by: "+email+"\nLanguage: "+language,html:'<div style="font-family:Arial,sans-serif;color:#242124;line-height:1.6"><img src="https://thelaunchera.com/pop-and-peel/assets/EBC0DB93-10EE-4BC1-AC38-A0C151BAFA64.png" width="170" alt="Pop &amp; Peel Studio" style="display:block;width:170px;max-width:100%;height:auto;margin:0 auto 18px;border:0"><h2>New freebie request</h2><p>'+safe(detail)+'</p><p><b>Email:</b> '+safe(email)+'<br><b>Language:</b> '+safe(language)+'</p></div>'})})}catch{console.error("Creative freebie admin notification was not accepted")}
+ try{const response=await sendBounded(send,"https://api.resend.com/emails",{method:"POST",redirect:"error",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-admin-freebie-"+claim.id},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[to],reply_to:"hello@thelaunchera.com",subject:"New freebie request at Pop & Peel Studio",text:detail+"\nRequested by: "+email+"\nLanguage: "+language,html:'<div style="font-family:Arial,sans-serif;color:#242124;line-height:1.6"><img src="https://thelaunchera.com/pop-and-peel/assets/EBC0DB93-10EE-4BC1-AC38-A0C151BAFA64.png" width="170" alt="Pop &amp; Peel Studio" style="display:block;width:170px;max-width:100%;height:auto;margin:0 auto 18px;border:0"><h2>New freebie request</h2><p>'+safe(detail)+'</p><p><b>Email:</b> '+safe(email)+'<br><b>Language:</b> '+safe(language)+'</p></div>'})},12000);if(!response.ok)privateDiagnostic("admin_http",{status:response.status})}catch(error){privateDiagnostic("admin_transport",{kind:transportKind(error)})}
 }
-export async function handleCreativeStarterKit(request,env,{queryFactory=createPopPeelNeonQuery,send=fetch}={}){
+export async function handleCreativeStarterKit(request,env,{queryFactory=createPopPeelNeonQuery,send=workerFetch}={}){
  const path=new URL(request.url).pathname;
  if(!["/freebies/creative-starter-kit","/freebies/creative-starter-kit/status"].includes(path))return null;
  const origin=request.headers.get("Origin")||"",headers={"Cache-Control":"no-store","Vary":"Origin","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type"};
@@ -64,15 +80,16 @@ export async function handleCreativeStarterKit(request,env,{queryFactory=createP
   const idempotencyKey="pp-creative-freebie-"+claim.id;
   for(let attempt=0;attempt<2;attempt++){
    let response;
-   try{response=await send("https://api.resend.com/emails",{method:"POST",redirect:"error",signal:AbortSignal.timeout(9000),headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:payload})}
-   catch{continue}
-   const data=await response.json().catch(()=>null);
+   try{response=await sendBounded(send,"https://api.resend.com/emails",{method:"POST",redirect:"error",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:payload},9000)}
+   catch(error){privateDiagnostic("delivery_transport",{attempt:attempt+1,kind:transportKind(error)});continue}
+   const data=response.data;
    if(response.ok&&typeof data?.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(data.id)){receipt=data.id;state="accepted";break}
-   if(response.status>=400&&response.status<500){state="failed";break}
+   privateDiagnostic("delivery_http",{attempt:attempt+1,status:response.status,validReceipt:false});
+   if(response.status>=400&&response.status<500&&response.status!==409&&response.status!==429){state="failed";break}
   }
   const marked=first(await q("select public.pp_creative_starter_mark($1::uuid,$2::text,$3::text) as ok",[claim.id,state,receipt]),"ok");
-  if(marked!==true||!receipt)return reply({status:state},503);
+  if(marked!==true||!receipt){privateDiagnostic("delivery_mark",{marked:marked===true,state});return reply({status:marked===true?state:"unavailable"},503)}
   await adminNotice(env,claim,email,b.language,send);
   return reply({status:"accepted"});
- }catch{return reply({status:"unavailable"},503)}
+ }catch(error){privateDiagnostic("handler",{kind:transportKind(error)});return reply({status:"unavailable"},503)}
 }
