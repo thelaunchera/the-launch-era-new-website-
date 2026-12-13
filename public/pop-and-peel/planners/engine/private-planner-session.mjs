@@ -5,7 +5,7 @@ const counts={everyday:30,wellness:35,creative:30,money:32};
 const copy=v=>JSON.parse(JSON.stringify(v));
 const own=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 function authorizedAsset(edition,id){
- return typeof id==='string'&&/^planner-2027-(everyday|wellness|creative|money)-[0-9]{2}$/.test(id)&&id.startsWith('planner-2027-'+edition+'-')&&Number(id.slice(-2))>=1&&Number(id.slice(-2))<=counts[edition];
+ return typeof id==='string'&&(/^personal-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)||/^planner-2027-(everyday|wellness|creative|money)-[0-9]{2}$/.test(id)&&id.startsWith('planner-2027-'+edition+'-')&&Number(id.slice(-2))>=1&&Number(id.slice(-2))<=counts[edition]);
 }
 function validateAndRestore(edition,payload){
  let state=E.createState(edition);
