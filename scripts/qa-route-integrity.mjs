@@ -62,6 +62,10 @@ function staticChecks(){
  // retired service and offer URLs must not be reintroduced into the public sitemap.
  const sitemap=readFileSync(join(pub,'sitemap.xml'),'utf8');
  const popPeelHome=readFileSync(join(pub,'pop-and-peel/index.html'),'utf8');
+ const ppPlanners=readFileSync(join(pub,'pop-and-peel/planners/index.html'),'utf8');
+ for(const marker of ['rel="canonical" href="https://thelaunchera.com/pop-and-peel/planners/"','name="description"','property="og:title"','property="og:description"','Digital Planners | Pop & Peel Studio','Agendas digitales | Pop & Peel Studio']) {
+  if(!ppPlanners.includes(marker))errors.push('Planner catalog SEO metadata missing: '+marker);
+ }
  const ppCards=readFileSync(join(pub,'pop-and-peel/cards/index.html'),'utf8');
  for(const marker of ['rel="canonical" href="https://thelaunchera.com/pop-and-peel/cards/"','name="description"','property="og:title"','property="og:description"','Digital Greeting Cards | Pop & Peel Studio','Tarjetas digitales | Pop & Peel Studio']) {
   if(!ppCards.includes(marker))errors.push('Card Club SEO metadata missing: '+marker);
