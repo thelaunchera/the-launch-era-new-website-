@@ -25,13 +25,18 @@ export async function handleInquiryDelivery(request,env,{authorize=authenticated
    const result=value(await q("select public.pp_inquiry_admin_state($1::uuid,$2::uuid,$3::text) as data",[actor,d.id,d.action]));return result?.ok===true?reply(result):reply({error:"unavailable"},503);
   }
   if(new URL(request.url).pathname.endsWith("/owner-preview")){
-   const recipient=env.PP_MARKETING_PREVIEW_EMAIL;
-   if(typeof recipient!=="string"||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||!/^re_/.test(env.RESEND_API_KEY||""))return reply({error:"unavailable"},503);
-   const key=request.headers.get("Idempotency-Key");
+   const recipient=typeof env.PP_MARKETING_PREVIEW_EMAIL==="string"?env.PP_MARKETING_PREVIEW_EMAIL.trim():"";
+   const apiKey=typeof env.RESEND_API_KEY==="string"?env.RESEND_API_KEY.trim():"";
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient))return reply({error:"preview_recipient_unavailable"},503);
+   if(!/^re_/.test(apiKey))return reply({error:"preview_provider_unavailable"},503);
+   let key=request.headers.get("Idempotency-Key");
+   if(!key){try{const raw=await request.text();if(raw.length>512)return reply({error:"invalid"},400);const d=JSON.parse(raw);key=d.request_id;}catch{return reply({error:"invalid"},400)}}
    if(!uuid.test(key||""))return reply({error:"invalid"},400);
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
    try{
-    const res=await http("https://api.resend.com/emails",{method:"POST",redirect:"manual",signal:controller.signal,headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-inquiry-owner-preview-"+key},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[recipient],reply_to:"hello@thelaunchera.com",subject:"Pop & Peel Studio — prueba privada de mensajes",text:"Prueba administrativa del transporte de mensajes. No se ha contactado a ningún cliente."})});
+    const res=await http("https://api.resend.com/emails",{method:"POST",redirect:"manual",signal:controller.signal,headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":"pp-inquiry-owner-preview-"+key},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[recipient],reply_to:"hello@thelaunchera.com",subject:"Pop & Peel Studio — prueba privada de mensajes",text:"Prueba administrativa del transporte de mensajes. No se ha contactado a ningún cliente."})});
+    if([401,403].includes(res.status))return reply({error:"preview_provider_denied"},503);
+    if([400,422].includes(res.status))return reply({error:"preview_provider_rejected"},422);
     const data=res.ok?await res.json().catch(()=>null):null;
     return typeof data?.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(data.id)?reply({ok:true,accepted:true}):reply({error:"review_required"},409);
    }catch{return reply({error:"review_required"},409)}finally{clearTimeout(timer)}
