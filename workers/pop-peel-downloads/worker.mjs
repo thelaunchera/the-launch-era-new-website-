@@ -1,5 +1,6 @@
 import {handlePublicMascot} from "./public-mascot.mjs";
 import {handleInquiryDelivery} from "./inquiry-delivery.mjs";
+import {handlePublicContact} from "./public-contact.mjs";
 import {handleStarterPack} from "./starter-pack.mjs";
 import {runMarketingCampaigns,handleMarketingUnsubscribe,handleMarketingOwnerPreview,handleMarketingHealth} from "./marketing-campaigns.mjs";
 import {handleEmailVisuals} from "./email-visuals.mjs";
@@ -555,6 +556,7 @@ export default {async scheduled(event,env,ctx){
  ctx.waitUntil(logNeonConnectivity(env));
 },async fetch(request,env){
  const url=new URL(request.url);
+ if(url.pathname==="/contact")return handlePublicContact(request,env);
  if(url.pathname==="/freebies/starter-pack"||url.pathname==="/freebies/starter-pack/status")return handleStarterPack(request,env);
  if(url.pathname==="/studio/api/v1/inquiry-delivery"||url.pathname==="/studio/api/v1/inquiry-delivery/owner-preview"||url.pathname==="/studio/api/v1/inquiry-delivery/list"||url.pathname==="/studio/api/v1/inquiry-delivery/state"||url.pathname==="/studio/api/v1/inquiry-delivery/history")return handleInquiryDelivery(request,env);
  if(url.pathname==="/marketing/health")return handleMarketingHealth(request,env);
