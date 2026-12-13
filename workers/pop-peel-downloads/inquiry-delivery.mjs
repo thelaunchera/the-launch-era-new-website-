@@ -27,20 +27,20 @@ export async function handleInquiryDelivery(request,env,{authorize=authenticated
     if(!Array.isArray(rows))return reply({error:"unavailable"},503);
     const allowed=new Set(["sent","delivered","opened","clicked","bounced","failed","complained","delivery_delayed"]);
     const key=(env.PP_RESEND_STATUS_API_KEY||env.RESEND_API_KEY||"").trim();
-    let unavailable=false;
+    let unavailable=false,reason=null;
     for(const row of rows.slice(0,3)){
      if(row.state!=="accepted"||typeof row.provider_id!=="string"||!uuid.test(row.provider_id)||!/^re_/.test(key))continue;
      if(row.delivery_checked_at&&Date.now()-Date.parse(row.delivery_checked_at)<30000)continue;
      try{
       const res=await http("https://api.resend.com/emails/"+encodeURIComponent(row.provider_id),{method:"GET",redirect:"error",signal:AbortSignal.timeout(5000),headers:{Authorization:"Bearer "+key}});
-      if(!res.ok){unavailable=true;break;}
+      if(!res.ok){unavailable=true;reason=[401,403].includes(res.status)?"status_permission":res.status===429?"rate_limited":"provider_unavailable";break;}
       const data=await res.json();
-      if(data.id!==row.provider_id||!allowed.has(data.last_event)){unavailable=true;continue;}
+      if(data.id!==row.provider_id||!allowed.has(data.last_event)){unavailable=true;reason="provider_event_unavailable";continue;}
       const saved=await q("select public.pp_inquiry_delivery_record_event($1::uuid,$2::uuid,$3::text) as data",[actor,row.id,data.last_event]);
-      if(value(saved)===true){row.delivery_event=data.last_event;row.delivery_checked_at=new Date().toISOString();}
-     }catch{unavailable=true;break;}
+      if(value(saved)===true){row.delivery_event=data.last_event;row.delivery_checked_at=new Date().toISOString();}else{unavailable=true;reason="event_not_saved";}
+     }catch{unavailable=true;reason="status_query_failed";break;}
     }
-    return reply({ok:true,unavailable,rows:rows.map(({provider_id,id,...safe})=>safe)});
+    return reply({ok:true,unavailable,reason,rows:rows.map(({provider_id,id,...safe})=>safe)});
    }
    const raw=await request.text();if(raw.length>1024)return reply({error:"invalid"},400);
    const d=JSON.parse(raw);if(!d||Object.keys(d).length!==2||!uuid.test(d.id)||!["read","follow_up","archive"].includes(d.action))return reply({error:"invalid"},400);
