@@ -375,8 +375,8 @@ html.nb-ready .pp-cover-latch:focus-visible{outline:2px solid #b77e8b;outline-of
 html.nb-ready #nbCoverArt{margin-inline:auto;transform:translateX(min(15vw,145px))}
 }
 @media (orientation:portrait){
-html.nb-ready .pp-motion-compact{min-height:min(72dvh,1050px);grid-template-rows:minmax(0,1fr)}
-html.nb-ready .pp-motion-compact>.paper,html.nb-ready .pp-motion-compact>.pp-motion-facing:not([hidden]){min-height: min(68dvh,980px)}
+html.nb-ready .pp-motion-compact{min-height:0;height:clamp(440px,66dvh,700px);grid-template-rows:minmax(0,1fr);box-sizing:border-box}
+html.nb-ready .pp-motion-compact>.paper,html.nb-ready .pp-motion-compact>.pp-motion-facing:not([hidden]){min-height:0;height:100%;max-height:100%;box-sizing:border-box;overflow-y:auto}
 html.nb-ready .pp-motion-compact>.pp-motion-binding{align-self:stretch}
 html.nb-ready .pp-motion-compact .pp-motion-clasp:not([hidden]){left:auto;right:-36px;width:38px;transform:none}
 html.nb-ready .pp-motion-compact{margin-right:36px}
