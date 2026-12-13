@@ -1,0 +1,18 @@
+{
+  "id": "/pop-and-peel/planners/mini/",
+  "name": "Pop & Peel Mini Planner",
+  "short_name": "Mini Planner",
+  "start_url": "/pop-and-peel/planners/mini/",
+  "scope": "/pop-and-peel/planners/mini/",
+  "display": "standalone",
+  "background_color": "#FAF8F3",
+  "theme_color": "#FAF8F3",
+  "icons": [
+    {
+      "src": "/pop-and-peel/assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
