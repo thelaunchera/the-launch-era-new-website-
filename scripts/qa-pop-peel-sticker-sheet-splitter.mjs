@@ -11,7 +11,8 @@ for (const value of [
 ]) assert.ok(studio.includes(value), 'Missing Studio integration: ' + value);
 const gate=studio.match(/if\(!legacyAdmin&&!\[([^\]]+)\]\.includes\(current\)\)/)?.[1]||'';
 for(const id of ['catalog','quality','packs','products','stickers','notifications','card-envelopes','card-papers','card-gifts','card-catalog','card-designs','marketing','bonuses','launches'])assert.ok(gate.includes("'"+id+"'"),'Migrated module must not require secondary login: '+id);
-for(const id of ['inquiries','activity','email-marketing','games','settings'])assert.ok(!gate.includes("'"+id+"'"),'Unmigrated module must keep secondary authorization: '+id);
+assert.ok(gate.includes("'inquiries'")&&studio.includes("inquiryAdmin('list')")&&studio.includes("inquiryAdmin('state'")&&!studio.includes("sb.from('inquiries').update"),'Migrated inquiry module must use restricted Neon routes');
+for(const id of ['activity','email-marketing','games','settings'])assert.ok(!gate.includes("'"+id+"'"),'Unmigrated module must keep secondary authorization: '+id);
 for (const value of [
   'getImageData',
   'pixels[start * 4 + 3]',
