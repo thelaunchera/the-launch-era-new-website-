@@ -92,6 +92,24 @@ export async function handleEmailVisuals(request,env,{authorize=authenticatedAdm
     return {id,...Object.fromEntries([...roles].map(role=>[role,hash.test(cfg[role]||"")?root+"/email-visuals/file/"+cfg[role]+".png":emailVisualUrl(id,role,"20261212")]))};
    });return reply({items});
   }
+  if(parts.length===5&&["purchase-en","purchase-es"].includes(parts[3])&&parts[4]==="preview"&&request.method==="POST"){
+   const recipient=env.PP_MARKETING_PREVIEW_EMAIL;
+   if(typeof recipient!=="string"||recipient.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||!/^re_/.test(env.RESEND_API_KEY||""))return reply({error:"preview_unavailable"},503);
+   // No caller-supplied recipient, order ID, purchase, or delivery credential.
+   const raw=await request.text();if(raw.length>200)return reply({error:"invalid_request"},400);
+   let data;try{data=JSON.parse(raw)}catch{return reply({error:"invalid_request"},400)}
+   if(!data||Object.keys(data).length!==1||typeof data.request_id!=="string"||!/^[0-9a-f-]{36}$/.test(data.request_id))return reply({error:"invalid_request"},400);
+   const es=parts[3]==="purchase-es",art=await emailVisuals(q,parts[3]);
+   const subject=es?"[PRUEBA] ¡Gracias por tu compra! | Pop & Peel Studio":"[TEST] Thank you for your purchase! | Pop & Peel Studio";
+   const title=es?"¡Compra confirmada!":"Purchase confirmed!";
+   const copy=es?"Tus productos digitales ya están disponibles.":"Your digital products are ready to access.";
+   const notice=es?"Vista previa de imágenes. No es una compra real ni contiene enlaces privados.":"Image preview only. This is not a real purchase and contains no private links.";
+   const html='<html lang="'+(es?"es":"en")+'"><body style="margin:0;padding:24px;background:#FAF8F3;font-family:Arial;color:#30272e"><div style="max-width:520px;margin:auto;background:#fff;border-radius:22px;padding:24px">'+logoMarkup(art.logo)+'<h1 style="color:#743b58">'+title+'</h1>'+heroMarkup(art.hero)+'<p>'+copy+'</p><p style="font-size:12px;color:#666">'+notice+'</p></div></body></html>';
+   const res=await http("https://api.resend.com/emails",{method:"POST",redirect:"manual",signal:AbortSignal.timeout(15000),headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-purchase-visual-preview/"+parts[3]+"/"+data.request_id},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[recipient],reply_to:"hello@thelaunchera.com",subject,html,text:title+"\n\n"+copy+"\n\n"+notice})});
+   const receipt=await res.json().catch(()=>null);
+   if(!res.ok||typeof receipt?.id!=="string"||!/^[A-Za-z0-9_-]{8,128}$/.test(receipt.id))return reply({error:"preview_unconfirmed"},503);
+   return reply({ok:true});
+  }
   if(parts.length!==5||!ids.has(parts[3])||!roles.has(parts[4])||request.method!=="POST")return reply({error:"invalid_request"},400);
   const template=parts[3],role=parts[4];let d=null;
   if(u.searchParams.get("reset")!=="1"){
