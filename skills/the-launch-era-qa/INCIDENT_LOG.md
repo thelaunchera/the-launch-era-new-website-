@@ -2556,3 +2556,6 @@ Verified signing and scheduler credential equality by digest, without printing s
 
 ## 2026-12-13 — Mini Planner device-bound activation (candidate)
 - Owner reported consumed activation in Gmail browser instead of installed app. Add private device secret generated in initiating browser, hashed server-side, email verification separate from persistent credential promotion, and resume on focus/visibility. Preserve existing legacy links, consent, request limits, local planner data. SQL additive and not applied yet. No email sent. Required QA: cross-context activation, unverified/wrong secret rejection, one-time email, reload persistence, old links, mobile/iPad and deployment. No claim of verified production functionality until these checks pass.
+
+## 2026-12-13 — Mini Planner resume after verified device session (candidate)
+- Production Neon confirms latest device-bound request sent, verified and access digest promoted. Owner still reports app does not open. Add foreground/online/storage and bounded foreground polling recovery; validate saved credential first, fall back to device claim, preserve claim until persistent access is read back, and recover activated claim even if email expires. Do not erase local planner entries or require another email. Exact iPhone runtime failure remains unverified; device QA required. No other product or backend changes.
