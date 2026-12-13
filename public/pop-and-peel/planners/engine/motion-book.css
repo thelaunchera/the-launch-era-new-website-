@@ -30,3 +30,15 @@ html.nb-ready .pp-motion-spread>.paper,html.nb-ready .pp-motion-spread>article{b
 .pp-motion-facing::before{content:'';position:absolute;left:0;top:0;width:32px;height:32px;background:url('./motion-art/corner-gold.png') center/contain no-repeat;pointer-events:none}
 .pp-motion-spread .pp-motion-leaf.pp-motion-turning{background:#fcf8ef url('./motion-art/paper-right.png') center/100% 100% no-repeat}
 }
+
+/* Match the ten punched openings in the approved 957 x 1330 paper art.
+   Use a single group from the original twelve-group rose-gold sprite. */
+@media screen and (min-width:900px) and (orientation:landscape){
+html.nb-ready .pp-motion-spread>.pp-motion-facing,
+html.nb-ready .pp-motion-spread>.paper,
+html.nb-ready .pp-motion-spread>article{background-color:transparent;background-origin:border-box;background-clip:border-box;align-self:stretch;margin-block:0}
+html.nb-ready .pp-motion-spread>.pp-motion-facing{padding-right:clamp(30px,4vw,52px)}
+html.nb-ready .pp-motion-spread>.paper,html.nb-ready .pp-motion-spread>article{padding-left:clamp(34px,4vw,60px)}
+html.nb-ready .pp-motion-spread>.pp-motion-binding{grid-column:1/4;grid-row:1;position:absolute;inset:0 calc(62% - 17px) 0 calc(32% - 17px);width:auto;margin:0;display:block;background:none;pointer-events:none;z-index:14}
+.pp-motion-binding .pp-motion-ring{visibility:visible;position:absolute;left:0;width:100%;height:8.7%;margin:0;border:0;border-radius:0;box-shadow:none;background: url('./motion-art/binding-rose.png') center top/100% 1200% no-repeat;transform:translateY(-50%);top:calc(9.2% + var(--pp-ring-index) * 8.9%)}
+}
