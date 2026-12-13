@@ -283,13 +283,15 @@ export async function commercialProviderReadiness(request,env,json) {
   diagnostic.resend_preview_recipient_configured=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((env.PP_MARKETING_PREVIEW_EMAIL||"").trim());
   diagnostic.resend_status_read_http=0;
   diagnostic.resend_status_read_verified=false;
+  diagnostic.resend_status_failure="none";
   if(/^re_/.test(statusKey)){
     try{
-      const response=await fetch(new Request("https://api.resend.com/emails?limit=1",{method:"GET",headers:{Authorization:"Bearer "+statusKey},redirect:"error",signal:AbortSignal.timeout(5000)}));
+      const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);
+      let response;try{response=await fetch(new Request("https://api.resend.com/emails?limit=1",{method:"GET",headers:{Authorization:"Bearer "+statusKey},redirect:"manual",signal:controller.signal}));}finally{clearTimeout(timer);}
       diagnostic.resend_status_read_http=response.status;
       if(response.ok){const body=await response.json().catch(()=>null);diagnostic.resend_status_read_verified=Array.isArray(body?.data);}
       else await response.body?.cancel();
-    }catch{}
+    }catch(e){diagnostic.resend_status_failure=safeError(e);}
   }
   return json({...checks,diagnostic},Object.values(checks).every(Boolean)?200:503);
 }
