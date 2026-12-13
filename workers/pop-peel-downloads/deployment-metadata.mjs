@@ -33,3 +33,9 @@ export async function readCertifiedMetadata({url,headers,kind,baseline=[],versio
  }
  return null;
 }
+
+// The existing owner preview recipient may be a dashboard-managed text binding.
+// Keep its value out of source and logs; upload uses --keep-vars and verifies prior name/type.
+export function unrecognizedProductionBindings(bindings,declared){
+ return bindings.filter(x=>x.type!=='secret_text'&&x.name!=='ASSETS'&&!(x.type==='plain_text'&&(x.name==='PP_MARKETING_PREVIEW_EMAIL'||(typeof declared[x.name]==='string'&&Object.hasOwn(declared,x.name)))));
+}
