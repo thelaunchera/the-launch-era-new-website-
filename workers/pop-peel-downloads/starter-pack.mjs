@@ -47,6 +47,7 @@ export async function handleStarterPack(request,env,{queryFactory=createPopPeelN
   if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!["en","es"].includes(d.language)||typeof d.consent!=="boolean"||Object.keys(d).some(k=>!["email","language","consent"].includes(k)))return out({error:"invalid"},400);
   const stickers=await pack(env,q,now());
   const result=asJson(value(await q("select public.pp_starter_register($1::text,$2::text,$3::boolean) as data",[email,d.language,d.consent]),"data"));
+  if(result?.limited===true)return out({error:"try_later"},429);
   if(result?.ready!==true)return out({error:"unavailable"},503);
   return out({stickers,subscription_recorded:result.subscription_recorded===true,verification_pending:false});
  }catch{return out({error:"unavailable"},503)}

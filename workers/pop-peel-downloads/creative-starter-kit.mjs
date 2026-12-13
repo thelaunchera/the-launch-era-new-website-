@@ -37,7 +37,7 @@ async function adminNotice(env,claim,email,language,send){
  const to=env.PP_MARKETING_PREVIEW_EMAIL;
  if(typeof to!=="string"||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to))return;
  const detail="A visitor requested "+claim.title+" ("+language.toUpperCase()+").";
- try{const response=await sendBounded(send,"https://api.resend.com/emails",{method:"POST",redirect:"error",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-admin-freebie-"+claim.id},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[to],reply_to:"hello@thelaunchera.com",subject:"New freebie request at Pop & Peel Studio",text:detail+"\nRequested by: "+email+"\nLanguage: "+language,html:'<div style="font-family:Arial,sans-serif;color:#242124;line-height:1.6"><img src="https://thelaunchera.com/pop-and-peel/assets/EBC0DB93-10EE-4BC1-AC38-A0C151BAFA64.png" width="170" alt="Pop &amp; Peel Studio" style="display:block;width:170px;max-width:100%;height:auto;margin:0 auto 18px;border:0"><h2>New freebie request</h2><p>'+safe(detail)+'</p><p><b>Email:</b> '+safe(email)+'<br><b>Language:</b> '+safe(language)+'</p></div>'})},12000);if(!response.ok)privateDiagnostic("admin_http",{status:response.status})}catch(error){privateDiagnostic("admin_transport",{kind:transportKind(error)})}
+ try{const response=await sendBounded(send,"https://api.resend.com/emails",{method:"POST",redirect:"manual",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-admin-freebie-"+claim.id},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[to],reply_to:"hello@thelaunchera.com",subject:"New freebie request at Pop & Peel Studio",text:detail+"\nRequested by: "+email+"\nLanguage: "+language,html:'<div style="font-family:Arial,sans-serif;color:#242124;line-height:1.6"><img src="https://thelaunchera.com/pop-and-peel/assets/EBC0DB93-10EE-4BC1-AC38-A0C151BAFA64.png" width="170" alt="Pop &amp; Peel Studio" style="display:block;width:170px;max-width:100%;height:auto;margin:0 auto 18px;border:0"><h2>New freebie request</h2><p>'+safe(detail)+'</p><p><b>Email:</b> '+safe(email)+'<br><b>Language:</b> '+safe(language)+'</p></div>'})},12000);if(!response.ok)privateDiagnostic("admin_http",{status:response.status})}catch(error){privateDiagnostic("admin_transport",{kind:transportKind(error)})}
 }
 export async function handleCreativeStarterKit(request,env,{queryFactory=createPopPeelNeonQuery,send=workerFetch}={}){
  const path=new URL(request.url).pathname;
@@ -80,11 +80,12 @@ export async function handleCreativeStarterKit(request,env,{queryFactory=createP
   const idempotencyKey="pp-creative-freebie-"+claim.id;
   for(let attempt=0;attempt<2;attempt++){
    let response;
-   try{response=await sendBounded(send,"https://api.resend.com/emails",{method:"POST",redirect:"error",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:payload},9000)}
+   try{response=await sendBounded(send,"https://api.resend.com/emails",{method:"POST",redirect:"manual",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:payload},9000)}
    catch(error){privateDiagnostic("delivery_transport",{attempt:attempt+1,kind:transportKind(error)});continue}
    const data=response.data;
    if(response.ok&&typeof data?.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(data.id)){receipt=data.id;state="accepted";break}
    privateDiagnostic("delivery_http",{attempt:attempt+1,status:response.status,validReceipt:false});
+   if(response.status>=300&&response.status<400){break}
    if(response.status>=400&&response.status<500&&response.status!==409&&response.status!==429){state="failed";break}
   }
   const marked=first(await q("select public.pp_creative_starter_mark($1::uuid,$2::text,$3::text) as ok",[claim.id,state,receipt]),"ok");
