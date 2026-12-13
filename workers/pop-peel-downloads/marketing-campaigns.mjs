@@ -97,7 +97,21 @@ export async function handleMarketingUnsubscribe(request,env,{queryFactory=creat
  }catch{return out({error:"unavailable"},503)}
 }
 
-export async function handleMarketingOwnerPreview(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery,send=fetch,http=fetch}={}){
+export async function handleMarketingHealth(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery}={}){
+ const headers={"Cache-Control":"private, no-store","Vary":"Origin","Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type"};
+ const reply=(data,status=200)=>Response.json(data,{status,headers});
+ if(request.headers.get("Origin")!==origin)return reply({error:"forbidden"},403);
+ if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(request.method!=="GET")return reply({error:"method"},405);
+ if(env.PP_NEON_TARGET!=="production")return reply({error:"unavailable"},503);
+ try{
+  if(!await authorize(request,undefined,env,queryFactory))return reply({error:"forbidden"},403);
+  const state=await readiness(queryFactory(env));
+  if(typeof state?.enabled!=="boolean"||typeof state.address_ready!=="boolean"||typeof state.signing_ready!=="boolean")return reply({error:"unavailable"},503);
+  return reply({ok:true,provider_configured:/^re_/.test(env.RESEND_API_KEY||""),preview_configured:typeof env.PP_MARKETING_PREVIEW_EMAIL==="string"&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.PP_MARKETING_PREVIEW_EMAIL),address_ready:state.address_ready,signing_ready:state.signing_ready,worker_enabled:env.PP_MARKETING_CAMPAIGNS_ENABLED==="true",database_enabled:state.enabled});
+ }catch{return reply({error:"unavailable"},503)}
+}
+export async function handleMarketingOwnerPreview(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery,send=(url,options)=>globalThis.fetch(url,options),http=(url,options)=>globalThis.fetch(url,options)}={}){
  const headers={"Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type"};
  const reply=(data,status=200)=>Response.json(data,{status,headers});
  if(request.headers.get("Origin")!==origin)return reply({error:"forbidden"},403);
