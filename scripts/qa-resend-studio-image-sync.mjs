@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 const studio=readFileSync('public/pop-peel-studio/index.html','utf8');
 const tools=readFileSync('public/pop-peel-studio/business-tools.js','utf8');
 const sender=readFileSync('supabase/functions/pop-peel-email/index.ts','utf8');
+const neonSync=readFileSync('workers/pop-peel-downloads/marketing-settings.mjs','utf8');
+const creative=readFileSync('workers/pop-peel-downloads/creative-starter-kit.mjs','utf8');
 const aliases=['pop-peel-postpurchase-day1-en','pop-peel-postpurchase-day1-es','pop-peel-postpurchase-day7-en','pop-peel-postpurchase-day7-es'];
 for(const a of aliases){
   assert.ok(tools.includes(a),'Missing original Resend alias '+a);
@@ -11,6 +13,10 @@ for(const a of aliases){
 assert.match(studio,/await renderExistingResendTemplateArt\(run\)/,'Email Studio must render existing template editor');
 assert.match(tools,/uploadPeelMarketingImage\(selected\)/,'Photos must upload to verified R2');
 assert.match(tools,/sync_resend_template_image/,'Studio must use authenticated provider sync');
+assert.match(tools,/neonMarketingSettingsRequest/,'Studio provider sync must use the authenticated Neon Worker route');
+assert.match(neonSync,/authenticatedAdmin/,'New provider sync must require the existing Neon owner identity');
+assert.match(neonSync,/template_art_slot_requires_review/,'New provider sync must refuse ambiguous template artwork');
+assert.match(neonSync,/pp_studio_marketing_setting_write/,'New provider sync must confirm the Neon setting');
 assert.match(sender,/if\(!await admin\(req\)\)return reply\(\{error:"unauthorized"\},401\);/);
 assert.match(sender,/if\(d\.action==="sync_resend_template_image"\)/);
 assert.match(sender,/stickerDropImage\(imageUrl\)/,'Provider sync must verify R2 bytes');
@@ -27,5 +33,7 @@ assert.match(freebieEditor,/pop-peel-previews\\.thelaunchera\\.workers\\.dev/,'C
 assert.match(freebieSender,/pop-peel-previews\\.thelaunchera\\.workers\\.dev/,'Creative sender must accept R2-only email art URLs');
 assert.match(freebieSender,/COVER_URL:r\.cover_url/,'Published freebie template must use the saved cover variable');
 assert.match(freebieSender,/Idempotency-Key/,'Freebie deliveries must stay idempotent');
+assert.match(creative,/pp_creative_starter_claim/,'Creative delivery must claim through restricted Neon functions');
+assert.match(creative,/Idempotency-Key/,'Creative Worker delivery must remain idempotent');
 assert.match(studio,/creative-freebies\.js\?v=20261210-neon/,'Studio must load fresh Neon freebie and R2 uploader asset');
 console.log('Pop & Peel email Studio R2/Resend contract QA passed; zero real provider calls.');

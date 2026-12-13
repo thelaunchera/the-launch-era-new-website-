@@ -1015,7 +1015,6 @@ async function neonMarketingSettingsRequest(key=null,write=null){
  return data;
 }
 async function neonMarketingSettingsList(){const data=await neonMarketingSettingsRequest();return Array.isArray(data?.rows)?data.rows:[]}
-async function neonSyncResendTemplateImage(alias,imageUrl){return neonMarketingSettingsRequest(null,{action:'sync_resend_template_image',alias,image_url:imageUrl})}
 async function studioSetting(key){
  // Campaigns, pricing and other operational settings are always read fresh.
  // Only non-critical planning documents reuse the existing 60-second cache.
