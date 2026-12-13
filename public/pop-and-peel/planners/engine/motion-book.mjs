@@ -2,7 +2,7 @@
 export function mountMotionBook({edition='everyday',layout,paper,dateInput,previous,next,isEditing,translate,notesStore,onGraphicsTarget,onSide,onNotesTool}){
  const root=document.documentElement;
  let localeKey='',formatter=null;
- const wide=matchMedia('(min-width: 900px) and (orientation: landscape)');
+ const wide=matchMedia('(min-width: 650px) and (orientation: landscape)');
  const tabletPortrait=matchMedia('(min-width: 600px) and (orientation: portrait)');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const make=(tag,cls)=>{const node=document.createElement(tag);node.className=cls;return node};
