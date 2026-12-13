@@ -49,7 +49,7 @@ test('private notebook fields and cover use the same authenticated revision acro
   assert.equal(x.write(target,field,value,kind),false);await a.open();
   assert.equal(x.write(target,field,value,kind),true);assert.equal(x.mark(target,field,true),true);assert.equal(x.note('month:2027-02','February note'),true);
   assert.equal(x.saveCover({title:'My private cover',name:'Sample name',design:11,font:'italic',color:'#fffaf3',size:'large',position:'lower'}),true);
-  assert.equal(x.saveCover({design:12}),false);assert.equal(x.saveCover({unknown:'no'}),false);assert.equal(x.note('notes:review-cover-settings','bad'),false);
+  assert.equal(x.saveCover({design:18}),false);assert.equal(x.saveCover({unknown:'no'}),false);assert.equal(x.note('notes:review-cover-settings','bad'),false);
   assert.equal(x.preferences({theme:'dark',language:'es'}),true);
   assert.equal(a.apply({type:'element-upsert',page:'notes:review-cover',element:sticker(edition)}),true);
   const old=a.getState();assert.equal(x.commit([{type:'text',page:'day:2027-01-02',text:'must not persist'},{type:'task-upsert',page:target,task:{id:'invalid',text:'x'.repeat(501),done:false}}]),false);assert.deepEqual(a.getState(),old);
