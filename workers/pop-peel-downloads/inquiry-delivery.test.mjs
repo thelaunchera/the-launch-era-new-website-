@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {handleInquiryDelivery} from "./inquiry-delivery.mjs";
+const origin="https://thelaunchera.com",actor="00000000-0000-4000-8000-000000000001",id="00000000-0000-4000-8000-000000000002",inquiry="00000000-0000-4000-8000-000000000003";
+const env={PP_NEON_TARGET:"production",PP_INQUIRY_DELIVERY_ENABLED:"true",RESEND_API_KEY:"re_fixture_only"};
+const payload={id,inquiry_id:inquiry,mode:"reply",subject:"Fixture",message:"<fixture>"};
+const request=(body=payload,method="POST",site=origin)=>new Request("https://downloads.thelaunchera.com/studio/api/v1/inquiry-delivery",{method,headers:{Origin:site,Authorization:"Bearer fixture."+Buffer.from(JSON.stringify({sub:actor})).toString("base64url")+".fixture","Content-Type":"application/json"},...(method==="POST"?{body:JSON.stringify(body)}:{})});
+function fixture({claim,provider,allow=true}={}){
+ const calls=[],sent=[];
+ const deps={authorize:async()=>allow,queryFactory:()=>async(sql,args)=>{calls.push({sql,args});return {rows:[{data:sql.includes("_reserve")?(claim||{claimed:true,id,state:"reserved",recipient:"fixture@example.invalid"}):{ok:true,state:args[2]}}]}},http:async(url,opts)=>{sent.push({url,opts});return provider?provider():Response.json({id:"fixture-receipt-001"})}};
+ return {calls,sent,deps};
+}
+test("inquiry route denies unauthorized and disabled requests without writes",async()=>{
+ for(const [e,allow,status] of [[env,false,403],[{...env,PP_INQUIRY_DELIVERY_ENABLED:"false"},true,503],[{...env,PP_NEON_TARGET:"preproduction"},true,503]]){
+  const f=fixture({allow});assert.equal((await handleInquiryDelivery(request(),e,f.deps)).status,status);assert.equal(f.calls.length,0);assert.equal(f.sent.length,0);
+ }
+ const f=fixture();const pre=await handleInquiryDelivery(request(payload,"OPTIONS"),env,f.deps);assert.equal(pre.status,204);assert.equal(pre.headers.get("Access-Control-Allow-Origin"),origin);
+ assert.equal((await handleInquiryDelivery(request(payload,"POST","https://invalid.example"),env,f.deps)).status,403);
+ assert.equal((await handleInquiryDelivery(request({...payload,recipient:"other@example.invalid"}),env,f.deps)).status,400);assert.equal(f.calls.length,0);
+});
+test("inquiry acceptance requires provider receipt and durable resolution",async()=>{
+ const f=fixture();const res=await handleInquiryDelivery(request(),env,f.deps);assert.equal(res.status,200);assert.deepEqual(await res.json(),{ok:true,accepted:true,duplicate:false});
+ assert.equal(f.sent.length,1);assert.equal(f.calls.length,2);assert.equal(f.calls[1].args[2],"accepted");assert.equal(f.calls[1].args[3],"fixture-receipt-001");
+ const mail=JSON.parse(f.sent[0].opts.body);assert.deepEqual(mail.to,["fixture@example.invalid"]);assert.ok(mail.html.includes("&lt;fixture&gt;"));assert.equal(f.sent[0].opts.headers["Idempotency-Key"],"pp-inquiry-"+id);
+});
+test("inquiry duplicate and unresolved claims never send",async()=>{
+ for(const state of ["accepted","reserved","unknown","rejected"]){const f=fixture({claim:{claimed:false,id,state}});const res=await handleInquiryDelivery(request(),env,f.deps);assert.equal(res.status,state==="accepted"?200:409);assert.equal(f.sent.length,0);assert.equal(f.calls.length,1)}
+});
+test("inquiry ambiguous transport is recorded without retry",async()=>{
+ const f=fixture({provider:()=>{throw Error("fixture timeout")}});const res=await handleInquiryDelivery(request(),env,f.deps);assert.equal(res.status,409);assert.equal(f.sent.length,1);assert.equal(f.calls[1].args[2],"unknown");assert.equal(f.calls[1].args[3],null);
+});
