@@ -13,6 +13,17 @@ export async function handleInquiryDelivery(request,env,{authorize=authenticated
  if(env.PP_NEON_TARGET!=="production")return reply({error:"unavailable"},503);
  try{
   if(!await authorize(request,undefined,env,queryFactory))return reply({error:"forbidden"},403);
+  const path=new URL(request.url).pathname;
+  if(path.endsWith("/list")||path.endsWith("/state")){
+   const part=request.headers.get("Authorization").split(".")[1];
+   const actor=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(part.length/4)*4,"=")),c=>c.charCodeAt(0)))).sub;
+   if(!uuid.test(actor))return reply({error:"forbidden"},403);
+   const q=queryFactory(env);
+   if(path.endsWith("/list")){const rows=value(await q("select public.pp_inquiry_admin_list($1::uuid) as data",[actor]));return Array.isArray(rows)?reply({ok:true,rows}):reply({error:"unavailable"},503)}
+   const raw=await request.text();if(raw.length>1024)return reply({error:"invalid"},400);
+   const d=JSON.parse(raw);if(!d||Object.keys(d).length!==2||!uuid.test(d.id)||!["read","follow_up","archive"].includes(d.action))return reply({error:"invalid"},400);
+   const result=value(await q("select public.pp_inquiry_admin_state($1::uuid,$2::uuid,$3::text) as data",[actor,d.id,d.action]));return result?.ok===true?reply(result):reply({error:"unavailable"},503);
+  }
   if(new URL(request.url).pathname.endsWith("/owner-preview")){
    const recipient=env.PP_MARKETING_PREVIEW_EMAIL;
    if(typeof recipient!=="string"||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||!/^re_/.test(env.RESEND_API_KEY||""))return reply({error:"unavailable"},503);
