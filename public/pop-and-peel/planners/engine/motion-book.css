@@ -230,7 +230,7 @@ html.pp-motion-boot body>main{visibility:hidden!important}
 html.nb-ready .pp-motion-spread{--pp-hardware-size:clamp(24px,3vw,40px);margin-bottom:24px;height:clamp(548px,calc(100dvh - 86px),900px);max-height:900px}
 html.nb-ready .pp-motion-spread>.pp-motion-facing::before,
 html.nb-ready .pp-motion-spread::after{display:none!important}
-html.nb-ready .pp-motion-spread:not([data-motion-corner=none]){background-image:var(--pp-art-cover,none)}
+
 html.nb-ready .pp-motion-spread .pp-motion-corner{position:absolute;width:var(--pp-hardware-size);height:var(--pp-hardware-size);background:var(--pp-art-corner,none) center/contain no-repeat;pointer-events:none;z-index:18}
 html.nb-ready .pp-motion-spread .pp-motion-corner[data-corner=tl]{top:0;left:0;transform:scaleX(-1)}
 html.nb-ready .pp-motion-spread .pp-motion-corner[data-corner=tr]{top:0;right:0}
@@ -239,13 +239,13 @@ html.nb-ready .pp-motion-spread .pp-motion-corner[data-corner=br]{bottom:0;right
 html.nb-ready .pp-motion-spread[data-motion-corner=none] .pp-motion-corner{display:none}
 html.nb-ready .pp-motion-spread>.pp-motion-facing::after{left:auto;right:-24px;top:auto;bottom:-64px;width:52px;height:142px;background-position:center bottom;z-index:15;transform:none}
 html.nb-ready .pp-motion-spread:is([data-motion-ribbon=bow],[data-motion-ribbon=sage-bow])>.pp-motion-facing::after{left:0;right:auto;top:0;bottom:auto;width:48px;height:64px;transform:translateX(-35%);z-index:17}
-html.nb-ready .pp-motion-spread .pp-motion-clasp{right:-9px;left:auto;top:49%;width:clamp(38px,5vw,62px);height:48px;z-index:19;transform:none;background-position:right center}
+html.nb-ready .pp-motion-spread .pp-motion-clasp{right:calc(-1 * clamp(38px,5vw,62px) - 2px);left:auto;top:49%;width:clamp(38px,5vw,62px);height:48px;z-index:19;transform:none;background-position:right center}
 html.nb-ready .pp-motion-spread>.nb-month-rail{margin-block:var(--pp-hardware-size);height:auto;grid-template-rows:repeat(12,minmax(0,1fr))}
 html.nb-ready .pp-motion-spread>.nb-month-rail button{min-height:0}
-html.nb-ready[data-nb-surface=page] main:has(.pp-motion-spread){padding-bottom:20px;min-height:0}
+html.nb-ready[data-nb-surface=page] main:has(.pp-motion-spread){padding-bottom:20px;padding-right:calc(clamp(38px,5vw,62px) + 12px);min-height:0}
 }
 @media screen and (min-width:650px) and (max-width:899px) and (orientation:landscape){
 html.nb-ready .pp-motion-spread{height:clamp(440px,calc(100dvh - 65px),650px);min-height:0}
 html.nb-ready .pp-motion-spread>.pp-motion-facing{padding-bottom:48px}
-html.nb-ready .pp-motion-spread .pp-motion-clasp{right:-6px;width:35px}
+html.nb-ready .pp-motion-spread .pp-motion-clasp{right:-37px;width:35px}
 }
