@@ -104,7 +104,8 @@ function locale(){for(const m of inkMenus)m.summary.textContent=t(m.en,m.es);cov
 nav.addEventListener('click',e=>{if(e.target.closest('button')){select('page');setMenu(false)}});calendarNav?.addEventListener('click',e=>{if(e.target.closest('button')){select('page');setMenu(false)}});preferences.addEventListener('click',e=>{if(e.target.closest('button'))setMenu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!menu.hidden)setMenu(false);else if(picker)setPicker(false)}});
 document.documentElement.classList.add('nb-ready');new MutationObserver(locale).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});locale();showBook(state.opened);
-if(edition==='everyday'){
+// Owner review only until visual approval; purchased notebooks retain their established presentation.
+if(edition==='everyday'&&!buyerMode){
  const previous=document.getElementById('prev'),next=document.getElementById('next');
  if(previous&&next){
   const style=document.createElement('link');style.rel='stylesheet';style.href=new URL('./motion-book.css',import.meta.url).href;
