@@ -277,6 +277,20 @@ export async function commercialProviderReadiness(request,env,json) {
       }
     }catch(e){diagnostic.resend_failure=safeError(e);}
   }
+  // Independent read-only permission audit; never affects commercial send readiness.
+  const statusKey=(env.PP_RESEND_STATUS_API_KEY||env.RESEND_API_KEY||"").trim();
+  diagnostic.resend_status_key_dedicated=Boolean(env.PP_RESEND_STATUS_API_KEY);
+  diagnostic.resend_preview_recipient_configured=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((env.PP_MARKETING_PREVIEW_EMAIL||"").trim());
+  diagnostic.resend_status_read_http=0;
+  diagnostic.resend_status_read_verified=false;
+  if(/^re_/.test(statusKey)){
+    try{
+      const response=await fetch(new Request("https://api.resend.com/emails?limit=1",{method:"GET",headers:{Authorization:"Bearer "+statusKey},redirect:"error",signal:AbortSignal.timeout(5000)}));
+      diagnostic.resend_status_read_http=response.status;
+      if(response.ok){const body=await response.json().catch(()=>null);diagnostic.resend_status_read_verified=Array.isArray(body?.data);}
+      else await response.body?.cancel();
+    }catch{}
+  }
   return json({...checks,diagnostic},Object.values(checks).every(Boolean)?200:503);
 }
 
