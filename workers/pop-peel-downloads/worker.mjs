@@ -1,3 +1,4 @@
+import {handlePublicMascot} from "./public-mascot.mjs";
 import {handleInquiryDelivery} from "./inquiry-delivery.mjs";
 import {handleStarterPack} from "./starter-pack.mjs";
 import {runMarketingCampaigns,handleMarketingUnsubscribe,handleMarketingOwnerPreview,handleMarketingHealth} from "./marketing-campaigns.mjs";
@@ -574,6 +575,7 @@ export default {async scheduled(event,env,ctx){
  const studioOriginal=await handleStudioPrivateOriginal(request,env);if(studioOriginal)return studioOriginal;
  const studioLibrary=await handleStudioLibrary(request,env);if(studioLibrary)return studioLibrary;
  const marketingSettings=await handleMarketingSettings(request,env);if(marketingSettings)return marketingSettings;
+ const mascot=await handlePublicMascot(request,env);if(mascot)return mascot;
  const publicPreview=await handlePublicPreview(request,env);if(publicPreview)return publicPreview;
  const plannerFile=await handlePrivatePlannerFile(request,env);if(plannerFile)return plannerFile;
  // Versioned planner engine and sticker routes remain fail-closed until explicit feature activation.
