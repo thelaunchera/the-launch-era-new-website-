@@ -24,6 +24,8 @@ crons = ["17 8 * * *", "*/2 * * * *"]
 [vars]
 PP_BUSINESS_SURPRISE_ENABLED = "true"
 PP_NEON_TARGET = "production"
+# Owner confirmed private Resend preview; customer sends remain explicit and ledger-protected.
+PP_INQUIRY_DELIVERY_ENABLED = "true"
 PP_NEON_READINESS_ENABLED = "true"
 PP_MARKETING_CAMPAIGNS_ENABLED = "true"
 PP_PURCHASE_FOLLOWUPS_ENABLED = "true"
