@@ -441,3 +441,33 @@ html.nb-ready .pp-cover-latch[hidden]{display:none!important}
 html.nb-ready #nbCoverArt>.pp-cover-latch{right:0;top:50%;width:clamp(76px,12vw,124px);height:clamp(64px,9vw,90px);transform:translateY(-50%);background-position:right center}
 html.nb-ready[data-theme=dark][data-nb-surface=page] main:has(.pp-motion-spread)>.nb-toolbar:not([hidden]){background:#30292c;border-color:#78646b;color:#fff1e8}
 html.nb-ready[data-theme=dark][data-nb-surface=page] main:has(.pp-motion-spread)>.nb-toolbar button{color:#fff1e8}
+
+/* V3 independent hardware: the book owns normalized coordinates, never the viewport. */
+html.nb-ready :is(.pp-motion-spread,.pp-motion-compact)::before,
+html.nb-ready :is(.pp-motion-spread,.pp-motion-compact)::after,
+html.nb-ready :is(.pp-motion-spread,.pp-motion-compact)>.pp-motion-facing::after,
+html.nb-ready .pp-motion-extra-art{display:none!important}
+html.nb-ready .pp-motion-accessory-layer{position:absolute;inset:0 clamp(40px,5vw,60px) 0 0;z-index:24;pointer-events:none}
+html.nb-ready .pp-motion-accessory-layer[hidden],html.nb-ready .pp-motion-accessory-context[hidden],html.nb-ready .pp-motion-accessory-object[hidden],html.nb-ready .pp-motion-exterior-hardware[hidden]{display:none!important}
+html.nb-ready .pp-motion-accessory-object{position:absolute;display:block;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;border:0;background-color:transparent;background-position:center;background-size:contain;background-repeat:no-repeat;padding:0;box-shadow:none;cursor:grab;min-width:44px;min-height:44px;filter:drop-shadow(0 3px 3px #392a2938)}
+html.nb-ready .pp-motion-accessory-object[data-family=clip]{width:clamp(65px,9vw,110px);height:clamp(70px,11vw,130px)}
+html.nb-ready .pp-motion-accessory-object[data-family=ribbon]{width:clamp(50px,7vw,82px);height:clamp(100px,15vw,155px)}
+html.nb-ready .pp-motion-accessory-object[data-family=ribbon]:is([data-variant=bow],[data-variant=sage-bow]){width:clamp(85px,13vw,140px);height:clamp(90px,14vw,150px)}
+html.nb-ready .pp-motion-accessory-object[data-family=extra]{width:70px;height:70px}
+html.nb-ready .pp-motion-accessory-object[aria-pressed=true]{outline:1px dashed #987083;outline-offset:3px;border-radius:6px}
+html.nb-ready .pp-motion-accessory-disabled .pp-motion-accessory-object{pointer-events:none}
+html.nb-ready .pp-motion-accessory-context{position:absolute;z-index:36;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:4px;border:1px solid #d8c4bb;border-radius:14px;background:#fff9f1;box-shadow:0 5px 18px #382b2230;max-width:calc(100% - 12px);flex-wrap:wrap}
+html.nb-ready .pp-motion-accessory-context button{font:inherit;font-size:12px;min-width:36px;min-height:36px;border:0;background:transparent;color:#503c40;border-radius:8px;padding:3px}
+html.nb-ready[data-theme=dark] .pp-motion-accessory-context{background:#30292c;border-color:#78646b}
+html.nb-ready[data-theme=dark] .pp-motion-accessory-context button{color:#fff1e8}
+html.nb-ready .pp-motion-exterior-hardware{position:absolute;inset:0;pointer-events:none;z-index:20}
+html.nb-ready .pp-motion-exterior-corner{position:absolute;width:clamp(30px,5vw,54px);height:clamp(30px,5vw,54px);background:var(--pp-exterior-art) center/contain no-repeat}
+html.nb-ready .pp-motion-exterior-corner[data-corner=tl]{top:0;left:0;transform:scaleX(-1)}
+html.nb-ready .pp-motion-exterior-corner[data-corner=tr]{top:0;right:0}
+html.nb-ready .pp-motion-exterior-corner[data-corner=bl]{bottom:0;left:0;transform:rotate(180deg)}
+html.nb-ready .pp-motion-exterior-corner[data-corner=br]{bottom:0;right:0;transform:scaleY(-1)}
+html.nb-ready .pp-motion-exterior-hardware[data-variant=gold] [data-corner=tl]{transform:none}
+html.nb-ready .pp-motion-exterior-hardware[data-variant=gold] [data-corner=tr]{transform:scaleX(-1)}
+html.nb-ready .pp-motion-exterior-hardware[data-variant=gold] [data-corner=bl]{transform:scaleY(-1)}
+html.nb-ready .pp-motion-exterior-hardware[data-variant=gold] [data-corner=br]{transform:rotate(180deg)}
+@media print{.pp-motion-accessory-context{display:none!important}}
