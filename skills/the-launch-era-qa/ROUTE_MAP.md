@@ -2223,3 +2223,9 @@ Existing Supabase pop-peel-email URL remains compatible. Local unsubscribe occur
 
 ## 2026-12-13 — Owner marketing email preview (candidate)
 - Studio email sequence and promotion preview buttons use authenticated POST https://downloads.thelaunchera.com/marketing/owner-preview. Reads Neon templates and visual settings; recipient comes exclusively from Worker secret PP_MARKETING_PREVIEW_EMAIL. No subscriber token, queue processing or campaign activation. Existing template editing remains legacy pending separate cutover. Production and Gmail proof pending.
+
+## 2026-12-13 — Creative Starter Kit and marketing settings cutover (release candidate)
+- Public Creative Starter Kit catalog and requests move from the legacy Supabase function to existing Worker `pop-peel-downloads`: `GET|POST /freebies/creative-starter-kit`; safe readiness is `GET /freebies/creative-starter-kit/status`. Only official storefront origins may post. Existing Canva/Notion links, covers, five published Resend templates and EN/ES variants remain in Neon.
+- Neon functions `pp_creative_starter_catalog`, `pp_creative_starter_claim` and `pp_creative_starter_mark` are executable only by `pp_worker`. Duplicate accepted requests return `received` without another email; later explicit consent can enroll marketing without repeating freebie delivery. Fingerprint/email/global limits and provider idempotency are enforced.
+- Authenticated Studio email settings and existing-template image synchronization move to `GET|POST /studio/api/v1/marketing-settings`, backed by owner-authorized Neon functions and optimistic writes. No campaign is activated by editing or publishing a template.
+- Mini Planner remains `POST /freebies/mini-planner`. Marketing processing remains dual-gated by Worker variable and Neon cutover state. The three legacy Supabase crons must remain active until the Worker release, live routes, provider delivery and replacement queues are certified.

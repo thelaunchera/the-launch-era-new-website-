@@ -2525,3 +2525,9 @@ Verified signing and scheduler credential equality by digest, without printing s
 
 ## 2026-12-13 — Owner marketing preview legacy dependency
 - Existing welcome and promotion preview buttons invoked legacy Edge function. Candidate uses existing Neon admin session and Worker, fixed server-side recipient, request-scoped provider idempotency, and no queue or subscriber writes. Added regression tests; execution and live verification pending. Owner reports recipient secret configured; actual runtime value not independently verified. Template edits and other legacy actions are outside this patch; do not retire schedulers based on it.
+
+## 2026-12-13 — Creative Starter Kit still depended on Supabase
+- **Observed:** Public `creative-starter-kit.js` still called `ulmjngflopipcradglno/functions/v1/pop-peel-creative-freebie`; Studio template reads/writes and Resend image synchronization also retained direct Supabase dependencies. Three legacy crons were still active.
+- **Reconciliation:** Neon Production contains the same five published resources, original Canva/Notion URLs, covers and Resend template IDs as Supabase. Existing historical requests, jobs and subscribers were preserved.
+- **Candidate correction:** Added an independent Worker controller with restricted Neon claim/receipt functions, duplicate suppression, abuse limits, optional consent, existing-template delivery and administrative notification. Added owner-authenticated Neon template settings and existing Resend-template image synchronization. Public frontend changes only the endpoint URL.
+- **Verification so far:** 180 Worker tests passed and static route QA resolved 1,279/1,279 links. Production Neon functions were installed with execute privilege for `pp_worker` and revoked from `PUBLIC`; a live `pp_worker` catalog read returned exactly five resources. Worker deployment, public delivery, final authorized Gmail proof and cron retirement remain release gates.
