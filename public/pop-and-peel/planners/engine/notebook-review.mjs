@@ -136,6 +136,11 @@ function animateBook(opened){
   snapshot.removeAttribute('id');snapshot.removeAttribute('style');snapshot.classList.add('pp-motion-cover-snapshot');
   for(const node of snapshot.querySelectorAll('[id]'))node.removeAttribute('id');
   for(const node of snapshot.querySelectorAll('button'))node.remove();
+  // Decorative snapshots must not duplicate live editor selectors or interactive surfaces.
+  for(const node of snapshot.querySelectorAll('.nb-annotation-target,canvas,svg,input,textarea,select,[contenteditable]'))node.remove();
+  const snapshotImage=snapshot.querySelector('.nb-cover-image');if(snapshotImage){snapshotImage.className='pp-transition-artwork';snapshotImage.style.cssText='width:100%;height:100%;object-fit:contain;display:block'}
+  const snapshotText=snapshot.querySelector('.nb-cover-text');if(snapshotText){snapshotText.className='pp-transition-lettering';snapshotText.style.cssText='position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-family:Georgia,serif;color:'+state.color;for(const child of snapshotText.children){const original=overlay.children[Array.from(snapshotText.children).indexOf(child)];const computed=getComputedStyle(original);child.className='pp-transition-text';child.style.fontSize=computed.fontSize;child.style.fontWeight=computed.fontWeight;child.style.fontFamily=computed.fontFamily}}
+  snapshot.className='pp-motion-cover-snapshot';snapshot.inert=true;
   snapshot.style.cssText='position:relative;width:100%;height:100%;max-width:none;aspect-ratio:auto;margin:0;transform:none;pointer-events:none;overflow:hidden';
   front.append(snapshot);
   inside.style.cssText='position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;background:linear-gradient(110deg,#e8ddca,#fff7e7 35%,#f1e6d5);border:8px solid '+coverTone+';border-radius:10px;box-shadow:inset 0 0 0 1px #a58e7955,inset 6px 0 15px #624b3426;box-sizing:border-box';
