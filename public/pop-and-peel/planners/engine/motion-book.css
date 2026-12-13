@@ -104,10 +104,10 @@ html.nb-ready .pp-motion-spread[data-motion-cover=ivory]{background:linear-gradi
  .pp-motion-description{margin:0 0 6px}
  .pp-motion-note-canvas{position:relative;isolation:isolate;flex:1 1 auto;min-height:150px;overflow:hidden;border:1px solid #bda8a070;border-radius:9px;background:#fffdf77a}
  .pp-motion-notes{position:relative;z-index:1;height:100%;min-height:150px;resize:none;border:0;border-radius:inherit;padding:12px 12px 52px;background:transparent}
- .pp-motion-left-graphics{position:absolute;inset:0;z-index:3;min-height:0;margin:0;overflow:hidden;pointer-events:none;touch-action:pan-y}
+ html.nb-ready .pp-motion-note-canvas>.pp-motion-left-graphics{position:absolute;inset:0;z-index:3;min-height:0;margin:0;overflow:hidden;pointer-events:none;touch-action:pan-y}
  .pp-motion-left-graphics #inkBoard,.pp-motion-left-graphics #stickerBoard{position:absolute;inset:0;width:100%;height:100%;margin:0}
  .pp-motion-left-graphics #stickerBoard .placed-sticker{pointer-events:auto}
- .nb-drawing .pp-motion-left-graphics{pointer-events:auto;touch-action:none}
+ html.nb-ready.nb-drawing .pp-motion-note-canvas>.pp-motion-left-graphics{pointer-events:auto;touch-action:none}
  .pp-motion-note-tools{position:absolute;left:clamp(40px,4vw,58px);right:clamp(40px,4vw,58px);bottom:118px;z-index:7;margin:0;justify-content:flex-end;pointer-events:none}
  .pp-motion-note-tools button{min-height:44px;padding:5px 9px;background:#fffaf5eb;pointer-events:auto}
  .pp-motion-side-controls{margin-top:5px}
@@ -124,4 +124,13 @@ html.nb-ready .pp-motion-spread[data-motion-cover=ivory]{background:linear-gradi
  .pp-motion-customize[open] summary{margin-bottom:10px;border:0;border-bottom:1px solid #d7bbc1;border-radius:0;background:transparent;box-shadow:none}
  .pp-motion-customize-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
  .pp-motion-spread[data-motion-turning=true] .pp-motion-controls button{pointer-events:none}
+}
+
+/* Keep the full active sheet reachable without resizing the physical book.
+   Scroll the outer page, not the annotation target: boards retain full sheet coordinates. */
+@media screen and (min-width:900px) and (orientation:landscape){
+ html.nb-ready .pp-motion-spread>.paper,html.nb-ready .pp-motion-spread>article{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:thin}
+ html.nb-ready .pp-motion-spread>.paper>.nb-page-surface,html.nb-ready .pp-motion-spread>article>.nb-page-surface{flex:1 0 auto;overflow:visible}
+ html.nb-ready[data-notebook-edition=everyday] .pp-motion-spread>.paper[data-nb-period=month][data-nb-sheet=calendar]>.nb-page-surface{flex:1 1 auto;min-height:0}
+ html.nb-ready .pp-motion-spread[data-motion-turning=true]>.paper,html.nb-ready .pp-motion-spread[data-motion-turning=true]>article{overflow:hidden}
 }
