@@ -1,5 +1,5 @@
 (()=>{"use strict";
-const api="https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-creative-freebie";
+const api="https://downloads.thelaunchera.com/freebies/creative-starter-kit";
 const anchor=document.getElementById("mini-planner-freebie");if(!anchor)return;
 const l=()=>document.documentElement.lang==="es"?"es":"en";
 const copy=(en,es)=>l()==="es"?es:en;

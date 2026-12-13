@@ -73,8 +73,8 @@ async function renderExistingResendTemplateArt(run){
   const sync=async()=>{
    if(!validPeelMarketingImage(imageUrl))throw Error('Sube primero una imagen a R2');
    state.textContent='Verificando foto y actualizando la plantilla existente…';
-   const {data,error}=await sb.functions.invoke('pop-peel-email',{body:{action:'sync_resend_template_image',alias,image_url:imageUrl}});
-   if(error||!data?.ok||data?.published!==true||data?.image_url!==imageUrl)throw Error(data?.error||error?.message||'Resend no confirmó la publicación');
+   const data=await neonSyncResendTemplateImage(alias,imageUrl);
+   if(!data?.ok||data?.published!==true||data?.image_url!==imageUrl)throw Error(data?.error||'Resend no confirmó la publicación');
    state.textContent='Imagen R2 verificada · Plantilla publicada y conectada en Resend';
    retry.hidden=true;studioFeedback(state.textContent,'ok');
   };

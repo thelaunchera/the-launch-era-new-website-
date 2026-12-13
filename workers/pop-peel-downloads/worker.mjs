@@ -3,6 +3,8 @@ import {runMarketingCampaigns,handleMarketingUnsubscribe,handleMarketingOwnerPre
 import {handleEmailVisuals} from "./email-visuals.mjs";
 import {runCardGifts} from "./card-gift-delivery.mjs";
 import {handleMiniPlannerAccess} from "./mini-planner-access.mjs";
+import {handleCreativeStarterKit} from "./creative-starter-kit.mjs";
+import {handleMarketingSettings} from "./marketing-settings.mjs";
 import {handlePlannerEngine} from "./planner-engine.mjs";
 import {handlePlannerOwnedStickers} from "./planner-owned-stickers.mjs";
 import {handlePlannerPersonalStickers} from "./planner-personal-stickers.mjs";
@@ -556,6 +558,7 @@ export default {async scheduled(event,env,ctx){
  if(url.pathname==="/marketing/unsubscribe")return handleMarketingUnsubscribe(request,env);
  if(url.pathname.startsWith("/email-visuals/"))return handleEmailVisuals(request,env);
  if(url.pathname==="/freebies/mini-planner")return handleMiniPlannerAccess(request,env);
+ if(url.pathname==="/freebies/creative-starter-kit"||url.pathname==="/freebies/creative-starter-kit/status")return handleCreativeStarterKit(request,env);
  if(url.pathname==='/surprise/claim')return handleBusinessSurprise(request,env);
  const pricingAuth=await handleStudioPricingAuth(request,env);if(pricingAuth)return pricingAuth;
  const studioPricing=await handleStudioPricing(request,env);if(studioPricing)return studioPricing;
@@ -567,6 +570,7 @@ export default {async scheduled(event,env,ctx){
  const studioUpload=await handleStudioStickerUpload(request,env);if(studioUpload)return studioUpload;
  const studioOriginal=await handleStudioPrivateOriginal(request,env);if(studioOriginal)return studioOriginal;
  const studioLibrary=await handleStudioLibrary(request,env);if(studioLibrary)return studioLibrary;
+ const marketingSettings=await handleMarketingSettings(request,env);if(marketingSettings)return marketingSettings;
  const publicPreview=await handlePublicPreview(request,env);if(publicPreview)return publicPreview;
  const plannerFile=await handlePrivatePlannerFile(request,env);if(plannerFile)return plannerFile;
  // Versioned planner engine and sticker routes remain fail-closed until explicit feature activation.
