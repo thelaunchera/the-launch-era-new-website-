@@ -1,0 +1,220 @@
+{
+  "version": "2027.1",
+  "status": "selection-only-not-active",
+  "targetAdditionalPerEdition": 50,
+  "batches": [
+    {
+      "number": 1,
+      "editions": {
+        "everyday": [
+          {
+            "public_id": "functional-planning-appointment-calendar",
+            "title": "Appointment calendar",
+            "category": "functional-planning"
+          },
+          {
+            "public_id": "functional-planning-tidy-laundry-basket",
+            "title": "Tidy laundry basket",
+            "category": "functional-planning"
+          },
+          {
+            "public_id": "functional-planning-weekly-planner",
+            "title": "Weekly planner",
+            "category": "functional-planning"
+          },
+          {
+            "public_id": "functional-planning-completed-task-woman",
+            "title": "Completed task woman",
+            "category": "functional-planning"
+          },
+          {
+            "public_id": "functional-planning-brain-dump-notebook",
+            "title": "Brain dump notebook",
+            "category": "functional-planning"
+          },
+          {
+            "public_id": "diverse-lifestyle-laundry-day",
+            "title": "Laundry Day",
+            "category": "diverse-lifestyle"
+          },
+          {
+            "public_id": "diverse-lifestyle-coffee-walk-friends",
+            "title": "Coffee Walk Friends",
+            "category": "diverse-lifestyle"
+          },
+          {
+            "public_id": "avatar-02-hijabi-grocery-woman",
+            "title": "Hijabi Grocery Woman",
+            "category": "avatars"
+          },
+          {
+            "public_id": "sparkling-powder-blue-cleaning-caddy",
+            "title": "Sparkling Powder Blue Cleaning Caddy",
+            "category": "cleaning"
+          },
+          {
+            "public_id": "functional-planning-keys-and-wallet-bowl",
+            "title": "Keys and wallet bowl",
+            "category": "functional-planning"
+          }
+        ],
+        "wellness": [
+          {
+            "public_id": "fitness-freebie-strength",
+            "title": "Dumbbell workout",
+            "category": "fitness"
+          },
+          {
+            "public_id": "fitness-freebie-pilates",
+            "title": "Pilates workout",
+            "category": "fitness"
+          },
+          {
+            "public_id": "fitness-freebie-yoga",
+            "title": "Yoga stretch",
+            "category": "fitness"
+          },
+          {
+            "public_id": "wellness-fitness-yoga-instructor",
+            "title": "Yoga Instructor",
+            "category": "wellness-fitness"
+          },
+          {
+            "public_id": "skincare-esthetician-skincare-shelf",
+            "title": "Skincare Shelf",
+            "category": "skincare-esthetician"
+          },
+          {
+            "public_id": "skincare-esthetician-spa-appointment-kit",
+            "title": "Spa Appointment Kit",
+            "category": "skincare-esthetician"
+          },
+          {
+            "public_id": "functional-planning-lemon-water-tumbler",
+            "title": "Lemon water tumbler",
+            "category": "functional-planning"
+          },
+          {
+            "public_id": "functional-planning-bedtime-routine-set",
+            "title": "Bedtime routine set",
+            "category": "functional-planning"
+          },
+          {
+            "public_id": "avatar-yoga-mat",
+            "title": "Yoga Mat Woman",
+            "category": "wellness-fitness"
+          },
+          {
+            "public_id": "tropical-fruit-market-basket",
+            "title": "Tropical Fruit Market Basket",
+            "category": "cuban"
+          }
+        ],
+        "creative": [
+          {
+            "public_id": "creator-camera-girl",
+            "title": "Camera Girl",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261130-content-creator-camera-desk",
+            "title": "Content Creator Camera Desk",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261128-creator-daydreaming-designer",
+            "title": "Daydreaming Designer",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261130-cozy-pink-laptop-workspace",
+            "title": "Cozy Pink Laptop Workspace",
+            "category": "creator"
+          },
+          {
+            "public_id": "creator-podcast-microphone",
+            "title": "Podcast Microphone",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261128-creator-scrapbook-girl",
+            "title": "Scrapbook Girl",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261130-pastel-camera-setup",
+            "title": "Pastel Camera Setup",
+            "category": "creator"
+          },
+          {
+            "public_id": "creative-service-pros-graphic-designer",
+            "title": "Graphic Designer",
+            "category": "creative-service-pros"
+          },
+          {
+            "public_id": "creative-service-pros-web-designer",
+            "title": "Web Designer",
+            "category": "creative-service-pros"
+          },
+          {
+            "public_id": "functional-planning-focus-headphones",
+            "title": "Focus headphones",
+            "category": "functional-planning"
+          }
+        ],
+        "money": [
+          {
+            "public_id": "small-business-orders-checked-invoice-stack",
+            "title": "Checked invoice stack",
+            "category": "small-business-orders"
+          },
+          {
+            "public_id": "small-business-orders-completed-order-phone",
+            "title": "Completed order phone",
+            "category": "small-business-orders"
+          },
+          {
+            "public_id": "small-business-orders-new-order-bell",
+            "title": "New order bell",
+            "category": "small-business-orders"
+          },
+          {
+            "public_id": "small-business-orders-restock-product-crate",
+            "title": "Restock product crate",
+            "category": "small-business-orders"
+          },
+          {
+            "public_id": "business-leaders-financial-advisor",
+            "title": "Financial Advisor",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "business-leaders-male-accountant",
+            "title": "Male Accountant",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "business-leaders-ecommerce-owner",
+            "title": "Ecommerce Owner",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "business-leaders-latina-owner-clipboard",
+            "title": "Latina Owner Clipboard",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "business-leaders-business-coach",
+            "title": "Business Coach",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "pp-03013e0762a1",
+            "title": "Libreta de ideas lila",
+            "category": "work-money"
+          }
+        ]
+      }
+    }
+  ]
+}
