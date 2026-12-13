@@ -226,3 +226,52 @@ html.nb-ready .nb-tool-panel .ink-controls{display:flex;flex-wrap:wrap;gap:6px}
 html.nb-ready .nb-tool-panel .ink-photo{display:grid;width:100%;gap:8px}
 html.nb-ready .nb-tool-panel input[type=file]{max-width:100%;font-size:16px}
 @media(max-width:480px){html.nb-ready .nb-toolbar{gap:2px;padding-inline:0}html.nb-ready .nb-tabs{gap:1px}html.nb-ready .nb-tool-panel{position:fixed;top:auto;bottom:max(12px,env(safe-area-inset-bottom));left:12px;right:12px;width:auto;max-width:420px;margin:auto;z-index:100}html.nb-ready .nb-ink-toolbar #inkTools{flex-basis:100%}}
+
+/* Editorial Notebook: one responsive visual system, preserving the private editing surfaces. */
+@media screen {
+ html.nb-ready main{max-width:1200px;padding-inline:clamp(14px,3vw,32px)}
+ html.nb-ready .notice,html.nb-ready .review{font-size:11px;letter-spacing:.015em;margin:0 4px 10px}
+ html.nb-ready .nb-toolbar{display:grid;grid-template-columns:44px 44px minmax(0,1fr);gap:4px;padding:4px;border:1px solid var(--line);border-radius:16px;background:var(--paper);margin:0 0 14px;box-shadow:0 2px 8px var(--shadow)}
+ html.nb-ready .nb-tabs{justify-content:flex-end;gap:clamp(0px,1vw,10px)}
+ html.nb-ready .nb-toolbar button.nb-icon-button{border-radius:11px;box-shadow:none}
+ html.nb-ready .nb-toolbar button.nb-icon-button[aria-pressed=true],html.nb-ready .nb-toolbar button.nb-icon-button[aria-expanded=true]{background:var(--button);box-shadow:none;color:var(--accent)}
+ html.nb-ready .paper,html.nb-ready article{padding:clamp(14px,2.8vw,34px);border-radius:14px;box-shadow:0 4px 20px var(--shadow)}
+ html.nb-ready .paperhead,html.nb-ready .article-head{gap:6px 14px}
+ html.nb-ready .paperhead h2,html.nb-ready .article-head h2{font-size:clamp(24px,3.2vw,40px);line-height:1.18;letter-spacing:-.025em}
+ html.nb-ready .datebar{gap:2px;border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:12px}
+ html.nb-ready .datebar button{font-weight:550}
+ html.nb-ready .nb-menu{padding:14px;border-radius:18px;box-shadow:0 14px 44px var(--shadow)}
+ html.nb-ready .nb-menu #nav button,html.nb-ready .nb-menu #calendarNav button{border-radius:9px;padding:8px 12px}
+ html.nb-ready .nb-menu-footer button{border-radius:9px}
+ html.nb-ready .interior-header h3{font-size:clamp(24px,3vw,34px);line-height:1.15}
+ html.nb-ready .interior-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:12px 0 20px;padding:4px;border:1px solid var(--line);border-radius:12px}
+ html.nb-ready .interior-tabs button{flex:0 1 auto;border:1px solid transparent;border-radius:8px;background:transparent;padding:7px 10px;font-size:12px;min-height:44px;white-space:normal}
+ html.nb-ready .interior-tabs button[aria-pressed=true]{background:var(--button);color:var(--accent);border-color:transparent}
+ html.nb-ready .interior-section h4{font-size:clamp(23px,2.6vw,31px);line-height:1.2}
+ html.nb-ready .interior-note{line-height:1.65;margin:6px 0 16px}
+ html.nb-ready .interior-card{padding:clamp(12px,2vw,22px);border-radius:12px}
+ html.nb-ready .interior-field input,html.nb-ready .interior-field textarea,html.nb-ready .writing input:not([type=checkbox]){border-radius:9px;font-size:16px;padding:10px 12px}
+ html.nb-ready .routine-row{grid-template-columns:36px minmax(0,1fr);gap:6px}
+ html.nb-ready .nb-page-ornaments{height:clamp(22px,4vw,42px)}
+}
+@media screen and (max-width:767px){
+ html.nb-ready main{padding-inline:max(10px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
+ html.nb-ready .nb-toolbar{gap:0;padding:3px;grid-template-columns:44px 44px minmax(0,1fr)}
+ html.nb-ready .nb-tabs{justify-content:space-evenly;gap:0}
+ html.nb-ready .nb-toolbar button.nb-icon-button{width:44px;min-width:44px;flex:0 0 44px}
+ html.nb-ready .nb-menu{inset:auto 0 max(0px,env(safe-area-inset-bottom,0px)) 0;width:100%;max-height:72dvh;margin:0 auto;padding:12px 16px 20px;border-radius:22px 22px 0 0;overscroll-behavior:contain}
+ html.nb-ready .nb-menu::before{content:'';display:block;width:34px;height:4px;margin:0 auto 10px;border-radius:4px;background:var(--line)}
+ html.nb-ready .interior-tabs button{padding-inline:8px}
+ html.nb-ready .datebar{width:100%}
+}
+@media screen and (min-width:768px){
+ html.nb-ready .nb-toolbar{max-width:100%;grid-template-columns:44px 44px minmax(0,1fr);padding:6px 10px}
+ html.nb-ready .nb-menu{top:calc(env(safe-area-inset-top,0px) + 78px);right:max(24px,calc((100vw - 1136px)/2));width:340px}
+ html.nb-ready .book,html.nb-ready .layout{gap:8px;grid-template-columns:minmax(0,1fr) 56px}
+ html.nb-ready .nb-month-rail button{flex:0 0 44px}
+ html.nb-ready .nb-page-surface{min-height:clamp(480px,62svh,820px)}
+}
+@media screen and (max-width:340px){
+ html.nb-ready .nb-toolbar{grid-template-columns:40px 40px minmax(0,1fr)}
+ html.nb-ready .nb-toolbar button.nb-icon-button{width:40px;min-width:40px;flex-basis:40px}
+}
