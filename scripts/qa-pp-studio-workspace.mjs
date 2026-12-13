@@ -233,3 +233,6 @@ assert.ok(reply.includes('uncertain=true')&&follow.includes('uncertain=true')&&r
 assert.ok(html.includes("window.PP_INQUIRY_NEON_ENABLED!==true")&&html.includes("/studio/api/v1/inquiry-delivery")&&html.includes("expected_recipient:r.email")&&html.includes("id:crypto.randomUUID()"),"Inquiry UI uses gated authenticated Worker with recipient reconciliation and no post-attempt fallback");
 
 assert.ok(html.includes("button('Enviar prueba privada'")&&html.includes("/inquiry-delivery/owner-preview")&&html.includes("previewButton.disabled=previewUncertain"),"Private inquiry preview must expose safe status and block uncertain repeats");
+
+assert.ok(reply.includes("sendReply.disabled=uncertain")&&follow.includes("sendFollowUp.disabled=uncertain")&&!reply.includes("message('#notice',deliveryStatus.textContent)")&&!follow.includes("message('#notice',deliveryStatus.textContent)"),"Uncertain inquiry sends remain blocked with one inline status");
+assert.ok(!html.includes("sb.functions.invoke('pop-peel-studio-email'"),"Never invoke failed legacy inquiry transport");
