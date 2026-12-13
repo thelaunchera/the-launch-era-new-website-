@@ -114,9 +114,19 @@ export async function handleMarketingOwnerPreview(request,env,{authorize=authent
   const q=queryFactory(env);
   const doc=await renderMarketing(q,{email:recipient,language:d.language,step:d.step,source:d.family==="buyer"?"buyer-opt-in":d.family==="creative"?"creative-freebie":"starter-freebie"},{http,preview:true});
   doc.subject="[Preview] "+doc.subject;
-  const response=await send("https://api.resend.com/emails",{method:"POST",redirect:"error",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-owner-preview-"+d.batch+"-"+d.family+"-"+d.language+"-"+d.step},body:JSON.stringify(doc),signal:AbortSignal.timeout(20000)});
-  if(!response.ok)return reply({error:"provider_unconfirmed"},502);
-  const receipt=await response.json();if(typeof receipt.id!=="string"||!/^[A-Za-z0-9_-]{8,128}$/.test(receipt.id))return reply({error:"provider_unconfirmed"},502);
-  return reply({accepted:true,id:receipt.id});
+  const payload=JSON.stringify(doc),idempotencyKey="pp-owner-preview-"+d.batch+"-"+d.family+"-"+d.language+"-"+d.step;
+  let receipt=null;
+  // The same batch, body and provider idempotency key are safe to retry once
+  // when a network failure obscures the first response. Never retry a 4xx.
+  for(let attempt=0;attempt<2;attempt++){
+   let response;
+   try{response=await send("https://api.resend.com/emails",{method:"POST",redirect:"error",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:payload,signal:AbortSignal.timeout(10000)})}
+   catch{continue}
+   if(response.status>=400&&response.status<500)return reply({error:"provider_unconfirmed"},502);
+   if(!response.ok)continue;
+   const data=await response.json().catch(()=>null);
+   if(typeof data?.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(data.id)){receipt=data.id;break}
+  }
+  return receipt?reply({accepted:true,id:receipt}):reply({error:"provider_unconfirmed"},502);
  }catch{return reply({error:"unavailable"},503)}
 }

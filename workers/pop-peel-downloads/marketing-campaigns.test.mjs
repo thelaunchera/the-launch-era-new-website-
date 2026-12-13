@@ -82,3 +82,30 @@ test("owner preview reads Neon while campaigns paused, rejects recipient overrid
  assert.equal((await handleMarketingOwnerPreview(req(),e,deps)).status,200);
  assert.equal(sends,1);assert.ok(f.queries.every(q=>! /claim|finish|reconcile|marketing_token/.test(q)));
 });
+
+
+test("owner preview repeats only one ambiguous request with the exact original Resend key and payload",async()=>{
+ const f=fixture(),e={...env,PP_MARKETING_CAMPAIGNS_ENABLED:"false",PP_MARKETING_PREVIEW_EMAIL:"owner@example.invalid"};
+ const r=new Request("https://downloads.thelaunchera.com/marketing/owner-preview",{method:"POST",headers:{Origin:"https://thelaunchera.com"},body:JSON.stringify({family:"creative",language:"es",step:"day1",batch:id})});
+ const opts=[],deps={authorize:async()=>true,queryFactory:()=>f.q,send:async(url,options)=>{
+  opts.push({url,key:options.headers["Idempotency-Key"],body:options.body});
+  if(opts.length===1)throw Error("transient network error");
+  return Response.json({id:"accepted-preview-id"});
+ }};
+ const res=await handleMarketingOwnerPreview(r,e,deps);
+ assert.equal(res.status,200);
+ assert.equal((await res.json()).accepted,true);
+ assert.equal(opts.length,2);
+ assert.equal(opts[0].key,opts[1].key);
+ assert.equal(opts[0].body,opts[1].body);
+ assert.ok(f.queries.every(q=>!/claim|finish|reconcile|marketing_token/.test(q)));
+});
+
+test("owner preview definitive provider 422 is not retried",async()=>{
+ const f=fixture(),e={...env,PP_MARKETING_CAMPAIGNS_ENABLED:"false",PP_MARKETING_PREVIEW_EMAIL:"owner@example.invalid"};
+ const r=new Request("https://downloads.thelaunchera.com/marketing/owner-preview",{method:"POST",headers:{Origin:"https://thelaunchera.com"},body:JSON.stringify({family:"buyer",language:"en",step:"confirm",batch:id})});
+ let sends=0;
+ const res=await handleMarketingOwnerPreview(r,e,{authorize:async()=>true,queryFactory:()=>f.q,send:async()=>{sends++;return Response.json({name:"missing_required_field"},{status:422})}});
+ assert.equal(res.status,502);assert.equal(sends,1);
+ assert.equal((await res.json()).error,"provider_unconfirmed");
+});
