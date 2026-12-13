@@ -67,3 +67,13 @@ html.nb-ready .pp-motion-spread[data-motion-cover=sage]{background-image:url('./
 .pp-motion-customize-fields label{display:grid;gap:4px;min-width:0}
 .pp-motion-customize-fields select{width:100%;min-height:44px;font-size:16px;color:inherit;background:#fffaf5;border:1px solid #d7bbc1;border-radius:8px}
 }
+
+/* Compositor-only page turn; no layout animation or permanent GPU layers. */
+@media screen and (min-width:900px) and (orientation:landscape){
+.pp-motion-spread .pp-motion-leaf.pp-motion-turning{background-image:linear-gradient(90deg,#76564c44 0%,transparent 18%,#fff9 68%,#846e5b30 96%),url('./motion-art/paper-right.png');background-size:100% 100%;will-change:transform,opacity;transform-style:preserve-3d;box-shadow:5px 6px 14px #442a2929;overflow:hidden}
+.pp-motion-leaf.pp-motion-turning::after{content:'';position:absolute;right:0;bottom:0;width:min(18%,110px);height:min(16%,100px);background:url('./motion-art/paper-curl.png') right bottom/contain no-repeat;pointer-events:none}
+.pp-motion-spread>.pp-motion-facing{box-shadow:-2px 2px #ded4c9,-4px 4px #f7eee4,-6px 6px #d7c9bf}
+.pp-motion-spread>.paper,.pp-motion-spread>article{box-shadow:2px 2px #ded4c9,4px 4px #f7eee4,6px 6px #d7c9bf}
+}
+@media(prefers-reduced-motion:reduce){.pp-motion-leaf{animation:none!important;transition:none!important}}
+@media screen and (max-width:899px){.pp-motion-facing,.pp-motion-binding,.pp-motion-leaf{display:none!important}}
