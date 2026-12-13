@@ -240,7 +240,7 @@ html.nb-ready .pp-motion-spread[data-motion-corner=none] .pp-motion-corner{displ
 html.nb-ready .pp-motion-spread>.pp-motion-facing::after{left:auto;right:-24px;top:auto;bottom:-64px;width:52px;height:142px;background-position:center bottom;z-index:15;transform:none}
 html.nb-ready .pp-motion-spread:is([data-motion-ribbon=bow],[data-motion-ribbon=sage-bow])>.pp-motion-facing::after{left:0;right:auto;top:0;bottom:auto;width:48px;height:64px;transform:translateX(-35%);z-index:17}
 html.nb-ready .pp-motion-spread .pp-motion-clasp{right:calc(-1 * clamp(38px,5vw,62px) - 2px);left:auto;top:49%;width:clamp(38px,5vw,62px);height:48px;z-index:19;transform:none;background-position:right center}
-html.nb-ready .pp-motion-spread>.nb-month-rail{margin-block:var(--pp-hardware-size);height:auto;grid-template-rows:repeat(12,minmax(0,1fr))}
+html.nb-ready .pp-motion-spread>.nb-month-rail{margin-block:0;height:100%;grid-template-rows:repeat(12,minmax(0,1fr))}
 html.nb-ready .pp-motion-spread>.nb-month-rail button{min-height:0}
 html.nb-ready[data-nb-surface=page] main:has(.pp-motion-spread){padding-bottom:20px;padding-right:calc(clamp(38px,5vw,62px) + 12px);min-height:0}
 }
