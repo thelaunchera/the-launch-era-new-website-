@@ -298,3 +298,34 @@ html.nb-ready .nb-sticker-popover .sticker-choices>p{grid-column:1/-1}
  html.nb-ready .nb-month-rail{display:flex;align-self:stretch;height:auto;min-height:0;gap:3px;padding:2px 0 2px}
  html.nb-ready .nb-month-rail button{flex:1 1 0;min-height:44px;height:auto}
 }
+
+/* Editorial system shared by the four editions; the existing theme remains authoritative. */
+html.nb-ready{--pp-editor-ink:var(--ink,#302526);--pp-editor-muted:var(--muted,#68575a);--pp-editor-rule:color-mix(in srgb,var(--ink,#302526) 18%,transparent);--pp-editor-paper:var(--paper,#fffaf3)}
+html.nb-ready[data-theme=dark]{--pp-editor-ink:#f5eae2;--pp-editor-muted:#d1c0bb;--pp-editor-rule:#ffffff30;--pp-editor-paper:var(--paper,#282326)}
+html.nb-ready .paperhead h2,html.nb-ready .article-head h2{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.045em;line-height:1.12;color:var(--pp-editor-ink)}
+html.nb-ready .paperhead .eyebrow,html.nb-ready .article-head .kicker{color:var(--pp-editor-muted);font-weight:650;letter-spacing:.14em}
+html.nb-ready #calendar:not(.year):not(:empty){gap:0;border:1px solid var(--pp-editor-rule);border-radius:7px;overflow:hidden;margin-block:10px 12px}
+html.nb-ready #calendar:not(.year) span{font-size:11px;font-weight:650;letter-spacing:.04em;color:var(--pp-editor-muted);padding:8px 0;border:0;border-bottom:1px solid var(--pp-editor-rule)}
+html.nb-ready #calendar:not(.year) button{display:flex;align-items:flex-start;justify-content:flex-start;min-width:0;min-height:44px;padding:7px 5px;background:transparent;color:var(--pp-editor-ink);border:0;border-bottom:1px solid var(--pp-editor-rule);border-right:1px solid var(--pp-editor-rule);border-radius:0;font-size:clamp(13px,1.4vw,16px);font-weight:550;font-variant-numeric:tabular-nums;box-shadow:none}
+html.nb-ready #calendar:not(.year) button.outside{opacity:1;color:var(--pp-editor-muted);font-weight:400}
+html.nb-ready #calendar:not(.year) button.selected{background:color-mix(in srgb,var(--accent,#91475a) 18%,var(--pp-editor-paper));color:var(--pp-editor-ink);box-shadow:inset 0 0 0 2px var(--accent,#91475a);font-weight:750}
+html.nb-ready #calendar:not(.year) button.has-content{border-bottom:2px solid var(--accent,#91475a)}
+html.nb-ready #calendar button:focus-visible{outline:2px solid var(--accent,#91475a);outline-offset:-3px}
+html.nb-ready .nb-toolbar{grid-template-columns:44px 44px minmax(0,1fr);gap:4px;padding:4px;box-shadow:none;border-radius:10px}
+html.nb-ready .nb-toolbar .nb-tabs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;min-width:0}
+html.nb-ready .nb-toolbar .nb-icon-button{width:44px;min-width:44px;min-height:44px;flex:0 0 44px;color:var(--pp-editor-ink)}
+html.nb-ready .nb-toolbar .nb-icon-button[aria-pressed=true],html.nb-ready .nb-toolbar .nb-icon-button[aria-expanded=true]{color:var(--pp-editor-ink);background:color-mix(in srgb,var(--accent,#91475a) 18%,var(--pp-editor-paper))}
+html.nb-ready .routine-row{border-bottom:1px solid var(--pp-editor-rule);padding-block:5px;min-height:44px}
+html.nb-ready .habit-table th,html.nb-ready .habit-table td{border-color:var(--pp-editor-rule);color:var(--pp-editor-ink)}
+html.nb-ready .interior-section button:not(.nb-icon-button){min-height:44px;border:1px solid var(--pp-editor-rule);background:transparent;color:var(--pp-editor-ink);border-radius:7px;box-shadow:none;font-size:12px}
+html.nb-ready .interior-section button[aria-pressed=true]{background:color-mix(in srgb,var(--accent,#91475a) 18%,var(--pp-editor-paper))}
+@media screen and (min-width:900px) and (orientation:landscape){
+ html.nb-ready .pp-motion-spread>.paper,html.nb-ready .pp-motion-spread>article{--pp-editor-ink:#302526;--pp-editor-muted:#695753;--pp-editor-paper:#fffaf3;--pp-editor-rule:#49312626;color:var(--pp-editor-ink)}
+ html.nb-ready .pp-motion-spread #calendar:not(.year):not(:empty){margin-block:5px 0}
+ html.nb-ready .pp-motion-spread #calendar:not(.year) button{font-size:14px;padding:5px 4px}
+}
+@media screen and (max-width:480px){
+ html.nb-ready .nb-toolbar{grid-template-columns:44px 44px minmax(0,1fr);padding:3px;gap:2px}
+ html.nb-ready .nb-toolbar .nb-tabs{gap:0}
+ html.nb-ready #calendar:not(.year) button{padding:6px 4px}
+}

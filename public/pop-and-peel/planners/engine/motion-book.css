@@ -134,3 +134,37 @@ html.nb-ready .pp-motion-spread[data-motion-cover=ivory]{background:linear-gradi
  html.nb-ready[data-notebook-edition=everyday] .pp-motion-spread>.paper[data-nb-period=month][data-nb-sheet=calendar]>.nb-page-surface{flex:1 1 auto;min-height:0}
  html.nb-ready .pp-motion-spread[data-motion-turning=true]>.paper,html.nb-ready .pp-motion-spread[data-motion-turning=true]>article{overflow:hidden}
 }
+
+/* Premium editorial spread: original artwork and annotation geometry retained. */
+.pp-motion-clasp[hidden]{display:none!important}
+@media screen and (min-width:900px) and (orientation:landscape){
+ html.nb-ready .pp-motion-spread{isolation:isolate;border-radius:15px;box-shadow:0 2px 2px #241b1626,0 14px 28px #241b1629,0 30px 65px -24px #241b164d,inset 0 0 0 1px #5c3b3329}
+ html.nb-ready .pp-motion-spread[data-motion-clasp=leather]::after{display:none}
+ html.nb-ready .pp-motion-clasp{position:absolute;z-index:16;left:0;top:46%;width:44px;height:66px;border:0;border-radius:6px;background:transparent url('./motion-art/clasp-leather.png') center/contain no-repeat;transform:translateX(-30%) scaleX(-1);padding:0;filter:drop-shadow(0 3px 3px #35251f55);cursor:pointer}
+ html.nb-ready .pp-motion-clasp:focus-visible{outline:2px solid var(--accent,#91475a);outline-offset:3px}
+ html.nb-ready .pp-motion-facing{--motion-ink:#382c2b;--motion-muted:#695753;--motion-rule:#ded3c7;--motion-tool:#fffcf6;color:var(--motion-ink);padding-bottom:64px;gap:0}
+ .pp-motion-kicker{color:var(--motion-muted);font-size:10px;font-weight:650;letter-spacing:.19em;margin:0}
+ .pp-motion-title{font:400 clamp(23px,2.5vw,35px)/1.08 Georgia,serif;letter-spacing:-.045em;margin:8px 0}
+ .pp-motion-date{font-size:12px;font-weight:650;letter-spacing:.02em;color:var(--motion-ink)}
+ .pp-motion-description{font-size:12px;color:var(--motion-muted)}
+ .pp-motion-note-canvas{min-height:110px;border:1px solid var(--motion-rule);border-radius:4px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 25px,#9b847b20 25px,#9b847b20 26px),#fffdf799}
+ .pp-motion-notes{min-height:110px;padding:5px 10px;line-height:26px;font-size:15px;color:var(--motion-ink)}
+ .pp-motion-notes::placeholder{color:var(--motion-muted);opacity:1}
+ .pp-motion-tool-dock{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;flex:none;margin:5px 0 0;border-top:1px solid var(--motion-rule);padding-top:4px}
+ .pp-motion-tool-dock .pp-motion-controls{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;gap:4px;pointer-events:auto}
+ .pp-motion-tool-dock .pp-motion-controls button{min-width:0;min-height:44px;padding:3px 5px;background:transparent;border:1px solid transparent;color:var(--motion-ink);font-size:11px;line-height:1.2;border-radius:7px;box-shadow:none}
+ .pp-motion-tool-dock .pp-motion-note-tools button{background:var(--motion-tool);border-color:var(--motion-rule)}
+ .pp-motion-tool-dock .pp-motion-controls button[aria-pressed=true]{background:#e9ded4;border-color:#c7aa9b;color:#362722}
+ .pp-motion-tool-dock .pp-motion-controls button:focus-visible{outline:2px solid #946256;outline-offset:-2px}
+ .pp-motion-swipe-hint{font-size:10px;color:var(--motion-muted);opacity:1;margin:2px 0}
+ .pp-motion-customize{color:var(--motion-ink)}
+ .pp-motion-customize summary{background:#fffcf6;color:var(--motion-ink);border-color:var(--motion-rule);font-size:11px;box-shadow:none}
+ .pp-motion-customize[open]{background:#fffcf6;color:var(--motion-ink)}
+ .pp-motion-customize-fields select{color:var(--motion-ink);background:#fffdf7;border-color:var(--motion-rule)}
+ .pp-motion-binding .pp-motion-ring{filter:drop-shadow(0 1px 1px #33231855) contrast(1.08)}
+ html.nb-ready .pp-motion-spread>.nb-month-rail button{letter-spacing:.04em;font-weight:650}
+ html.nb-ready .pp-motion-spread>.nb-month-rail button[aria-current=date]{filter:drop-shadow(0 2px 2px #3b29262b)}
+ .pp-motion-leaf.pp-motion-turning{transform-style:preserve-3d;will-change:transform,opacity,filter,border-radius;box-shadow:12px 9px 24px #30251d42}
+ html.nb-ready[data-theme=dark] .pp-motion-facing{color:var(--motion-ink)}
+}
+@media print{.pp-motion-clasp,.pp-motion-tool-dock{display:none!important}}
