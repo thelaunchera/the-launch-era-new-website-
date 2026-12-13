@@ -27,8 +27,7 @@ export async function handleStarterPack(request,env,{queryFactory=createPopPeelN
   const q=queryFactory(env);
   if(path.endsWith("/status")){
    if(request.method!=="GET")return out({error:"method"},405);
-   const state=asJson(value(await q("select public.pp_marketing_ready() as state"),"state"));
-   const ready=state?.enabled===true&&env.PP_MARKETING_CAMPAIGNS_ENABLED==="true";
+   const ready=value(await q("select public.pp_starter_ready() as ready"),"ready")===true;
    // A readiness check validates all five private objects without returning their keys or URLs.
    await pack(env,q,now());return out({ready,assets_ready:true,count:5});
   }
@@ -42,7 +41,7 @@ export async function handleStarterPack(request,env,{queryFactory=createPopPeelN
    if(value(await q("select public.pp_starter_link($1::text,$2::boolean) as ok",[d.token,d.action==="confirm"]),"ok")!==true)return out({error:"invalid_link"},403);
    return out({stickers});
   }
-  if(env.PP_MARKETING_CAMPAIGNS_ENABLED!=="true")return out({error:"unavailable"},503);
+  if(value(await q("select public.pp_starter_ready() as ready"),"ready")!==true)return out({error:"unavailable"},503);
   const email=typeof d.email==="string"?d.email.trim().toLowerCase():"";
   if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!["en","es"].includes(d.language)||typeof d.consent!=="boolean"||Object.keys(d).some(k=>!["email","language","consent"].includes(k)))return out({error:"invalid"},400);
   const stickers=await pack(env,q,now());
