@@ -5,7 +5,7 @@ const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]
 const value=r=>{const x=r?.rows?.[0]?.data;return typeof x==="string"?JSON.parse(x):x};
 const escapeHtml=x=>x.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 export async function handleInquiryDelivery(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery,http=(...args)=>globalThis.fetch(...args)}={}){
- const headers={"Cache-Control":"private, no-store","Vary":"Origin","Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type","Referrer-Policy":"no-referrer"};
+ const headers={"Cache-Control":"private, no-store","Vary":"Origin","Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type, Idempotency-Key","Referrer-Policy":"no-referrer"};
  const reply=(d,status=200)=>Response.json(d,{status,headers});
  if(request.headers.get("Origin")!==origin)return reply({error:"forbidden"},403);
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
@@ -13,6 +13,18 @@ export async function handleInquiryDelivery(request,env,{authorize=authenticated
  if(env.PP_NEON_TARGET!=="production")return reply({error:"unavailable"},503);
  try{
   if(!await authorize(request,undefined,env,queryFactory))return reply({error:"forbidden"},403);
+  if(new URL(request.url).pathname.endsWith("/owner-preview")){
+   const recipient=env.PP_MARKETING_PREVIEW_EMAIL;
+   if(typeof recipient!=="string"||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||!/^re_/.test(env.RESEND_API_KEY||""))return reply({error:"unavailable"},503);
+   const key=request.headers.get("Idempotency-Key");
+   if(!uuid.test(key||""))return reply({error:"invalid"},400);
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+   try{
+    const res=await http("https://api.resend.com/emails",{method:"POST",redirect:"manual",signal:controller.signal,headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-inquiry-owner-preview-"+key},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[recipient],reply_to:"hello@thelaunchera.com",subject:"Pop & Peel Studio — prueba privada de mensajes",text:"Prueba administrativa del transporte de mensajes. No se ha contactado a ningún cliente."})});
+    const data=res.ok?await res.json().catch(()=>null):null;
+    return typeof data?.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(data.id)?reply({ok:true,accepted:true}):reply({error:"review_required"},409);
+   }catch{return reply({error:"review_required"},409)}finally{clearTimeout(timer)}
+  }
   // Deliberately dormant until explicit production cutover after reconciliation.
   if(env.PP_INQUIRY_DELIVERY_ENABLED!=="true"||!/^re_/.test(env.RESEND_API_KEY||""))return reply({error:"unavailable"},503);
   const part=request.headers.get("Authorization").split(".")[1];
