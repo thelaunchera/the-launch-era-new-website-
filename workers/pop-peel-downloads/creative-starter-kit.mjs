@@ -18,16 +18,20 @@ async function fingerprint(request,secret){
  return hex(await crypto.subtle.sign("HMAC",key,enc.encode("request:"+ip)));
 }
 // Keep the Worker fetch receiver bound and use a portable timeout for Workers.
-const workerFetch=(url,options)=>fetch(url,options);
+const workerFetch=(url,options)=>globalThis.fetch(url,options);
 const transportKind=error=>["AbortError","TimeoutError","TypeError","NetworkError"].includes(error?.name)?error.name:"OtherError";
 function privateDiagnostic(stage,fields={}){
  console.error(JSON.stringify({component:"pp-creative-freebie",stage,...fields}));
 }
 async function sendBounded(send,url,options,ms){
- // Match the proven Mini Planner transport: native Workers timeout, no custom timer.
- const response=await send(url,{...options,signal:AbortSignal.timeout(ms)});
- const data=await response.json().catch(()=>null);
- return {ok:response.ok,status:response.status,data};
+ // Prefer the native deadline used by Mini Planner, with a portable fallback.
+ const controller=typeof AbortSignal.timeout==="function"?null:new AbortController();
+ const timer=controller?setTimeout(()=>controller.abort(),ms):null;
+ try{
+  const response=await send(url,{...options,signal:controller?controller.signal:AbortSignal.timeout(ms)});
+  const data=await response.json().catch(()=>null);
+  return {ok:response.ok,status:response.status,data};
+ }finally{if(timer!==null)clearTimeout(timer)}
 }
 async function adminNotice(env,claim,email,language,send){
  const to=env.PP_MARKETING_PREVIEW_EMAIL;
