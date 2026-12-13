@@ -1,4 +1,5 @@
 import {createPopPeelNeonQuery} from "./neon.mjs";
+import {acknowledgePublicContact} from "./public-contact-ack.mjs";
 const origin="https://thelaunchera.com";
 export async function handlePublicContact(request,env,{queryFactory=createPopPeelNeonQuery}={}){
  const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"Content-Type","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store","Vary":"Origin","X-Content-Type-Options":"nosniff"};
@@ -21,7 +22,7 @@ export async function handlePublicContact(request,env,{queryFactory=createPopPee
  if(name.length<2||name.length>100||email.length>254||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!["general","order","download","license","custom","other"].includes(topic)||message.length<10||message.length>3000||reference.length>100)return out({ok:false,error:"invalid"},400);
  const q=queryFactory(env),res=await q("SELECT public.pp_inquiry_public_register($1::text,$2::text,$3::text,$4::text,$5::text,$6::text) AS data",[name,email,topic,message,reference,lang]);
  const data=res.rows?.[0]?.data;
- if(data?.ok===true)return out({ok:true,email_queued:false},201);
+ if(data?.ok===true){const accepted=data.new_id?await acknowledgePublicContact(data.new_id,q,env):false;return out({ok:true,email_queued:accepted},201);}
  if(data?.error==="rate_limit")return out({ok:false,error:"rate_limit"},429);
  if(data?.error==="invalid")return out({ok:false,error:"invalid"},400);
  return out({ok:false},503);
