@@ -249,3 +249,68 @@ html.nb-ready .pp-motion-spread{height:clamp(440px,calc(100dvh - 65px),650px);mi
 html.nb-ready .pp-motion-spread>.pp-motion-facing{padding-bottom:48px}
 html.nb-ready .pp-motion-spread .pp-motion-clasp{right:-37px;width:35px}
 }
+
+/* Modular artwork: independent texture, metallic finish and month treatment. */
+@media screen and (min-width:650px) and (orientation:landscape){
+html.nb-ready .pp-motion-spread:not([data-motion-texture=pebbled]){background-image:linear-gradient(0deg,var(--pp-cover-pale),var(--pp-cover-pale)),var(--pp-art-texture);background-blend-mode:multiply,normal;background-size:auto,240px auto;background-repeat:repeat}
+html.nb-ready .pp-motion-spread>.pp-motion-binding{background:url('./motion-art/spine-ivory.webp') center/100% 100% no-repeat}
+html.nb-ready .pp-motion-spread>.pp-motion-facing{background-image:url('./motion-art/page-left.webp')}
+html.nb-ready .pp-motion-spread>.paper,html.nb-ready .pp-motion-spread>article{background-image:url('./motion-art/page-right.webp')}
+html.nb-ready .pp-motion-spread .pp-motion-binding .pp-motion-ring{background:var(--pp-art-metal,none) center/contain no-repeat;aspect-ratio:4/1;height:auto;top:calc(9.2% + var(--pp-ring-index) * 8.9%);transform:translateY(-50%);filter:none}
+html.nb-ready .pp-motion-spread:is([data-motion-tabs=botanical],[data-motion-tabs=romantic],[data-motion-tabs=meadow])>.nb-month-rail button{background:linear-gradient(#fff9,#fff9),var(--pp-art-tabs) center/70px auto;color:#332f28}
+html.nb-ready .pp-motion-spread[data-motion-tabs=neutral]>.nb-month-rail button{background:#eee3d5;color:#42372f}
+html.nb-ready .pp-motion-spread[data-motion-tabs=pastel]>.nb-month-rail button{background:hsl(var(--pp-tab-hue,35) 42% 86%);color:#42372f}
+html.nb-ready .pp-motion-spread>.nb-month-rail button:nth-child(1){--pp-tab-hue:345}
+html.nb-ready .pp-motion-spread>.nb-month-rail button:nth-child(2){--pp-tab-hue:325}
+html.nb-ready .pp-motion-spread>.nb-month-rail button:nth-child(3){--pp-tab-hue:280}
+html.nb-ready .pp-motion-spread>.nb-month-rail button:nth-child(4){--pp-tab-hue:215}
+html.nb-ready .pp-motion-spread>.nb-month-rail button:nth-child(5){--pp-tab-hue:175}
+html.nb-ready .pp-motion-spread>.nb-month-rail button:nth-child(6){--pp-tab-hue:130}
+html.nb-ready .pp-motion-spread>.nb-month-rail button:nth-child(7){--pp-tab-hue:48}
+html.nb-ready .pp-motion-spread>.nb-month-rail button:nth-child(8){--pp-tab-hue:27}
+html.nb-ready .pp-motion-spread>.nb-month-rail button:nth-child(9){--pp-tab-hue:12}
+html.nb-ready .pp-motion-spread>.nb-month-rail button:nth-child(10){--pp-tab-hue:25}
+html.nb-ready .pp-motion-spread>.nb-month-rail button:nth-child(11){--pp-tab-hue:35}
+html.nb-ready .pp-motion-spread>.nb-month-rail button:nth-child(12){--pp-tab-hue:100}
+html.nb-ready .pp-motion-spread:not([data-motion-tabs=match])>.nb-month-rail button[aria-current=date]{outline:2px solid var(--pp-cover-tone);outline-offset:-2px;font-weight:800}
+}
+
+/* Compact physical book: a single readable sheet, persistent spine and reachable controls. */
+@media screen and (max-width:649px), screen and (orientation:portrait){
+html.nb-ready[data-nb-surface=page] .pp-motion-compact{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) 32px;gap:0;align-items:stretch;padding:8px;border:1px solid var(--pp-cover-edge,#bca995);border-radius:12px;background-color:var(--pp-cover-pale,#e8c9d3);background-image:var(--pp-art-texture,none);background-blend-mode:multiply;background-size:220px;isolation:isolate;min-width:0}
+html.nb-ready .pp-motion-compact>.paper,html.nb-ready .pp-motion-compact>article{grid-column:2;grid-row:1;min-width:0;max-width:100%;margin:0;border-radius:2px 8px 8px 2px;background:#fffaf3 url('./motion-art/page-right.webp') center/100% 100% no-repeat;padding-left:clamp(18px,4vw,32px)}
+html.nb-ready .pp-motion-compact>.pp-motion-facing:not([hidden]){display:flex!important;flex-direction:column;grid-column:2;grid-row:1;min-width:0;min-height:440px;padding:18px 18px 18px 28px;background:#fffaf3 url('./motion-art/page-right.webp') center/100% 100% no-repeat;border-radius:2px 8px 8px 2px;color:#493f36}
+html.nb-ready .pp-motion-compact[data-motion-side=left]>.paper,html.nb-ready .pp-motion-compact[data-motion-side=left]>article{display:none}
+html.nb-ready .pp-motion-compact>.pp-motion-binding:not([hidden]){display:block!important;grid-column:1;grid-row:1;position:relative;align-self:stretch;width:28px;z-index:14;background:url('./motion-art/spine-ivory.webp') center/100% 100% no-repeat;pointer-events:none}
+html.nb-ready .pp-motion-compact .pp-motion-ring{display:block;visibility:visible;position:absolute;left:0;width:34px;aspect-ratio:4/1;height:auto;top:calc(9.2% + var(--pp-ring-index) * 8.9%);transform:translateY(-50%);background:var(--pp-art-metal,none) center/contain no-repeat;border:0;box-shadow:none;margin:0}
+html.nb-ready .pp-motion-compact>.nb-month-rail{grid-column:3;grid-row:1;display:grid;grid-template-rows:repeat(12,minmax(0,1fr));align-self:stretch;height:auto;min-height:0;gap:1px;margin:0;padding:0}
+html.nb-ready .pp-motion-compact>.nb-month-rail button{min-width:0;min-height:0;width:100%;padding:0;font-size:10px;background:var(--pp-cover-pale,#e8c9d3);color:var(--pp-cover-ink,#493f36)}
+html.nb-ready .pp-motion-compact:is([data-motion-tabs=botanical],[data-motion-tabs=romantic],[data-motion-tabs=meadow])>.nb-month-rail button{background:linear-gradient(#fff9,#fff9),var(--pp-art-tabs) center/70px auto;color:#332f28}
+html.nb-ready .pp-motion-compact[data-motion-tabs=neutral]>.nb-month-rail button{background:#eee3d5;color:#42372f}
+html.nb-ready .pp-motion-compact[data-motion-tabs=pastel]>.nb-month-rail button{background:hsl(var(--pp-tab-hue,35) 42% 86%);color:#42372f}
+html.nb-ready .pp-motion-compact>.nb-month-rail button:nth-child(1){--pp-tab-hue:345}
+html.nb-ready .pp-motion-compact>.nb-month-rail button:nth-child(2){--pp-tab-hue:325}
+html.nb-ready .pp-motion-compact>.nb-month-rail button:nth-child(3){--pp-tab-hue:280}
+html.nb-ready .pp-motion-compact>.nb-month-rail button:nth-child(4){--pp-tab-hue:215}
+html.nb-ready .pp-motion-compact>.nb-month-rail button:nth-child(5){--pp-tab-hue:175}
+html.nb-ready .pp-motion-compact>.nb-month-rail button:nth-child(6){--pp-tab-hue:130}
+html.nb-ready .pp-motion-compact>.nb-month-rail button:nth-child(7){--pp-tab-hue:48}
+html.nb-ready .pp-motion-compact>.nb-month-rail button:nth-child(8){--pp-tab-hue:27}
+html.nb-ready .pp-motion-compact>.nb-month-rail button:nth-child(9){--pp-tab-hue:12}
+html.nb-ready .pp-motion-compact>.nb-month-rail button:nth-child(10){--pp-tab-hue:25}
+html.nb-ready .pp-motion-compact>.nb-month-rail button:nth-child(11){--pp-tab-hue:35}
+html.nb-ready .pp-motion-compact>.nb-month-rail button:nth-child(12){--pp-tab-hue:100}
+html.nb-ready .pp-motion-compact>.nb-month-rail button[aria-current=date]{outline:2px solid var(--pp-cover-tone);outline-offset:-2px;font-weight:800}
+html.nb-ready .pp-motion-compact>.pp-motion-tool-dock:not([hidden]){grid-column:1/-1;grid-row:2;position:sticky;bottom:env(safe-area-inset-bottom,0px);z-index:30;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:6px;background:#fcf8f0;border:1px solid #d4cabe;border-radius:12px;box-shadow:0 4px 14px #382b2226}
+html.nb-ready .pp-motion-compact .pp-motion-controls{display:flex;flex-wrap:wrap;gap:4px;margin:0}
+html.nb-ready .pp-motion-compact .pp-motion-controls button{min-height:44px;border:1px solid #d4cabe;background:#fffaf5;color:#493f36;border-radius:8px;font-size:11px;padding:4px 8px}
+html.nb-ready .pp-motion-compact>.pp-motion-customize:not([hidden]){grid-column:1/-1;grid-row:3;position:relative;z-index:31;background:#fcf8f0;border:1px solid #d4cabe;border-radius:12px;padding:8px;color:#493f36}
+html.nb-ready .pp-motion-compact>.pp-motion-customize[open]{max-height:45dvh;overflow:auto}
+html.nb-ready .pp-motion-compact .pp-motion-customize summary{min-height:44px;cursor:pointer}
+html.nb-ready .pp-motion-compact .pp-motion-note-canvas{position:relative;isolation:isolate;min-height:280px;flex:1}
+html.nb-ready .pp-motion-compact .pp-motion-notes{width:100%;height:100%;min-height:280px;box-sizing:border-box;font-size:16px;background:transparent}
+html.nb-ready .pp-motion-compact .pp-motion-left-graphics{position:absolute;inset:0;pointer-events:none}
+html.nb-ready .pp-motion-compact .pp-motion-left-graphics #inkBoard,html.nb-ready .pp-motion-compact .pp-motion-left-graphics #stickerBoard{position:absolute;inset:0;width:100%;height:100%}
+html.nb-ready .pp-motion-compact .placed-sticker{pointer-events:auto}
+html.nb-ready.nb-drawing .pp-motion-compact .pp-motion-left-graphics{pointer-events:auto;touch-action:none}
+}

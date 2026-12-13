@@ -63,8 +63,10 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pop-peel-github-pages
-  cancel-in-progress: false
+  # PR builds must never replace queued production deployments or other PR checks.
+  # Keep production serialized; only supersede older checks for the same PR.
+  group: ${{ github.event_name == 'pull_request' && format('pop-peel-pages-pr-{0}', github.event.pull_request.number) || 'pop-peel-github-pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
