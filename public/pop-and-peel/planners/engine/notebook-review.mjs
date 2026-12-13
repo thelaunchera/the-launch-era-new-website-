@@ -102,7 +102,7 @@ function select(k,keepSheet=false){graphicsSide='right';if(!available.includes(k
 let bookTransition=false, bookTransitionCancel=null;
 async function animateBook(opened){
  if(state.opened===opened)return;
- if(bookTransition){bookTransitionCancel?.();showBook(opened);return}
+ if(bookTransition){try{bookTransitionCancel?.()}catch{}finally{bookTransition=false;bookTransitionCancel=null;showBook(opened)}return}
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||typeof stage.animate!=='function'){showBook(opened);return}
  bookTransition=true;
  const latchMotion=opened?coverLatch.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(105deg)'}],{duration:260,fill:'both'}):null;
@@ -143,7 +143,7 @@ if(['everyday','wellness','creative','money'].includes(edition)){
  const motionBoot=document.documentElement;motionBoot.classList.add('pp-motion-boot');
  if(previous&&next){
   const style=document.createElement('link');style.rel='stylesheet';style.href=new URL('./motion-book.css',import.meta.url).href;
-  const motionReady=new Promise(resolve=>{style.addEventListener('error',resolve,{once:true});style.addEventListener('load',()=>{void import('./motion-book.mjs').then(({mountMotionBook})=>mountMotionBook({edition,layout,paper,dateInput,previous,next,isEditing:()=>drawing||picker||settings.open||!state.opened||!menu.hidden||state.view!=='page',translate:t,onGraphicsTarget:node=>{leftGraphics=node},onSide:side=>{setPicker(false);setDrawing(false);graphicsSide=side;renderGraphics()},onNotesTool:tool=>{graphicsSide='left';if(tool==='stickers')setPicker(true);else if(tool==='draw')setDrawing(true)},notesStore:runtime?{read:key=>runtime.fields.getState().pages[key]?.text||'',write:(key,value)=>runtime.fields.note(key,value)}:{read:key=>{try{return sessionStorage.getItem((edition==='everyday'?'pp-motion-review:':'pp-motion-review:'+edition+':')+key)||''}catch{return ''}},write:(key,value)=>{try{sessionStorage.setItem((edition==='everyday'?'pp-motion-review:':'pp-motion-review:'+edition+':')+key,value);return true}catch{return false}}}})).catch(()=>{}).finally(resolve)},{once:true})});
+  const motionReady=new Promise(resolve=>{style.addEventListener('error',resolve,{once:true});style.addEventListener('load',()=>{void import('./motion-book.mjs').then(({mountMotionBook})=>mountMotionBook({edition,layout,paper,dateInput,previous,next,onCloseBook:()=>animateBook(false),isEditing:()=>drawing||picker||settings.open||!state.opened||!menu.hidden||state.view!=='page',translate:t,onGraphicsTarget:node=>{leftGraphics=node},onSide:side=>{setPicker(false);setDrawing(false);graphicsSide=side;renderGraphics()},onNotesTool:tool=>{graphicsSide='left';if(tool==='stickers')setPicker(true);else if(tool==='draw')setDrawing(true)},notesStore:runtime?{read:key=>runtime.fields.getState().pages[key]?.text||'',write:(key,value)=>runtime.fields.note(key,value)}:{read:key=>{try{return sessionStorage.getItem((edition==='everyday'?'pp-motion-review:':'pp-motion-review:'+edition+':')+key)||''}catch{return ''}},write:(key,value)=>{try{sessionStorage.setItem((edition==='everyday'?'pp-motion-review:':'pp-motion-review:'+edition+':')+key,value);return true}catch{return false}}}})).catch(()=>{}).finally(resolve)},{once:true})});
   document.head.append(style);motionReady.finally(()=>{motionBoot.classList.remove('pp-motion-boot');if(runtime)void runtime.show()});return;
  }
  motionBoot.classList.remove('pp-motion-boot');
