@@ -417,3 +417,20 @@ html.nb-ready[data-theme=dark] :is(.pp-motion-spread,.pp-motion-compact)>.pp-mot
 html.nb-ready[data-theme=dark] .pp-motion-note-canvas{background:repeating-linear-gradient(to bottom,transparent 0 31px,#e5c7b633 31px 32px)}
 html.nb-ready[data-theme=dark] .pp-motion-notes{background:transparent;color:#fff4eb}
 html.nb-ready[data-theme=dark] :is(.pp-motion-customize,.pp-motion-tool-dock) :is(summary,button,select){background:#392f34;color:#fff4eb;border-color:#78646b}
+
+/* Dark paper palette must override the landscape sheet's local light variables. */
+html.nb-ready[data-theme=dark] :is(.pp-motion-spread,.pp-motion-compact)>:is(.paper,article,.pp-motion-facing){
+ --pp-editor-ink:#fff1e8;--pp-editor-muted:#d8c7c4;--pp-editor-paper:#30292c;--pp-editor-rule:#79676e;
+ --ink:#fff1e8;--muted:#d8c7c4;--paper:#30292c;--line:#79676e;--button:#59414c;--accent:#f2b7ca;
+ --motion-ink:#fff1e8;--motion-muted:#d8c7c4;--motion-rule:#79676e;
+ color:var(--ink);background:#30292c!important;color-scheme:dark;
+}
+html.nb-ready[data-theme=dark] :is(.pp-motion-spread,.pp-motion-compact) :is(.paperhead h2,.article-head h2,#calendar button:not(.outside),.interior-tabs button,.pp-motion-title){color:#fff1e8}
+html.nb-ready[data-theme=dark] :is(.pp-motion-spread,.pp-motion-compact) :is(#calendar span,#calendar button.outside,.pp-motion-note-status,.pp-motion-description,.pp-motion-date,.pp-motion-swipe-hint,.pp-motion-kicker){color:#d8c7c4}
+html.nb-ready[data-theme=dark] :is(.pp-motion-spread,.pp-motion-compact) #calendar button.selected{background:#694652;color:#fff6ef;box-shadow:inset 0 0 0 2px #f2b7ca}
+html.nb-ready[data-theme=dark] :is(.pp-motion-spread,.pp-motion-compact) :is(.interior-tabs button[aria-pressed=true],.pp-motion-controls button[aria-pressed=true]){background:#694652;color:#fff6ef;border-color:#e3a8ba}
+html.nb-ready[data-theme=dark] :is(.pp-motion-spread,.pp-motion-compact) :is(.interior-field input,.interior-field textarea,.writing input:not([type=checkbox])){color:#fff1e8;background:#3d3037;border-color:#79676e}
+html.nb-ready[data-theme=dark] :is(.pp-motion-spread,.pp-motion-compact) :is(input,textarea)::placeholder{color:#d8c7c4;opacity:1}
+html.nb-ready[data-theme=dark] .pp-motion-customize summary{background:#392f34!important;color:#fff1e8!important;border-color:#937882}
+html.nb-ready[data-theme=dark] .nb-toolbar{background:#30292c;color:#fff1e8}
+html.nb-ready[data-theme=dark] .nb-toolbar .nb-icon-button{color:#fff1e8}
