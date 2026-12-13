@@ -24,14 +24,14 @@ function privateDiagnostic(stage,fields={}){
  console.error(JSON.stringify({component:"pp-creative-freebie",stage,...fields}));
 }
 async function sendBounded(send,url,options,ms){
- const controller=new AbortController();
- const timer=setTimeout(()=>controller.abort(),ms);
+ // Prefer the native deadline used by Mini Planner, with a portable fallback.
+ const controller=typeof AbortSignal.timeout==="function"?null:new AbortController();
+ const timer=controller?setTimeout(()=>controller.abort(),ms):null;
  try{
-  const response=await send(url,{...options,signal:controller.signal});
-  // Consume the body within the same deadline, preserving HTTP status.
+  const response=await send(url,{...options,signal:controller?controller.signal:AbortSignal.timeout(ms)});
   const data=await response.json().catch(()=>null);
   return {ok:response.ok,status:response.status,data};
- }finally{clearTimeout(timer)}
+ }finally{if(timer!==null)clearTimeout(timer)}
 }
 async function adminNotice(env,claim,email,language,send){
  const to=env.PP_MARKETING_PREVIEW_EMAIL;
@@ -80,7 +80,7 @@ export async function handleCreativeStarterKit(request,env,{queryFactory=createP
   const idempotencyKey="pp-creative-freebie-"+claim.id;
   for(let attempt=0;attempt<2;attempt++){
    let response;
-   try{response=await sendBounded(send,"https://api.resend.com/emails",{method:"POST",redirect:"manual",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:payload},9000)}
+   try{response=await sendBounded(send,"https://api.resend.com/emails",{method:"POST",redirect:"manual",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:payload},15000)}
    catch(error){privateDiagnostic("delivery_transport",{attempt:attempt+1,kind:transportKind(error)});continue}
    const data=response.data;
    if(response.ok&&typeof data?.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(data.id)){receipt=data.id;state="accepted";break}

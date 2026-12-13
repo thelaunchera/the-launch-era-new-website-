@@ -2559,3 +2559,6 @@ Verified signing and scheduler credential equality by digest, without printing s
 
 ## 2026-12-13 — Mini Planner resume after verified device session (candidate)
 - Production Neon confirms latest device-bound request sent, verified and access digest promoted. Owner still reports app does not open. Add foreground/online/storage and bounded foreground polling recovery; validate saved credential first, fall back to device claim, preserve claim until persistent access is read back, and recover activated claim even if email expires. Do not erase local planner entries or require another email. Exact iPhone runtime failure remains unverified; device QA required. No other product or backend changes.
+
+## 2026-12-13 — Creative Starter Kit transport alignment
+- Six recent Notion EN/ES attempts remain unknown without Resend receipt; Mini Planner delivery is confirmed. Align native fetch and AbortSignal.timeout with working Mini Planner, retain same idempotency key and existing templates, resources and consent. Root cause not yet certified; require production Worker deployment and real authorized receipt before closing. No campaign activation or legacy removal.
