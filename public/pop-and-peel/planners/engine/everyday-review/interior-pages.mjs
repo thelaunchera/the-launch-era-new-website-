@@ -57,7 +57,7 @@ export function mountInterior({getState,getDate,apply,translate,refreshPrioritie
  }
  function prompts(page,pairs,dayPrefix=''){const grid=element('div','interior-two');for(const [id,en,es] of pairs)grid.append(labelField(page,dayPrefix+id,t(en,es),{multiline:true}));body.append(grid)}
  function render(){
-  const day=getDate(),k=keys();body.dataset.graphicsPage=section==='gratitude'||section==='reflection'?'notes:everyday-'+section+'-'+day:k[section];$('interiorTitle').textContent=t('Make space for you','Un espacio para ti');$('interiorDate').textContent=dateText(day);
+  const day=getDate(),k=keys();body.dataset.graphicsPage=section==='priorities'?'notes:everyday-priorities-'+day:section==='gratitude'||section==='reflection'?'notes:everyday-'+section+'-'+day:k[section];$('interiorTitle').textContent=t('Make space for you','Un espacio para ti');$('interiorDate').textContent=dateText(day);
   tabs.replaceChildren(...sections.map(([id,en,es])=>{const b=button(t(en,es),()=>{section=id;render()});b.setAttribute('aria-pressed',String(section===id));return b}));
   body.replaceChildren();
   if(section==='routines')routines(k,day);
