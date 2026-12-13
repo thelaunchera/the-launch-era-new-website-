@@ -38,7 +38,7 @@ export function createPrivatePlannerMedia({edition,plannerToken,fetcher=fetch,ur
   if(!validPhoto(p)||p&&urls.get(id)?.asset!==p.asset_id)return false;
   const next=JSON.stringify({strokes,photo:p});if(new TextEncoder().encode(next).length>200000)return false;
   r.pending=next;clearTimer(r);
-  if(!r.flight){if(r.saved===next)r.status='ready';else{r.status='pending';r.timer=setTimeout(()=>{r.timer=null;void flush(id)},delay)}}notify();return true;
+  if(!r.flight){if(r.saved===next)r.status=r.revision>0?'saved':'ready';else{r.status='pending';r.timer=setTimeout(()=>{r.timer=null;void flush(id)},delay)}}notify();return true;
  }
  function flush(id){
   const r=records.get(id);if(!r||closed)return Promise.resolve('closed');clearTimer(r);
