@@ -14,12 +14,34 @@ export async function handleInquiryDelivery(request,env,{authorize=authenticated
  try{
   if(!await authorize(request,undefined,env,queryFactory))return reply({error:"forbidden"},403);
   const path=new URL(request.url).pathname;
-  if(path.endsWith("/list")||path.endsWith("/state")){
+  if(path.endsWith("/list")||path.endsWith("/state")||path.endsWith("/history")){
    const part=request.headers.get("Authorization").split(".")[1];
    const actor=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(part.length/4)*4,"=")),c=>c.charCodeAt(0)))).sub;
    if(!uuid.test(actor))return reply({error:"forbidden"},403);
    const q=queryFactory(env);
    if(path.endsWith("/list")){const rows=value(await q("select public.pp_inquiry_admin_list($1::uuid) as data",[actor]));return Array.isArray(rows)?reply({ok:true,rows,delivery_enabled:env.PP_INQUIRY_DELIVERY_ENABLED==='true'&&/^re_/.test((env.RESEND_API_KEY||'').trim())}):reply({error:"unavailable"},503)}
+   if(path.endsWith("/history")){
+    const raw=await request.text();if(raw.length>512)return reply({error:"invalid"},400);
+    const d=JSON.parse(raw);if(!d||Object.keys(d).length!==1||!uuid.test(d.inquiry_id))return reply({error:"invalid"},400);
+    const rows=value(await q("select public.pp_inquiry_delivery_history($1::uuid,$2::uuid) as data",[actor,d.inquiry_id]));
+    if(!Array.isArray(rows))return reply({error:"unavailable"},503);
+    const allowed=new Set(["sent","delivered","opened","clicked","bounced","failed","complained","delivery_delayed"]);
+    const key=(env.PP_RESEND_STATUS_API_KEY||env.RESEND_API_KEY||"").trim();
+    let unavailable=false;
+    for(const row of rows.slice(0,3)){
+     if(row.state!=="accepted"||typeof row.provider_id!=="string"||!uuid.test(row.provider_id)||!/^re_/.test(key))continue;
+     if(row.delivery_checked_at&&Date.now()-Date.parse(row.delivery_checked_at)<30000)continue;
+     try{
+      const res=await http("https://api.resend.com/emails/"+encodeURIComponent(row.provider_id),{method:"GET",redirect:"error",signal:AbortSignal.timeout(5000),headers:{Authorization:"Bearer "+key}});
+      if(!res.ok){unavailable=true;break;}
+      const data=await res.json();
+      if(data.id!==row.provider_id||!allowed.has(data.last_event)){unavailable=true;continue;}
+      const saved=await q("select public.pp_inquiry_delivery_record_event($1::uuid,$2::uuid,$3::text) as data",[actor,row.id,data.last_event]);
+      if(value(saved)===true){row.delivery_event=data.last_event;row.delivery_checked_at=new Date().toISOString();}
+     }catch{unavailable=true;break;}
+    }
+    return reply({ok:true,unavailable,rows:rows.map(({provider_id,id,...safe})=>safe)});
+   }
    const raw=await request.text();if(raw.length>1024)return reply({error:"invalid"},400);
    const d=JSON.parse(raw);if(!d||Object.keys(d).length!==2||!uuid.test(d.id)||!["read","follow_up","archive"].includes(d.action))return reply({error:"invalid"},400);
    const result=value(await q("select public.pp_inquiry_admin_state($1::uuid,$2::uuid,$3::text) as data",[actor,d.id,d.action]));return result?.ok===true?reply(result):reply({error:"unavailable"},503);
