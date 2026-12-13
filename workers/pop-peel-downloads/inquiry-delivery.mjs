@@ -32,7 +32,8 @@ export async function handleInquiryDelivery(request,env,{authorize=authenticated
      if(row.state!=="accepted"||typeof row.provider_id!=="string"||!uuid.test(row.provider_id)||!/^re_/.test(key))continue;
      if(row.delivery_checked_at&&Date.now()-Date.parse(row.delivery_checked_at)<30000)continue;
      try{
-      const res=await http("https://api.resend.com/emails/"+encodeURIComponent(row.provider_id),{method:"GET",redirect:"error",signal:AbortSignal.timeout(5000),headers:{Authorization:"Bearer "+key}});
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+      let res;try{res=await http("https://api.resend.com/emails/"+encodeURIComponent(row.provider_id),{method:"GET",redirect:"manual",signal:controller.signal,headers:{Authorization:"Bearer "+key}});}finally{clearTimeout(timer);}
       if(!res.ok){unavailable=true;reason=[401,403].includes(res.status)?"status_permission":res.status===429?"rate_limited":"provider_unavailable";break;}
       const data=await res.json();
       if(data.id!==row.provider_id||!allowed.has(data.last_event)){unavailable=true;reason="provider_event_unavailable";continue;}
