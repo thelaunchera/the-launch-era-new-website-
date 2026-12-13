@@ -77,3 +77,6 @@ html.nb-ready .pp-motion-spread[data-motion-cover=sage]{background-image:url('./
 }
 @media(prefers-reduced-motion:reduce){.pp-motion-leaf{animation:none!important;transition:none!important}}
 @media screen and (max-width:899px){.pp-motion-facing,.pp-motion-binding,.pp-motion-leaf{display:none!important}}
+
+/* Ivory Money edition: CSS finish, no duplicated image asset. */
+html.nb-ready .pp-motion-spread[data-motion-cover=ivory]{background:linear-gradient(120deg,#faf3df 0%,#e1d2b3 70%,#c7b48f 100%);box-shadow:inset 0 0 0 2px #c4b18a,0 9px 22px #5c354427}
