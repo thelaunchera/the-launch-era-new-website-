@@ -350,30 +350,65 @@ function stickerPreview(r,art,renderId){const meta=publicMeta(r);if(!meta)return
 function renderLibrary(rows,collections,categories=[]){
 header('Biblioteca de stickers','Biblioteca privada e histórica. Solo los diseños calificados, publicados y autorizados pertenecen a la tienda.');const inventory=section('Biblioteca y catálogo');studioMetrics([[rows.length,'Registros de biblioteca'],[rows.filter(r=>!!publicMeta(r)).length,'En venta'],[rows.filter(r=>(allCatalogBySticker.get(r.id)||allCatalogByPath.get(r.storage_path))?.review_state==='pending').length,'Por calificar'],[rows.filter(r=>!allCatalogBySticker.has(r.id)&&!(r.storage_path&&allCatalogByPath.has(r.storage_path))&&r.status!=='archived').length,'Sin ficha comercial activa']],inventory);
 const recovery=section('Recuperar previews públicos');
-recovery.append(el('p','muted','Revisa el catálogo publicado y recupera solo las imágenes faltantes. No modifica originales, precios ni publicaciones. Mantén el Studio abierto durante el proceso.'));
+recovery.append(el('p','muted','Comprueba el catálogo publicado, recupera únicamente faltantes confirmados y verifica dos veces el resultado. No modifica originales, precios ni publicaciones. Mantén el Studio abierto.'));
 const repairProgress=el('p','muted','');repairProgress.setAttribute('role','status');repairProgress.setAttribute('aria-live','polite');
+const repairDetails=el('pre','muted','');repairDetails.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto';repairDetails.hidden=true;
 const repairButton=button('Repair missing previews',async()=>{
  if(repairButton.disabled)return;
- repairButton.disabled=true;let checked=0,ready=0,repaired=0,failed=0;const errors=[];
+ repairButton.disabled=true;repairDetails.hidden=true;repairDetails.textContent='';let repaired=0,recoveredReads=0;
  try{
   await requirePricingToken();
-  const ids=[...new Set([...publicPreviews.values()].map(r=>r.public_id).filter(id=>typeof id==='string'&&/^[a-z0-9][a-z0-9_-]{0,139}$/.test(id)))];
+  const ids=[...new Set([...publicPreviews.values()].map(r=>r.public_id).filter(id=>typeof id==='string'&&/^[a-z0-9][a-z0-9_-]{0,139}$/.test(id)))].sort();
   if(!ids.length)throw Error('No hay catálogo publicado disponible. Actualiza el Studio.');
   const base='https://downloads.thelaunchera.com/public/preview/';
-  const check=async id=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);try{const response=await fetch(base+encodeURIComponent(id)+'?check=1',{cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});return {status:response.status,data:await response.json().catch(()=>null)}}finally{clearTimeout(timer)}};
+  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  const active=()=>{if(!recovery.isConnected)throw Error('Auditoría interrumpida');};
+  const request=async(url,options,timeout)=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);try{const response=await fetch(url,{...options,cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});return {status:response.status,data:await response.json().catch(()=>null)}}catch(e){return {status:0,data:null,transport:e?.name==='AbortError'?'timeout':'network_error'}}finally{clearTimeout(timer)}};
   const valid=x=>x.status===200&&x.data?.ready===true&&x.data.format==='jpeg'&&x.data.width===640&&x.data.height===640&&x.data.version===5&&['cloudflare-r2-preview-cache','cloudflare-r2-legacy-preview'].includes(x.data.source);
-  let cursor=0;const missing=[];
-  const show=()=>{repairProgress.textContent='Revisados '+checked+'/'+ids.length+' · Disponibles '+ready+' · Recuperados '+repaired+' · Pendientes '+failed;};
-  async function audit(){while(cursor<ids.length&&recovery.isConnected){const id=ids[cursor++];try{const result=await check(id);if(valid(result))ready++;else if(result.status===503&&result.data?.error==='preview_not_ready')missing.push(id);else{failed++;errors.push(id)}}catch{failed++;errors.push(id)}checked++;show()}}
-  await Promise.all(Array.from({length:4},audit));
-  for(const id of missing){if(!recovery.isConnected)break;try{const token=await requirePricingToken();const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);let response,data;try{response=await fetch('https://downloads.thelaunchera.com/studio/api/v1/library',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({kind:'preview_backfill',public_id:id}),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});data=await response.json().catch(()=>null)}finally{clearTimeout(timer)}
+  const reason=x=>x.transport||(typeof x.data?.error==='string'&&/^[a-z0-9_]{1,80}$/.test(x.data.error)?x.data.error:'http_'+x.status+(x.status===200?'_invalid_response':''));
+  const transient=x=>x.status===0||x.status===408||x.status===429||x.status>=500;
+  async function check(id){
+   let last,missingCount=0;
+   for(let i=0;i<3;i++){
+    active();if(i)await sleep(750*2**(i-1)+Math.random()*250);active();
+    last=await request(base+encodeURIComponent(id)+'?check=1',{},30000);
+    if(valid(last)){if(i)recoveredReads++;return {kind:'ready'};}
+    if(last.status===503&&last.data?.error==='preview_not_ready')missingCount++;
+    else if(!transient(last))return {kind:'error',reason:reason(last)};
+   }
+   return {kind:missingCount===3?'missing':'error',reason:missingCount===3?'preview_not_ready_confirmed':reason(last)+(missingCount?'_mixed_results':'')};
+  }
+  async function audit(label){
+   const results=new Map();let cursor=0,ready=0;
+   const show=()=>{repairProgress.textContent=label+' · '+results.size+'/'+ids.length+' revisados · '+ready+' disponibles · '+repaired+' recuperados';};
+   async function scan(){while(cursor<ids.length){active();const id=ids[cursor++];const result=await check(id);results.set(id,result);if(result.kind==='ready')ready++;show();await sleep(90);}}
+   await Promise.all([scan(),scan()]);active();return results;
+  }
+  const first=await audit('Auditoría inicial');
+  const repairErrors=new Map();
+  for(const [id,result] of first){
+   if(result.kind!=='missing')continue;
+   active();const fresh=await check(id);
+   if(fresh.kind!=='missing')continue;
+   const token=await requirePricingToken();
+   const response=await request('https://downloads.thelaunchera.com/studio/api/v1/library',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({kind:'preview_backfill',public_id:id}),referrerPolicy:'no-referrer'},60000);
    if(response.status===401||response.status===403)throw Error('Acceso administrativo no autorizado');
-   if(!response.ok||data?.ok!==true||data.public_id!==id||data.ready!==true||!valid(await check(id))){failed++;errors.push(id)}else{ready++;if(data.generated===true)repaired++}
-  }catch(e){failed++;errors.push(id);if(e.message==='Acceso administrativo no autorizado')throw e}show()}
-  if(recovery.isConnected){repairProgress.textContent='Resultado: '+ready+'/'+ids.length+' disponibles · '+repaired+' recuperados · '+(ids.length-ready)+' pendientes.'+(errors.length?' IDs pendientes: '+errors.slice(0,20).join(', '):'');repairProgress.className=ready===ids.length?'ok':'error';}
+   const confirmed=await check(id);
+   if(confirmed.kind==='ready'&&response.status===200&&response.data?.ok===true&&response.data.public_id===id&&response.data.generated===true)repaired++;
+   if(confirmed.kind!=='ready')repairErrors.set(id,reason(response)+' / '+confirmed.reason);
+   repairProgress.textContent='Recuperación · '+repaired+' generados y verificados';
+  }
+  const a=await audit('Certificación 1/2');await sleep(1500);
+  const b=await audit('Certificación 2/2');
+  const count=m=>[...m.values()].filter(x=>x.kind==='ready').length;
+  const stable=ids.filter(id=>a.get(id)?.kind==='ready'&&b.get(id)?.kind==='ready').length;
+  const pending=ids.filter(id=>a.get(id)?.kind!=='ready'||b.get(id)?.kind!=='ready');
+  repairProgress.textContent='Resultado: '+stable+'/'+ids.length+' estables · '+repaired+' recuperados · '+pending.length+' pendientes. Auditorías: '+count(a)+'/'+ids.length+' y '+count(b)+'/'+ids.length+' · Lecturas recuperadas tras reintento: '+recoveredReads+'.';
+  repairProgress.className=pending.length?'error':'ok';
+  if(pending.length){repairDetails.textContent=pending.map(id=>id+' · 1: '+(a.get(id)?.reason||'ready')+' · 2: '+(b.get(id)?.reason||'ready')+(repairErrors.has(id)?' · reparación: '+repairErrors.get(id):'')).join('\n');repairDetails.hidden=false;}
  }catch(e){repairProgress.textContent=e.message||'No se pudo completar la recuperación.';repairProgress.className='error'}finally{repairButton.disabled=false}
 },true);
-recovery.append(repairButton,repairProgress);
+recovery.append(repairButton,repairProgress,repairDetails);
 const state=libraryState,byId=new Map(collections.map(c=>[c.id,c])),pageSize=24;const toolbar=el('div','library-toolbar'),search=el('div','library-search'),input=el('input');input.type='search';input.placeholder='Buscar sticker o colección…';input.value=state.query;input.setAttribute('aria-label','Buscar stickers o colecciones');search.append(input,button('Añadir sticker',()=>openSticker(null),true));toolbar.append(search);
 const tabs=el('div','library-tabs');tabs.setAttribute('aria-label','Origen de diseños');toolbar.append(tabs);const filter=el('div','library-summary'),status=el('select','library-select'),sort=el('select','library-select');for(const [v,t] of [['active','Sin archivar'],['draft','Borradores'],['ready','Listos'],['archived','Archivados'],['all','Todos los estados']]){const o=el('option','',t);o.value=v;status.append(o)}for(const [v,t] of [['name','Nombre A–Z'],['recent','Más recientes']]){const o=el('option','',t);o.value=v;sort.append(o)}status.value=state.status;sort.value=state.sort;status.setAttribute('aria-label','Filtrar por estado');sort.setAttribute('aria-label','Ordenar stickers');filter.append(status,sort);toolbar.append(filter);view.append(toolbar);
 const zipPanel=section('Importar stickers con ZIP');zipPanel.append(el('p','muted','Sube un ZIP con PNG transparentes. Los archivos se guardan como originales privados y quedan pendientes de revisión antes de aparecer en la tienda.'));
