@@ -43,3 +43,8 @@ html.nb-ready .pp-motion-spread>.paper,html.nb-ready .pp-motion-spread>article{p
 html.nb-ready .pp-motion-spread>.pp-motion-binding{grid-column:2;grid-row:1;position:relative;inset:auto;align-self:stretch;justify-self:center;width:clamp(42px,5vw,66px);min-width:0;margin:0;display:block;background:none;pointer-events:none;z-index:14}
 .pp-motion-binding .pp-motion-ring{visibility:visible;position:absolute;left:0;width:100%;height:8.7%;margin:0;border:0;border-radius:0;box-shadow:none;background: url('./motion-art/binding-rose.png') center top/100% 1200% no-repeat;transform:translateY(-50%);top:calc(9.2% + var(--pp-ring-index) * 8.9%)}
 }
+
+@media screen and (min-width:900px) and (orientation:landscape){
+.pp-motion-notes{display:block;box-sizing:border-box;width:100%;min-height:180px;resize:vertical;font:inherit;font-size:16px;line-height:1.7;color:inherit;background:transparent;border:1px solid #bda8a070;border-radius:8px;padding:10px;touch-action:auto;user-select:text;-webkit-user-select:text}
+.pp-motion-note-status{font-size:12px;margin:4px 0;color:inherit}
+}
