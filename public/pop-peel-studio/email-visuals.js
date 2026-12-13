@@ -31,6 +31,11 @@ window.ppEmailVisualsAdmin=async({getToken,view,isCurrent,feedback})=>{
    file.onchange=async()=>{if(!file.files?.[0])return;setBusy(true);message.textContent="Preparando imagen…";try{await save(await prepare(file.files[0]))}catch(e){message.textContent=e.message||"No pudimos preparar la imagen."}finally{file.value="";setBusy(false)}};
    img.onerror=()=>{message.textContent="No pudimos mostrar la imagen. Revisa o vuelve a subir el archivo."};slot.append(title,img,file,upload,reset,message);grid.append(slot);
   }
+  if(["purchase-en","purchase-es"].includes(row.id)){
+   const send=el("button","Enviar prueba a mi correo"),result=el("small","Solo a tu dirección de prueba autorizada. No genera una compra.");send.type="button";result.setAttribute("role","status");let requestId=null;
+   send.onclick=async()=>{if(send.disabled)return;send.disabled=true;result.textContent="Enviando prueba…";try{requestId=requestId||crypto.randomUUID();const d=await call("/"+row.id+"/preview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({request_id:requestId})});if(d.ok!==true)throw Error();result.textContent="Correo de prueba aceptado. Revisa tu bandeja de entrada.";requestId=null;feedback?.("Correo de prueba enviado.","ok")}catch{result.textContent="No se confirmó el envío. Puedes reintentar sin duplicar la solicitud.";feedback?.(result.textContent,"error")}finally{send.disabled=false}};
+   item.append(send,result);
+  }
   panel.append(item);
  }
 };
