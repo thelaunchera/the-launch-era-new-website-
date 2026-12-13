@@ -103,6 +103,15 @@ function locale(){for(const m of inkMenus)m.summary.textContent=t(m.en,m.es);cov
 nav.addEventListener('click',e=>{if(e.target.closest('button')){select('page');setMenu(false)}});calendarNav?.addEventListener('click',e=>{if(e.target.closest('button')){select('page');setMenu(false)}});preferences.addEventListener('click',e=>{if(e.target.closest('button'))setMenu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!menu.hidden)setMenu(false);else if(picker)setPicker(false)}});
 document.documentElement.classList.add('nb-ready');new MutationObserver(locale).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});locale();showBook(state.opened);
+if(edition==='everyday'){
+ const previous=document.getElementById('prev'),next=document.getElementById('next');
+ if(previous&&next){
+  const style=document.createElement('link');style.rel='stylesheet';style.href=new URL('./motion-book.css',import.meta.url).href;
+  style.addEventListener('load',()=>{void import('./motion-book.mjs').then(({mountMotionBook})=>mountMotionBook({layout,paper,dateInput,previous,next,isEditing:()=>drawing||picker||settings.open||!state.opened||!menu.hidden||state.view!=='page',translate:t})).catch(()=>{})},{once:true});
+  document.head.append(style);
+ }
+}
+
 if(runtime)void runtime.show()
 }
 if(buyerMode){void import('./private-notebook-runtime.mjs').then(m=>m.openPrivateNotebook(edition)).then(async runtime=>{if(runtime){await runtime.waitController();startNotebook(runtime)}})}else startNotebook(null);
