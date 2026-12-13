@@ -62,6 +62,13 @@ function staticChecks(){
  // retired service and offer URLs must not be reintroduced into the public sitemap.
  const sitemap=readFileSync(join(pub,'sitemap.xml'),'utf8');
  const popPeelHome=readFileSync(join(pub,'pop-and-peel/index.html'),'utf8');
+ for(const route of ['/pop-and-peel/cards/','/pop-and-peel/planners/']) {
+  if(!sitemap.includes('<loc>https://thelaunchera.com'+route+'</loc>'))errors.push('Public Pop & Peel catalog route missing from sitemap: '+route);
+  if(!existsSync(join(pub,route,'index.html')))errors.push('Public catalog source missing: '+route);
+ }
+ for(const route of ['/pop-peel-studio/','/pop-and-peel/download/']) {
+  if(sitemap.includes('<loc>https://thelaunchera.com'+route))errors.push('Private Pop & Peel route leaked into sitemap: '+route);
+ }
  if(!sitemap.includes('<loc>https://thelaunchera.com/pop-and-peel/</loc>'))errors.push('Canonical Pop & Peel storefront route missing from sitemap');
  if(!sitemap.includes('<loc>https://thelaunchera.com/es/</loc>'))errors.push('Spanish Pop & Peel storefront homepage missing from sitemap');
  if(!popPeelHome.includes('<title>Pop &amp; Peel Studio | Digital &amp; Printable Sticker Studio | The Launch Era</title>'))errors.push('Pop & Peel storefront homepage title is not aligned with active SEO');
