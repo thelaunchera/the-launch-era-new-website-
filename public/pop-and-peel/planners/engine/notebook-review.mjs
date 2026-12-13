@@ -118,8 +118,9 @@ async function animateBook(opened){
  inside.style.cssText='position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden;border:8px solid '+tone+';border-radius:12px;background:#f5ebd9;box-shadow:inset 0 0 0 1px #b8a489';
  ghost.setAttribute('aria-hidden','true');leaf.append(front,inside);ghost.append(leaf);document.body.append(ghost);
  try{
-  if(latchMotion)await latchMotion.finished.catch(()=>{});
+  // Closing must commit synchronously; the decorative animation is not the state owner.
   showBook(opened);
+  if(latchMotion)await latchMotion.finished.catch(()=>{});
   const target=(opened?paper:stage).getBoundingClientRect();
   const dx=target.left-rect.left,dy=target.top-rect.top;
   if(target.width&&target.height){ghost.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate('+dx+'px,'+dy+'px) scale('+target.width/Math.max(rect.width,1)+','+target.height/Math.max(rect.height,1)+')'}],{duration:1300,easing:'ease-in-out',fill:'forwards'});ghost.style.transformOrigin='left top'}
