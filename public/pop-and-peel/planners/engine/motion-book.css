@@ -434,3 +434,10 @@ html.nb-ready[data-theme=dark] :is(.pp-motion-spread,.pp-motion-compact) :is(inp
 html.nb-ready[data-theme=dark] .pp-motion-customize summary{background:#392f34!important;color:#fff1e8!important;border-color:#937882}
 html.nb-ready[data-theme=dark] .nb-toolbar{background:#30292c;color:#fff1e8}
 html.nb-ready[data-theme=dark] .nb-toolbar .nb-icon-button{color:#fff1e8}
+
+/* V3: closed hardware is attached to the cover, never to the monthly tabs. */
+html.nb-ready .pp-motion-clasp,html.nb-ready .pp-motion-corner{display:none!important}
+html.nb-ready .pp-cover-latch[hidden]{display:none!important}
+html.nb-ready #nbCoverArt>.pp-cover-latch{right:0;top:50%;width:clamp(76px,12vw,124px);height:clamp(64px,9vw,90px);transform:translateY(-50%);background-position:right center}
+html.nb-ready[data-theme=dark][data-nb-surface=page] main:has(.pp-motion-spread)>.nb-toolbar:not([hidden]){background:#30292c;border-color:#78646b;color:#fff1e8}
+html.nb-ready[data-theme=dark][data-nb-surface=page] main:has(.pp-motion-spread)>.nb-toolbar button{color:#fff1e8}
