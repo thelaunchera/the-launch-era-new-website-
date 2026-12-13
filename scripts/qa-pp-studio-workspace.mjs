@@ -70,8 +70,8 @@ assert.ok(email.includes('family=d.family??"welcome"')&&email.includes('source=f
 for(const phrase of ['--pp-action:#79425c','--pp-soft:#f8d4e5','id="notificationbell"','id="pp-action-feedback"','Confirmado','No se completó la acción','prefers-reduced-motion:reduce','customer-order-history','studioCommercialOrders(rows,attempts)','Notificación marcada como leída','Respuesta aceptada para procesamiento'])assert.ok(html.includes(phrase),phrase);
 assert.ok(html.includes("if(a?.payment_confirmed_at&&!a?.access_revoked_at&&(!j||j.status==='failed'))"),'Do not retry pending/sent orders');
 assert.ok(html.includes("await neonNotificationRequest(true,r.id)")&&html.includes("await neonNotificationRequest(true,null)")&&html.includes("data.ok!==true||data.id!==id")&&html.includes("!Number.isSafeInteger(data?.unread)")&&html.includes("await load();await refreshNotificationBadge()"),'Verify authenticated Neon notification acknowledgement and refreshed unread count before confirming');
-const reply=html.slice(html.indexOf("const sendReply=button('Send reply'"),html.indexOf("const sendFollowUp=button('Send follow-up'"));
-const follow=html.slice(html.indexOf("const sendFollowUp=button('Send follow-up'"),html.indexOf("replyPanel.append(el('h3','','Reply from Studio')"));
+const reply=html.slice(html.indexOf("const sendReply=button('Enviar respuesta'"),html.indexOf("const sendFollowUp=button('Enviar seguimiento'"));
+const follow=html.slice(html.indexOf("const sendFollowUp=button('Enviar seguimiento'"),html.indexOf("replyPanel.append(el('h3','','Responder desde el Studio')"));
 assert.equal((reply.match(/confirm\(/g)||[]).length,1,'Exactly one reply confirmation');
 assert.equal((follow.match(/confirm\(/g)||[]).length,1,'Exactly one follow-up confirmation');
 assert.ok(reply.includes("mode:'reply'")&&follow.includes("mode:'follow_up'")&&reply.includes("sendFollowUp.disabled=true")&&follow.includes("sendReply.disabled=true"));
@@ -226,3 +226,6 @@ assert.equal(sanitize('Imagen actualizada.'),'Imagen actualizada.');
 for(const message of ['HTTP 503','TypeError: fetch failed','Bearer fake-token','https://example.invalid/private','SQLSTATE 42501'])assert.equal(sanitize(message),'No se pudo completar la acción. Inténtalo nuevamente.');
 const banner=html.slice(html.indexOf('function studioFeedback('),html.indexOf('function message('));
 assert.ok(banner.includes("kind==='error'?'alert':'status'")&&banner.includes('host.replaceChildren()')&&banner.includes("if(kind==='ok')ppFeedbackTimer=setTimeout")&&banner.includes('3000')&&!banner.includes("else if(kind==='error')ppFeedbackTimer"));
+
+assert.ok(html.includes("button('Archivar mensaje'")&&html.includes("update({status:'closed'})")&&!html.includes("sb.from('inquiries').delete()"),'Keep inquiry history instead of destructive delete');
+assert.ok(reply.includes('uncertain=true')&&follow.includes('uncertain=true')&&reply.includes('if(uncertain)')&&follow.includes('if(uncertain)'),'Prevent same-view uncertain delivery retries');
