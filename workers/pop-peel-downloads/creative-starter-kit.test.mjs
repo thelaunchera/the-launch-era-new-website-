@@ -92,3 +92,31 @@ test("definitive Resend 422 is not retried or reported as delivered",async()=>{
  assert.equal(marked[1],"failed");
  assert.equal(marked[2],null);
 });
+
+test("default Worker fetch preserves receiver and works without AbortSignal.timeout",async()=>{
+ const originalFetch=globalThis.fetch, timeoutDescriptor=Object.getOwnPropertyDescriptor(AbortSignal,"timeout");
+ const claim={status:"claimed",id:"11111111-1111-4111-8111-111111111111",title:"Notion planner",source_url:"https://app.notion.com/p/original",cover_url:resource.cover_url,email_template_id:"published-template"};
+ const queryFactory=()=>async sql=>({rows:[sql.includes("starter_claim")?{data:claim}:{ok:true}]});
+ let calls=0;
+ try{
+  Object.defineProperty(AbortSignal,"timeout",{configurable:true,value:undefined});
+  globalThis.fetch=async function(url,options){
+   assert.equal(this,globalThis);
+   assert.ok(options.signal instanceof AbortSignal);
+   calls++;
+   return Response.json({id:"provider_message_123"});
+  };
+  const response=await handleCreativeStarterKit(request("POST",{product:"notion",language:"es",email:"hello@example.com",marketing_consent:false,website:""}),env,{queryFactory});
+  assert.equal(response.status,200);assert.equal(calls,2);
+ }finally{
+  globalThis.fetch=originalFetch;
+  if(timeoutDescriptor)Object.defineProperty(AbortSignal,"timeout",timeoutDescriptor);else delete AbortSignal.timeout;
+ }
+});
+test("ambiguous conflict remains unknown and never changes idempotency key",async()=>{
+ const claim={status:"claimed",id:"11111111-1111-4111-8111-111111111111",title:"Notion",source_url:"https://app.notion.com/p/original",cover_url:resource.cover_url,email_template_id:"published-template"};
+ let marked;const keys=[];
+ const queryFactory=()=>async(sql,p)=>{if(sql.includes("starter_mark"))marked=p;return {rows:[sql.includes("starter_claim")?{data:claim}:{ok:true}]}};
+ const response=await handleCreativeStarterKit(request("POST",{product:"notion",language:"es",email:"hello@example.com",marketing_consent:false,website:""}),env,{queryFactory,send:async(_,options)=>{keys.push(options.headers["Idempotency-Key"]);return Response.json({},{status:409})}});
+ assert.equal(response.status,503);assert.equal(marked[1],"unknown");assert.equal(keys.length,2);assert.equal(keys[0],keys[1]);
+});
