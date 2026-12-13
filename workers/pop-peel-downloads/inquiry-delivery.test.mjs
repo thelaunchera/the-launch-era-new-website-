@@ -31,3 +31,13 @@ test("inquiry ambiguous transport is recorded without retry",async()=>{
 });
 
 test("inquiry refuses mismatched displayed recipient before transport",async()=>{const f=fixture();const res=await handleInquiryDelivery(request({...payload,expected_recipient:"other@example.invalid"}),env,f.deps);assert.equal(res.status,409);assert.equal(f.sent.length,0);assert.equal(f.calls[1].args[2],"rejected");});
+
+test("private inquiry preview only uses configured owner and never touches inquiry records",async()=>{
+ const previewEnv={...env,PP_INQUIRY_DELIVERY_ENABLED:"false",PP_MARKETING_PREVIEW_EMAIL:"owner@example.invalid"};
+ const req=(key=id)=>new Request("https://downloads.thelaunchera.com/studio/api/v1/inquiry-delivery/owner-preview",{method:"POST",headers:{Origin:origin,"Idempotency-Key":key},body:JSON.stringify({recipient:"customer@example.invalid"})});
+ const f=fixture();const res=await handleInquiryDelivery(req(),previewEnv,f.deps);assert.equal(res.status,200);assert.equal(f.calls.length,0);assert.equal(f.sent.length,1);assert.deepEqual(JSON.parse(f.sent[0].opts.body).to,["owner@example.invalid"]);assert.equal(f.sent[0].opts.headers["Idempotency-Key"],"pp-inquiry-owner-preview-"+id);
+ const denied=fixture({allow:false});assert.equal((await handleInquiryDelivery(req(),previewEnv,denied.deps)).status,403);assert.equal(denied.sent.length,0);
+ const bad=fixture();assert.equal((await handleInquiryDelivery(req("invalid"),previewEnv,bad.deps)).status,400);assert.equal(bad.sent.length,0);
+ const missing=fixture();assert.equal((await handleInquiryDelivery(req(),{...previewEnv,PP_MARKETING_PREVIEW_EMAIL:""},missing.deps)).status,503);assert.equal(missing.sent.length,0);
+ const fail=fixture({provider:()=>{throw Error("fixture")}});assert.equal((await handleInquiryDelivery(req(),previewEnv,fail.deps)).status,409);assert.equal(fail.sent.length,1);
+});
