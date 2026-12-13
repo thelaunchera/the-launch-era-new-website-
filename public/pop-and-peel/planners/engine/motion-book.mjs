@@ -1,5 +1,5 @@
 // Motion presentation only. Existing notebook owns all data, date navigation and editing.
-export function mountMotionBook({layout,paper,dateInput,previous,next,isEditing,translate,notesStore,onGraphicsTarget,onSide}){
+export function mountMotionBook({edition='everyday',layout,paper,dateInput,previous,next,isEditing,translate,notesStore,onGraphicsTarget,onSide}){
  const root=document.documentElement;
  let localeKey='',formatter=null;
  const wide=matchMedia('(min-width: 900px) and (orientation: landscape)');
@@ -17,7 +17,7 @@ export function mountMotionBook({layout,paper,dateInput,previous,next,isEditing,
  const accessoryKey='notes:motion-book-style';
  const choices={cover:[['blush','Blush','Rosa'],['lavender','Lavender','Lavanda'],['sage','Sage','Salvia']],metal:[['rose','Rose gold','Oro rosa'],['gold','Gold','Oro'],['silver','Silver','Plata']],ribbon:[['ivory','Ivory ribbon','Cinta marfil'],['bow','Blush bow','Lazo rosa'],['none','None','Sin cinta']],corner:[['gold','Gold corner','Esquina dorada'],['none','None','Sin esquina']],clasp:[['none','None','Sin cierre'],['leather','Leather clasp','Cierre de cuero']],clip:[['none','None','Sin clip'],['heart','Heart clip','Clip de corazón']]};
  const names={cover:['Cover','Portada'],metal:['Binding','Muelles'],ribbon:['Ribbon','Cinta'],corner:['Corner','Esquina'],clasp:['Clasp','Cierre'],clip:['Clip','Clip']};
- const defaults={cover:'blush',metal:'rose',ribbon:'ivory',corner:'gold',clasp:'none',clip:'none'};
+ const defaults={cover:edition==='wellness'?'sage':'blush',metal:edition==='wellness'?'gold':'rose',ribbon:'ivory',corner:'gold',clasp:'none',clip:'none'};
  let style={...defaults};try{const saved=JSON.parse(notesStore?.read(accessoryKey)||'{}');for(const k of Object.keys(choices))if(choices[k].some(([v])=>v===saved?.[k]))style[k]=saved[k]}catch{}
  const customize=make('details','pp-motion-customize'),summary=make('summary',''),fields=make('div','pp-motion-customize-fields'),styleStatus=make('p','pp-motion-note-status'),selects=new Map();styleStatus.setAttribute('role','status');customize.append(summary,fields,styleStatus);
  function paintStyle(){for(const [k,v] of Object.entries(style))layout.dataset['motion'+k[0].toUpperCase()+k.slice(1)]=v}
