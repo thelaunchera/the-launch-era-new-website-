@@ -1,3 +1,4 @@
+import {handleInquiryDelivery} from "./inquiry-delivery.mjs";
 import {handleStarterPack} from "./starter-pack.mjs";
 import {runMarketingCampaigns,handleMarketingUnsubscribe,handleMarketingOwnerPreview,handleMarketingHealth} from "./marketing-campaigns.mjs";
 import {handleEmailVisuals} from "./email-visuals.mjs";
@@ -554,6 +555,7 @@ export default {async scheduled(event,env,ctx){
 },async fetch(request,env){
  const url=new URL(request.url);
  if(url.pathname==="/freebies/starter-pack"||url.pathname==="/freebies/starter-pack/status")return handleStarterPack(request,env);
+ if(url.pathname==="/studio/api/v1/inquiry-delivery")return handleInquiryDelivery(request,env);
  if(url.pathname==="/marketing/health")return handleMarketingHealth(request,env);
  if(url.pathname==="/marketing/owner-preview")return handleMarketingOwnerPreview(request,env);
  if(url.pathname==="/marketing/unsubscribe")return handleMarketingUnsubscribe(request,env);

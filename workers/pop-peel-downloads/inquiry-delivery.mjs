@@ -1,0 +1,43 @@
+import {authenticatedAdmin} from "./studio-neon-admin-auth.mjs";
+import {createPopPeelNeonQuery} from "./neon.mjs";
+const origin="https://thelaunchera.com";
+const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+const value=r=>{const x=r?.rows?.[0]?.data;return typeof x==="string"?JSON.parse(x):x};
+const escapeHtml=x=>x.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+export async function handleInquiryDelivery(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery,http=(...args)=>globalThis.fetch(...args)}={}){
+ const headers={"Cache-Control":"private, no-store","Vary":"Origin","Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type","Referrer-Policy":"no-referrer"};
+ const reply=(d,status=200)=>Response.json(d,{status,headers});
+ if(request.headers.get("Origin")!==origin)return reply({error:"forbidden"},403);
+ if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(request.method!=="POST")return reply({error:"method"},405);
+ if(env.PP_NEON_TARGET!=="production")return reply({error:"unavailable"},503);
+ try{
+  if(!await authorize(request,undefined,env,queryFactory))return reply({error:"forbidden"},403);
+  // Deliberately dormant until explicit production cutover after reconciliation.
+  if(env.PP_INQUIRY_DELIVERY_ENABLED!=="true"||!/^re_/.test(env.RESEND_API_KEY||""))return reply({error:"unavailable"},503);
+  const part=request.headers.get("Authorization").split(".")[1];
+  const actor=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(part.length/4)*4,"=")),c=>c.charCodeAt(0)))).sub;
+  if(!uuid.test(actor))return reply({error:"forbidden"},403);
+  if(!request.body)return reply({error:"invalid"},400);
+  const reader=request.body.getReader(),decoder=new TextDecoder();let raw="",size=0;
+  try{for(;;){const {done,value:chunk}=await reader.read();if(done)break;size+=chunk.byteLength;if(size>32000){await reader.cancel();return reply({error:"invalid"},413)}raw+=decoder.decode(chunk,{stream:true})}raw+=decoder.decode()}finally{reader.releaseLock()}
+  let d;try{d=JSON.parse(raw)}catch{return reply({error:"invalid"},400)}
+  if(!d||Object.keys(d).length!==5||!Object.keys(d).every(k=>["id","inquiry_id","mode","subject","message"].includes(k))||!uuid.test(d.id)||!uuid.test(d.inquiry_id)||!["reply","follow_up"].includes(d.mode)||typeof d.subject!=="string"||!d.subject.trim()||d.subject.length>200||/[\r\n]/.test(d.subject)||typeof d.message!=="string"||!d.message.trim()||d.message.length>6000)return reply({error:"invalid"},400);
+  const subject=d.subject.trim(),message=d.message.trim();
+  const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify([subject,message])))),x=>x.toString(16).padStart(2,"0")).join("");
+  const q=queryFactory(env),claim=value(await q("select public.pp_inquiry_delivery_reserve($1::uuid,$2::uuid,$3::uuid,$4::text,$5::text) as data",[actor,d.id,d.inquiry_id,d.mode,fingerprint]));
+  if(claim?.claimed!==true)return claim?.state==="accepted"?reply({ok:true,accepted:true,duplicate:true}):reply({error:"review_required"},409);
+  if(claim.id!==d.id||claim.state!=="reserved")return reply({error:"review_required"},409);
+  const resolve=async(state,provider=null)=>value(await q("select public.pp_inquiry_delivery_resolve($1::uuid,$2::uuid,$3::text,$4::text) as data",[actor,d.id,state,provider]));
+  if(typeof claim.recipient!=="string"||claim.recipient.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(claim.recipient)){await resolve("rejected");return reply({error:"invalid_recipient"},422)}
+  let receipt=null;
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  try{
+   const response=await http("https://api.resend.com/emails",{method:"POST",redirect:"manual",signal:controller.signal,headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-inquiry-"+d.id},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[claim.recipient],reply_to:"hello@thelaunchera.com",subject,text:message,html:'<div style="font-family:Arial;white-space:pre-wrap;color:#30272e">'+escapeHtml(message)+'</div>'})});
+   if(response.ok){const data=await response.json().catch(()=>null);if(typeof data?.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(data.id))receipt=data.id}
+  }catch{}finally{clearTimeout(timer)}
+  const result=await resolve(receipt?"accepted":"unknown",receipt);
+  if(!receipt||result?.ok!==true||result.state!=="accepted")return reply({error:"review_required"},409);
+  return reply({ok:true,accepted:true,duplicate:false});
+ }catch{return reply({error:"review_required"},503)}
+}
