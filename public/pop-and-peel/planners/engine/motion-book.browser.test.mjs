@@ -42,8 +42,16 @@ try{
    const next=page.getByRole('button',{name:'Next page',exact:true});await next.waitFor();await page.waitForFunction(()=>!document.querySelector('.pp-motion-page-controls button:last-child').disabled);
    await next.click();
    const duration=await page.locator('.pp-motion-leaf').evaluate(node=>node.getAnimations()[0]?.effect?.getTiming().duration);
-   assert.equal(duration,920,'Page turn should be deliberate rather than abrupt');
+   assert.equal(duration,1600,'Page turn should be deliberate rather than abrupt');
    await page.waitForFunction(()=>!document.querySelector('.pp-motion-spread')?.dataset.motionTurning);
+   const dock=await page.locator('.pp-motion-tool-dock').boundingBox(), canvas=await page.locator('.pp-motion-note-canvas').boundingBox();assert.ok(dock.y>=canvas.y+canvas.height-1,'Notes controls must not cover annotation canvas');
+   await page.locator('.pp-motion-customize summary').click();
+   await page.locator('.pp-motion-customize select').nth(4).selectOption('leather');
+   await page.locator('.pp-motion-customize summary').click();
+   const clasp=page.getByRole('button',{name:'Close planner',exact:true});await clasp.waitFor();
+   const cb=await clasp.boundingBox(),mb=await page.locator('.nb-month-rail').boundingBox();assert.ok(cb.x+cb.width<=mb.x,'Leather clasp must not obscure month tabs');
+   await clasp.click();assert.equal(await page.locator('#nbCoverArt').isVisible(),true);
+   await page.locator('#nbOpen').click();await page.locator('.pp-motion-facing').waitFor();
    await page.setViewportSize({width:820,height:1180});
    await page.locator('.pp-motion-orientation').waitFor();
    assert.equal(await page.locator('.pp-motion-facing').isVisible(),false);
