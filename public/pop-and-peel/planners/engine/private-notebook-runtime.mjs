@@ -56,7 +56,7 @@ async function initialize(edition){
    const page=()=>{
     const root=document.documentElement;let id=getPage();
     if(root.dataset.nbSurface==='cover')id='notes:review-cover';
-    else if(['everyday','wellness'].includes(edition)&&root.dataset.nbView==='page'&&document.getElementById('inkBoard')?.parentElement?.classList.contains('pp-motion-left-graphics'))id=E.pageId('notes','motion-left-'+document.getElementById('date').value);
+    else if(['everyday','wellness','creative'].includes(edition)&&root.dataset.nbView==='page'&&document.getElementById('inkBoard')?.parentElement?.classList.contains('pp-motion-left-graphics'))id=E.pageId('notes','motion-left-'+document.getElementById('date').value);
     else if(edition==='everyday'&&root.dataset.nbView==='extras')id=document.getElementById('interiorBody')?.dataset.graphicsPage||id;
     else if(edition==='everyday'&&/^(year|month|week):/.test(id)&&document.querySelector('.paper')?.dataset.nbSheet==='writing')id=E.pageId('notes','review-writing-'+id.replace(':','-'));
     else if(edition!=='everyday'&&getCalendar&&getDate&&getCalendar()!=='month'){
