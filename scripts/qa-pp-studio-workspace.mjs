@@ -150,7 +150,7 @@ assert.ok(!html.includes("[2,'Freebies disponibles']")&&!html.includes("[5,'Dise
 assert.ok(html.includes("Instagram & Pinterest · Archivo de ideas")&&html.includes("Abrir calendario vigente"));
 
 const emailEditor=html.slice(html.indexOf('async function renderEmailMarketing'),html.indexOf('async function renderCardEnvelopes'));
-for(const phrase of ['Restaurar imagen predeterminada','Restaurar última imagen guardada','Foto personalizada · R2','Imagen predeterminada','Sin imagen válida · Obligatoria para publicar','pp-mail-image-editor',"uploadPeelMarketingImage(f)","uploadPeelMarketingImage(file)","imageUrl='';refreshImage()", "Object.assign(initial,verified);refreshImage()", "Object.assign(initial,saved);refreshPromoImage()", "lockPromoImage(true)", "action:'welcome_owner_preview'", "action:'promo_owner_preview'", "Guarda primero una plantilla completa con su imagen."])assert.ok(emailEditor.includes(phrase),'Email artwork editor: '+phrase);
+for(const phrase of ['Restaurar imagen predeterminada','Restaurar última imagen guardada','Foto personalizada · R2','Imagen predeterminada','Sin imagen válida · Obligatoria para publicar','pp-mail-image-editor',"uploadPeelMarketingImage(f)","uploadPeelMarketingImage(file)","imageUrl='';refreshImage()", "Object.assign(initial,verified);refreshImage()", "Object.assign(initial,saved);refreshPromoImage()", "lockPromoImage(true)", "neonOwnerEmailPreview({family:family", "neonOwnerEmailPreview({family:'promo'", "Guarda primero una plantilla completa con su imagen."])assert.ok(emailEditor.includes(phrase),'Email artwork editor: '+phrase);
 assert.ok(emailEditor.includes("if(campaign?.send_enabled===true)throw Error('Pausa las promociones")&&emailEditor.includes("if(campaign?.send_enabled)throw Error('Pausa las promociones"));
 assert.ok(emailEditor.includes("String(verified.image_url||'')!==imageUrl")&&emailEditor.includes("String(stored.image_url||'')!==imageUrl"));
 assert.ok(emailEditor.includes("if(validPeelMarketingImage(url))")&&emailEditor.includes("validPeelMarketingImage(stored.image_url)"));
@@ -211,3 +211,10 @@ const nataliaVerifier=fs.readFileSync('workers/pop-peel-downloads/studio-natalia
 assert.ok(tools.includes('?kind=natalia_audio_inventory')&&tools.includes('comparación con originales pendiente')&&!tools.includes("action:'import_natalia_audio'"));
 assert.ok(worker.includes('readNataliaAudioInventory(env)')&&nataliaVerifier.includes('source_comparison:"not_performed"')&&nataliaVerifier.includes('onlyIf:{etagMatches:head.etag}'));
 assert.ok(!/ASSETS\.(put|delete)\(/.test(nataliaVerifier));
+
+// Preview must use authenticated Worker, not the retired Edge action.
+const previewStudioSource = await import('node:fs').then(fs=>fs.readFileSync('public/pop-peel-studio/index.html','utf8'));
+assert.ok(previewStudioSource.includes("https://downloads.thelaunchera.com/marketing/owner-preview"));
+assert.ok(!previewStudioSource.includes("action:'welcome_owner_preview'"));
+assert.ok(!previewStudioSource.includes("action:'promo_owner_preview'"));
+assert.match(previewStudioSource,/async function neonOwnerEmailPreview\(payload\)\{\s*const token=await requirePricingToken\(\)/);

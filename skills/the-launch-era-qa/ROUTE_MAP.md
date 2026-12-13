@@ -2220,3 +2220,6 @@ The four full planner entry pages load the versioned planner-access.js. For buye
 
 ## 2026-12-12 — Legacy unsubscribe mirror (candidate)
 Existing Supabase pop-peel-email URL remains compatible. Local unsubscribe occurs before authenticated POST to existing Worker /marketing/unsubscribe, using existing server-only scheduler credential and existing signed token. Neon mirrors opt-out even with campaigns disabled. Legacy-only records remain opted out locally and must be reconciled at cutover. No new infrastructure. Deploy Worker first, then legacy function; do not retire crons before all writers are reconciled.
+
+## 2026-12-13 — Owner marketing email preview (candidate)
+- Studio email sequence and promotion preview buttons use authenticated POST https://downloads.thelaunchera.com/marketing/owner-preview. Reads Neon templates and visual settings; recipient comes exclusively from Worker secret PP_MARKETING_PREVIEW_EMAIL. No subscriber token, queue processing or campaign activation. Existing template editing remains legacy pending separate cutover. Production and Gmail proof pending.
