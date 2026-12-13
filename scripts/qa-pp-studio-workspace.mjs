@@ -67,7 +67,7 @@ for(const phrase of ["families=['welcome','buyer','creative']","templateKey(fami
 for(const phrase of ['Borrador creado y verificado','Guardado y verificado en el servidor'])assert.ok(freebies.includes(phrase),phrase);
 assert.ok(email.includes('family=d.family??"welcome"')&&email.includes('source=family==="buyer"?"buyer-opt-in":family==="creative"?"creative-freebie":"starter-freebie"'));
 
-for(const phrase of ['--pp-action:#79425c','--pp-soft:#f8d4e5','id="notificationbell"','id="pp-action-feedback"','Acción confirmada','Revisa esta acción','prefers-reduced-motion:reduce','customer-order-history','studioCommercialOrders(rows,attempts)','Notificación marcada como leída','Respuesta aceptada para procesamiento'])assert.ok(html.includes(phrase),phrase);
+for(const phrase of ['--pp-action:#79425c','--pp-soft:#f8d4e5','id="notificationbell"','id="pp-action-feedback"','Confirmado','No se completó la acción','prefers-reduced-motion:reduce','customer-order-history','studioCommercialOrders(rows,attempts)','Notificación marcada como leída','Respuesta aceptada para procesamiento'])assert.ok(html.includes(phrase),phrase);
 assert.ok(html.includes("if(a?.payment_confirmed_at&&!a?.access_revoked_at&&(!j||j.status==='failed'))"),'Do not retry pending/sent orders');
 assert.ok(html.includes("await neonNotificationRequest(true,r.id)")&&html.includes("await neonNotificationRequest(true,null)")&&html.includes("data.ok!==true||data.id!==id")&&html.includes("!Number.isSafeInteger(data?.unread)")&&html.includes("await load();await refreshNotificationBadge()"),'Verify authenticated Neon notification acknowledgement and refreshed unread count before confirming');
 const reply=html.slice(html.indexOf("const sendReply=button('Send reply'"),html.indexOf("const sendFollowUp=button('Send follow-up'"));
@@ -218,3 +218,11 @@ assert.ok(previewStudioSource.includes("https://downloads.thelaunchera.com/marke
 assert.ok(!previewStudioSource.includes("action:'welcome_owner_preview'"));
 assert.ok(!previewStudioSource.includes("action:'promo_owner_preview'"));
 assert.match(previewStudioSource,/async function neonOwnerEmailPreview\(payload\)\{\s*const token=await requirePricingToken\(\)/);
+
+// Central feedback must not expose transport internals and errors stay dismissible.
+const feedbackSource=html.slice(html.indexOf('function studioSafeFeedback('),html.indexOf('function studioFeedback('));
+const sanitize=vm.runInNewContext('('+feedbackSource.trim()+')');
+assert.equal(sanitize('Imagen actualizada.'),'Imagen actualizada.');
+for(const message of ['HTTP 503','TypeError: fetch failed','Bearer fake-token','https://example.invalid/private','SQLSTATE 42501'])assert.equal(sanitize(message),'No se pudo completar la acción. Inténtalo nuevamente.');
+const banner=html.slice(html.indexOf('function studioFeedback('),html.indexOf('function message('));
+assert.ok(banner.includes("kind==='error'?'alert':'status'")&&banner.includes('host.replaceChildren()')&&banner.includes("if(kind==='ok')ppFeedbackTimer=setTimeout")&&banner.includes('3000')&&!banner.includes("else if(kind==='error')ppFeedbackTimer"));
