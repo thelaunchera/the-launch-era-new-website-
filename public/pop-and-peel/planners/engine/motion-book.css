@@ -348,7 +348,7 @@ html.nb-ready .pp-motion-spread>.pp-motion-facing{padding-right:clamp(44px,5vw,6
 html.nb-ready .pp-motion-spread>.paper,html.nb-ready .pp-motion-spread>article{padding-left:clamp(44px,5vw,62px)}
 html.nb-ready .pp-motion-spread>.pp-motion-facing::after{right:-34px;bottom:-52px;width:64px;height:148px;background-position:center bottom}
 html.nb-ready .pp-motion-spread:is([data-motion-ribbon=bow],[data-motion-ribbon=sage-bow])>.pp-motion-facing::after{left:-6px;top:-9px;right:auto;bottom:auto;width:85px;height:106px;transform:none;background-position:center top}
-html.nb-ready .pp-motion-spread .pp-motion-clasp{right:-12px;width:clamp(58px,7vw,84px);height:56px;top:49%;background-position:right center;filter:drop-shadow(0 2px 2px #382b2255)}
+html.nb-ready .pp-motion-spread .pp-motion-clasp{right:calc(-1 * clamp(38px,5vw,62px) - 2px);width:clamp(38px,5vw,62px);height:56px;top:49%;background-position:right center;filter:drop-shadow(0 2px 2px #382b2255)}
 html.nb-ready .pp-motion-spread>.nb-month-rail{margin-right:0}
 }
 @media screen and (max-width:649px),screen and (orientation:portrait){
