@@ -2522,3 +2522,6 @@ Owner reported photos fixed in center, shared decorations between sheets and ove
 
 ## 2026-12-12 — Legacy one-click unsubscribe cutover
 Verified signing and scheduler credential equality by digest, without printing secrets. Added server-authorized mirror with invalid credential denial, idempotent repeat and queued-job cancellation. Rehearsal rollback passed, zero fixture rows; production SQL installed dormant. Current deployed legacy function v68 differs from repository by existing visual changes; preserve deployed source when applying isolated relay. No actual subscriber opt-out or email sent. Legacy edge activation and live proof pending Worker release.
+
+## 2026-12-13 — Owner marketing preview legacy dependency
+- Existing welcome and promotion preview buttons invoked legacy Edge function. Candidate uses existing Neon admin session and Worker, fixed server-side recipient, request-scoped provider idempotency, and no queue or subscriber writes. Added regression tests; execution and live verification pending. Owner reports recipient secret configured; actual runtime value not independently verified. Template edits and other legacy actions are outside this patch; do not retire schedulers based on it.
