@@ -428,6 +428,219 @@
           }
         ]
       }
+    },
+    {
+      "number": 3,
+      "editions": {
+        "everyday": [
+          {
+            "public_id": "pp-7b019cb08ad0",
+            "title": "Café helado corazón",
+            "category": "bows"
+          },
+          {
+            "public_id": "pp-5abd41c0fdc7",
+            "title": "Croissant con lazo vichy",
+            "category": "bows"
+          },
+          {
+            "public_id": "pp-4af391aacae1",
+            "title": "Libros vintage con cinta",
+            "category": "bows"
+          },
+          {
+            "public_id": "pp-19ab01e8d119",
+            "title": "Perrito salchicha con lazo",
+            "category": "bows"
+          },
+          {
+            "public_id": "pp-61c5606deb23",
+            "title": "Lazo de organza azul",
+            "category": "bows"
+          },
+          {
+            "public_id": "pp-188e543a909b",
+            "title": "flower vase",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-1dc63786b098",
+            "title": "daisy flower",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-85931916d0e8",
+            "title": "flower postage stamp",
+            "category": "accessories"
+          },
+          {
+            "public_id": "20261130-charm-pearl-handle-bag",
+            "title": "20261130 charm pearl handle bag",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-fe39afde6d72",
+            "title": "Carta de amor",
+            "category": "bows"
+          }
+        ],
+        "wellness": [
+          {
+            "public_id": "pp-f79d74d4d7a9",
+            "title": "Matcha con lazo rosa",
+            "category": "bows"
+          },
+          {
+            "public_id": "pp-5cea3ec9a6eb",
+            "title": "Vela vintage con lazo",
+            "category": "bows"
+          },
+          {
+            "public_id": "pp-06b8d87585ef",
+            "title": "Perfume con lazo azul",
+            "category": "bows"
+          },
+          {
+            "public_id": "pp-7a37379840cc",
+            "title": "Labial con perlas y lazo",
+            "category": "bows"
+          },
+          {
+            "public_id": "pp-4557dd2ab177",
+            "title": "lemon blue leaf",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-bd4ca4003dfb",
+            "title": "golden sun",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-846937d69cce",
+            "title": "blue crescent moon",
+            "category": "accessories"
+          },
+          {
+            "public_id": "exotic-florals-passionflower",
+            "title": "Passionflower",
+            "category": "exotic-florals"
+          },
+          {
+            "public_id": "studio-5c4649d4-dc3d-434e-b4bb-e0eaabf5f741",
+            "title": "candle and match",
+            "category": "little-luxuries"
+          },
+          {
+            "public_id": "studio-48c4a78d-955e-4010-bfd4-7a422d00591e",
+            "title": "journal pressed flower",
+            "category": "little-luxuries"
+          }
+        ],
+        "creative": [
+          {
+            "public_id": "pp-7e3327294178",
+            "title": "Cinta Creative Studio",
+            "category": "bows"
+          },
+          {
+            "public_id": "pp-f5bab5efda9e",
+            "title": "Clip cromado",
+            "category": "bows"
+          },
+          {
+            "public_id": "pp-f91e09dafa03",
+            "title": "fountain pen",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-3dd164a23a4c",
+            "title": "good ideas ticket",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-704767491d81",
+            "title": "ideas notebook",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-883dda278ffc",
+            "title": "vintage scissors",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-f868b7f1c62f",
+            "title": "yellow pencil",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-160e41c26357",
+            "title": "yellow striped washi",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-a188c553a2c2",
+            "title": "blue checker tape",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-30ebc0083fac",
+            "title": "star wax seal",
+            "category": "accessories"
+          }
+        ],
+        "money": [
+          {
+            "public_id": "pp-e4b90a4794aa",
+            "title": "Cinta Make It Happen",
+            "category": "bows"
+          },
+          {
+            "public_id": "pp-b244c1f932b9",
+            "title": "MORE COURAGE LESS DOUBT",
+            "category": "bows"
+          },
+          {
+            "public_id": "pp-f95585b37830",
+            "title": "Lazo de terciopelo burgundy",
+            "category": "bows"
+          },
+          {
+            "public_id": "pp-b1309f420ad0",
+            "title": "Estrella de satén champagne",
+            "category": "bows"
+          },
+          {
+            "public_id": "pp-0671dbd12b53",
+            "title": "lucky horseshoe",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-3ccf6a34df59",
+            "title": "made with care seal",
+            "category": "accessories"
+          },
+          {
+            "public_id": "20261130-charm-heart-lock",
+            "title": "20261130 charm heart lock",
+            "category": "accessories"
+          },
+          {
+            "public_id": "20261130-charm-quilted-handbag",
+            "title": "20261130 charm quilted handbag",
+            "category": "accessories"
+          },
+          {
+            "public_id": "20261130-charm-rhinestone-lock",
+            "title": "20261130 charm rhinestone lock",
+            "category": "accessories"
+          },
+          {
+            "public_id": "20261130-pastel-productivity-planner",
+            "title": "Pastel Productivity Planner",
+            "category": "creator"
+          }
+        ]
+      }
     }
   ]
 }
