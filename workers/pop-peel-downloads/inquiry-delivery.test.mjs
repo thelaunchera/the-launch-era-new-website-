@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {handleInquiryDelivery} from "./inquiry-delivery.mjs";
 const origin="https://thelaunchera.com",actor="00000000-0000-4000-8000-000000000001",id="00000000-0000-4000-8000-000000000002",inquiry="00000000-0000-4000-8000-000000000003";
 const env={PP_NEON_TARGET:"production",PP_INQUIRY_DELIVERY_ENABLED:"true",RESEND_API_KEY:"re_fixture_only"};
-const payload={id,inquiry_id:inquiry,mode:"reply",subject:"Fixture",message:"<fixture>"};
+const payload={id,inquiry_id:inquiry,mode:"reply",subject:"Fixture",message:"<fixture>",expected_recipient:"fixture@example.invalid"};
 const request=(body=payload,method="POST",site=origin)=>new Request("https://downloads.thelaunchera.com/studio/api/v1/inquiry-delivery",{method,headers:{Origin:site,Authorization:"Bearer fixture."+Buffer.from(JSON.stringify({sub:actor})).toString("base64url")+".fixture","Content-Type":"application/json"},...(method==="POST"?{body:JSON.stringify(body)}:{})});
 function fixture({claim,provider,allow=true}={}){
  const calls=[],sent=[];
@@ -29,3 +29,5 @@ test("inquiry duplicate and unresolved claims never send",async()=>{
 test("inquiry ambiguous transport is recorded without retry",async()=>{
  const f=fixture({provider:()=>{throw Error("fixture timeout")}});const res=await handleInquiryDelivery(request(),env,f.deps);assert.equal(res.status,409);assert.equal(f.sent.length,1);assert.equal(f.calls[1].args[2],"unknown");assert.equal(f.calls[1].args[3],null);
 });
+
+test("inquiry refuses mismatched displayed recipient before transport",async()=>{const f=fixture();const res=await handleInquiryDelivery(request({...payload,expected_recipient:"other@example.invalid"}),env,f.deps);assert.equal(res.status,409);assert.equal(f.sent.length,0);assert.equal(f.calls[1].args[2],"rejected");});
