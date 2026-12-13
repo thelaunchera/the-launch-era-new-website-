@@ -7,7 +7,7 @@ const first=(r,k)=>value(r?.rows?.[0]?.[k]);
 const hex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("");
 const safe=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const coverOk=v=>typeof v==="string"&&(
- /^https:\/\/(?:www\.)?thelaunchera\.com\//.test(v)||
+ /^https:\/\/(?:www\.)?thelaunchera\.com\/pop-and-peel\/assets\/[A-Za-z0-9][A-Za-z0-9._-]{0,180}\.(?:png|jpe?g|webp)$/.test(v)||
  /^https:\/\/raw\.githubusercontent\.com\/thelaunchera\/the-launch-era-new-website-\/[0-9a-f]{40}\/public\/pop-and-peel\/assets\/[a-z0-9-]+\.png$/.test(v)||
  /^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png$/.test(v));
 const resourceOk=v=>{try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password&&["www.canva.com","canva.com","canva.link","www.notion.so","notion.so","app.notion.com","thelaunchera.notion.site","thelaunchera.com","www.thelaunchera.com"].includes(u.hostname)&&!/[\s"'<>]/.test(v)}catch{return false}};
