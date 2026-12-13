@@ -1,0 +1,79 @@
+/* Motion book: keep the active sheet and its annotations in the original DOM. */
+.pp-motion-facing[hidden],.pp-motion-binding[hidden]{display:none!important}
+.pp-motion-leaf{display:none;pointer-events:none}
+@media screen and (min-width:900px) and (orientation:landscape){
+html.nb-ready .pp-motion-spread{display:grid;grid-template-columns:minmax(0,0.68fr) 22px minmax(0,1.32fr) 48px;gap:0;align-items:stretch;position:relative;padding:9px 0 12px 8px;border-radius:18px;background:linear-gradient(120deg,#e8b9c7,#c895a6);box-shadow:0 9px 22px #5c354427}
+html.nb-ready .pp-motion-facing{grid-column:1;grid-row:1;min-width:0;position:relative;display:flex;flex-direction:column;justify-content:center;padding:clamp(16px,2.5vw,30px);color:#624b50;background:linear-gradient(90deg,#fdfaf2 94%,#ded2c5);border-radius:9px 1px 1px 9px;box-shadow:-3px 3px #ded4c9,-6px 6px #f7eee4;touch-action:pan-y}
+.pp-motion-kicker{font-size:10px;letter-spacing:.18em}
+.pp-motion-title{font:400 clamp(23px,3vw,38px)/1.2 Georgia,serif;margin:18px 0}
+.pp-motion-date{font-size:15px;font-weight:600}
+.pp-motion-description{font-size:13px;line-height:1.6}
+.pp-motion-controls{display:flex;flex-wrap:wrap;gap:5px;margin-top:20px}
+.pp-motion-controls button{min-height:44px;white-space:normal;font-size:12px;border:1px solid #d7bbc1;background:#fffaf5;border-radius:9px;padding:6px 10px;color:#624b50}
+.pp-motion-binding{grid-column:2;grid-row:1;position:relative;z-index:4;display:flex;flex-direction:column;justify-content:space-evenly;pointer-events:none}
+.pp-motion-ring{height:13px;width:33px;margin-left:-5px;border-radius:45%;border:3px solid #a9745a;border-top-color:#ffe0c6;border-bottom-color:#795040;box-shadow:0 2px 3px #4c28294a;background:linear-gradient(0deg,#7b554b33,transparent)}
+html.nb-ready .pp-motion-spread>.paper,html.nb-ready .pp-motion-spread>article{grid-column:3;grid-row:1;min-width:0;position:relative;border-radius:1px 9px 9px 1px;padding:clamp(10px,1.6vw,22px);box-shadow:3px 3px #ded4c9,6px 6px #f7eee4;perspective:1200px}
+html.nb-ready .pp-motion-spread>.nb-month-rail{grid-column:4;grid-row:1}
+.pp-motion-leaf.pp-motion-turning{display:block;position:absolute;inset:0;z-index:12;background:linear-gradient(90deg,#e0d3c6,#fffcf5 15%,#f8f2e9 85%,#d9c9bd);transform-origin:left center;border-radius:0 9px 9px 0;box-shadow:0 3px 12px #442a2933;backface-visibility:visible}
+.pp-motion-leaf[data-direction=previous]{transform-origin:left center}
+}
+@media print{.pp-motion-facing,.pp-motion-binding,.pp-motion-leaf{display:none!important}}
+
+/* Original decorative artwork from the owner's Drive kit. No remote Drive fetches. */
+@media screen and (min-width:900px) and (orientation:landscape){
+html.nb-ready .pp-motion-spread{background:#d9adb9 url('./motion-art/cover-blush.png') center/100% 100% no-repeat}
+html.nb-ready .pp-motion-facing{background:#fdfaf2 url('./motion-art/paper-left.png') center/100% 100% no-repeat;padding-inline:clamp(20px,3vw,36px)}
+html.nb-ready .pp-motion-spread>.paper,html.nb-ready .pp-motion-spread>article{background:#fffaf3 url('./motion-art/paper-right.png') center/100% 100% no-repeat;padding-left:clamp(22px,3vw,38px)}
+.pp-motion-binding{background:url('./motion-art/binding-rose.png') center/100% 100% no-repeat;align-self:stretch;width:36px;margin-left:-7px}
+.pp-motion-binding .pp-motion-ring{visibility:hidden}
+.pp-motion-facing::after{content:'';position:absolute;right:20%;bottom:-22px;width:20px;height:95px;background:url('./motion-art/bookmark-ivory.png') center/contain no-repeat;pointer-events:none;z-index:2}
+.pp-motion-facing::before{content:'';position:absolute;left:0;top:0;width:32px;height:32px;background:url('./motion-art/corner-gold.png') center/contain no-repeat;pointer-events:none}
+.pp-motion-spread .pp-motion-leaf.pp-motion-turning{background:#fcf8ef url('./motion-art/paper-right.png') center/100% 100% no-repeat}
+}
+
+/* Anchor the binding to the actual grid gutter, not a percentage of the book width. */
+/* Match the ten punched openings in the approved 957 x 1330 paper art.
+   Use a single group from the original twelve-group rose-gold sprite. */
+@media screen and (min-width:900px) and (orientation:landscape){
+html.nb-ready .pp-motion-spread>.pp-motion-facing,
+html.nb-ready .pp-motion-spread>.paper,
+html.nb-ready .pp-motion-spread>article{background-color:transparent;background-origin:border-box;background-clip:border-box;align-self:stretch;margin-block:0}
+html.nb-ready .pp-motion-spread>.pp-motion-facing{padding-right:clamp(30px,4vw,52px)}
+html.nb-ready .pp-motion-spread>.paper,html.nb-ready .pp-motion-spread>article{padding-left:clamp(34px,4vw,60px)}
+html.nb-ready .pp-motion-spread>.pp-motion-binding{grid-column:2;grid-row:1;position:relative;inset:auto;align-self:stretch;justify-self:center;width:clamp(42px,5vw,66px);min-width:0;margin:0;display:block;background:none;pointer-events:none;z-index:14}
+.pp-motion-binding .pp-motion-ring{visibility:visible;position:absolute;left:0;width:100%;height:8.7%;margin:0;border:0;border-radius:0;box-shadow:none;background: url('./motion-art/binding-rose.png') center top/100% 1200% no-repeat;transform:translateY(-50%);top:calc(9.2% + var(--pp-ring-index) * 8.9%)}
+}
+
+@media screen and (min-width:900px) and (orientation:landscape){
+.pp-motion-notes{display:block;box-sizing:border-box;width:100%;min-height:180px;resize:vertical;font:inherit;font-size:16px;line-height:1.7;color:inherit;background:transparent;border:1px solid #bda8a070;border-radius:8px;padding:10px;touch-action:auto;user-select:text;-webkit-user-select:text}
+.pp-motion-note-status{font-size:12px;margin:4px 0;color:inherit}
+}
+
+@media screen and (min-width:900px) and (orientation:landscape){.pp-motion-left-graphics{position:relative;min-height:220px;isolation:isolate;touch-action:pan-y}.pp-motion-left-graphics:not(.nb-annotation-target){display:none}.pp-motion-left-graphics #inkBoard,.pp-motion-left-graphics #stickerBoard{position:absolute;inset:0;width:100%;height:100%}.nb-drawing .pp-motion-left-graphics #inkBoard{touch-action:none}.pp-motion-controls button[aria-pressed=true]{background:#f1dce1;border-color:#a97480}}
+
+/* Only selected artwork is painted; decorative layers never intercept touches. */
+@media screen and (min-width:900px) and (orientation:landscape){
+html.nb-ready .pp-motion-spread[data-motion-cover=lavender]{background-image:url('./motion-art/cover-lavender.png')}
+html.nb-ready .pp-motion-spread[data-motion-cover=sage]{background-image:url('./motion-art/cover-sage.png')}
+.pp-motion-spread[data-motion-metal=gold] .pp-motion-ring{background-image:url('./motion-art/binding-gold.png')}
+.pp-motion-spread[data-motion-metal=silver] .pp-motion-ring{background-image:url('./motion-art/binding-silver.png')}
+.pp-motion-spread[data-motion-ribbon=bow] .pp-motion-facing::after{background-image:url('./motion-art/bow-blush.png');width:62px;height:62px;bottom:-13px}
+.pp-motion-spread[data-motion-ribbon=none] .pp-motion-facing::after,.pp-motion-spread[data-motion-corner=none] .pp-motion-facing::before{display:none}
+.pp-motion-spread[data-motion-clasp=leather]::after{content:'';position:absolute;right:0;top:46%;width:48px;height:65px;background:url('./motion-art/clasp-leather.png') center/contain no-repeat;pointer-events:none;z-index:15}
+.pp-motion-spread[data-motion-clip=heart]::before{content:'';position:absolute;left:14%;top:-8px;width:48px;height:54px;background:url('./motion-art/clip-heart.png') center/contain no-repeat;pointer-events:none;z-index:15}
+.pp-motion-customize{margin-top:14px;border-top:1px solid #d7bbc1;padding-top:10px;font-size:13px}
+.pp-motion-customize summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.pp-motion-customize-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+.pp-motion-customize-fields label{display:grid;gap:4px;min-width:0}
+.pp-motion-customize-fields select{width:100%;min-height:44px;font-size:16px;color:inherit;background:#fffaf5;border:1px solid #d7bbc1;border-radius:8px}
+}
+
+/* Compositor-only page turn; no layout animation or permanent GPU layers. */
+@media screen and (min-width:900px) and (orientation:landscape){
+.pp-motion-spread .pp-motion-leaf.pp-motion-turning{background-image:linear-gradient(90deg,#76564c44 0%,transparent 18%,#fff9 68%,#846e5b30 96%),url('./motion-art/paper-right.png');background-size:100% 100%;will-change:transform,opacity;transform-style:preserve-3d;box-shadow:5px 6px 14px #442a2929;overflow:hidden}
+.pp-motion-leaf.pp-motion-turning::after{content:'';position:absolute;right:0;bottom:0;width:min(18%,110px);height:min(16%,100px);background:url('./motion-art/paper-curl.png') right bottom/contain no-repeat;pointer-events:none}
+.pp-motion-spread>.pp-motion-facing{box-shadow:-2px 2px #ded4c9,-4px 4px #f7eee4,-6px 6px #d7c9bf}
+.pp-motion-spread>.paper,.pp-motion-spread>article{box-shadow:2px 2px #ded4c9,4px 4px #f7eee4,6px 6px #d7c9bf}
+}
+@media(prefers-reduced-motion:reduce){.pp-motion-leaf{animation:none!important;transition:none!important}}
+@media screen and (max-width:899px){.pp-motion-facing,.pp-motion-binding,.pp-motion-leaf{display:none!important}}
