@@ -2,7 +2,7 @@
 export function mountMotionBook({edition='everyday',layout,paper,dateInput,previous,next,isEditing,translate,notesStore,onGraphicsTarget,onSide,onNotesTool}){
  const root=document.documentElement;
  let localeKey='',formatter=null;
- const wide=matchMedia('(min-width: 900px) and (orientation: landscape)');
+ const wide=matchMedia('(min-width: 650px) and (orientation: landscape)');
  const tabletPortrait=matchMedia('(min-width: 600px) and (orientation: portrait)');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const make=(tag,cls)=>{const node=document.createElement(tag);node.className=cls;return node};
@@ -27,7 +27,7 @@ export function mountMotionBook({edition='everyday',layout,paper,dateInput,previ
  notesStickers.onclick=()=>{chooseSide('left');onNotesTool?.('stickers')};
  notesDraw.onclick=()=>{chooseSide('left');onNotesTool?.('draw')};
  const swipeHint=make('p','pp-motion-swipe-hint');
- const clasp=make('button','pp-motion-clasp');clasp.type='button';clasp.hidden=true;layout.append(clasp);
+ const clasp=make('button','pp-motion-clasp');clasp.type='button';clasp.hidden=true;layout.append(clasp);for(const corner of ['tl','tr','bl','br']){const node=make('span','pp-motion-corner');node.dataset.corner=corner;node.setAttribute('aria-hidden','true');layout.append(node)}
  clasp.addEventListener('click',()=>{if(busy||isEditing())return;customize.open=false;document.getElementById('nbBack')?.click()});
  const accessoryKey='notes:motion-book-style';
  const choices={cover:[['blush','Blush','Rosa','cover-blush'],['lavender','Lavender','Lavanda','cover-lavender'],['sage','Sage','Salvia','cover-sage'],['ivory','Ivory','Marfil'],['blue','Powder blue','Azul suave'],['cocoa','Cocoa','Cacao'],['black','Black','Negro']],metal:[['rose','Rose gold','Oro rosa','binding-rose'],['gold','Gold','Oro','binding-gold'],['silver','Silver','Plata','binding-silver']],ribbon:[['ivory','Ivory ribbon','Cinta marfil','bookmark-ivory'],['bow','Blush bow','Lazo rosa','bow-blush'],['sage-bow','Sage bow','Lazo salvia','bow-sage'],['sage-ivory','Double ribbon','Cinta doble','bookmark-sage-ivory'],['burgundy','Burgundy','Borgoña','bookmark-burgundy'],['blush-flower','Flower ribbon','Cinta floral','bookmark-blush-flower'],['pink-heart','Pink heart','Corazón rosa','bookmark-pink-heart'],['none','None','Sin cinta']],corner:[['gold','Gold','Dorado','corner-gold'],['rose-floral','Rose floral','Rosa floral','corner-rose-floral'],['gold-heart','Gold heart','Corazón dorado','corner-gold-heart'],['mint-star','Mint star','Estrella menta','corner-mint-star'],['none','None','Sin esquina']],clasp:[['none','None','Sin cierre'],['leather','Leather','Cuero','clasp-leather'],['sage','Sage','Salvia','clasp-sage'],['blush-floral','Blush floral','Rosa floral','clasp-blush-floral'],['blush-buckle','Blush buckle','Hebilla rosa','clasp-blush-buckle'],['blue','Blue','Azul','clasp-blue'],['elastic','Elastic','Elástico','elastic-blush']],clip:[['none','None','Sin clip'],['heart','Gold heart','Corazón dorado','clip-heart'],['silver-bow','Silver bow','Lazo plata','clip-silver-bow'],['pearl-leaf','Pearl leaf','Hoja perla','clip-pearl-leaf'],['silver-sage','Sage binder','Pinza salvia','clip-silver-sage'],['lavender-heart','Lavender heart','Corazón lavanda','clip-lavender-heart'],['gold-pink','Pink binder','Pinza rosa','clip-gold-pink']],extra:[['none','None','Ninguno'],['pen','Pen loop','Portalápiz','pen-loop-sage'],['washi','Daisy tape','Cinta floral','washi-peach-daisy']]};
