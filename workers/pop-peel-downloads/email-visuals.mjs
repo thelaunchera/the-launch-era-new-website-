@@ -65,7 +65,7 @@ function validatePng(data){
  if(!w||!h||w>1200||h>1200||w*h>1440000)return false;
  try{const decoded=PNG.sync.read(Buffer.from(data),{checkCRC:true});return decoded.width===w&&decoded.height===h}catch{return false}
 }
-export async function handleEmailVisuals(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery,http=fetch}={}){
+export async function handleEmailVisuals(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery,http=(url,options)=>globalThis.fetch(url,options)}={}){
  const u=new URL(request.url),parts=u.pathname.split("/");
  if(parts[1]!=="email-visuals")return null;
  const origin=request.headers.get("Origin"),headers={"Cache-Control":"no-store","Vary":"Origin","X-Content-Type-Options":"nosniff"};
@@ -94,7 +94,7 @@ export async function handleEmailVisuals(request,env,{authorize=authenticatedAdm
   }
   if(parts.length===5&&["purchase-en","purchase-es"].includes(parts[3])&&parts[4]==="preview"&&request.method==="POST"){
    const recipient=env.PP_MARKETING_PREVIEW_EMAIL;
-   if(typeof recipient!=="string"||recipient.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||!/^re_/.test(env.RESEND_API_KEY||""))return reply({error:"preview_unavailable"},503);
+   if(typeof recipient!=="string"||recipient.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||!/^re_/.test(env.RESEND_API_KEY||"")){console.error(JSON.stringify({component:"pp-purchase-preview",stage:"configuration"}));return reply({error:"preview_unavailable"},503);}
    // No caller-supplied recipient, order ID, purchase, or delivery credential.
    const raw=await request.text();if(raw.length>200)return reply({error:"invalid_request"},400);
    let data;try{data=JSON.parse(raw)}catch{return reply({error:"invalid_request"},400)}
@@ -105,9 +105,13 @@ export async function handleEmailVisuals(request,env,{authorize=authenticatedAdm
    const copy=es?"Tus productos digitales ya están disponibles.":"Your digital products are ready to access.";
    const notice=es?"Vista previa de imágenes. No es una compra real ni contiene enlaces privados.":"Image preview only. This is not a real purchase and contains no private links.";
    const html='<html lang="'+(es?"es":"en")+'"><body style="margin:0;padding:24px;background:#FAF8F3;font-family:Arial;color:#30272e"><div style="max-width:520px;margin:auto;background:#fff;border-radius:22px;padding:24px">'+logoMarkup(art.logo)+'<h1 style="color:#743b58">'+title+'</h1>'+heroMarkup(art.hero)+'<p>'+copy+'</p><p style="font-size:12px;color:#666">'+notice+'</p></div></body></html>';
-   const res=await http("https://api.resend.com/emails",{method:"POST",redirect:"manual",signal:AbortSignal.timeout(15000),headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-purchase-visual-preview/"+parts[3]+"/"+data.request_id},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[recipient],reply_to:"hello@thelaunchera.com",subject,html,text:title+"\n\n"+copy+"\n\n"+notice})});
-   const receipt=await res.json().catch(()=>null);
-   if(!res.ok||typeof receipt?.id!=="string"||!/^[A-Za-z0-9_-]{8,128}$/.test(receipt.id))return reply({error:"preview_unconfirmed"},503);
+   let res,receipt;const controller=typeof AbortSignal.timeout==="function"?null:new AbortController(),timer=controller?setTimeout(()=>controller.abort(),15000):null;
+   try{
+    res=await http("https://api.resend.com/emails",{method:"POST",redirect:"manual",signal:controller?controller.signal:AbortSignal.timeout(15000),headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-purchase-visual-preview/"+parts[3]+"/"+data.request_id},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[recipient],reply_to:"hello@thelaunchera.com",subject,html,text:title+"\n\n"+copy+"\n\n"+notice})});
+    receipt=await res.json().catch(()=>null);
+   }catch(e){console.error(JSON.stringify({component:"pp-purchase-preview",stage:"transport",kind:["TypeError","AbortError","TimeoutError","NetworkError"].includes(e?.name)?e.name:"OtherError"}));return reply({error:"preview_transport"},503)}
+   finally{if(timer!==null)clearTimeout(timer)}
+   if(!res.ok||typeof receipt?.id!=="string"||!/^[A-Za-z0-9_-]{8,128}$/.test(receipt.id)){console.error(JSON.stringify({component:"pp-purchase-preview",stage:"provider",status:res.status}));return reply({error:"preview_unconfirmed"},503)}
    return reply({ok:true});
   }
   if(parts.length!==5||!ids.has(parts[3])||!roles.has(parts[4])||request.method!=="POST")return reply({error:"invalid_request"},400);
