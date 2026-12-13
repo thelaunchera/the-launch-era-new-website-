@@ -1,5 +1,5 @@
 // Motion presentation only. Existing notebook owns all data, date navigation and editing.
-export function mountMotionBook({layout,paper,dateInput,previous,next,isEditing,translate}){
+export function mountMotionBook({layout,paper,dateInput,previous,next,isEditing,translate,notesStore}){
  const root=document.documentElement;
  const wide=matchMedia('(min-width: 900px) and (orientation: landscape)');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -10,13 +10,15 @@ export function mountMotionBook({layout,paper,dateInput,previous,next,isEditing,
  const leaf=make('div','pp-motion-leaf');leaf.setAttribute('aria-hidden','true');
  const controls=make('div','pp-motion-controls'),back=make('button','pp-motion-turn'),forward=make('button','pp-motion-turn');
  back.type=forward.type='button';controls.append(back,forward);
- facing.append(label,heading,date,description,controls);layout.insertBefore(facing,paper);layout.insertBefore(binding,paper);paper.append(leaf);
+ const notes=make('textarea','pp-motion-notes'),noteStatus=make('p','pp-motion-note-status');notes.maxLength=20000;notes.rows=9;noteStatus.setAttribute('role','status');let noteKey=null;
+ notes.addEventListener('input',()=>{if(!noteKey)return;const ok=notesStore?.write(noteKey,notes.value);noteStatus.textContent=ok?translate('',''):translate('Changes not saved','Cambios sin guardar')});
+ facing.append(label,heading,date,description,notes,noteStatus,controls);layout.insertBefore(facing,paper);layout.insertBefore(binding,paper);paper.append(leaf);
  let busy=false,animation=null,start=null;
  function refresh(){
   const enabled=wide.matches;layout.classList.toggle('pp-motion-spread',enabled);facing.hidden=binding.hidden=!enabled;
   label.textContent=translate('POP & PEEL / 2027','POP & PEEL / 2027');
   heading.textContent=translate('A little space for you','Un espacio para ti');
-  description.textContent=translate('Turn the page to your next planning period.','Hojea al siguiente período de tu agenda.');
+  description.textContent=translate('Your notes for this date','Tus notas para esta fecha');notes.placeholder=translate('Write here…','Escribe aquí…');notes.setAttribute('aria-label',translate('Left page notes','Notas de la página izquierda'));const key=/^2027-\d{2}-\d{2}$/.test(dateInput.value)?'notes:motion-left-'+dateInput.value:null;if(key!==noteKey){noteKey=key;notes.value=key?(notesStore?.read(key)||''):'';noteStatus.textContent=''}notes.disabled=!key||!notesStore;
   const value=dateInput.value;if(/^\d{4}-\d{2}-\d{2}$/.test(value))date.textContent=new Intl.DateTimeFormat(root.lang||'en',{dateStyle:'long',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
   back.textContent=translate('Previous page','Página anterior');forward.textContent=translate('Next page','Página siguiente');
   back.disabled=busy||isEditing()||previous.disabled;forward.disabled=busy||isEditing()||next.disabled;
@@ -31,7 +33,7 @@ export function mountMotionBook({layout,paper,dateInput,previous,next,isEditing,
  }
  back.onclick=()=>turn(-1);forward.onclick=()=>turn(1);
  // Gestures belong only to the companion page; never intercept a pen, field or sticker.
- facing.addEventListener('pointerdown',e=>{if(e.target.closest('button')||e.pointerType==='pen'||isEditing()||!wide.matches)return;start={id:e.pointerId,x:e.clientX,y:e.clientY};facing.setPointerCapture(e.pointerId)});
+ facing.addEventListener('pointerdown',e=>{if(e.target.closest('button,textarea,input,[contenteditable]')||e.pointerType==='pen'||isEditing()||!wide.matches)return;start={id:e.pointerId,x:e.clientX,y:e.clientY};facing.setPointerCapture(e.pointerId)});
  facing.addEventListener('pointerup',e=>{if(!start||start.id!==e.pointerId)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;start=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)turn(dx<0?1:-1)});
  facing.addEventListener('pointercancel',()=>{start=null});
  wide.addEventListener('change',()=>{animation?.cancel();refresh()});dateInput.addEventListener('change',refresh);
