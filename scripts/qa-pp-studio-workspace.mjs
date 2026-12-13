@@ -67,7 +67,7 @@ for(const phrase of ["families=['welcome','buyer','creative']","templateKey(fami
 for(const phrase of ['Borrador creado y verificado','Guardado y verificado en el servidor'])assert.ok(freebies.includes(phrase),phrase);
 assert.ok(email.includes('family=d.family??"welcome"')&&email.includes('source=family==="buyer"?"buyer-opt-in":family==="creative"?"creative-freebie":"starter-freebie"'));
 
-for(const phrase of ['--pp-action:#79425c','--pp-soft:#f8d4e5','id="notificationbell"','id="pp-action-feedback"','Confirmado','No se completó la acción','prefers-reduced-motion:reduce','customer-order-history','studioCommercialOrders(rows,attempts)','Notificación marcada como leída','Respuesta aceptada para procesamiento'])assert.ok(html.includes(phrase),phrase);
+for(const phrase of ['--pp-action:#79425c','--pp-soft:#f8d4e5','id="notificationbell"','id="pp-action-feedback"','Confirmado','No se completó la acción','prefers-reduced-motion:reduce','customer-order-history','studioCommercialOrders(rows,attempts)','Notificación marcada como leída','Respuesta enviada correctamente.','Seguimiento enviado correctamente.'])assert.ok(html.includes(phrase),phrase);
 assert.ok(html.includes("if(a?.payment_confirmed_at&&!a?.access_revoked_at&&(!j||j.status==='failed'))"),'Do not retry pending/sent orders');
 assert.ok(html.includes("await neonNotificationRequest(true,r.id)")&&html.includes("await neonNotificationRequest(true,null)")&&html.includes("data.ok!==true||data.id!==id")&&html.includes("!Number.isSafeInteger(data?.unread)")&&html.includes("await load();await refreshNotificationBadge()"),'Verify authenticated Neon notification acknowledgement and refreshed unread count before confirming');
 const reply=html.slice(html.indexOf("const sendReply=button('Enviar respuesta'"),html.indexOf("const sendFollowUp=button('Enviar seguimiento'"));
@@ -238,3 +238,10 @@ assert.ok(reply.includes("sendReply.disabled=uncertain")&&follow.includes("sendF
 assert.ok(!html.includes("sb.functions.invoke('pop-peel-studio-email'"),"Never invoke failed legacy inquiry transport");
 
 assert.ok(html.includes("inquiryAdmin('list')")&&html.includes("inquiryAdmin('state'")&&!html.includes("sb.from('inquiries').update"),"Inquiry list and state use Neon Worker exclusively");
+
+for(const [segment,success] of [[reply,'Respuesta enviada correctamente.'],[follow,'Seguimiento enviado correctamente.']]){
+ assert.ok(segment.includes("message('#notice','"+success+"','ok')"),'Durably accepted mail uses the success banner');
+ assert.ok(segment.indexOf(success)<segment.indexOf('try{await load()}catch{')&&segment.includes("replyMessage.value=''"),'Refresh failure must not invalidate accepted delivery');
+}
+assert.ok(html.includes("r.last_response_at?'Último correo enviado · '"),'Persisted response timestamp remains visible');
+assert.ok(!html.includes('Respuesta aceptada para procesamiento')&&!html.includes('Seguimiento aceptado para procesamiento'),'Remove obsolete feedback');
