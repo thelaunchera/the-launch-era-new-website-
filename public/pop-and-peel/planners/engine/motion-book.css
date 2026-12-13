@@ -1,0 +1,20 @@
+/* Motion book: keep the active sheet and its annotations in the original DOM. */
+.pp-motion-facing[hidden],.pp-motion-binding[hidden]{display:none!important}
+.pp-motion-leaf{display:none;pointer-events:none}
+@media screen and (min-width:900px) and (orientation:landscape){
+html.nb-ready .pp-motion-spread{display:grid;grid-template-columns:minmax(0,0.68fr) 22px minmax(0,1.32fr) 48px;gap:0;align-items:stretch;position:relative;padding:9px 0 12px 8px;border-radius:18px;background:linear-gradient(120deg,#e8b9c7,#c895a6);box-shadow:0 9px 22px #5c354427}
+html.nb-ready .pp-motion-facing{grid-column:1;grid-row:1;min-width:0;position:relative;display:flex;flex-direction:column;justify-content:center;padding:clamp(16px,2.5vw,30px);color:#624b50;background:linear-gradient(90deg,#fdfaf2 94%,#ded2c5);border-radius:9px 1px 1px 9px;box-shadow:-3px 3px #ded4c9,-6px 6px #f7eee4;touch-action:pan-y}
+.pp-motion-kicker{font-size:10px;letter-spacing:.18em}
+.pp-motion-title{font:400 clamp(23px,3vw,38px)/1.2 Georgia,serif;margin:18px 0}
+.pp-motion-date{font-size:15px;font-weight:600}
+.pp-motion-description{font-size:13px;line-height:1.6}
+.pp-motion-controls{display:flex;flex-wrap:wrap;gap:5px;margin-top:20px}
+.pp-motion-controls button{min-height:44px;white-space:normal;font-size:12px;border:1px solid #d7bbc1;background:#fffaf5;border-radius:9px;padding:6px 10px;color:#624b50}
+.pp-motion-binding{grid-column:2;grid-row:1;position:relative;z-index:4;display:flex;flex-direction:column;justify-content:space-evenly;pointer-events:none}
+.pp-motion-ring{height:13px;width:33px;margin-left:-5px;border-radius:45%;border:3px solid #a9745a;border-top-color:#ffe0c6;border-bottom-color:#795040;box-shadow:0 2px 3px #4c28294a;background:linear-gradient(0deg,#7b554b33,transparent)}
+html.nb-ready .pp-motion-spread>.paper,html.nb-ready .pp-motion-spread>article{grid-column:3;grid-row:1;min-width:0;position:relative;border-radius:1px 9px 9px 1px;padding:clamp(10px,1.6vw,22px);box-shadow:3px 3px #ded4c9,6px 6px #f7eee4;perspective:1200px}
+html.nb-ready .pp-motion-spread>.nb-month-rail{grid-column:4;grid-row:1}
+.pp-motion-leaf.pp-motion-turning{display:block;position:absolute;inset:0;z-index:12;background:linear-gradient(90deg,#e0d3c6,#fffcf5 15%,#f8f2e9 85%,#d9c9bd);transform-origin:left center;border-radius:0 9px 9px 0;box-shadow:0 3px 12px #442a2933;backface-visibility:visible}
+.pp-motion-leaf[data-direction=previous]{transform-origin:left center}
+}
+@media print{.pp-motion-facing,.pp-motion-binding,.pp-motion-leaf{display:none!important}}
