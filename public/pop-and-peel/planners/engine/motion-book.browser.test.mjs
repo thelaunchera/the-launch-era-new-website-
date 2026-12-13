@@ -57,10 +57,12 @@ try{
    await page.locator('.pp-motion-category').filter({hasText:'Clasp'}).click();
    await page.locator('.pp-motion-accessory-field:not([hidden])').getByRole('button',{name:'Sage',exact:true}).click();
    await page.locator('.pp-motion-customize summary').click();
-   const clasp=page.getByRole('button',{name:'Close planner',exact:true});await clasp.waitFor();
-   const cb=await clasp.boundingBox(),mb=await page.locator('.nb-month-rail').boundingBox();assert.ok(cb.x>=mb.x+mb.width-1,'Leather clasp must sit outside the month tabs on the right');
-   assert.ok(cb.x>=0&&cb.x+cb.width<=1024+1,'Leather clasp must remain within the landscape viewport');
-   await clasp.click();assert.equal(await page.locator('#nbCoverArt').isVisible(),true);
+   assert.equal(await page.locator('.pp-motion-clasp').isVisible(),false,'Clasp must be hidden when planner is open');
+   assert.equal(await page.locator('.pp-motion-corner:visible').count(),0,'Cover hardware must not overlay monthly tabs');
+   await page.locator('#nbBack').click();assert.equal(await page.locator('#nbCoverArt').isVisible(),true);
+   const clasp=page.locator('.pp-cover-latch');await clasp.waitFor();
+   const cb=await clasp.boundingBox(),coverBox=await page.locator('#nbCoverArt').boundingBox();assert.ok(cb.x>=coverBox.x&&cb.x+cb.width<=coverBox.x+coverBox.width+1,'Clasp must stay within the closed cover');
+   await clasp.click();await page.locator('.pp-motion-facing').waitFor();await page.locator('#nbBack').click();
    await page.locator('#nbOpen').click();await page.locator('.pp-motion-facing').waitFor();
    const selectedSide=await page.locator('.pp-motion-spread').getAttribute('data-motion-side');
    assert.ok(['left','right'].includes(selectedSide));
