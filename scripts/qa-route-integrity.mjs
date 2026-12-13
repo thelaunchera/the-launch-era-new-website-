@@ -62,6 +62,9 @@ function staticChecks(){
  // retired service and offer URLs must not be reintroduced into the public sitemap.
  const sitemap=readFileSync(join(pub,'sitemap.xml'),'utf8');
  const popPeelHome=readFileSync(join(pub,'pop-and-peel/index.html'),'utf8');
+ for(const marker of ['function stickerImageAlt(item)','alt="${esc(stickerImageAlt(i))}"','image.alt=stickerImageAlt(item);']) {
+  if(!popPeelHome.includes(marker))errors.push('Sticker image accessibility regression: '+marker);
+ }
  for(const marker of ['Discover digital stickers, interactive planners, greeting cards and creative games.','property="og:title" content="Digital Stickers &amp; Planners | Pop &amp; Peel Studio"','name="twitter:title" content="Digital Stickers &amp; Planners | Pop &amp; Peel Studio"']) {
   if(!popPeelHome.includes(marker))errors.push('Storefront commercial SEO metadata missing: '+marker);
  }
