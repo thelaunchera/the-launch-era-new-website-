@@ -106,7 +106,7 @@ async function animateBook(opened){
  bookTransition=true;open.disabled=back.disabled=true;
  const rect=opened?stage.getBoundingClientRect():paper.getBoundingClientRect();
  const ghost=el('div','pp-book-transition'),leaf=el('div','pp-book-transition-leaf'),front=el('div','pp-book-transition-front'),inside=el('div','pp-book-transition-inside');
- const artwork=image.cloneNode(false);artwork.removeAttribute('id');artwork.alt='';front.append(artwork);
+ const artwork=image.cloneNode(false);artwork.removeAttribute('id');artwork.className='pp-transition-artwork';artwork.alt='';front.append(artwork);
  const lettering=overlay.cloneNode(true);lettering.removeAttribute('id');for(const node of lettering.querySelectorAll('*')){node.removeAttribute('id');node.className=String(node.className).replace(/\bnb-/g,'pp-transition-')}lettering.className='pp-transition-lettering';lettering.style.cssText='position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;font-family:Georgia,serif;pointer-events:none';front.append(lettering);
  const tone=getComputedStyle(layout).getPropertyValue('--pp-cover-tone').trim()||'#b79a91';
  ghost.style.cssText='position:fixed;pointer-events:none;z-index:9999;perspective:1600px;left:'+rect.left+'px;top:'+rect.top+'px;width:'+rect.width+'px;height:'+rect.height+'px';
