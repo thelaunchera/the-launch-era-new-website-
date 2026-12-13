@@ -1,6 +1,7 @@
 // Motion presentation only. Existing notebook owns all data, date navigation and editing.
 export function mountMotionBook({layout,paper,dateInput,previous,next,isEditing,translate,notesStore,onGraphicsTarget,onSide}){
  const root=document.documentElement;
+ let localeKey='',formatter=null;
  const wide=matchMedia('(min-width: 900px) and (orientation: landscape)');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const make=(tag,cls)=>{const node=document.createElement(tag);node.className=cls;return node};
@@ -26,12 +27,12 @@ export function mountMotionBook({layout,paper,dateInput,previous,next,isEditing,
  facing.append(label,heading,date,description,notes,noteStatus,graphics,sideControls,controls,customize);layout.insertBefore(facing,paper);layout.insertBefore(binding,paper);paper.append(leaf);
  let busy=false,animation=null,start=null;
  function refresh(){
-  localizeStyle();
+  const language=root.lang||'en';if(language!==localeKey){localeKey=language;localizeStyle();formatter=new Intl.DateTimeFormat(language,{dateStyle:'long',timeZone:'UTC'})}
   const enabled=wide.matches;leftSide.textContent=translate('Edit left page','Editar izquierda');rightSide.textContent=translate('Edit right page','Editar derecha');leftSide.setAttribute('aria-pressed',String(side==='left'));rightSide.setAttribute('aria-pressed',String(side==='right'));layout.classList.toggle('pp-motion-spread',enabled);facing.hidden=binding.hidden=!enabled;
   label.textContent=translate('POP & PEEL / 2027','POP & PEEL / 2027');
   heading.textContent=translate('A little space for you','Un espacio para ti');
   description.textContent=translate('Your notes for this date','Tus notas para esta fecha');notes.placeholder=translate('Write here…','Escribe aquí…');notes.setAttribute('aria-label',translate('Left page notes','Notas de la página izquierda'));const key=/^2027-\d{2}-\d{2}$/.test(dateInput.value)?'notes:motion-left-'+dateInput.value:null;if(key!==noteKey){noteKey=key;notes.value=key?(notesStore?.read(key)||''):'';noteStatus.textContent=''}notes.disabled=!key||!notesStore;
-  const value=dateInput.value;if(/^\d{4}-\d{2}-\d{2}$/.test(value))date.textContent=new Intl.DateTimeFormat(root.lang||'en',{dateStyle:'long',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
+  const value=dateInput.value;if(/^\d{4}-\d{2}-\d{2}$/.test(value))date.textContent=formatter.format(new Date(value+'T12:00:00Z'));
   back.textContent=translate('Previous page','Página anterior');forward.textContent=translate('Next page','Página siguiente');
   back.disabled=busy||isEditing()||previous.disabled;forward.disabled=busy||isEditing()||next.disabled;
  }
@@ -40,14 +41,16 @@ export function mountMotionBook({layout,paper,dateInput,previous,next,isEditing,
   const action=direction>0?next:previous;if(action.disabled)return;
   if(reduced.matches||!leaf.animate){action.click();refresh();return}
   busy=true;refresh();leaf.dataset.direction=direction>0?'next':'previous';leaf.classList.add('pp-motion-turning');
-  animation=leaf.animate([{transform:'rotateY(0deg)',opacity:1},{transform:'rotateY('+(direction>0?-85:85)+'deg)',opacity:1},{transform:'rotateY('+(direction>0?-175:175)+'deg)',opacity:0}],{duration:580,easing:'cubic-bezier(.4,.1,.2,1)'});
+  const sign=direction>0?-1:1;
+  try{animation=leaf.animate([{transform:'rotateY(0deg) translateZ(1px)',opacity:1},{transform:'rotateY('+sign*42+'deg) translateZ(5px)',opacity:1,offset:.32},{transform:'rotateY('+sign*92+'deg) translateZ(8px)',opacity:.95,offset:.6},{transform:'rotateY('+sign*172+'deg) translateZ(1px)',opacity:0}],{duration:510,easing:'cubic-bezier(.35,.05,.25,1)'})}catch{busy=false;leaf.classList.remove('pp-motion-turning');action.click();refresh();return}
   animation.finished.then(()=>{if(!isEditing()&&wide.matches)action.click()}).catch(()=>{}).finally(()=>{busy=false;animation=null;leaf.classList.remove('pp-motion-turning');refresh()});
  }
  back.onclick=()=>turn(-1);forward.onclick=()=>turn(1);
  // Gestures belong only to the companion page; never intercept a pen, field or sticker.
- facing.addEventListener('pointerdown',e=>{if(e.target.closest('button,textarea,input,select,summary,details,[contenteditable],.pp-motion-left-graphics')||e.pointerType==='pen'||isEditing()||!wide.matches)return;start={id:e.pointerId,x:e.clientX,y:e.clientY};facing.setPointerCapture(e.pointerId)});
+ facing.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0||busy||e.target.closest('button,textarea,input,select,summary,details,[contenteditable],.pp-motion-left-graphics')||e.pointerType==='pen'||isEditing()||!wide.matches)return;start={id:e.pointerId,x:e.clientX,y:e.clientY};try{facing.setPointerCapture(e.pointerId)}catch{}});
  facing.addEventListener('pointerup',e=>{if(!start||start.id!==e.pointerId)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;start=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)turn(dx<0?1:-1)});
- facing.addEventListener('pointercancel',()=>{start=null});
+ facing.addEventListener('pointercancel',()=>{start=null});facing.addEventListener('lostpointercapture',()=>{start=null});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){start=null;animation?.cancel()}});window.addEventListener('pagehide',()=>{start=null;animation?.cancel()});reduced.addEventListener('change',()=>{if(reduced.matches)animation?.cancel()});
  wide.addEventListener('change',()=>{animation?.cancel();chooseSide('right');refresh()});dateInput.addEventListener('change',refresh);
  new MutationObserver(refresh).observe(dateInput,{attributes:true,attributeFilter:['value']});
  new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['lang','class']});
