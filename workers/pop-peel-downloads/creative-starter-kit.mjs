@@ -57,10 +57,19 @@ export async function handleCreativeStarterKit(request,env,{queryFactory=createP
   if(claim?.status==="received")return reply({status:"received"});
   if(claim?.status!=="claimed"||typeof claim.id!=="string"||!resourceOk(claim.source_url)||!coverOk(claim.cover_url)||typeof claim.email_template_id!=="string"||claim.email_template_id.length>200)return reply({status:"unavailable"},409);
   let receipt=null,state="unknown";
-  try{
-   const response=await send("https://api.resend.com/emails",{method:"POST",redirect:"error",signal:AbortSignal.timeout(12000),headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-creative-freebie-"+claim.id},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[email],reply_to:"hello@thelaunchera.com",template:{id:claim.email_template_id,variables:{RESOURCE_URL:claim.source_url,COVER_URL:claim.cover_url}},tags:[{name:"source",value:"pp-creative-freebie"}]})});
-   const data=await response.json().catch(()=>null);if(response.ok&&typeof data?.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(data.id)){receipt=data.id;state="accepted"}else if(response.status>=400&&response.status<500)state="failed";
-  }catch{}
+  // Retry one ambiguous transport/provider 5xx response with the exact same payload
+  // and Resend idempotency key. Never retry a definitive 4xx rejection or create
+  // a second claim: a delayed first response must not deliver a second email.
+  const payload=JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[email],reply_to:"hello@thelaunchera.com",template:{id:claim.email_template_id,variables:{RESOURCE_URL:claim.source_url,COVER_URL:claim.cover_url}},tags:[{name:"source",value:"pp-creative-freebie"}]});
+  const idempotencyKey="pp-creative-freebie-"+claim.id;
+  for(let attempt=0;attempt<2;attempt++){
+   let response;
+   try{response=await send("https://api.resend.com/emails",{method:"POST",redirect:"error",signal:AbortSignal.timeout(9000),headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:payload})}
+   catch{continue}
+   const data=await response.json().catch(()=>null);
+   if(response.ok&&typeof data?.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(data.id)){receipt=data.id;state="accepted";break}
+   if(response.status>=400&&response.status<500){state="failed";break}
+  }
   const marked=first(await q("select public.pp_creative_starter_mark($1::uuid,$2::text,$3::text) as ok",[claim.id,state,receipt]),"ok");
   if(marked!==true||!receipt)return reply({status:state},503);
   await adminNotice(env,claim,email,b.language,send);
