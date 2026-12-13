@@ -215,6 +215,219 @@
           }
         ]
       }
+    },
+    {
+      "number": 2,
+      "editions": {
+        "everyday": [
+          {
+            "public_id": "studio-a8a1f17e-3a2d-482d-a573-ebbeb60c6088",
+            "title": "first sip coffee",
+            "category": "little-luxuries"
+          },
+          {
+            "public_id": "studio-6db725c2-4fbe-4416-8947-e5b0838824e0",
+            "title": "clean sheet day",
+            "category": "little-luxuries"
+          },
+          {
+            "public_id": "studio-dfdcb3c7-6c87-4f25-b360-d13a8d671ed3",
+            "title": "cozy slippers",
+            "category": "little-luxuries"
+          },
+          {
+            "public_id": "studio-e5676b88-2379-4b2d-9930-8ffcc04390be",
+            "title": "market tote baguette",
+            "category": "little-luxuries"
+          },
+          {
+            "public_id": "studio-1721b0b7-6ede-4ca5-816f-fd65fde4527e",
+            "title": "sunday pasta bowl",
+            "category": "little-luxuries"
+          },
+          {
+            "public_id": "studio-4ef1c74a-3dba-4aed-9093-2582ecddbd86",
+            "title": "farmers market flowers",
+            "category": "little-luxuries"
+          },
+          {
+            "public_id": "diverse-lifestyle-book-club-woman",
+            "title": "Book Club Woman",
+            "category": "diverse-lifestyle"
+          },
+          {
+            "public_id": "diverse-lifestyle-brunch-friends",
+            "title": "Brunch Friends",
+            "category": "diverse-lifestyle"
+          },
+          {
+            "public_id": "studio-9e6109f8-e709-4db7-ac11-e4e3c85aed17",
+            "title": "tiny celebration cake",
+            "category": "little-luxuries"
+          },
+          {
+            "public_id": "diverse-lifestyle-home-cook-man",
+            "title": "Home Cook Man",
+            "category": "diverse-lifestyle"
+          }
+        ],
+        "wellness": [
+          {
+            "public_id": "fitness-freebie-cardio",
+            "title": "Cardio runner",
+            "category": "fitness"
+          },
+          {
+            "public_id": "fitness-freebie-lunge",
+            "title": "Lunge stretch",
+            "category": "fitness"
+          },
+          {
+            "public_id": "pilates-princess-02",
+            "title": "pilates princess 02",
+            "category": "fitness"
+          },
+          {
+            "public_id": "pilates-princess-07",
+            "title": "pilates princess 07",
+            "category": "fitness"
+          },
+          {
+            "public_id": "skincare-esthetician-amber-serum-dropper",
+            "title": "Amber Serum Dropper",
+            "category": "skincare-esthetician"
+          },
+          {
+            "public_id": "skincare-esthetician-jade-roller-gua-sha",
+            "title": "Jade Roller Gua Sha",
+            "category": "skincare-esthetician"
+          },
+          {
+            "public_id": "skincare-esthetician-moisturizer-jar",
+            "title": "Moisturizer Jar",
+            "category": "skincare-esthetician"
+          },
+          {
+            "public_id": "skincare-esthetician-sunscreen-tube",
+            "title": "Sunscreen Tube",
+            "category": "skincare-esthetician"
+          },
+          {
+            "public_id": "studio-c771b5bc-a987-47b8-8882-a6baaff45d41",
+            "title": "face mask headband",
+            "category": "little-luxuries"
+          },
+          {
+            "public_id": "studio-9131ce67-ca67-4cc8-881e-8a5d21835193",
+            "title": "shower eucalyptus",
+            "category": "little-luxuries"
+          }
+        ],
+        "creative": [
+          {
+            "public_id": "20261128-creator-clay-craft-girl",
+            "title": "Clay Craft Girl",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261128-creator-create-lettering-girl",
+            "title": "Create Lettering Girl",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261128-creator-heart-canvas-artist",
+            "title": "Heart Canvas Artist",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261130-pastel-creative-tablet",
+            "title": "Pastel Creative Tablet",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261130-pastel-social-media-phone",
+            "title": "Pastel Social Media Phone",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261130-ring-light-and-latte",
+            "title": "Ring Light And Latte",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261130-rose-gold-podcast-setup",
+            "title": "Rose Gold Podcast Setup",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261128-creator-retro-photographer",
+            "title": "Retro Photographer",
+            "category": "creator"
+          },
+          {
+            "public_id": "pp-2d51b919d74a",
+            "title": "Cámara lila con perlas",
+            "category": "tech"
+          },
+          {
+            "public_id": "creator-lavender-idea",
+            "title": "Lavender Idea",
+            "category": "creator"
+          }
+        ],
+        "money": [
+          {
+            "public_id": "small-business-orders-blank-shipping-label-roll",
+            "title": "Blank shipping label roll",
+            "category": "small-business-orders"
+          },
+          {
+            "public_id": "small-business-orders-digital-parcel-scale",
+            "title": "Digital parcel scale",
+            "category": "small-business-orders"
+          },
+          {
+            "public_id": "small-business-orders-packing-workstation",
+            "title": "Packing workstation",
+            "category": "small-business-orders"
+          },
+          {
+            "public_id": "small-business-orders-thermal-label-printer",
+            "title": "Thermal label printer",
+            "category": "small-business-orders"
+          },
+          {
+            "public_id": "small-business-orders-thank-you-insert-card",
+            "title": "Thank you insert card",
+            "category": "small-business-orders"
+          },
+          {
+            "public_id": "business-leaders-boutique-owner",
+            "title": "Boutique Owner",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "avatar-founder-laptop",
+            "title": "Founder with Laptop",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "business-leaders-team-manager",
+            "title": "Team Manager",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "creator-pink-goal",
+            "title": "Pink Goal",
+            "category": "creator"
+          },
+          {
+            "public_id": "creator-pink-checklist",
+            "title": "Pink Checklist",
+            "category": "creator"
+          }
+        ]
+      }
     }
   ]
 }
