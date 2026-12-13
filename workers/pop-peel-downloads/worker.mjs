@@ -1,5 +1,5 @@
 import {handleStarterPack} from "./starter-pack.mjs";
-import {runMarketingCampaigns,handleMarketingUnsubscribe,handleMarketingOwnerPreview} from "./marketing-campaigns.mjs";
+import {runMarketingCampaigns,handleMarketingUnsubscribe,handleMarketingOwnerPreview,handleMarketingHealth} from "./marketing-campaigns.mjs";
 import {handleEmailVisuals} from "./email-visuals.mjs";
 import {runCardGifts} from "./card-gift-delivery.mjs";
 import {handleMiniPlannerAccess} from "./mini-planner-access.mjs";
@@ -554,6 +554,7 @@ export default {async scheduled(event,env,ctx){
 },async fetch(request,env){
  const url=new URL(request.url);
  if(url.pathname==="/freebies/starter-pack"||url.pathname==="/freebies/starter-pack/status")return handleStarterPack(request,env);
+ if(url.pathname==="/marketing/health")return handleMarketingHealth(request,env);
  if(url.pathname==="/marketing/owner-preview")return handleMarketingOwnerPreview(request,env);
  if(url.pathname==="/marketing/unsubscribe")return handleMarketingUnsubscribe(request,env);
  if(url.pathname.startsWith("/email-visuals/"))return handleEmailVisuals(request,env);
