@@ -100,7 +100,8 @@ function setDrawing(value){drawing=value;picker=false;refreshTools();renderGraph
 function select(k,keepSheet=false){graphicsSide='right';if(!available.includes(k))return;state.view=k;if(!keepSheet){sheet='auto';state.sheet=sheet}document.documentElement.dataset.nbView=k;drawing=false;picker=false;for(const [v,nodes] of Object.entries(groups))for(const n of nodes){n.hidden=v!==k;n.classList.add('nb-page-part')}refreshTools();syncSheet();renderGraphics();save()}
 let bookTransition=false;
 async function animateBook(opened){
- if(bookTransition||state.opened===opened)return;
+ if(state.opened===opened)return;
+ if(bookTransition){return}
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||typeof stage.animate!=='function'){showBook(opened);return}
  bookTransition=true;open.disabled=back.disabled=true;
  const rect=opened?stage.getBoundingClientRect():paper.getBoundingClientRect();
@@ -115,10 +116,11 @@ async function animateBook(opened){
  inside.style.cssText='position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden;border:8px solid '+tone+';border-radius:12px;background:#f5ebd9;box-shadow:inset 0 0 0 1px #b8a489';
  ghost.setAttribute('aria-hidden','true');leaf.append(front,inside);ghost.append(leaf);document.body.append(ghost);
  try{
+  if(!opened)showBook(false);
   if(opened){showBook(true);const target=paper.getBoundingClientRect();if(target.width&&target.height){ghost.style.left=target.left+'px';ghost.style.top=target.top+'px';ghost.style.width=target.width+'px';ghost.style.height=target.height+'px'}}
   const frames=opened?[{transform:'rotateY(0deg)',opacity:1},{transform:'rotateY(-80deg)',opacity:1,offset:.5},{transform:'rotateY(-150deg)',opacity:.85,offset:.85},{transform:'rotateY(-178deg)',opacity:0}]:[{transform:'rotateY(-178deg)',opacity:0},{transform:'rotateY(-90deg)',opacity:1,offset:.5},{transform:'rotateY(0deg)',opacity:1}];
   await leaf.animate(frames,{duration:1600,easing:'cubic-bezier(.35,.12,.25,1)',fill:'forwards'}).finished;
- }catch{}finally{if(!opened)showBook(false);ghost.remove();bookTransition=false;open.disabled=back.disabled=false}
+ }catch{}finally{ghost.remove();bookTransition=false;open.disabled=back.disabled=false}
 }
 function showBook(opened){graphicsSide='right';setMenu(false);state.opened=opened;document.documentElement.dataset.nbSurface=opened?'page':'cover';cover.hidden=opened;layout.hidden=!opened;toolbar.hidden=!opened;closeCoverEditor();drawing=false;picker=false;const target=opened?surface:stage;target.append(inkBoard,stickerBoard);if(opened){paper.insertBefore(inkSection,surface);select(state.view,true)}else{cover.insertBefore(inkSection,stage);refreshTools();renderGraphics()}save();window.scrollTo(0,0)}
 function renderCover(){stage.dataset.design=String(state.design+1);stage.dataset.font=state.font;stage.dataset.size=state.size;stage.dataset.position=state.position;overlay.style.color=state.color;const src=asset(state.design);if(image.src!==src)image.src=src;year.textContent=state.year;title.textContent=state.title;name.textContent=state.name;phrase.textContent=state.phrase;designButtons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===state.design));b.setAttribute('aria-label',t('Cover ','Portada ')+(i+1))})}
