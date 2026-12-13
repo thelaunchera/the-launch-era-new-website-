@@ -6,7 +6,7 @@ export function mountMotionBook({layout,paper,dateInput,previous,next,isEditing,
  const make=(tag,cls)=>{const node=document.createElement(tag);node.className=cls;return node};
  const facing=make('section','pp-motion-facing'),label=make('p','pp-motion-kicker'),heading=make('h2','pp-motion-title'),date=make('p','pp-motion-date'),description=make('p','pp-motion-description'),binding=make('div','pp-motion-binding');
  binding.setAttribute('aria-hidden','true');
- for(let i=0;i<16;i++)binding.append(make('span','pp-motion-ring'));
+ for(let i=0;i<10;i++){const ring=make('span','pp-motion-ring');ring.style.setProperty('--pp-ring-index',String(i));binding.append(ring);}
  const leaf=make('div','pp-motion-leaf');leaf.setAttribute('aria-hidden','true');
  const controls=make('div','pp-motion-controls'),back=make('button','pp-motion-turn'),forward=make('button','pp-motion-turn');
  back.type=forward.type='button';controls.append(back,forward);
