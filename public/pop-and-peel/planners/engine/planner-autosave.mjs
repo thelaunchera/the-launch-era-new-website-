@@ -7,7 +7,7 @@ const exact=(v,keys)=>object(v)&&Object.keys(v).length===keys.length&&keys.every
 const rev=v=>Number.isSafeInteger(v)&&v>=0&&v<Number.MAX_SAFE_INTEGER;
 const payload=v=>exact(v,['preferences','pages'])&&object(v.preferences)&&object(v.pages);
 const snapshot=v=>{if(!payload(v))throw TypeError('Invalid planner payload');const s=JSON.stringify(v);if(new TextEncoder().encode(s).length>524288)throw TypeError('Planner payload too large');return s};
-export function createPlannerAutosave({edition,plannerToken,fetcher=fetch,delay=600,onStatus=()=>{}}){
+export function createPlannerAutosave({edition,plannerToken,fetcher=fetch,delay=100,onStatus=()=>{}}){
  if(!editions.has(edition)||typeof plannerToken!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(plannerToken))throw TypeError('Missing purchase authorization');
  if(!Number.isFinite(delay)||delay<0)throw TypeError('Invalid delay');
  let status='idle',instance=null,revision=0,pending=null,saved=null,timer=null,flight=null,loading=false,closed=false;
@@ -15,7 +15,7 @@ export function createPlannerAutosave({edition,plannerToken,fetcher=fetch,delay=
  const report=next=>{status=next;try{onStatus({status,revision,dirty:pending!==saved})}catch{}};
  function clearTimer(){if(timer!==null){clearTimeout(timer);timer=null}}
  async function request(path,body){
-  const res=await fetcher(endpoint+path,{method:'POST',headers:{Authorization:'Bearer '+plannerToken,'Content-Type':'application/json'},body:JSON.stringify({edition,version,...body}),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});
+  const res=await fetcher(endpoint+path,{method:'POST',headers:{Authorization:'Bearer '+plannerToken,'Content-Type':'application/json'},body:JSON.stringify({edition,version,...body}),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal,...(path==='save'&&new TextEncoder().encode(JSON.stringify({edition,version,...body})).length<60000?{keepalive:true}:{})});
   if(closed)throw Error('Closed');
   if(!res.ok&&res.status!==409){const error=Error('Request unavailable');if(path==='read'&&[401,403,404].includes(res.status))error.code='planner_access_denied';throw error}
   return {status:res.status,data:await res.json()};

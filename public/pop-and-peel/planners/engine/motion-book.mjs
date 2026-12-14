@@ -22,10 +22,10 @@ export function mountMotionBook({edition='everyday',layout,paper,dateInput,previ
  const noteTools=make('div','pp-motion-controls pp-motion-note-tools'),notesStickers=make('button','pp-motion-turn'),notesDraw=make('button','pp-motion-turn');
  notesStickers.type=notesDraw.type='button';noteTools.append(notesStickers,notesDraw);
  const sideControls=make('div','pp-motion-controls pp-motion-side-controls'),leftSide=make('button','pp-motion-turn'),rightSide=make('button','pp-motion-turn');leftSide.type=rightSide.type='button';sideControls.append(leftSide,rightSide);
- let side='right';
- function chooseSide(value){side=value;layout.dataset.motionSide=value;onSide?.(value);refresh();leftSide.setAttribute('aria-pressed',String(value==='left'));rightSide.setAttribute('aria-pressed',String(value==='right'))}
+ let side='right';if(edition==='everyday'&&layout.closest('main')&&!layout.hidden){try{if(notesStore?.read('notes:review-editor-side')==='left')side='left'}catch{}}
+ function chooseSide(value){side=value;if(edition==='everyday')notesStore?.write('notes:review-editor-side',value);layout.dataset.motionSide=value;onSide?.(value);refresh();leftSide.setAttribute('aria-pressed',String(value==='left'));rightSide.setAttribute('aria-pressed',String(value==='right'))}
  leftSide.onclick=()=>chooseSide('left');rightSide.onclick=()=>chooseSide('right');
- if(edition==='everyday')layout.addEventListener('pp:editorial-main',()=>{side='right';refresh()});
+ if(edition==='everyday')layout.addEventListener('pp:editorial-main',()=>{side='right';notesStore?.write('notes:review-editor-side','right');refresh()});
  notesStickers.onclick=()=>{chooseSide('left');onNotesTool?.('stickers')};
  notesDraw.onclick=()=>{chooseSide('left');onNotesTool?.('draw')};
  const swipeHint=make('p','pp-motion-swipe-hint');
@@ -81,5 +81,5 @@ export function mountMotionBook({edition='everyday',layout,paper,dateInput,previ
  new MutationObserver(refresh).observe(dateInput,{attributes:true,attributeFilter:['value']});
  new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['lang','class','data-nb-surface']});
  new MutationObserver(refresh).observe(previous,{attributes:true,attributeFilter:['disabled']});new MutationObserver(refresh).observe(next,{attributes:true,attributeFilter:['disabled']});
- refresh();requestAnimationFrame(refresh);return Object.freeze({refresh});
+ refresh();if(edition==='everyday'&&side==='left')onSide?.('left');requestAnimationFrame(refresh);return Object.freeze({refresh});
 }

@@ -637,3 +637,12 @@ html.nb-ready[data-notebook-edition=everyday] .pp-motion-facing .pp-motion-left-
 html.nb-ready[data-notebook-edition=everyday] .pp-motion-facing .pp-motion-left-graphics.nb-annotation-target{display:block}
 html.nb-ready[data-notebook-edition=everyday] .pp-motion-left-graphics .placed-sticker{pointer-events:auto}
 html.nb-ready[data-notebook-edition=everyday] .pp-motion-facing .pp-motion-note-canvas{flex:1 0 360px}
+
+/* Compact centered toolbar on landscape Everyday; retain 44px touch targets. */
+@media screen and (orientation:landscape){html.nb-ready[data-notebook-edition=everyday][data-nb-surface=page] main>.nb-toolbar:not([hidden]){width:max-content;max-width:100%;min-height:44px;margin:0 auto 8px;padding:0 4px;gap:2px;justify-content:center;flex-wrap:nowrap;border-radius:8px}html.nb-ready[data-notebook-edition=everyday] .nb-toolbar .nb-tabs{flex:0 1 auto;flex-wrap:nowrap;gap:0}html.nb-ready[data-notebook-edition=everyday] .nb-toolbar .nb-icon-button{width:44px;min-width:44px;height:44px;min-height:44px;padding:8px;flex:0 0 44px}html.nb-ready[data-notebook-edition=everyday] .nb-toolbar .nb-icon-button svg{width:18px;height:18px}}
+
+/* Match the legacy spread selector's specificity; prevent the old vertical dock on landscape. */
+@media screen and (orientation:landscape){
+html.nb-ready[data-notebook-edition=everyday][data-nb-surface=page] main:has(.pp-motion-spread)>.nb-toolbar:not([hidden]){position:relative;inset:auto;transform:none;display:flex;flex-direction:row;align-items:center;justify-content:center;width:max-content;max-width:100%;height:auto;min-height:44px;max-height:none;margin:0 auto 8px;padding:0 4px;gap:2px;border-radius:8px;box-shadow:none;overflow:visible}
+html.nb-ready[data-notebook-edition=everyday][data-nb-surface=page] main:has(.pp-motion-spread)>.nb-toolbar .nb-tabs{display:flex;flex-direction:row;flex-wrap:nowrap;flex:0 0 auto;gap:0}
+}
