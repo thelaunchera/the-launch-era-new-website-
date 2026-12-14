@@ -1,3 +1,6 @@
+## 2026-12-14 — Studio V3 independent workspace candidate
+- Existing Neon Auth relay supplies a verified JWT; separate POST /commerce/planner-engine/admin-session verifies Studio membership and issues an edition-bound token (no buyer cookie). Admin access via Studio > Digital Planners or protected editor with buyer=2027.1&studio=neon; commercial URL unchanged. Grant has exactly one owner (order or admin subject), separate admin token hashes, shared private editor and R2 grant-ID namespace. Existing claim recognizes authorized device tokens rather than treating them as purchase proofs. No fake orders. SQL and deployment verification required before certification.
+
 ## 2026-12-14 — V3 installation entry (candidate)
 - Existing historical manifests start at the pre-V3 routes; add distinct V3 manifests directly to protected editor pages, retaining historical access and existing session authorization. Public-icon-only cache; no private content or offline editing. New focused regression test; CI and device verification pending.
 

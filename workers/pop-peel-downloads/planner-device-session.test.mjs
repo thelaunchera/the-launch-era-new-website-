@@ -38,3 +38,17 @@ test('answers credentialed CORS preflight only for the production origins',async
  const preflight=new Request('https://downloads.thelaunchera.com/commerce/planner-engine/session',{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,content-type'}});
  const response=await handle(preflight,env,fixture(null).deps);assert.equal(response.status,204);assert.equal(response.headers.get('access-control-allow-origin'),origin);assert.equal(response.headers.get('access-control-allow-credentials'),'true');
 });
+
+test('Studio session uses verified Neon subject only; never purchase proof or buyer cookie',async()=>{
+ const subject='11111111-1111-4111-8111-111111111111',jwt='header.'+Buffer.from(JSON.stringify({sub:subject})).toString('base64url')+'.signature';
+ const envAdmin={...env,PP_STUDIO_PRICING_ENABLED:'true',PP_PLANNER_ADMIN_ENABLED:'true'};
+ const f=fixture(record);let verified=0;
+ const req=(auth=jwt,body={edition:'everyday',version},originHeader=origin,method='POST')=>new Request('https://downloads.thelaunchera.com/commerce/planner-engine/admin-session',{method,headers:{Origin:originHeader,'Content-Type':'application/json',Authorization:'Bearer '+auth,Cookie:'__Host-pp_planner_everyday='+proof},body:JSON.stringify(body)});
+ const response=await handle(req(),envAdmin,{...f.deps,authorize:async request=>{verified++;assert.equal(request.headers.get('Authorization'),'Bearer '+jwt);return true}});
+ const data=await response.json();assert.equal(response.status,200);assert.equal(verified,1);assert.equal(response.headers.get('set-cookie'),null);assert.match(response.headers.get('cache-control'),/no-store/);
+ assert.match(data.access_token,/^[A-Za-z0-9_-]{43}$/);assert.notEqual(data.access_token,proof);assert.equal(f.calls.length,1);assert.match(f.calls[0].sql,/pp_planner_admin_session_issue/);assert.equal(f.calls[0].args[0],subject);assert.equal(f.calls[0].args[1],'everyday');assert.match(f.calls[0].args[3],/^[a-f0-9]{64}$/);
+ for(const [request,current,status] of [[req(proof),envAdmin,403],[req(jwt),{...envAdmin,PP_PLANNER_ADMIN_ENABLED:'false'},503],[req(jwt,{edition:'money',version,order_id:subject}),envAdmin,400],[req(jwt,{edition:'everyday',version},'https://other.invalid'),envAdmin,404],[req(jwt,{edition:'everyday',version},origin,'DELETE'),envAdmin,405]]){
+  const denied=fixture(record);assert.equal((await handle(request,current,{...denied.deps,authorize:async()=>false})).status,status);assert.equal(denied.calls.length,0);
+ }
+ const blocked=fixture(null);assert.equal((await handle(req(),envAdmin,{...blocked.deps,authorize:async()=>true})).status,403);
+});

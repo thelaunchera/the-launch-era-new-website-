@@ -1,3 +1,6 @@
+## 2026-12-14 — Studio V3 independent workspace candidate
+- Existing Neon Auth relay supplies a verified JWT; separate POST /commerce/planner-engine/admin-session verifies Studio membership and issues an edition-bound token (no buyer cookie). Admin access via Studio > Digital Planners or protected editor with buyer=2027.1&studio=neon; commercial URL unchanged. Grant has exactly one owner (order or admin subject), separate admin token hashes, shared private editor and R2 grant-ID namespace. Existing claim recognizes authorized device tokens rather than treating them as purchase proofs. No fake orders. SQL and deployment verification required before certification.
+
 ## 2026-12-14 — Planner V3 PWA candidate
 - Four edition-specific V3 manifests start at the existing authorized engine routes with `?buyer=2027.1`, with edition-specific IDs, scopes and icons. Historical manifests and entry routes remain untouched. Shared worker only caches exact public PNG icon URLs, never navigation or private data. Offline planner editing is not enabled. Release requires browser/CI and physical iPhone/iPad verification.
 

@@ -25,3 +25,19 @@ export async function revokePlannerDeviceSession({edition,fetcher=fetch}={}){
  const response=await fetcher(endpoint,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({edition,version}),credentials:'include',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
  if(!response.ok&&response.status!==401)throw Error('Planner session unavailable');
 }
+
+export async function openPlannerAdminSession({edition,fetcher=fetch}={}){
+ if(!editions.has(edition))throw new TypeError('Invalid planner edition');
+ const fail=denied=>Object.assign(Error('Studio session unavailable'),{code:denied?'planner_session_denied':'planner_session_temporary'});
+ try{
+  const session=await fetcher('https://downloads.thelaunchera.com/studio/pricing-auth/get-session',{credentials:'include',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+  if(!session.ok)throw fail([401,403,404].includes(session.status));
+  const jwt=session.headers.get('set-auth-jwt'),details=await session.json();
+  if(!jwt||details?.user?.emailVerified!==true||!details.session)throw fail(true);
+  const response=await fetcher('https://downloads.thelaunchera.com/commerce/planner-engine/admin-session',{method:'POST',headers:{Authorization:'Bearer '+jwt,'Content-Type':'application/json'},body:JSON.stringify({edition,version}),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+  if(!response.ok)throw fail([401,403,404].includes(response.status));
+  const data=await response.json();
+  if(!exact(data,['edition','version','access_token','expires_at'])||data.edition!==edition||data.version!==version||!tokenPattern.test(data.access_token)||typeof data.expires_at!=='string')throw fail(false);
+  return Object.freeze({accessToken:data.access_token,expiresAt:data.expires_at});
+ }catch(error){throw error?.code==='planner_session_denied'?error:fail(false)}
+}

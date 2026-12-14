@@ -1,4 +1,5 @@
 import {createPopPeelNeonQuery} from './neon.mjs';
+import {authenticatedAdmin} from './studio-neon-admin-auth.mjs';
 
 const origins=new Set(['https://thelaunchera.com','https://www.thelaunchera.com']);
 const editions=new Set(['everyday','wellness','creative','money']);
@@ -36,24 +37,25 @@ async function boundedJSON(request){
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
 }
 
-export async function handlePlannerDeviceSession(request,env,{queryFactory=createPopPeelNeonQuery}={}){
+export async function handlePlannerDeviceSession(request,env,{queryFactory=createPopPeelNeonQuery,authorize=authenticatedAdmin}={}){
  const url=new URL(request.url);
- if(url.pathname!=='/commerce/planner-engine/session')return null;
+ const admin=url.pathname==='/commerce/planner-engine/admin-session';
+ if(!admin&&url.pathname!=='/commerce/planner-engine/session')return null;
  const headers=new Headers({'Cache-Control':'private, no-store','Vary':'Origin','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
  const json=(body,status=200)=>Response.json(body,{status,headers});
  const origin=request.headers.get('Origin');
  if(!origins.has(origin)||url.search)return json({error:'not_found'},404);
  headers.set('Access-Control-Allow-Origin',origin);
  headers.set('Access-Control-Allow-Credentials','true');
- headers.set('Access-Control-Allow-Methods','POST, DELETE, OPTIONS');
+ headers.set('Access-Control-Allow-Methods',admin?'POST, OPTIONS':'POST, DELETE, OPTIONS');
  headers.set('Access-Control-Allow-Headers','Authorization, Content-Type');
  if(request.method==='OPTIONS'){
   const method=request.headers.get('Access-Control-Request-Method');
   const requested=(request.headers.get('Access-Control-Request-Headers')||'').split(',').map(value=>value.trim().toLowerCase());
-  if(!['POST','DELETE'].includes(method)||!requested.every(value=>['','authorization','content-type'].includes(value)))return json({error:'not_found'},404);
+  if(!(admin?['POST']:['POST','DELETE']).includes(method)||!requested.every(value=>['','authorization','content-type'].includes(value)))return json({error:'not_found'},404);
   return new Response(null,{status:204,headers});
  }
- if(!['POST','DELETE'].includes(request.method))return json({error:'method_not_allowed'},405);
+ if(!(admin?['POST']:['POST','DELETE']).includes(request.method))return json({error:'method_not_allowed'},405);
  if(env.PP_NEON_TARGET!=='production'||env.PP_PLANNER_ENGINE_ENABLED!=='true'||env.PP_PLANNER_ENGINE_CLAIM_ENABLED!=='true'||env.PP_PLANNER_DEVICE_SESSION_ENABLED!=='true'||typeof env.DOWNLOAD_SIGNING_SECRET!=='string'||env.DOWNLOAD_SIGNING_SECRET.length<32)return json({error:'unavailable'},503);
  if(!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(request.headers.get('Content-Type')||''))return json({error:'invalid_payload'},400);
  let body;
@@ -61,6 +63,18 @@ export async function handlePlannerDeviceSession(request,env,{queryFactory=creat
  if(!exact(body,['edition','version'])||!editions.has(body.edition)||body.version!==version)return json({error:'invalid_payload'},400);
  const purchase=request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1]||'';
  try{
+  if(admin){
+   if(env.PP_STUDIO_PRICING_ENABLED!=='true'||env.PP_PLANNER_ADMIN_ENABLED!=='true')return json({error:'unavailable'},503);
+   if(!await authorize(request,undefined,env,queryFactory))return json({error:'forbidden'},403);
+   const part=request.headers.get('Authorization')?.match(/^Bearer [-_A-Za-z0-9]+\.([-_A-Za-z0-9]+)\.[-_A-Za-z0-9]+$/)?.[1];
+   let subject;try{subject=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(part.length/4)*4,'=')),c=>c.charCodeAt(0)))).sub}catch{return json({error:'forbidden'},403)}
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(subject||''))return json({error:'forbidden'},403);
+   const access=base64url(crypto.getRandomValues(new Uint8Array(32)));
+   const result=await queryFactory(env)('select public.pp_planner_admin_session_issue($1::uuid,$2::text,$3::text,$4::text) as result',[subject,body.edition,version,await sha256(access)]);
+   const raw=result.rows?.[0]?.result,record=typeof raw==='string'?JSON.parse(raw):raw;
+   if(!exact(record,['edition','version','expires_at'])||record.edition!==body.edition||record.version!==version||typeof record.expires_at!=='string')return json({error:'forbidden'},403);
+   return json({edition:body.edition,version,access_token:access,expires_at:record.expires_at});
+  }
   const query=queryFactory(env);
   if(request.method==='DELETE'){
    const device=cookieValue(request,body.edition);

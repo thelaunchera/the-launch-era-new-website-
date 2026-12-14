@@ -15,12 +15,27 @@ try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]])
  try{for(const [edition,count] of Object.entries({everyday:30,wellness:35,creative:30,money:32})){
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
-   let payload=null,revision=0,allow=false,deviceSession=false,temporary=false,exchangeTemporary=false,exchangeAttempts=0,personalUploaded=false;const personalId='personal-33333333-3333-4333-8333-333333333333';const media=new Map(),asset='22222222-2222-4222-8222-222222222222';
+   let payload=null,revision=0,allow=false,deviceSession=false,temporary=false,exchangeTemporary=false,exchangeAttempts=0,personalUploaded=false;let adminAllowed=false,adminCalls=0,adminPayload=null,adminRevision=0;const adminToken='Z'.repeat(43),adminInstance='44444444-4444-4444-8444-444444444444';const personalId='personal-33333333-3333-4333-8333-333333333333';const media=new Map(),asset='22222222-2222-4222-8222-222222222222';
+   await page.route('https://downloads.thelaunchera.com/studio/pricing-auth/get-session',async route=>route.fulfill({status:200,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Expose-Headers':'set-auth-jwt','set-auth-jwt':'fixture.admin.jwt'},contentType:'application/json',body:JSON.stringify(adminAllowed?{user:{emailVerified:true},session:{}}:{user:null,session:null})}));
    await page.route('https://downloads.thelaunchera.com/commerce/planner-engine/**',async route=>{
     const req=route.request(),headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'POST, DELETE, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type'};
     if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
     assert.ok(!req.url().includes(proof));const b=req.postDataJSON();assert.equal(b.edition,edition);
     const json=(data,status=200)=>route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(data)});
+    if(req.url().endsWith('/admin-session')){
+     assert.equal(req.headers().authorization,'Bearer fixture.admin.jwt');adminCalls++;if(!adminAllowed)return json({},403);
+     return json({edition,version:'2027.1',access_token:adminToken,expires_at:'2027-01-01T00:00:00Z'});
+    }
+    if(req.headers().authorization==='Bearer '+adminToken){
+     assert.equal(adminAllowed,true);
+     if(req.url().endsWith('/read'))return json({edition,version:'2027.1',instance_id:adminInstance,revision:adminRevision,payload:adminPayload});
+     if(req.url().endsWith('/save')){assert.equal(b.instance_id,adminInstance);assert.equal(b.expected_revision,adminRevision);adminPayload=b.payload;return json({status:'saved',revision:++adminRevision})}
+     if(req.url().endsWith('/media-read'))return json({page:b.page,revision:0,strokes:[],photo:null});
+     if(req.url().endsWith('/personal-stickers'))return json({items:[]});
+     if(req.url().endsWith('/included-stickers'))return json({items:Array.from({length:count},(_,i)=>({id:'planner-2027-'+edition+'-'+String(i+1).padStart(2,'0'),title:'Included fixture '+(i+1)}))});
+     if(req.url().endsWith('/included-sticker-image'))return route.fulfill({status:200,headers,contentType:'image/png',body:png});
+     return json({},404);
+    }
     if(req.url().endsWith('/session')){
      const purchase=req.headers().authorization;
      if(purchase){assert.equal(purchase,'Bearer '+proof);exchangeAttempts++;if(exchangeTemporary)return json({},503);if(!allow)return json({},404);deviceSession=true;return route.fulfill({status:200,headers:{...headers,'Set-Cookie':'__Host-pp_planner_'+edition+'='+('D'.repeat(43))+'; Path=/; Max-Age=15552000; Secure; HttpOnly; SameSite=Strict'},contentType:'application/json',body:JSON.stringify({edition,version:'2027.1',access_token:access,expires_at:'2027-06-12T00:00:00Z'})})}
@@ -75,7 +90,17 @@ try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]])
    await page.locator('#nbView-draw').click();await page.locator('#inkBoard image').waitFor();assert.equal(await page.locator('#inkBoard path').count(),1);await page.locator('#nbView-draw').click();
    temporary=true;await page.reload();await page.getByRole('button',{name:'Try again / Reintentar',exact:true}).waitFor();assert.equal(await page.locator('#ppPrivateGate form').isVisible(),false);assert.equal(await page.evaluate(()=>history.state?.ppPlanner2027??null),null);temporary=false;await page.getByRole('button',{name:'Try again / Reintentar',exact:true}).click();await page.locator('#nbCover').waitFor();await page.waitForFunction(n=>document.querySelectorAll('#stickerChoices img').length===n,count);
    allow=false;deviceSession=false;await page.reload();await page.getByRole('button',{name:'Use private access link / Usar enlace privado',exact:true}).waitFor();assert.equal(await page.locator('#ppPrivateGate form').isVisible(),false);assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.locator('#stickerChoices img').count(),0);assert.deepEqual(errors,[]);
-   console.log(browserName+' '+edition+' actual private notebook fixture PASS');
+   // Same browser previously opened a buyer's notebook: the admin route must not reuse that token or state.
+   await page.goto(url+'&studio=neon');await page.getByRole('button',{name:'Try again / Reintentar',exact:true}).waitFor();
+   assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.locator('#ppPrivateGate form').isVisible(),false);assert.equal(adminCalls,0);
+   adminAllowed=true;await page.getByRole('button',{name:'Try again / Reintentar',exact:true}).click();await page.locator('#nbCover').waitFor();
+   assert.equal(adminCalls,1);assert.notEqual(await page.locator('#nbCoverArt .nb-title').innerText(),'Private fixture cover');
+   await page.waitForFunction(n=>document.querySelectorAll('#stickerChoices img').length===n,count);
+   await page.locator('#nbEdit').click();await page.locator('#nbEditTab-text').click();await page.locator('#nb-title').fill('Independent Studio fixture');await page.locator('#nbEditDone').click();await page.waitForFunction(()=>document.getElementById('status')?.textContent==='Saved');
+   assert.ok(adminRevision>0);assert.ok(JSON.stringify(adminPayload).includes('Independent Studio fixture'));assert.equal(JSON.stringify(payload),saved);
+   await page.reload();await page.locator('#nbCover').waitFor();assert.equal(await page.locator('#nbCoverArt .nb-title').innerText(),'Independent Studio fixture');assert.equal(adminCalls,2);
+   assert.deepEqual(errors,[]);
+   console.log(browserName+' '+edition+' actual private notebook and Studio isolation fixture PASS');
   }finally{await page.close()}
  }}finally{await browser.close()}
 }}finally{await new Promise(r=>server.close(r))}

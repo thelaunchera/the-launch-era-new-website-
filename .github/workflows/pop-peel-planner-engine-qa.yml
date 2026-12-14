@@ -9,6 +9,7 @@ on:
       - 'docs/pop-peel/commerce-r2/20261211-planner-owned-stickers*.sql'
       - 'docs/pop-peel/commerce-r2/20261211-planner-engine-persistence*.sql'
       - 'docs/pop-peel/commerce-r2/20261214-planner-device-sessions.sql'
+      - 'docs/pop-peel/commerce-r2/20261214-planner-admin-isolation.sql'
       - 'docs/pop-peel/commerce-r2/20261211-planner-included-artwork*.sql'
       - '.github/workflows/pop-peel-planner-engine-qa.yml'
   push:
@@ -25,6 +26,7 @@ on:
       - 'docs/pop-peel/commerce-r2/20261211-planner-owned-stickers*.sql'
       - 'docs/pop-peel/commerce-r2/20261211-planner-engine-persistence*.sql'
       - 'docs/pop-peel/commerce-r2/20261214-planner-device-sessions.sql'
+      - 'docs/pop-peel/commerce-r2/20261214-planner-admin-isolation.sql'
       - 'docs/pop-peel/commerce-r2/20261211-planner-included-artwork*.sql'
       - '.github/workflows/pop-peel-planner-engine-qa.yml'
 permissions:
@@ -45,7 +47,7 @@ jobs:
       - run: node --test workers/pop-peel-downloads/planner-engine.test.mjs workers/pop-peel-downloads/planner-owned-stickers.test.mjs
       - run: node public/pop-and-peel/planners/engine/owned-sticker-client.test.mjs
       - run: node --test public/pop-and-peel/planners/engine/planner-autosave.test.mjs
-      - run: node --test public/pop-and-peel/planners/engine/planner-device-session.test.mjs
+      - run: node --test public/pop-and-peel/planners/engine/planner-device-session.test.mjs workers/pop-peel-downloads/planner-device-session.test.mjs
       - run: node --check public/pop-and-peel/planners/engine/planner-sw.js
       - run: node --check public/pop-and-peel/planners/engine/planner-pwa.mjs
       - run: node --test public/pop-and-peel/planners/engine/planner-pwa.test.mjs
