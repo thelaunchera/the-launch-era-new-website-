@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "public/pop-and-peel/**"
+      - "public/demos/sova/**"
+      - "public/assets/tle-*.css"
+      - "public/assets/tle-*.js"
       - "public/self-love-gym/**"
       - "public/eating/**"
       - "public/sitemap.xml"
@@ -28,6 +31,9 @@ on:
       - main
     paths:
       - "public/pop-and-peel/**"
+      - "public/demos/sova/**"
+      - "public/assets/tle-*.css"
+      - "public/assets/tle-*.js"
       - "public/self-love-gym/**"
       - "public/eating/**"
       - "public/sitemap.xml"
@@ -90,6 +96,12 @@ jobs:
           cp -a public/pop-and-peel .output/public/pop-and-peel
           cp -a public/pop-peel-studio .output/public/pop-peel-studio
           cp -a public/play .output/public/play
+          # Owner-authorized standalone portfolio demo; never copy other retired demos.
+          mkdir -p .output/public/demos .output/public/assets
+          cp -a public/demos/sova .output/public/demos/sova
+          for asset in tle-company-system-20261106.css tle-demo-single-signature-20261108.css tle-demo-tactile-20261108.css tle-demo-scroll-art-20261108.css tle-demo-footer-finale-20261108.css tle-expressive-brand-ux-20261110.css tle-demo-tactile-20261108.js tle-demo-scroll-art-20261108.js tle-demo-footer-finale-20261108.js tle-global-legal-footer-20261109.js tle-demo-discovery-20261110.js; do
+            cp "public/assets/$asset" ".output/public/assets/$asset"
+          done
           mkdir -p .output/public/shared .output/public/email-preferences .output/public/command-center/vendor
           if [ -d public/shared ]; then cp -a public/shared/. .output/public/shared/; fi
           rm -f .output/public/shared/slg-free-app-auth.js
@@ -118,7 +130,7 @@ jobs:
           node scripts/prepare-pop-peel-seo.mjs .output/public
           node scripts/build-pop-peel-collections.mjs .output/public
           node scripts/build-card-envelope-catalog.mjs .output/public
-          echo "Pop & Peel-only artifact assembled."
+          echo "Pop & Peel artifact and authorized SOVA portfolio demo assembled."
 
       - name: Verify Pop & Peel storefront, Studio and private game routes
         run: |
@@ -161,6 +173,9 @@ jobs:
           test -s .output/public/play/sticker-studio-challenge/index.html
           test -s .output/public/pop-and-peel/analytics.js
           test -s .output/public/sitemap.xml
+          test -s .output/public/demos/sova/index.html
+          diff -qr public/demos/sova .output/public/demos/sova
+          node scripts/qa-sova-pages-artifact.mjs .output/public
           ! find .output/public -iname '*cleaning*' | grep -q .
 
 
@@ -197,4 +212,4 @@ jobs:
         uses: actions/deploy-pages@v4
 
       - name: Confirm isolated publication
-        run: echo "GitHub Pages publishes Pop & Peel Studio only. Legacy projects remain archived on their separate branch."
+        run: echo "GitHub Pages publishes Pop & Peel Studio and authorized SOVA only. Other legacy demos remain archived."
