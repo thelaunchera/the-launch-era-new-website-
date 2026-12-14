@@ -4,7 +4,7 @@ import {createIncludedStickerClient} from './owned-sticker-client.mjs';
 import {createPersonalStickerClient} from './personal-sticker-client.mjs';
 import {mountStickerDrawer} from './everyday-review/sticker-drawer.mjs';
 
-export function mountIncludedStickerDrawer({edition,plannerToken,getState,getPage,apply,translate,fetcher=fetch,urlAPI=URL}){
+export function mountIncludedStickerDrawer({edition,plannerToken,getState,getPage,getPassivePage,apply,translate,fetcher=fetch,urlAPI=URL}){
  if(getState().edition!==edition||getState().version!=='2027.1')throw TypeError('Wrong planner context');
  const client=createIncludedStickerClient({edition,plannerToken,fetcher,urlAPI});
  const personal=createPersonalStickerClient({edition,plannerToken,fetcher,urlAPI});
@@ -16,7 +16,7 @@ export function mountIncludedStickerDrawer({edition,plannerToken,getState,getPag
  }
  const collection={get:id=>byId.get(id),items:()=>[...records,...personalRecords],status:()=>status,personalStatus:()=>personalStatus,async upload(file){if(closed||personalStatus!=='ready')throw Error('Unavailable');await personal.upload(file);await refreshPersonal();if(personalStatus!=='ready')throw Error('Refresh unavailable')}};
  const guardedApply=cmd=>!closed&&status==='ready'&&getState().edition===edition&&getState().version==='2027.1'&&cmd.page===getPage()&&(!cmd.element||byId.has(cmd.element.assetId))&&apply(cmd);
- const drawer=mountStickerDrawer({getState,getPage,apply:guardedApply,translate,collection});
+ const drawer=mountStickerDrawer({getState,getPage,getPassivePage,apply:guardedApply,translate,collection});
  drawer.render();
  const ready=(async()=>{
   try{

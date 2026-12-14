@@ -72,9 +72,22 @@ try{
    assert.equal(await page.locator('.pp-motion-compact').getAttribute('data-motion-side'),selectedSide,'Rotation must preserve the selected sheet');
    assert.equal(await page.locator('.pp-motion-facing').isVisible(),selectedSide==='left');
    assert.equal(await page.locator('.paper').isVisible(),selectedSide==='right');
-   assert.match(await page.locator('.pp-motion-orientation-text').innerText(),/Turn your tablet sideways/);
+   assert.match(await page.locator('.pp-motion-orientation-text').innerText(),/Rotate your tablet for the full planner experience/);
    assert.equal(await page.locator('.pp-motion-compact .pp-motion-binding').isVisible(),true);
    assert.equal(await page.locator('.pp-motion-compact .pp-motion-ring:visible').count(),10);
+   const compactPalette=await page.locator('.pp-motion-compact').evaluate(n=>({cover:getComputedStyle(n).backgroundColor,tab:getComputedStyle(n.querySelector('.nb-month-rail button:not([aria-current=date])')).backgroundColor}));
+   assert.equal(compactPalette.cover,'rgb(220, 224, 204)','Sage cover must remain sage in portrait');
+   assert.equal(compactPalette.tab,'rgb(220, 224, 204)','Matching tabs must stay sage in portrait');
+   await page.locator('.pp-motion-customize summary').click();
+   await page.getByRole('button',{name:'Ribbon',exact:true}).click();
+   await page.getByRole('button',{name:'Double ribbon',exact:true}).click();
+   const ribbon=await page.locator('.pp-motion-binding').evaluate(n=>{const p=getComputedStyle(n,'::after');return {height:parseFloat(p.height),bottom:parseFloat(p.bottom),image:p.backgroundImage}});
+   assert.ok(ribbon.height>=190&&ribbon.bottom<0&&ribbon.image.includes('bookmark-sage-ivory'),'Double ribbon must extend below the physical sheet');
+   await page.getByRole('button',{name:'Burgundy',exact:true}).click();
+   const bookmark=await page.locator('.pp-motion-binding').evaluate(n=>{const p=getComputedStyle(n,'::after');return {height:parseFloat(p.height),top:parseFloat(p.top),image:p.backgroundImage}});
+   assert.ok(bookmark.height>=145&&bookmark.top>=0&&bookmark.top<30&&bookmark.image.includes('bookmark-burgundy'),'Decorative bookmark must attach to the upper edge');
+   await page.locator('.pp-motion-customize summary').click();
+
    assert.equal(await page.locator('.pp-motion-compact .pp-motion-tool-dock').isVisible(),true);
    await page.locator('.pp-motion-customize summary').click();
    await page.getByRole('button',{name:'Texture',exact:true}).click();
@@ -106,7 +119,7 @@ try{
    assert.ok(portraitPaper.height<720,'Portrait calendar must not stretch into an excessively long sheet');
    assert.ok(Math.abs((portraitRail.y+portraitRail.height)-(portraitPaper.y+portraitPaper.height))<8,'Portrait month tabs must reach the page bottom');
    await page.locator('#nbBack').click();await page.setViewportSize({width:1024,height:768});
-   const cover=await page.locator('#nbCoverArt').boundingBox();assert.ok(cover.width>=450,'Landscape cover must use the available tablet space');
+   const cover=await page.locator('#nbCoverArt').boundingBox();assert.ok(Math.abs(cover.width-right.width)<35,'Landscape cover must match one physical sheet in width');assert.ok(Math.abs(cover.height-right.height)<35,'Landscape cover must match one physical sheet in height');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    assert.deepEqual(errors,[]);await context.close();console.log(name+' motion-book tablet PASS');
   }finally{await browser.close()}

@@ -85,10 +85,10 @@ async function initialize(edition){
   }
   function mountGraphics({host,getPage,getCalendar,getDate,translate,apply}){
    if(host)mountGraphicsControls(host);
-   const page=()=>{
+   const page=(side)=>{
     const root=document.documentElement;let id=getPage();
     if(root.dataset.nbSurface==='cover')id='notes:review-cover';
-    else if(['everyday','wellness','creative','money'].includes(edition)&&root.dataset.nbView==='page'&&document.getElementById('inkBoard')?.parentElement?.classList.contains('pp-motion-left-graphics'))id=E.pageId('notes','motion-left-'+document.getElementById('date').value);
+    else if(['everyday','wellness','creative','money'].includes(edition)&&root.dataset.nbView==='page'&&(side==='left'||(side===undefined&&document.getElementById('inkBoard')?.parentElement?.classList.contains('pp-motion-left-graphics'))))id=E.pageId('notes','motion-left-'+document.getElementById('date').value);
     else if(edition==='everyday'&&root.dataset.nbView==='extras')id=document.getElementById('interiorBody')?.dataset.graphicsPage||id;
     else if(edition==='everyday'&&/^(year|month|week):/.test(id)&&document.querySelector('.paper')?.dataset.nbSheet==='writing')id=E.pageId('notes','review-writing-'+id.replace(':','-'));
     else if(edition!=='everyday'&&getCalendar&&getDate&&getCalendar()!=='month'){
@@ -98,7 +98,7 @@ async function initialize(edition){
     }
     if(!E.validPage(id))throw Error('Invalid planner page');return id;
    };
-   drawer=mountIncludedStickerDrawer({edition,plannerToken:proof,getState:session.getState,getPage:page,apply:cmd=>cmd.page===page()&&apply(cmd),translate});
+   drawer=mountIncludedStickerDrawer({edition,plannerToken:proof,getState:session.getState,getPage:page,getPassivePage:()=>{const root=document.documentElement;if(root.dataset.nbSurface!=='page'||root.dataset.nbView!=='page')return null;const activeLeft=document.getElementById('inkBoard')?.parentElement?.classList.contains('pp-motion-left-graphics');return page(activeLeft?'right':'left')},apply:cmd=>cmd.page===page()&&apply(cmd),translate});
    drawing=mountDrawing({getPage:page,translate,edition,storage:media});
    const render=()=>{drawer.render();drawing.render()};document.addEventListener('pp:review-graphics-context',render);
    return {render,reset:()=>{}};
