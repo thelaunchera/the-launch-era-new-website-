@@ -8,7 +8,8 @@ const mime={html:'text/html',mjs:'text/javascript',css:'text/css',webp:'image/we
 const allowed=/^\/(?:[a-z][a-z0-9-]*\.(?:mjs|css)|(?:everyday|wellness|creative|money)-review\/[a-z][a-z0-9-]*\.(?:html|mjs|css)|cover-previews\/[a-z0-9-]+\.webp|notebook-art\/[a-z0-9-]+\.(?:png|svg))$/;
 const server=createServer(async(req,res)=>{try{const p=new URL(req.url,'http://localhost').pathname;if(!allowed.test(p)||p.endsWith('.test.mjs')){res.writeHead(404);res.end();return}const bytes=await readFile(new URL('.'+p,import.meta.url));res.writeHead(200,{'Content-Type':mime[p.split('.').pop()]});res.end(bytes)}catch{res.writeHead(404);res.end()}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
-const proof='Q'.repeat(43),access='A'.repeat(43),instance='11111111-1111-4111-8111-111111111111',png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jh1sAAAAASUVORK5CYII=','base64');
+// PNG fixture uses valid chunk CRCs for strict WebKit decoding.
+const proof='Q'.repeat(43),access='A'.repeat(43),instance='11111111-1111-4111-8111-111111111111',png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=','base64');
 try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]]){
  if(browserName==='webkit'&&process.env.PP_BROWSER_ONLY==='chromium')continue;
  const browser=await engine.launch({headless:true,...(browserName==='chromium'&&process.env.PP_CHROMIUM_EXECUTABLE?{executablePath:process.env.PP_CHROMIUM_EXECUTABLE}:{})});
