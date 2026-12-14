@@ -63,7 +63,8 @@ jobs:
           const legacy=read('public/intake/website-ai-crm/index.html');
           assert.ok(legacy.includes('website-ai-crm')||legacy.includes('AI Assistant'));
           for(const p of ['public/website-for-your-business/index.html','public/es/website-for-your-business/index.html','public/command-center/index.html'])assert.ok(read(p).includes('tle-global-legal-footer-20261109.js'));
-          for(const p of ['public/demos/aftr/index.html','public/demos/sova/index.html'])assert.ok(!existsSync(p),'Retired demo route must stay removed: '+p);
+          assert.ok(!existsSync('public/demos/aftr/index.html'),'Retired AFTR demo must stay removed');
+          if(existsSync('public/demos/sova/index.html'))assert.ok(read('public/demos/sova/index.html').includes('data-tle-one-motion="sova"'),'Only original SOVA portfolio demo is authorized');
           assert.ok(read('public/terms.html').includes('<h1>Terms of Use</h1>'),'English legal terms page must retain its own heading');
           assert.ok(read('public/es/terms.html').includes('<h1>Términos de Uso</h1>'),'Spanish legal terms page must retain its own heading');
           console.log('PASS: current/legacy offers and legal footer routes');
