@@ -15,7 +15,7 @@ try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]])
  try{for(const [edition,count] of Object.entries({everyday:30,wellness:35,creative:30,money:32})){
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
-   let payload=null,revision=0,allow=false,deviceSession=false,temporary=false,personalUploaded=false;const personalId='personal-33333333-3333-4333-8333-333333333333';const media=new Map(),asset='22222222-2222-4222-8222-222222222222';
+   let payload=null,revision=0,allow=false,deviceSession=false,temporary=false,exchangeTemporary=false,exchangeAttempts=0,personalUploaded=false;const personalId='personal-33333333-3333-4333-8333-333333333333';const media=new Map(),asset='22222222-2222-4222-8222-222222222222';
    await page.route('https://downloads.thelaunchera.com/commerce/planner-engine/**',async route=>{
     const req=route.request(),headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'POST, DELETE, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type'};
     if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
@@ -23,7 +23,7 @@ try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]])
     const json=(data,status=200)=>route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(data)});
     if(req.url().endsWith('/session')){
      const purchase=req.headers().authorization;
-     if(purchase){assert.equal(purchase,'Bearer '+proof);if(!allow)return json({},404);deviceSession=true;return route.fulfill({status:200,headers:{...headers,'Set-Cookie':'__Host-pp_planner_'+edition+'='+('D'.repeat(43))+'; Path=/; Max-Age=15552000; Secure; HttpOnly; SameSite=Strict'},contentType:'application/json',body:JSON.stringify({edition,version:'2027.1',access_token:access,expires_at:'2027-06-12T00:00:00Z'})})}
+     if(purchase){assert.equal(purchase,'Bearer '+proof);exchangeAttempts++;if(exchangeTemporary)return json({},503);if(!allow)return json({},404);deviceSession=true;return route.fulfill({status:200,headers:{...headers,'Set-Cookie':'__Host-pp_planner_'+edition+'='+('D'.repeat(43))+'; Path=/; Max-Age=15552000; Secure; HttpOnly; SameSite=Strict'},contentType:'application/json',body:JSON.stringify({edition,version:'2027.1',access_token:access,expires_at:'2027-06-12T00:00:00Z'})})}
      if(!deviceSession)return route.fulfill({status:401,headers:{...headers,'Set-Cookie':'__Host-pp_planner_'+edition+'=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict'},contentType:'application/json',body:'{}'});
      return json({edition,version:'2027.1',access_token:access,expires_at:'2027-06-12T00:00:00Z'});
     }
@@ -45,9 +45,9 @@ try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]])
    });
    const url=origin+'/'+edition+'-review/index.html?buyer=2027.1';
    await page.goto(url+'#purchase='+proof);await page.getByRole('button',{name:'Use private access link / Usar enlace privado',exact:true}).waitFor();assert.equal(await page.locator('#ppPrivateGate form').isVisible(),false);assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.locator('#stickerChoices img').count(),0);assert.ok(!page.url().includes(proof));assert.equal(await page.evaluate(()=>history.state?.ppPlanner2027??null),null);
-   allow=true;
+   allow=true;exchangeTemporary=true;
    // Use the same recovery form a buyer can use on a reopened device.
-   await page.getByRole('button',{name:'Use private access link / Usar enlace privado',exact:true}).click();await page.locator('#ppPrivateGate input').fill(proof);await page.locator('#ppPrivateGate button[type=submit]').click();await page.locator('#nbCover').waitFor();assert.ok(!page.url().includes(proof));await page.waitForFunction(n=>document.querySelectorAll('#stickerChoices img').length===n,count);
+   await page.getByRole('button',{name:'Use private access link / Usar enlace privado',exact:true}).click();await page.locator('#ppPrivateGate input').fill(proof);await page.locator('#ppPrivateGate button[type=submit]').click();await page.getByRole('button',{name:'Try again / Reintentar',exact:true}).waitFor();assert.equal(exchangeAttempts,2);assert.ok(!page.url().includes(proof));assert.equal(await page.evaluate(()=>history.state?.ppPlanner2027??null),null);assert.equal(await page.evaluate(()=>JSON.stringify(localStorage).includes('Q'.repeat(43))||JSON.stringify(sessionStorage).includes('Q'.repeat(43))),false);exchangeTemporary=false;await page.getByRole('button',{name:'Try again / Reintentar',exact:true}).click();await page.locator('#nbCover').waitFor();assert.equal(exchangeAttempts,3);assert.ok(!page.url().includes(proof));await page.waitForFunction(n=>document.querySelectorAll('#stickerChoices img').length===n,count);
    assert.equal(await page.evaluate(()=>document.cookie.includes('pp_planner')),false);assert.equal(await page.evaluate(()=>history.state?.ppPlanner2027??null),null);
    await page.locator('#nbEdit').click();assert.equal(await page.locator('#nbDesigns button').count(),18);await page.locator('#nbDesigns button').nth(17).click();await page.locator('#nbCoverArt img.nb-cover-image').evaluate(async img=>{await img.decode();if(!img.naturalWidth)throw Error('Editorial cover did not decode')});await page.locator('#nbEditTab-text').click();await page.locator('#nb-title').fill('Private fixture cover');await page.locator('#nbEditDone').click();
    await page.locator('#nbCoverStickers').click();await page.getByRole('button',{name:'Add Included fixture 1',exact:true}).click();await page.locator('#nbCloseStickers').click();await page.locator('#nbCoverArt #stickerBoard .placed-sticker').waitFor({state:'visible'});assert.equal(await page.locator('#nbCoverArt #stickerBoard .placed-sticker').count(),1);
