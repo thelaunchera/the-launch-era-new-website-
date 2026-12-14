@@ -1,8 +1,9 @@
 import {createPopPeelNeonQuery} from './neon.mjs';
+import {bonusAssets} from './planner-bonus-manifest.mjs';
 const origins=new Set(['https://thelaunchera.com','https://www.thelaunchera.com']);
 const editions=new Set(['everyday','wellness','creative','money']);
 const includedCounts={everyday:30,wellness:35,creative:30,money:32};
-const includedId=(edition,id)=>typeof id==='string'&&/^planner-2027-(everyday|wellness|creative|money)-[0-9]{2}$/.test(id)&&id.startsWith('planner-2027-'+edition+'-')&&Number(id.slice(-2))>=1&&Number(id.slice(-2))<=includedCounts[edition];
+const includedId=(edition,id)=>typeof id==='string'&&/^planner-2027-(everyday|wellness|creative|money)-[0-9]{2}$/.test(id)&&id.startsWith('planner-2027-'+edition+'-')&&Number(id.slice(-2))>=1&&Number(id.slice(-2))<=includedCounts[edition]+50;
 const tokenPattern=/^[A-Za-z0-9_-]{43}$/,idPattern=/^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/;
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const exact=(v,keys)=>object(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -52,7 +53,7 @@ export async function handlePlannerOwnedStickers(req,env,{queryFactory=createPop
   const raw=result.rows[0].result,record=typeof raw==='string'?JSON.parse(raw):raw;
   if(record===null)return fail('not_found',404);
   if(mode==='included-list'){
-   if(!exact(record,['items'])||!Array.isArray(record.items)||record.items.length!==includedCounts[body.edition]||!record.items.every((i,n)=>exact(i,['id','title'])&&i.id==='planner-2027-'+body.edition+'-'+String(n+1).padStart(2,'0')&&typeof i.title==='string'&&i.title.length>=1&&i.title.length<=180))return fail('unavailable',503);
+   if(!exact(record,['items'])||!Array.isArray(record.items)||![includedCounts[body.edition],includedCounts[body.edition]+50].includes(record.items.length)||!record.items.every((i,n)=>exact(i,['id','title'])&&i.id==='planner-2027-'+body.edition+'-'+String(n+1).padStart(2,'0')&&typeof i.title==='string'&&i.title.length>=1&&i.title.length<=180))return fail('unavailable',503);
    return json(record);
   }
   if(mode==='list'){
@@ -60,8 +61,8 @@ export async function handlePlannerOwnedStickers(req,env,{queryFactory=createPop
    return json(record);
   }
   if(!exact(record,['key','bytes','sha256','mime'])||typeof record.key!=='string'||!keyPattern.test(record.key)||record.key.includes('..')||record.mime!=='image/png'||!(/^[a-f0-9]{64}$/).test(record.sha256||''))return fail('unavailable',503);
-  if(included&&record.key!=='originals/catalog/'+body.asset_id+'.png')return fail('unavailable',503);
-  const size=Number(record.bytes);if(!Number.isSafeInteger(size)||size<(included?33:8)||size>(included?1048576:26214400))return fail('unavailable',503);
+  if(included){const bonus=bonusAssets[body.asset_id];if(bonus?(record.key!==bonus.key||Number(record.bytes)!==bonus.bytes||record.sha256!==bonus.sha256):record.key!=='originals/catalog/'+body.asset_id+'.png')return fail('unavailable',503);}
+  const size=Number(record.bytes);if(!Number.isSafeInteger(size)||size<(included?33:8)||size>(included?4194304:26214400))return fail('unavailable',503);
   const head=await env.ASSETS.head(record.key);
   if(!head?.etag||head.size!==size||head.httpMetadata?.contentType!=='image/png')return fail('unavailable',503);
   const file=await env.ASSETS.get(record.key,{onlyIf:{etagMatches:head.etag}});

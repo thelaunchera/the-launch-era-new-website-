@@ -18,7 +18,7 @@ const includedCalls=[],includedRevoked=[];
 const included=createIncludedStickerClient({edition:'wellness',plannerToken:token,fetcher:async(url,opts)=>{includedCalls.push({url,opts});return url.endsWith('included-stickers')?Response.json({items:all}):new Response(new Uint8Array(40),{headers:{'Content-Type':'image/png'}})},urlAPI:{createObjectURL:()=> 'blob:included',revokeObjectURL:x=>includedRevoked.push(x)}});
 assert.deepEqual(await included.list(),{items:all,next:null});
 assert.deepEqual(JSON.parse(includedCalls[0].opts.body),{edition:'wellness',version:'2027.1'});
-await assert.rejects(()=>included.image('planner-2027-money-01'));await assert.rejects(()=>included.image('planner-2027-wellness-36'));assert.equal(includedCalls.length,1);
+await assert.rejects(()=>included.image('planner-2027-money-01'));await assert.rejects(()=>included.image('planner-2027-wellness-86'));assert.equal(includedCalls.length,1);
 assert.equal(await included.image(all[0].id),'blob:included');
 assert.ok(includedCalls.every(x=>!x.url.includes(token)&&x.opts.cache==='no-store'));
 included.close();assert.deepEqual(includedRevoked,['blob:included']);
@@ -33,3 +33,7 @@ for(const bad of [undefined,null,42,'','Q'.repeat(42),'Q'.repeat(44),'!'.repeat(
  assert.throws(()=>createIncludedStickerClient({edition:'everyday',plannerToken:bad,fetcher:deniedFetch}),{name:'TypeError',message:'Missing purchase authorization'});
 }
 assert.equal(deniedCalls,0);
+
+const expanded=Array.from({length:85},(_,i)=>({id:'planner-2027-wellness-'+String(i+1).padStart(2,'0'),title:'Sticker '+i}));
+const bonus=createIncludedStickerClient({edition:'wellness',plannerToken:token,fetcher:async(url)=>url.endsWith('included-stickers')?Response.json({items:expanded}):new Response(new Uint8Array(2650419),{headers:{'Content-Type':'image/png'}}),urlAPI:{createObjectURL:()=> 'blob:bonus',revokeObjectURL:()=>{}}});
+assert.equal((await bonus.list()).items.length,85);assert.equal(await bonus.image(expanded.at(-1).id),'blob:bonus');bonus.close();
