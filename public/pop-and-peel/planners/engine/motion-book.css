@@ -441,3 +441,72 @@ html.nb-ready .pp-cover-latch[hidden]{display:none!important}
 html.nb-ready #nbCoverArt>.pp-cover-latch{right:0;top:50%;width:clamp(76px,12vw,124px);height:clamp(64px,9vw,90px);transform:translateY(-50%);background-position:right center}
 html.nb-ready[data-theme=dark][data-nb-surface=page] main:has(.pp-motion-spread)>.nb-toolbar:not([hidden]){background:#30292c;border-color:#78646b;color:#fff1e8}
 html.nb-ready[data-theme=dark][data-nb-surface=page] main:has(.pp-motion-spread)>.nb-toolbar button{color:#fff1e8}
+
+/* Phone layout: controls occupy their own grid rows, never the paper or month rail.
+   Keep full-size touch targets; scroll the sheet only when content exceeds it. */
+@media screen {
+ html.nb-ready :is(.pp-motion-spread,.pp-motion-compact)>.pp-motion-tool-dock:not([hidden]){
+  grid-column:1/-1;grid-row:2;position:static;inset:auto;transform:none;width:100%;max-width:100%;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:5px;margin:14px 0 0;
+  border:1px solid var(--line);border-radius:12px;background:var(--paper);box-shadow:none;z-index:20;
+ }
+ html.nb-ready :is(.pp-motion-spread,.pp-motion-compact)>.pp-motion-tool-dock .pp-motion-controls{
+  position:static;inset:auto;display:flex;flex:1 1 160px;min-width:0;gap:4px;margin:0;pointer-events:auto;
+ }
+ html.nb-ready :is(.pp-motion-spread,.pp-motion-compact)>.pp-motion-tool-dock button{
+  flex:1 1 0;min-width:0;min-height:44px;padding:5px 4px;white-space:normal;font-size:11px;
+  background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;
+ }
+ html.nb-ready :is(.pp-motion-spread,.pp-motion-compact)>.pp-motion-customize:not([hidden]){
+  grid-column:1/-1;grid-row:3;position:static;inset:auto;transform:none;width:100%;max-width:100%;
+  margin:0;padding:4px 6px;border:0;border-radius:10px;background:var(--paper);color:var(--ink);box-shadow:none;
+ }
+ html.nb-ready :is(.pp-motion-spread,.pp-motion-compact)>.pp-motion-customize summary{
+  display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin:0;padding:6px;
+  font-size:12px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:none;
+ }
+ html.nb-ready :is(.pp-motion-spread,.pp-motion-compact)>.pp-motion-customize[open]{max-height:none;overflow:visible}
+ html.nb-ready :is(.pp-motion-spread,.pp-motion-compact)>.pp-motion-customize[open] summary{margin-bottom:6px}
+ html.nb-ready :is(.pp-motion-spread,.pp-motion-compact)>.nb-month-rail{
+  grid-template-columns:minmax(0,1fr);grid-auto-flow:row;grid-template-rows:repeat(12,minmax(0,1fr));align-self:stretch;min-width:0;
+ }
+ html.nb-ready :is(.pp-motion-spread,.pp-motion-compact)>.nb-month-rail button{
+  display:grid;place-items:center;min-width:0;min-height:0;max-width:100%;width:100%;padding:0 1px;
+  white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:clamp(9px,1.25vw,12px);line-height:1.1;letter-spacing:0;
+ }
+}
+@media screen and (orientation:portrait),screen and (max-width:649px){
+ html.nb-ready[data-nb-surface=page] .pp-motion-compact{
+  height:auto;min-height:0;max-height:none;grid-template-rows:minmax(440px,66dvh) auto auto;
+  margin-bottom:16px;grid-template-columns:var(--pp-spine-width) minmax(0,1fr) 40px;margin-right:0;
+ }
+ html.nb-ready .pp-motion-compact>.paper,html.nb-ready .pp-motion-compact>article,html.nb-ready .pp-motion-compact>.pp-motion-facing:not([hidden]){
+  height:100%;min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden;padding-right:10px;
+ }
+ html.nb-ready .pp-motion-compact>.nb-month-rail{height:100%;margin:0;padding:0}
+ html.nb-ready .pp-motion-compact>.nb-month-rail button{border:1px solid var(--pp-cover-edge,#bd91a0);border-radius:0 7px 7px 0;font-weight:650;text-transform:uppercase}
+ html.nb-ready .pp-motion-compact>.nb-month-rail button[aria-current=date]{background:var(--pp-cover-tone,#a66d82);color:white}
+ html.nb-ready .pp-motion-compact::after{display:none}
+}
+@media screen and (max-width:480px) and (orientation:portrait){
+ html.nb-ready[data-nb-surface=page] .pp-motion-compact{grid-template-rows:minmax(510px,72dvh) auto auto;padding:6px;grid-template-columns:18px minmax(0,1fr) 35px}
+ html.nb-ready .pp-motion-compact>.paper,html.nb-ready .pp-motion-compact>article{padding-left:23px;padding-right:7px}
+ html.nb-ready .pp-motion-compact .datebar{gap:0;flex-wrap:nowrap}
+ html.nb-ready .pp-motion-compact .datebar input{font-size:16px;padding-inline:0;min-width:0}
+ html.nb-ready .pp-motion-compact .datebar button{padding-inline:5px;min-width:32px}
+ html.nb-ready .pp-motion-compact #calendar:not(.year) button{min-height:36px;padding:4px 2px;font-size:12px}
+ html.nb-ready .pp-motion-compact #calendar:not(.year) span{font-size:9px;letter-spacing:0}
+}
+@media screen and (min-width:650px) and (orientation:landscape){
+ html.nb-ready .pp-motion-spread{height:auto;max-height:none;grid-template-rows:minmax(548px,calc(100dvh - 86px)) auto auto}
+ html.nb-ready .pp-motion-spread>.pp-motion-facing{padding-bottom:16px}
+ html.nb-ready .pp-motion-spread>.paper,html.nb-ready .pp-motion-spread>article{min-height:0;max-height:100%;overflow-y:auto}
+ html.nb-ready .pp-motion-spread>.pp-motion-facing::after{bottom:0;height:85px}
+}
+@media screen and (min-width:650px) and (max-height:500px) and (orientation:landscape){
+ html.nb-ready[data-nb-surface=page] main:has(.pp-motion-spread){padding-left:max(57px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+ html.nb-ready .pp-motion-spread{grid-template-rows:minmax(350px,calc(100dvh - 42px)) auto auto;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr) 36px}
+ html.nb-ready .pp-motion-spread>.pp-motion-facing,html.nb-ready .pp-motion-spread>.paper,html.nb-ready .pp-motion-spread>article{padding:10px 22px;overflow-y:auto}
+ html.nb-ready .pp-motion-spread .pp-motion-note-canvas{min-height:180px;flex:1 0 180px}
+ html.nb-ready[data-nb-surface=page] main:has(.pp-motion-spread)>.nb-toolbar:not([hidden]){top:0;transform:none;max-height:calc(100dvh - 12px);overflow-y:auto}
+}
