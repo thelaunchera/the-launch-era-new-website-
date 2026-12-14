@@ -103,6 +103,7 @@ let bookGhost=null,finishBookMotion=null;
 function animateBook(opened){
  if(state.opened===opened)return;
  finishBookMotion?.();
+ if(edition==='everyday'){showBook(opened);document.documentElement.dataset.nbMotion=opened?'open':'closed';return}
  const before=(opened?stage:paper).getBoundingClientRect();
  const closedBefore=stage.getBoundingClientRect();
  const latchVisible=!coverLatch.hidden;
