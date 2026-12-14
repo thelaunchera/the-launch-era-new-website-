@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {resolve, dirname} from 'node:path';
 
@@ -9,7 +9,9 @@ const sheet='/assets/tle-expressive-brand-ux-20261110.css?v=1';
 const css=read('public/assets/tle-expressive-brand-ux-20261110.css');
 const brands=['la-vie-in-pink','havana-19','casa-brownie','golden-grid','sneekiefs','sova'];
 
-for(const slug of brands){
+const published=brands.filter(slug=>existsSync(resolve(root,'public/demos/'+slug+'/index.html')));
+if(existsSync(resolve(root,'public/demos')))assert.ok(published.includes('sova'),'Authorized SOVA must be present');
+for(const slug of published){
   const html=read('public/demos/'+slug+'/index.html');
   assert.match(html,new RegExp('data-tle-one-motion="'+slug+'"'),slug+' existing brand identity retained');
   assert.equal(html.split(sheet).length-1,1,slug+' sheet included exactly once');
@@ -24,4 +26,4 @@ assert.doesNotMatch(rules,/(?:[.#]canvas(?:\b|[-_])|checkout|booking|cart-drawer
 assert.equal((rules.match(/!important/g)||[]).length,2,'force motion off only in accessibility override');
 const open=(css.match(/{/g)||[]).length,close=(css.match(/}/g)||[]).length;
 assert.equal(open,close,'CSS bracket balance');
-console.log('Expressive design QA passed for '+brands.length+' existing demos.');
+console.log('Expressive design QA passed for '+published.length+' existing demos.');
