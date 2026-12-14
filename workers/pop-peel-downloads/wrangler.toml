@@ -69,6 +69,7 @@ PP_PLANNER_INCLUDED_STICKERS_ENABLED = "true"
 PP_PLANNER_PERSONAL_STICKERS_ENABLED = "true"
 PP_PLANNER_ENGINE_CLAIM_ENABLED = "true"
 PP_PLANNER_MEDIA_ENABLED = "true"
+PP_PLANNER_DEVICE_SESSION_ENABLED = "true"
 
 
 # Preview bindings deliberately omit R2, production routes and cron.

@@ -1,6 +1,7 @@
 import {createPopPeelNeonQuery} from './neon.mjs';
 import {handlePlannerMedia} from './planner-engine-media.mjs';
 import {handlePlannerRelease} from './planner-engine-release.mjs';
+import {handlePlannerDeviceSession} from './planner-device-session.mjs';
 const origins=new Set(['https://thelaunchera.com','https://www.thelaunchera.com']);
 const editions=new Set(['everyday','wellness','creative','money']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,6 +20,7 @@ async function boundedJSON(request){
 }
 // Existing registered routes. All access is gated; automatic claim has a separate opt-in.
 export async function handlePlannerEngine(request,env,{queryFactory=createPopPeelNeonQuery}={}){
+ const deviceSession=await handlePlannerDeviceSession(request,env,{queryFactory});if(deviceSession)return deviceSession;
  const url=new URL(request.url),action=url.pathname==='/commerce/planner-engine/read'?'read':url.pathname==='/commerce/planner-engine/save'?'save':null;
  if(!action){const release=await handlePlannerRelease(request,env,{queryFactory});return release||handlePlannerMedia(request,env,{queryFactory})}
  const headers=new Headers({'Cache-Control':'private, no-store','Vary':'Origin','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});

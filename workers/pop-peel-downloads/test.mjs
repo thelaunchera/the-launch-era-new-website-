@@ -6,6 +6,7 @@ import "./private-planner-file.test.mjs";
 import "./studio-card-draft-upload.test.mjs";
 import "./commerce-routes.test.mjs";
 import './business-surprise.test.mjs';
+import './planner-device-session.test.mjs';
 import "./neon.test.mjs";
 import "./studio-commerce-admin.test.mjs";
 import test from "node:test";

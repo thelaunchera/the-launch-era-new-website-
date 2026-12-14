@@ -26,3 +26,4 @@ test('claim requires separate activation and included artwork gate; save cannot 
 import './planner-engine-media.test.mjs';
 
 import './planner-engine-release.test.mjs';
+import './planner-device-session.test.mjs';
