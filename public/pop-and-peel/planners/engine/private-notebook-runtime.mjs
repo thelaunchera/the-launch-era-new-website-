@@ -6,7 +6,7 @@ import {mountIncludedStickerDrawer} from './included-sticker-drawer.mjs';
 import {mountGraphicsControls} from './review-editor.mjs';
 import {createPrivatePlannerMedia} from './private-planner-media-client.mjs';
 import {mountDrawing} from './everyday-review/drawing-tools.mjs';
-import {openPlannerDeviceSession,revokePlannerDeviceSession} from './planner-device-session.mjs';
+import {openPlannerDeviceSession,revokePlannerDeviceSession,openPlannerAdminSession} from './planner-device-session.mjs';
 const proofPattern=/^[A-Za-z0-9_-]{43}$/;
 let opening=null,activeEdition=null;
 export function openPrivateNotebook(edition){
@@ -15,10 +15,12 @@ export function openPrivateNotebook(edition){
  return opening;
 }
 async function initialize(edition){
+ const adminMode=new URLSearchParams(location.search).get('studio')==='neon';
  const main=document.querySelector('main');main.hidden=true;main.inert=true;main.style.display='none';
  const gate=document.createElement('section');gate.id='ppPrivateGate';gate.setAttribute('role','status');gate.setAttribute('aria-live','polite');gate.style.cssText='box-sizing:border-box;width:min(92%,468px);margin:clamp(28px,11vh,132px) auto;padding:clamp(30px,7vw,46px);font:15px/1.55 system-ui,-apple-system,sans-serif;text-align:center;background:radial-gradient(circle at 14% 10%,#fff 0 7%,transparent 33%),linear-gradient(145deg,#fffdf9,#fbf2ee 58%,#f4e8e7);color:#3c2b2f;border:1px solid #eaded8;border-radius:30px;box-shadow:0 28px 80px #6c455319,0 2px 8px #6c45530b';
  const title=document.createElement('h1'),message=document.createElement('p'),form=document.createElement('form'),input=document.createElement('input'),submit=document.createElement('button');
  const seal=document.createElement('span'),eyebrow=document.createElement('p'),reveal=document.createElement('button'),retry=document.createElement('button'),library=document.createElement('a'),hint=document.createElement('p');seal.textContent='P&P';seal.setAttribute('aria-hidden','true');seal.style.cssText='display:grid;place-items:center;width:52px;height:52px;margin:0 auto 16px;border-radius:17px;background:#fff8f3;color:#6c4553;border:1px solid #e6d3ce;box-shadow:0 10px 26px #6c455318;font:700 14px/1 system-ui;letter-spacing:.08em';eyebrow.textContent='POP & PEEL STUDIO';eyebrow.style.cssText='margin:0 0 7px;color:#99707c;font:700 11px/1.2 system-ui;letter-spacing:.18em';title.textContent='Your private planner';title.style.cssText='margin:0;font:650 clamp(25px,7vw,34px)/1.15 Georgia,serif;letter-spacing:-.025em';message.textContent='Opening your planner… / Abriendo tu agenda…';message.style.cssText='margin:14px auto 4px;max-width:340px;color:#735d62';input.type='password';input.autocomplete='off';input.required=true;input.maxLength=2048;input.placeholder='Private access link / Enlace de acceso privado';input.setAttribute('aria-label','Private purchase link or code / Enlace o código privado');submit.type='submit';submit.textContent='Open planner / Abrir agenda';form.append(input,submit);form.hidden=true;form.style.cssText='margin-top:12px';reveal.type='button';reveal.textContent='Use private access link / Usar enlace privado';reveal.hidden=true;reveal.onclick=()=>{reveal.hidden=true;form.hidden=false;input.focus()};retry.type='button';retry.textContent='Try again / Reintentar';retry.hidden=true;retry.onclick=()=>location.reload();library.href='/pop-and-peel/download/';library.textContent='Open my private library / Abrir mi biblioteca privada';library.style.cssText='display:block;box-sizing:border-box;min-height:50px;width:100%;margin-top:18px;border-radius:14px;background:#4a3239;color:#fffaf7;padding:14px 18px;text-decoration:none;font-weight:650;box-shadow:0 10px 24px #4a32391f';hint.style.cssText='margin:18px 0 0;font-size:12.5px;line-height:1.5;color:#876f73';hint.textContent='Your saved pages stay private on this device. / Tus páginas guardadas permanecen privadas en este dispositivo.';for(const button of [retry,submit])button.style.cssText='min-height:50px;width:100%;border:0;border-radius:14px;background:#4a3239;color:#fffaf7;padding:13px 16px;font:650 15px system-ui;margin-top:12px;box-shadow:0 10px 24px #4a32391f';reveal.style.cssText='min-height:42px;margin-top:10px;border:0;background:transparent;color:#765263;padding:8px;font:600 13px system-ui;text-decoration:underline;text-underline-offset:3px';input.style.cssText='box-sizing:border-box;width:100%;min-height:50px;border:1px solid #d9c5c1;border-radius:14px;padding:13px 14px;font:15px system-ui;background:#fff;color:#392a29;box-shadow:inset 0 1px 2px #392a2908';gate.append(seal,eyebrow,title,message,retry,library,reveal,form,hint);document.body.prepend(gate);
+ if(adminMode){title.textContent='Studio · Private workspace';library.href='/pop-peel-studio/';library.textContent='Back to Studio / Volver al Studio';hint.textContent='Independent Studio workspace. No customer pages. / Espacio independiente, sin páginas de clientes.';form.hidden=true;reveal.hidden=true}
  const contextKey='ppPlanner2027';
  const fragment=location.hash.match(/^#purchase=([A-Za-z0-9_-]{43})$/)?.[1],stored=history.state?.[contextKey];
  let bootstrapProof=fragment||(stored?.edition===edition&&proofPattern.test(stored.proof)?stored.proof:'');
@@ -27,7 +29,7 @@ async function initialize(edition){
  // Retry the exchange in this document, never by reloading a stripped purchase link.
  let session=null,drawer=null,media=null,drawing=null,resolveController;const controllerReady=new Promise(r=>{resolveController=r});
  let proof='',deviceOpened=false;
- function fail({denied=false}={}){clearHistory();drawer?.close();media?.close();session?.close();main.hidden=true;main.inert=true;main.style.display='none';gate.hidden=false;const recoverable=!denied;proof='';title.textContent=recoverable?'Let’s reconnect / Reconectemos':'Your private planner / Tu agenda privada';message.textContent=recoverable?'The connection paused. Your pages are safe—try again. / La conexión se interrumpió. Tus páginas están seguras; reintenta.':'Open this planner from your private library. We will remember this device securely. / Abre esta agenda desde tu biblioteca privada. Recordaremos este dispositivo de forma segura.';retry.hidden=!recoverable;reveal.hidden=recoverable;form.hidden=true;if(denied&&deviceOpened)void revokePlannerDeviceSession({edition}).catch(()=>{})}
+ function fail({denied=false}={}){clearHistory();drawer?.close();media?.close();session?.close();main.hidden=true;main.inert=true;main.style.display='none';gate.hidden=false;const recoverable=!denied;proof='';title.textContent=recoverable?'Let’s reconnect / Reconectemos':'Your private planner / Tu agenda privada';message.textContent=recoverable?'The connection paused. Your pages are safe—try again. / La conexión se interrumpió. Tus páginas están seguras; reintenta.':'Open this planner from your private library. We will remember this device securely. / Abre esta agenda desde tu biblioteca privada. Recordaremos este dispositivo de forma segura.';retry.hidden=!recoverable;reveal.hidden=recoverable;form.hidden=true;if(adminMode){title.textContent='Studio · Private workspace';message.textContent=denied?'Open your authenticated Studio and try again. / Abre tu Studio y vuelve a intentar.':'Studio connection paused. / Conexión de Studio interrumpida.';retry.hidden=false;reveal.hidden=true}if(denied&&deviceOpened&&!adminMode)void revokePlannerDeviceSession({edition}).catch(()=>{})}
 
  const device=await new Promise(resolve=>{
   let busy=false,finished=false;
@@ -35,18 +37,18 @@ async function initialize(edition){
    if(busy||finished)return;busy=true;retry.disabled=true;submit.disabled=true;retry.hidden=true;reveal.hidden=true;form.hidden=true;
    message.textContent='Securing this device… / Protegiendo este dispositivo…';
    try{
-    const result=await openPlannerDeviceSession({edition,purchaseProof:bootstrapProof});
+    const result=adminMode?await openPlannerAdminSession({edition}):await openPlannerDeviceSession({edition,purchaseProof:bootstrapProof});
     bootstrapProof='';finished=true;retry.onclick=()=>location.reload();form.onsubmit=e=>e.preventDefault();resolve(result);
    }catch(error){
     const denied=error?.code==='planner_session_denied';
     if(denied)bootstrapProof='';
     fail({denied});
-    if(!denied){reveal.hidden=false;retry.hidden=false}
+    if(!denied){reveal.hidden=adminMode;retry.hidden=false}
    }finally{busy=false;retry.disabled=false;submit.disabled=false}
   }
   retry.onclick=()=>void exchange();
   form.onsubmit=e=>{
-   e.preventDefault();if(busy||finished)return;
+   e.preventDefault();if(adminMode||busy||finished)return;
    let v=input.value.trim();input.value='';
    if(!proofPattern.test(v)){
     try{const u=new URL(v);if(u.origin!==location.origin&&!['https://thelaunchera.com','https://www.thelaunchera.com'].includes(u.origin))throw Error();v=u.hash.match(/^#(?:purchase=)?([A-Za-z0-9_-]{43})$/)?.[1]||''}catch{v=''}
