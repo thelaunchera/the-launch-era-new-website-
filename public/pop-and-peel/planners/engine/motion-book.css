@@ -631,3 +631,9 @@ html.nb-ready[data-notebook-edition=everyday] :is(.pp-motion-spread,.pp-motion-c
 html.nb-ready[data-notebook-edition=everyday] :is(.pp-motion-spread,.pp-motion-compact)>.pp-motion-customize:not([hidden]){grid-row:4}
 html.nb-ready[data-notebook-edition=everyday] .paper[data-nb-period=month][data-nb-sheet=calendar] #calendar{grid-template-rows:auto repeat(6,minmax(44px,1fr))}
 }
+
+/* Keep notes and page selection consistent; the drawing overlay is available only on demand. */
+html.nb-ready[data-notebook-edition=everyday] .pp-motion-facing .pp-motion-left-graphics:not(.nb-annotation-target){display:none}
+html.nb-ready[data-notebook-edition=everyday] .pp-motion-facing .pp-motion-left-graphics.nb-annotation-target{display:block}
+html.nb-ready[data-notebook-edition=everyday] .pp-motion-left-graphics .placed-sticker{pointer-events:auto}
+html.nb-ready[data-notebook-edition=everyday] .pp-motion-facing .pp-motion-note-canvas{flex:1 0 360px}
