@@ -44,7 +44,7 @@ try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]])
     return json({},404);
    });
    const url=origin+'/'+edition+'-review/index.html?buyer=2027.1';
-   await page.goto(url+'#purchase='+proof);await page.locator('#ppPrivateGate form').waitFor();assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.locator('#stickerChoices img').count(),0);assert.ok(!page.url().includes(proof));assert.equal(await page.evaluate(()=>history.state?.ppPlanner2027??null),null);
+   await page.goto(url+'#purchase='+proof);await page.getByRole('button',{name:'Use private access link / Usar enlace privado',exact:true}).waitFor();assert.equal(await page.locator('#ppPrivateGate form').isVisible(),false);assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.locator('#stickerChoices img').count(),0);assert.ok(!page.url().includes(proof));assert.equal(await page.evaluate(()=>history.state?.ppPlanner2027??null),null);
    allow=true;
    // Use the same recovery form a buyer can use on a reopened device.
    await page.getByRole('button',{name:'Use private access link / Usar enlace privado',exact:true}).click();await page.locator('#ppPrivateGate input').fill(proof);await page.locator('#ppPrivateGate button[type=submit]').click();await page.locator('#nbCover').waitFor();assert.ok(!page.url().includes(proof));await page.waitForFunction(n=>document.querySelectorAll('#stickerChoices img').length===n,count);
