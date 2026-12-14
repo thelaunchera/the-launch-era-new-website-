@@ -109,3 +109,15 @@ test("owner preview definitive provider 422 is not retried",async()=>{
  assert.equal(res.status,502);assert.equal(sends,1);
  assert.equal((await res.json()).error,"provider_unconfirmed");
 });
+
+ test("visible bilingual unsubscribe button retains exact signed landing and one-click headers",async()=>{
+  for(const language of ["en","es"]){
+   const f=fixture();const doc=await renderMarketing(f.q,{...job,language},{http:async()=>new Response(null,{status:200})});
+   const label=language==="es"?"Cancelar suscripción":"Unsubscribe from emails";
+   assert.ok(doc.html.includes('href="https://thelaunchera.com/pop-and-peel/email/#unsubscribe='+token+'&amp;lang='+language+'"'));
+   assert.ok(doc.html.includes('padding:13px 18px;color:#79425C;font-size:14px;line-height:20px;font-weight:bold;text-decoration:underline;border-radius:12px">'+label+'</a>'));
+   assert.ok(doc.text.includes(label+": https://thelaunchera.com/pop-and-peel/email/#unsubscribe="+token+"&lang="+language));
+   assert.ok(doc.html.includes("100 Example Road, Example City"));
+   assert.equal(doc.headers["List-Unsubscribe-Post"],"List-Unsubscribe=One-Click");
+  }
+ });
