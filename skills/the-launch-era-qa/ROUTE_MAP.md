@@ -1,3 +1,6 @@
+## 2026-12-14 — SOVA Pages artifact correction (candidate)
+- Owner reported canonical /demos/sova/ returns 404 after #1243. Existing Pages workflow copied only storefront, Studio and legacy redirects, not SOVA or its shared CSS/JS. Candidate copies exact SOVA directory and explicit dependency allowlist, validates the actual deployable artifact and preserves other retired routes and commercial sitemap. CI, merge and canonical live verification pending.
+
 ## 2026-12-14 — SOVA portfolio demo recovery (candidate)
 - Restore only `/demos/sova/` from the exact pre-removal static Git tree `d42056872324979aa3b7937506f48a0916e6eafb` (parent of December 4 removal). Original brand imagery, interactions and demo-only order behavior retained. Shared assets already present. No other demos, commercial offerings, backend or customer data reactivated. Release requires static route QA and live browser verification.
 
