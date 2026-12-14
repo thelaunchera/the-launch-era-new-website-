@@ -1,3 +1,6 @@
+## 2026-12-14 — Planner V3 PWA candidate
+- Four edition-specific V3 manifests start at the existing authorized engine routes with `?buyer=2027.1`, with edition-specific IDs, scopes and icons. Historical manifests and entry routes remain untouched. Shared worker only caches exact public PNG icon URLs, never navigation or private data. Offline planner editing is not enabled. Release requires browser/CI and physical iPhone/iPad verification.
+
 ## 2026-12-14 — Pop & Peel planner device-session route (PR #1235 candidate)
 - Existing Worker: `POST|DELETE|OPTIONS https://downloads.thelaunchera.com/commerce/planner-engine/session`; official Origins only, credentialed CORS, production/engine/claim/session flags required. No query parameters, public cache, direct R2 key, order ID or diagnostic output.
 - `POST` accepts an existing 43-character purchase proof in `Authorization` only for initial device registration, or resumes an edition-specific `Secure; HttpOnly; SameSite=Strict; Path=/` host cookie. Response access token remains in page memory and is authorized by the existing planner engine RPC boundary. `DELETE` revokes the current device/edition cookie.

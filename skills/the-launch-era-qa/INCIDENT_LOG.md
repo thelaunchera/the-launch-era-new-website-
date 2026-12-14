@@ -1,3 +1,6 @@
+## 2026-12-14 — V3 installation entry (candidate)
+- Existing historical manifests start at the pre-V3 routes; add distinct V3 manifests directly to protected editor pages, retaining historical access and existing session authorization. Public-icon-only cache; no private content or offline editing. New focused regression test; CI and device verification pending.
+
 ## 2026-12-14 — Planner V3 reopened without durable authorization (PR #1235 completion candidate)
 - **Observed:** the prior recovery patch retained the raw purchase proof in `history.state`. It survived some same-tab reloads but not a closed tab, home-screen relaunch or a new browser process, so a valid buyer could be asked for the private link again. It also kept a long-lived credential in browser-managed history.
 - **Root cause:** the commercial planner had no server-backed device session. Every API client depended directly on the original purchase proof; page history was being used as an authentication store.
