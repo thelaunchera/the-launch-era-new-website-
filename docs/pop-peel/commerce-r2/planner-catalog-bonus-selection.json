@@ -854,6 +854,219 @@
           }
         ]
       }
+    },
+    {
+      "number": 5,
+      "editions": {
+        "everyday": [
+          {
+            "public_id": "pp-67c8860499c3",
+            "title": "espresso cup",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-7c7d7bd8f549",
+            "title": "Lazo vichy mantequilla",
+            "category": "bows"
+          },
+          {
+            "public_id": "pp-252f70e2c851",
+            "title": "cherries",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-f0a70ee5ac43",
+            "title": "blue gingham bow",
+            "category": "accessories"
+          },
+          {
+            "public_id": "studio-042ad3ce-d1c1-4c81-b29d-bf7563d8d2ad",
+            "title": "rainy window mug",
+            "category": "little-luxuries"
+          },
+          {
+            "public_id": "studio-ce76cffa-b40c-4e37-ba7b-7bf236d5ba9b",
+            "title": "sunlit cat nap",
+            "category": "little-luxuries"
+          },
+          {
+            "public_id": "diverse-lifestyle-beach-day-woman",
+            "title": "Beach Day Woman",
+            "category": "diverse-lifestyle"
+          },
+          {
+            "public_id": "diverse-lifestyle-farmers-market-man",
+            "title": "Farmers Market Man",
+            "category": "diverse-lifestyle"
+          },
+          {
+            "public_id": "exotic-florals-flower-market-tote",
+            "title": "Flower Market Tote",
+            "category": "exotic-florals"
+          },
+          {
+            "public_id": "studio-60211399-2ec1-4733-b3ab-844b5cf1753f",
+            "title": "book vase flowers",
+            "category": "bookshop"
+          }
+        ],
+        "wellness": [
+          {
+            "public_id": "pilates-princess-14",
+            "title": "pilates princess 14",
+            "category": "fitness"
+          },
+          {
+            "public_id": "pilates-princess-16",
+            "title": "pilates princess 16",
+            "category": "fitness"
+          },
+          {
+            "public_id": "pilates-princess-20",
+            "title": "pilates princess 20",
+            "category": "fitness"
+          },
+          {
+            "public_id": "skincare-esthetician-esthetician-facial",
+            "title": "Esthetician Facial",
+            "category": "skincare-esthetician"
+          },
+          {
+            "public_id": "skincare-esthetician-esthetician-serum",
+            "title": "Esthetician Serum",
+            "category": "skincare-esthetician"
+          },
+          {
+            "public_id": "studio-f172cbcd-ed11-4aef-83d8-2a942c7a3184",
+            "title": "sunset balcony chair",
+            "category": "little-luxuries"
+          },
+          {
+            "public_id": "pp-76bd2d0fc7ff",
+            "title": "blue butterfly",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-c5a376efb84b",
+            "title": "blue tulip",
+            "category": "accessories"
+          },
+          {
+            "public_id": "tropical-fruit-dragon-fruit",
+            "title": "Dragon Fruit",
+            "category": "tropical-fruit"
+          },
+          {
+            "public_id": "studio-5a7be351-f4b0-4bc2-8bb1-2ea979bf50d6",
+            "title": "matcha and open book",
+            "category": "bookshop"
+          }
+        ],
+        "creative": [
+          {
+            "public_id": "20261130-pastel-laptop-workspace",
+            "title": "Pastel Laptop Workspace",
+            "category": "creator"
+          },
+          {
+            "public_id": "creator-pink-pencil-girl",
+            "title": "Pink Pencil Girl",
+            "category": "creator"
+          },
+          {
+            "public_id": "creator-hello-creative-girl",
+            "title": "Hello, Creative Girl",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261128-creator-cozy-laptop-girl",
+            "title": "Cozy Laptop Girl",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261130-charm-pearl-bow-star",
+            "title": "20261130 charm pearl bow star",
+            "category": "accessories"
+          },
+          {
+            "public_id": "20261130-charm-lavender-smiley-heart",
+            "title": "20261130 charm lavender smiley heart",
+            "category": "accessories"
+          },
+          {
+            "public_id": "creator-little-rocket",
+            "title": "Little Rocket",
+            "category": "creator"
+          },
+          {
+            "public_id": "pp-5dd25c97b65e",
+            "title": "spark matchbox",
+            "category": "accessories"
+          },
+          {
+            "public_id": "diverse-lifestyle-vitiligo-artist",
+            "title": "Vitiligo Artist",
+            "category": "diverse-lifestyle"
+          },
+          {
+            "public_id": "pp-faa691628bc9",
+            "title": "Estrella azul iridiscente",
+            "category": "tech"
+          }
+        ],
+        "money": [
+          {
+            "public_id": "business-leaders-asian-founder-tablet",
+            "title": "Asian Founder Tablet",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "business-leaders-coffee-shop-owner",
+            "title": "Coffee Shop Owner",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "business-leaders-event-company-founder",
+            "title": "Event Company Founder",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "business-leaders-studio-photographer-owner",
+            "title": "Studio Photographer Owner",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "business-leaders-restaurant-owner",
+            "title": "Restaurant Owner",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "small-business-orders-qr-insert-card",
+            "title": "Qr insert card",
+            "category": "small-business-orders"
+          },
+          {
+            "public_id": "small-business-orders-sealed-tissue-package",
+            "title": "Sealed tissue package",
+            "category": "small-business-orders"
+          },
+          {
+            "public_id": "small-business-orders-hands-sealing-package",
+            "title": "Hands sealing package",
+            "category": "small-business-orders"
+          },
+          {
+            "public_id": "pp-b986ea1854b1",
+            "title": "star charm",
+            "category": "accessories"
+          },
+          {
+            "public_id": "20261130-charm-pearl-heart-locket",
+            "title": "20261130 charm pearl heart locket",
+            "category": "accessories"
+          }
+        ]
+      }
     }
   ]
 }
