@@ -1,3 +1,6 @@
+## 2026-12-14 — SOVA portfolio demo recovery (candidate)
+- Restore only `/demos/sova/` from the exact pre-removal static Git tree `d42056872324979aa3b7937506f48a0916e6eafb` (parent of December 4 removal). Original brand imagery, interactions and demo-only order behavior retained. Shared assets already present. No other demos, commercial offerings, backend or customer data reactivated. Release requires static route QA and live browser verification.
+
 ## 2026-12-14 — Studio V3 independent workspace candidate
 - Existing Neon Auth relay supplies a verified JWT; separate POST /commerce/planner-engine/admin-session verifies Studio membership and issues an edition-bound token (no buyer cookie). Admin access via Studio > Digital Planners or protected editor with buyer=2027.1&studio=neon; commercial URL unchanged. Grant has exactly one owner (order or admin subject), separate admin token hashes, shared private editor and R2 grant-ID namespace. Existing claim recognizes authorized device tokens rather than treating them as purchase proofs. No fake orders. SQL and deployment verification required before certification.
 

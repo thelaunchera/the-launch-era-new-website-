@@ -56,11 +56,18 @@ function isPlannedDemoImage(pathname){
 function staticChecks(){
  if(!existsSync(pub))throw Error('Run this script from the website repository root');
  // Owner-retired demo routes must not reappear in the public catalog or tree.
- if(existsSync(join(pub,'demos')))errors.push('Retired commercial demo directory restored');
+ if(existsSync(join(pub,'demos'))){
+  for(const entry of readdirSync(join(pub,'demos'),{withFileTypes:true})){
+   if(entry.name!=='sova'||!entry.isDirectory())errors.push('Unauthorized retired commercial demo entry: '+entry.name);
+  }
+  const sova=join(pub,'demos','sova','index.html');
+  if(!existsSync(sova)||!readFileSync(sova,'utf8').includes('data-tle-one-motion="sova"'))errors.push('Authorized SOVA portfolio demo missing its original identity');
+ }
  const pages=walk(pub).filter(f=>extname(f)==='.html');
  // SEO intent: only the active bilingual Pop & Peel storefront is discoverable;
  // retired service and offer URLs must not be reintroduced into the public sitemap.
  const sitemap=readFileSync(join(pub,'sitemap.xml'),'utf8');
+ if(sitemap.includes('thelaunchera.com/demos/'))errors.push('Standalone portfolio demos must not enter commercial sitemap');
  const popPeelHome=readFileSync(join(pub,'pop-and-peel/index.html'),'utf8');
  for(const marker of ['function stickerImageAlt(item)','alt="${esc(stickerImageAlt(i))}"','image.alt=stickerImageAlt(item);']) {
   if(!popPeelHome.includes(marker))errors.push('Sticker image accessibility regression: '+marker);
