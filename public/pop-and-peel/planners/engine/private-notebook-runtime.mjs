@@ -24,11 +24,39 @@ async function initialize(edition){
  let bootstrapProof=fragment||(stored?.edition===edition&&proofPattern.test(stored.proof)?stored.proof:'');
  function clearHistory(){const h={...history.state};delete h[contextKey];history.replaceState(h,'',location.pathname+location.search)}
  clearHistory();
- form.onsubmit=async e=>{e.preventDefault();let v=input.value.trim();input.value='';if(!proofPattern.test(v)){try{const u=new URL(v);if(u.origin!==location.origin)throw Error();v=u.hash.match(/^#(?:purchase=)?([A-Za-z0-9_-]{43})$/)?.[1]||''}catch{v=''}}if(!proofPattern.test(v)){message.textContent='Open the private link from your library. / Abre el enlace privado desde tu biblioteca.';return}submit.disabled=true;message.textContent='Securing this device… / Protegiendo este dispositivo…';try{await openPlannerDeviceSession({edition,purchaseProof:v});location.reload()}catch(error){submit.disabled=false;message.textContent=error?.code==='planner_session_denied'?'This purchase could not be authorized. Open the planner from your private library. / No pudimos autorizar esta compra. Abre el planner desde tu biblioteca privada.':'The connection paused. Try again without closing this screen. / La conexión se interrumpió. Reintenta sin cerrar esta pantalla.'}};
+ // Retry the exchange in this document, never by reloading a stripped purchase link.
  let session=null,drawer=null,media=null,drawing=null,resolveController;const controllerReady=new Promise(r=>{resolveController=r});
  let proof='',deviceOpened=false;
  function fail({denied=false}={}){clearHistory();drawer?.close();media?.close();session?.close();main.hidden=true;main.inert=true;main.style.display='none';gate.hidden=false;const recoverable=!denied;proof='';title.textContent=recoverable?'Let’s reconnect / Reconectemos':'Your private planner / Tu agenda privada';message.textContent=recoverable?'The connection paused. Your pages are safe—try again. / La conexión se interrumpió. Tus páginas están seguras; reintenta.':'Open this planner from your private library. We will remember this device securely. / Abre esta agenda desde tu biblioteca privada. Recordaremos este dispositivo de forma segura.';retry.hidden=!recoverable;reveal.hidden=recoverable;form.hidden=true;if(denied&&deviceOpened)void revokePlannerDeviceSession({edition}).catch(()=>{})}
- try{const device=await openPlannerDeviceSession({edition,purchaseProof:bootstrapProof});proof=device.accessToken;deviceOpened=true;bootstrapProof=''}catch(error){bootstrapProof='';fail({denied:error?.code==='planner_session_denied'});return null}
+
+ const device=await new Promise(resolve=>{
+  let busy=false,finished=false;
+  async function exchange(){
+   if(busy||finished)return;busy=true;retry.disabled=true;submit.disabled=true;retry.hidden=true;reveal.hidden=true;form.hidden=true;
+   message.textContent='Securing this device… / Protegiendo este dispositivo…';
+   try{
+    const result=await openPlannerDeviceSession({edition,purchaseProof:bootstrapProof});
+    bootstrapProof='';finished=true;retry.onclick=()=>location.reload();form.onsubmit=e=>e.preventDefault();resolve(result);
+   }catch(error){
+    const denied=error?.code==='planner_session_denied';
+    if(denied)bootstrapProof='';
+    fail({denied});
+    if(!denied){reveal.hidden=false;retry.hidden=false}
+   }finally{busy=false;retry.disabled=false;submit.disabled=false}
+  }
+  retry.onclick=()=>void exchange();
+  form.onsubmit=e=>{
+   e.preventDefault();if(busy||finished)return;
+   let v=input.value.trim();input.value='';
+   if(!proofPattern.test(v)){
+    try{const u=new URL(v);if(u.origin!==location.origin&&!['https://thelaunchera.com','https://www.thelaunchera.com'].includes(u.origin))throw Error();v=u.hash.match(/^#(?:purchase=)?([A-Za-z0-9_-]{43})$/)?.[1]||''}catch{v=''}
+   }
+   if(!proofPattern.test(v)){message.textContent='Open the private link from your library. / Abre el enlace privado desde tu biblioteca.';return}
+   bootstrapProof=v;void exchange();
+  };
+  void exchange();
+ });
+ proof=device.accessToken;deviceOpened=true;
  const listeners=new Set();let lastStatus={status:'loading',dirty:false};
  function statusText(){const ms=media?.summary(),s=ms?.status==='conflict'||ms?.status==='error'?ms.status:ms?.dirty?ms.status:lastStatus.status,es=document.documentElement.lang==='es';const texts={ready:['Private planner ready','Agenda privada lista'],saved:['Saved','Guardado'],pending:['Saving…','Guardando…'],saving:['Saving…','Guardando…'],error:['Changes not confirmed. Keep this page open.','Cambios sin confirmar. Mantén esta página abierta.'],conflict:['Another session changed this planner. Keep this page open.','Otra sesión modificó esta agenda. Mantén esta página abierta.']};const n=document.getElementById('status');if(n)n.textContent=(texts[s]||texts.ready)[es?1:0]}
  try{
