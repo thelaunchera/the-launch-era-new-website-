@@ -1,3 +1,9 @@
+## 2026-12-14 — Pop & Peel planner device-session route (PR #1235 candidate)
+- Existing Worker: `POST|DELETE|OPTIONS https://downloads.thelaunchera.com/commerce/planner-engine/session`; official Origins only, credentialed CORS, production/engine/claim/session flags required. No query parameters, public cache, direct R2 key, order ID or diagnostic output.
+- `POST` accepts an existing 43-character purchase proof in `Authorization` only for initial device registration, or resumes an edition-specific `Secure; HttpOnly; SameSite=Strict; Path=/` host cookie. Response access token remains in page memory and is authorized by the existing planner engine RPC boundary. `DELETE` revokes the current device/edition cookie.
+- Existing commercial routes `/pop-and-peel/planners/engine/{everyday,wellness,creative,money}-review/` remove legacy fragment/history proof immediately, distinguish authorization denial from temporary connectivity, and leave the planner usable when optional sticker/media initialization fails. `/pop-and-peel/download/` remains the normal recovery path.
+- Release gate: install the reviewed Neon migration, pass PR Chromium/WebKit plus Worker/static QA, merge, verify GitHub Actions/Wrangler deployment, then certify real iPhone/iPad refresh and installed-icon reopen. Source is not production evidence.
+
 ## 2026-12-11 — Mixed buyer library dispatch (candidate)
 - Existing Worker `GET /commerce/mixed-library` uses bearer purchase credentials and official origins. Neon `pp_private_mixed_library_route` classifies only unknown hashes as legacy, denies known unauthorized orders, reuses existing mixed metadata, includes the twelve Quest rewards separately, and retains existing Bonus Vault assignments. Strict sanitized response has no private storage keys or order IDs. Disabled unless mixed-library, game, planner and card delivery flags all enabled. Existing buyer library and checkout unchanged.
 
