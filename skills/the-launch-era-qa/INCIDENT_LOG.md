@@ -1,3 +1,6 @@
+## 2026-12-14 — SOVA standalone demo route missing
+- Root cause: commit `a657841768cf27772b695a492fdf831bfcdab553` deleted `public/demos/sova`; authored source survived. Owner explicitly requested restoration for UGC portfolio. Recovery candidate restores the exact last static directory from parent `08a2a475509c39ef4b3f1b49b0236964b4466380` without redesign or reactivation of other projects. QA, merge and live verification pending.
+
 ## 2026-12-14 — Studio V3 independent workspace candidate
 - Existing Neon Auth relay supplies a verified JWT; separate POST /commerce/planner-engine/admin-session verifies Studio membership and issues an edition-bound token (no buyer cookie). Admin access via Studio > Digital Planners or protected editor with buyer=2027.1&studio=neon; commercial URL unchanged. Grant has exactly one owner (order or admin subject), separate admin token hashes, shared private editor and R2 grant-ID namespace. Existing claim recognizes authorized device tokens rather than treating them as purchase proofs. No fake orders. SQL and deployment verification required before certification.
 
