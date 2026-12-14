@@ -74,7 +74,7 @@ try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]])
    await page.locator('#stickerBoard .placed-sticker[aria-label="Personal fixture"]').waitFor();assert.equal(await page.locator('#stickerBoard .placed-sticker').count(),2);
    await page.locator('#nbView-draw').click();await page.locator('#inkBoard image').waitFor();assert.equal(await page.locator('#inkBoard path').count(),1);await page.locator('#nbView-draw').click();
    temporary=true;await page.reload();await page.getByRole('button',{name:'Try again / Reintentar',exact:true}).waitFor();assert.equal(await page.locator('#ppPrivateGate form').isVisible(),false);assert.equal(await page.evaluate(()=>history.state?.ppPlanner2027??null),null);temporary=false;await page.getByRole('button',{name:'Try again / Reintentar',exact:true}).click();await page.locator('#nbCover').waitFor();await page.waitForFunction(n=>document.querySelectorAll('#stickerChoices img').length===n,count);
-   allow=false;deviceSession=false;await page.reload();await page.locator('#ppPrivateGate form').waitFor();assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.locator('#stickerChoices img').count(),0);assert.deepEqual(errors,[]);
+   allow=false;deviceSession=false;await page.reload();await page.getByRole('button',{name:'Use private access link / Usar enlace privado',exact:true}).waitFor();assert.equal(await page.locator('#ppPrivateGate form').isVisible(),false);assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.locator('#stickerChoices img').count(),0);assert.deepEqual(errors,[]);
    console.log(browserName+' '+edition+' actual private notebook fixture PASS');
   }finally{await page.close()}
  }}finally{await browser.close()}
