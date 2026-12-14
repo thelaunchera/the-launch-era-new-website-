@@ -23,7 +23,7 @@ async function initialize(edition){
  if(adminMode){title.textContent='Studio · Private workspace';library.href='/pop-peel-studio/';library.textContent='Back to Studio / Volver al Studio';hint.textContent='Independent Studio workspace. No customer pages. / Espacio independiente, sin páginas de clientes.';form.hidden=true;reveal.hidden=true}
  const contextKey='ppPlanner2027';
  const fragment=location.hash.match(/^#purchase=([A-Za-z0-9_-]{43})$/)?.[1],stored=history.state?.[contextKey];
- let bootstrapProof=fragment||(stored?.edition===edition&&proofPattern.test(stored.proof)?stored.proof:'');
+ let bootstrapProof=adminMode?'':fragment||(stored?.edition===edition&&proofPattern.test(stored.proof)?stored.proof:'');
  function clearHistory(){const h={...history.state};delete h[contextKey];history.replaceState(h,'',location.pathname+location.search)}
  clearHistory();
  // Retry the exchange in this document, never by reloading a stripped purchase link.
