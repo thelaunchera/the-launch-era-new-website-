@@ -14,10 +14,10 @@ const t=(en,es)=>document.documentElement.lang==='es'?es:en;
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 const btn=(label,fn)=>{const b=el('button','',label);b.type='button';b.onclick=fn;return b};
 const asset=i=>new URL('./cover-previews/'+designs[i]+'.webp',import.meta.url).href;
-if(runtime&&edition==='everyday'){try{const v=JSON.parse(runtime.getState().pages['notes:review-editor-location']?.text||'null');if(v&&typeof v.opened==='boolean'&&enums.view.includes(v.view)&&enums.sheet.includes(v.sheet)){state.opened=v.opened;state.view=v.view;state.sheet=v.sheet}}catch{}}
+if(runtime){try{const v=JSON.parse(runtime.getState().pages['notes:review-editor-location']?.text||'null');if(v&&typeof v.opened==='boolean'&&enums.view.includes(v.view)&&enums.sheet.includes(v.sheet)){state.opened=v.opened;state.view=v.view;state.sheet=v.sheet}}catch{}}
 let lastLocation=JSON.stringify({opened:state.opened,view:state.view,sheet:state.sheet});
 let lastCover=runtime?JSON.stringify(runtime.fields.getCover()):'';
-function save(){if(runtime){const {opened,view,sheet,...cover}=state;if(edition==='everyday'){const loc=JSON.stringify({opened,view,sheet});if(loc!==lastLocation&&runtime.fields.note('notes:review-editor-location',loc))lastLocation=loc}const next=JSON.stringify(cover);if(next!==lastCover){if(runtime.fields.saveCover(cover))lastCover=next;else{Object.assign(state,runtime.fields.getCover());for(const k of Object.keys(cover)){const input=$('nb-'+k);if(input)input.value=state[k]}renderCover();runtime.status()}}return}try{sessionStorage.setItem(key,JSON.stringify(state))}catch{}}
+function save(){if(runtime){const {opened,view,sheet,...cover}=state;{const loc=JSON.stringify({opened,view,sheet});if(loc!==lastLocation&&runtime.fields.note('notes:review-editor-location',loc))lastLocation=loc}const next=JSON.stringify(cover);if(next!==lastCover){if(runtime.fields.saveCover(cover))lastCover=next;else{Object.assign(state,runtime.fields.getCover());for(const k of Object.keys(cover)){const input=$('nb-'+k);if(input)input.value=state[k]}renderCover();runtime.status()}}return}try{sessionStorage.setItem(key,JSON.stringify(state))}catch{}}
 const cover=el('section','nb-cover');cover.id='nbCover';cover.setAttribute('aria-label','Cover');
 const stage=el('div','nb-cover-art');stage.id='nbCoverArt';const image=el('img','nb-cover-image');image.alt='';const overlay=el('div','nb-cover-text');const year=el('div','nb-year'),title=el('div','nb-title'),name=el('div','nb-name'),phrase=el('div','nb-phrase');overlay.append(year,title,name,phrase);stage.append(image,overlay);
 const actions=el('div','nb-cover-actions'),open=btn('',()=>animateBook(true));open.id='nbOpen';const edit=btn('',()=>openCoverEditor());edit.id='nbEdit';edit.setAttribute('aria-controls','nbSettings');edit.setAttribute('aria-expanded','false');actions.append(open,edit);
@@ -100,12 +100,12 @@ function renderGraphics(){if(state.opened&&['everyday','wellness','creative','mo
 function refreshTools(){if(!drawing)for(const m of inkMenus)m.details.open=false;stickerSection.hidden=!picker;inkSection.hidden=!drawing;document.documentElement.classList.toggle('nb-drawing',drawing&&!picker);document.documentElement.classList.toggle('nb-sticker-editing',picker);for(const b of [coverStickers,tabButtons.get('stickers')])b.setAttribute('aria-expanded',String(picker));for(const b of [coverDraw,tabButtons.get('draw')])b.setAttribute('aria-pressed',String(drawing));for(const k of available)tabButtons.get(k)?.setAttribute('aria-pressed',String(state.view===k))}
 function setPicker(value){if(value)drawing=false;picker=value;refreshTools();renderGraphics()}
 function setDrawing(value){drawing=value;picker=false;if(state.opened&&graphicsSide==='left'&&leftGraphics){const facing=leftGraphics.closest('.pp-motion-facing');if(facing&&inkSection.parentElement!==facing)facing.insertBefore(inkSection,leftGraphics.parentElement)}else if(state.opened&&inkSection.parentElement!==paper){paper.insertBefore(inkSection,surface)}refreshTools();renderGraphics()}
-function select(k,keepSheet=false){graphicsSide='right';if(edition==='everyday')layout.dispatchEvent(new Event('pp:editorial-main'));if(!available.includes(k))return;state.view=k;if(!keepSheet){sheet='auto';state.sheet=sheet}document.documentElement.dataset.nbView=k;drawing=false;picker=false;for(const [v,nodes] of Object.entries(groups))for(const n of nodes){n.hidden=v!==k;n.classList.add('nb-page-part')}refreshTools();syncSheet();renderGraphics();save()}
+function select(k,keepSheet=false){graphicsSide='right';layout.dispatchEvent(new Event('pp:editorial-main'));if(!available.includes(k))return;state.view=k;if(!keepSheet){sheet='auto';state.sheet=sheet}document.documentElement.dataset.nbView=k;drawing=false;picker=false;for(const [v,nodes] of Object.entries(groups))for(const n of nodes){n.hidden=v!==k;n.classList.add('nb-page-part')}refreshTools();syncSheet();renderGraphics();save()}
 let bookGhost=null,finishBookMotion=null;
 function animateBook(opened){
  if(state.opened===opened)return;
  finishBookMotion?.();
- if(edition==='everyday'){showBook(opened);document.documentElement.dataset.nbMotion=opened?'open':'closed';return}
+ {showBook(opened);document.documentElement.dataset.nbMotion=opened?'open':'closed';return}
  const before=(opened?stage:paper).getBoundingClientRect();
  const closedBefore=stage.getBoundingClientRect();
  const latchVisible=!coverLatch.hidden;

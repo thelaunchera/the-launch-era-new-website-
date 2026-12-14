@@ -13,7 +13,9 @@ const dateText=(v,options)=>new Intl.DateTimeFormat(state.preferences.language,{
 function commitField(next){if(runtime){if(!runtime.commitField(next))throw Error('Not saved');state=runtime.getState()}else state=next}
 function applyCommand(cmd){if(runtime){if(!runtime.apply(cmd))throw Error('Not saved');state=runtime.getState()}else state=E.apply(state,cmd)}
 if(runtime)runtime.subscribe(next=>{if(next)state=next});
-function persist(){if(runtime){runtime.status();return}let ok=true;try{sessionStorage.setItem(storageKey,JSON.stringify({state,day,panel,calendar}))}catch{ok=false}$('status').textContent=ok?t('Sample saved in this tab','Muestra guardada en esta pestaña'):t('Sample in memory only','Muestra solo en memoria')}
+if(runtime){try{const v=JSON.parse(state.pages['notes:review-calendar-location']?.text||'null');if(v&&E.validPage('day:'+v.day)&&sections.some(x=>x[0]===v.panel)&&['year','month','week','day'].includes(v.calendar)){day=v.day;panel=v.panel;calendar=v.calendar}}catch{}}
+let lastLocation=JSON.stringify({day,panel,calendar});
+function persist(){if(runtime){const next=JSON.stringify({day,panel,calendar});if(next!==lastLocation&&runtime.fields.note('notes:review-calendar-location',next))lastLocation=next;runtime.status();return}let ok=true;try{sessionStorage.setItem(storageKey,JSON.stringify({state,day,panel,calendar}))}catch{ok=false}$('status').textContent=ok?t('Sample saved in this tab','Muestra guardada en esta pestaña'):t('Sample in memory only','Muestra solo en memoria')}
 function change(p,id,v,kind='text'){try{commitField(setField(state,p,id,v,kind));persist();return true}catch{$('status').textContent=t('Invalid field or limit reached','Campo inválido o límite alcanzado');return false}}
 function pref(patch){try{applyCommand({type:'preferences',patch});render()}catch{runtime?.status()}}
 function selectDate(v){if(E.validPage('day:'+v)){day=v;render()}}
