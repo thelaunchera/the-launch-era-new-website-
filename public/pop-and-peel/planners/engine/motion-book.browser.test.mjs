@@ -75,6 +75,19 @@ try{
    assert.match(await page.locator('.pp-motion-orientation-text').innerText(),/Turn your tablet sideways/);
    assert.equal(await page.locator('.pp-motion-compact .pp-motion-binding').isVisible(),true);
    assert.equal(await page.locator('.pp-motion-compact .pp-motion-ring:visible').count(),10);
+   const compactPalette=await page.locator('.pp-motion-compact').evaluate(n=>({cover:getComputedStyle(n).backgroundColor,tab:getComputedStyle(n.querySelector('.nb-month-rail button:not([aria-current=date])')).backgroundColor}));
+   assert.equal(compactPalette.cover,'rgb(220, 224, 204)','Sage cover must remain sage in portrait');
+   assert.equal(compactPalette.tab,'rgb(220, 224, 204)','Matching tabs must stay sage in portrait');
+   await page.locator('.pp-motion-customize summary').click();
+   await page.getByRole('button',{name:'Ribbon',exact:true}).click();
+   await page.getByRole('button',{name:'Double ribbon',exact:true}).click();
+   const ribbon=await page.locator('.pp-motion-binding').evaluate(n=>{const p=getComputedStyle(n,'::after');return {height:parseFloat(p.height),bottom:parseFloat(p.bottom),image:p.backgroundImage}});
+   assert.ok(ribbon.height>=190&&ribbon.bottom<0&&ribbon.image.includes('bookmark-sage-ivory'),'Double ribbon must extend below the physical sheet');
+   await page.getByRole('button',{name:'Burgundy',exact:true}).click();
+   const bookmark=await page.locator('.pp-motion-binding').evaluate(n=>{const p=getComputedStyle(n,'::after');return {height:parseFloat(p.height),top:parseFloat(p.top),image:p.backgroundImage}});
+   assert.ok(bookmark.height>=145&&bookmark.top>=0&&bookmark.top<30&&bookmark.image.includes('bookmark-burgundy'),'Decorative bookmark must attach to the upper edge');
+   await page.locator('.pp-motion-customize summary').click();
+
    assert.equal(await page.locator('.pp-motion-compact .pp-motion-tool-dock').isVisible(),true);
    await page.locator('.pp-motion-customize summary').click();
    await page.getByRole('button',{name:'Texture',exact:true}).click();
