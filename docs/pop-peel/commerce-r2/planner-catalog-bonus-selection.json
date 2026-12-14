@@ -641,6 +641,219 @@
           }
         ]
       }
+    },
+    {
+      "number": 4,
+      "editions": {
+        "everyday": [
+          {
+            "public_id": "diverse-lifestyle-mom-groceries",
+            "title": "Mom Groceries",
+            "category": "diverse-lifestyle"
+          },
+          {
+            "public_id": "diverse-lifestyle-gift-wrapper",
+            "title": "Gift Wrapper",
+            "category": "diverse-lifestyle"
+          },
+          {
+            "public_id": "diverse-lifestyle-senior-gardener",
+            "title": "Senior Gardener",
+            "category": "diverse-lifestyle"
+          },
+          {
+            "public_id": "avatar-senior-dog-walker",
+            "title": "Senior Dog Walker",
+            "category": "diverse-lifestyle"
+          },
+          {
+            "public_id": "diverse-lifestyle-thrift-shopper",
+            "title": "Thrift Shopper",
+            "category": "diverse-lifestyle"
+          },
+          {
+            "public_id": "diverse-lifestyle-rainy-day-man",
+            "title": "Rainy Day Man",
+            "category": "diverse-lifestyle"
+          },
+          {
+            "public_id": "studio-241db467-2668-4be1-bb64-e31f080c749d",
+            "title": "fresh laundry socks",
+            "category": "little-luxuries"
+          },
+          {
+            "public_id": "studio-668a63c9-2398-44a3-a11d-3dac9a2e4af4",
+            "title": "home keys ribbon",
+            "category": "little-luxuries"
+          },
+          {
+            "public_id": "studio-3d5a6570-386c-4bd5-baf8-7246cf0da19c",
+            "title": "pastry and tea",
+            "category": "little-luxuries"
+          },
+          {
+            "public_id": "functional-planning-two-minute-routine-timer",
+            "title": "Two minute routine timer",
+            "category": "functional-planning"
+          }
+        ],
+        "wellness": [
+          {
+            "public_id": "pilates-princess-03",
+            "title": "pilates princess 03",
+            "category": "fitness"
+          },
+          {
+            "public_id": "pilates-princess-09",
+            "title": "pilates princess 09",
+            "category": "fitness"
+          },
+          {
+            "public_id": "pilates-princess-12",
+            "title": "pilates princess 12",
+            "category": "fitness"
+          },
+          {
+            "public_id": "skincare-esthetician-cleanser-pump",
+            "title": "Cleanser Pump",
+            "category": "skincare-esthetician"
+          },
+          {
+            "public_id": "skincare-esthetician-spa-towels",
+            "title": "Spa Towels",
+            "category": "skincare-esthetician"
+          },
+          {
+            "public_id": "skincare-esthetician-spa-candles",
+            "title": "Spa Candles",
+            "category": "skincare-esthetician"
+          },
+          {
+            "public_id": "functional-planning-sensory-break-chair",
+            "title": "Sensory break chair",
+            "category": "functional-planning"
+          },
+          {
+            "public_id": "functional-planning-fidget-and-sensory-set",
+            "title": "Fidget and sensory set",
+            "category": "functional-planning"
+          },
+          {
+            "public_id": "studio-36f3c857-8f46-4cdc-8ddc-d06327d0c662",
+            "title": "favorite playlist headphones",
+            "category": "little-luxuries"
+          },
+          {
+            "public_id": "creator-green-walking-girl",
+            "title": "Green Walking Girl",
+            "category": "creator"
+          }
+        ],
+        "creative": [
+          {
+            "public_id": "20261128-creator-creative-desk-girl",
+            "title": "Creative Desk Girl",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261130-pastel-podcast-studio",
+            "title": "Pastel Podcast Studio",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261130-pink-tablet-workspace",
+            "title": "Pink Tablet Workspace",
+            "category": "creator"
+          },
+          {
+            "public_id": "20261128-creator-electric-guitar-girl",
+            "title": "Electric Guitar Girl",
+            "category": "creator"
+          },
+          {
+            "public_id": "creator-blue-pencil-girl",
+            "title": "Blue Pencil Girl",
+            "category": "creator"
+          },
+          {
+            "public_id": "creator-yellow-pencil-girl",
+            "title": "Yellow Pencil Girl",
+            "category": "creator"
+          },
+          {
+            "public_id": "pp-14aea209b820",
+            "title": "retro camera",
+            "category": "accessories"
+          },
+          {
+            "public_id": "pp-10c057a98c49",
+            "title": "Audífonos marfil con lazo",
+            "category": "tech"
+          },
+          {
+            "public_id": "functional-planning-focus-desk-lamp",
+            "title": "Focus desk lamp",
+            "category": "functional-planning"
+          },
+          {
+            "public_id": "functional-planning-desktop-organizer-tray",
+            "title": "Desktop organizer tray",
+            "category": "functional-planning"
+          }
+        ],
+        "money": [
+          {
+            "public_id": "business-leaders-broker-keys",
+            "title": "Broker Keys",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "business-leaders-senior-woman-consultant",
+            "title": "Senior Woman Consultant",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "business-leaders-tech-founder",
+            "title": "Tech Founder",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "business-leaders-young-founder-coffee-laptop",
+            "title": "Young Founder Coffee Laptop",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "business-leaders-female-attorney",
+            "title": "Female Attorney",
+            "category": "business-leaders"
+          },
+          {
+            "public_id": "small-business-orders-kraft-gift-shipping-box",
+            "title": "Kraft gift shipping box",
+            "category": "small-business-orders"
+          },
+          {
+            "public_id": "small-business-orders-packing-tape-dispenser",
+            "title": "Packing tape dispenser",
+            "category": "small-business-orders"
+          },
+          {
+            "public_id": "small-business-orders-small-business-unboxing",
+            "title": "Small business unboxing",
+            "category": "small-business-orders"
+          },
+          {
+            "public_id": "20261130-pastel-packaging-station",
+            "title": "Pastel Packaging Station",
+            "category": "creator"
+          },
+          {
+            "public_id": "functional-planning-reward-star-jar",
+            "title": "Reward star jar",
+            "category": "functional-planning"
+          }
+        ]
+      }
     }
   ]
 }
