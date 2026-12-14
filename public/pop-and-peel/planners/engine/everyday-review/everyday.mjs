@@ -7,13 +7,13 @@ const $=id=>document.getElementById(id),key='pp-2027-everyday-review-v1';
 const tr=(en,es)=>state.preferences.language==='es'?es:en;
 let state=runtime?runtime.getState():E.createState('everyday'),kind='month',day='2027-01-01',saved=false;
 if(!runtime)try{const v=JSON.parse(sessionStorage.getItem(key)||'null');if(v?.state?.edition==='everyday'&&v.state.version===E.VERSION){const s=E.apply(v.state,{type:'preferences',patch:{}});state={...s,revision:v.state.revision};if(['year','month','week','day','notes'].includes(v.kind))kind=v.kind;if(E.validPage('day:'+v.day))day=v.day;}}catch{}
-const ids=['year','month','week','day','notes'],coverNames={linen:['Linen','Lino'],stripe:['Stripes','Rayas'],gingham:['Gingham','Cuadros'],dot:['Dots','Lunares'],ribbon:['Ribbon','Lazo'],classic:['Classic','Clásica']};
+const ids=['year','month','week','day','notes'];if(runtime){try{const v=JSON.parse(state.pages['notes:review-calendar-location']?.text||'null');if(v&&ids.includes(v.kind)&&E.validPage('day:'+v.day)){kind=v.kind;day=v.day}}catch{}}let lastLocation=runtime?JSON.stringify({kind,day}):'';const coverNames={linen:['Linen','Lino'],stripe:['Stripes','Rayas'],gingham:['Gingham','Cuadros'],dot:['Dots','Lunares'],ribbon:['Ribbon','Lazo'],classic:['Classic','Clásica']};
 const dateLabel=(v,options)=>new Intl.DateTimeFormat(state.preferences.language,{...options,timeZone:'UTC'}).format(E.parseDay(v));
 function currentPage(){return kind==='year'?E.pageId('year',2027):kind==='month'?E.pageId('month',day.slice(0,7)):kind==='notes'?E.pageId('notes','journal'):E.pageId(kind,day)}
 function commitField(next){if(runtime){if(!runtime.commitField(next))throw Error('Not saved');state=runtime.getState()}else state=next}
 function applyCommand(cmd){if(runtime){if(!runtime.apply(cmd))throw Error('Not saved');state=runtime.getState()}else state=E.apply(state,cmd)}
 if(runtime)runtime.subscribe(next=>{if(next)state=next});
-function persist(){if(runtime){runtime.status();return}try{sessionStorage.setItem(key,JSON.stringify({state,kind,day}));saved=true}catch{saved=false}if($('status'))$('status').textContent=saved?tr('Demo saved in this tab','Demo guardada en esta pestaña'):tr('Demo in memory only','Demo solo en memoria')}
+function persist(){if(runtime){const next=JSON.stringify({kind,day});if(next!==lastLocation&&runtime.fields.note('notes:review-calendar-location',next))lastLocation=next;runtime.status();return}try{sessionStorage.setItem(key,JSON.stringify({state,kind,day}));saved=true}catch{saved=false}if($('status'))$('status').textContent=saved?tr('Demo saved in this tab','Demo guardada en esta pestaña'):tr('Demo in memory only','Demo solo en memoria')}
 function change(cmd){try{applyCommand(cmd);persist();return true}catch{$('status').textContent=tr('Limit reached or invalid input','Límite alcanzado o dato no válido');return false}}
 function button(label,handler){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',handler);return b}
 function pickDate(value,toKind=kind){if(!E.validPage('day:'+value))return;day=value;kind=toKind;persist();render()}

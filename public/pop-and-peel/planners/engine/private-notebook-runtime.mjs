@@ -106,7 +106,7 @@ async function initialize(edition){
   async function show(){await controllerReady;if(!drawer||!drawing){fail();return false}proof='';main.hidden=false;main.inert=false;main.style.removeProperty('display');status();document.documentElement.removeAttribute('data-pp-buyer-boot');gate.remove();void Promise.allSettled([drawer.ready,drawing.ready()]).then(results=>{if(results.some(r=>r.status==='rejected'||r.value===false)){const n=document.getElementById('status');if(n)n.textContent=document.documentElement.lang==='es'?'Algunos accesorios no están disponibles. Tus páginas siguen accesibles.':'Some accessories are unavailable. Your pages remain accessible.'}});return true}
   window.addEventListener('beforeunload',e=>{if(session.getStatus().dirty||media.summary().dirty){e.preventDefault();e.returnValue=''}});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){void session.flush();void media.flushAll()}});
-  window.addEventListener('pagehide',e=>{if(!e.persisted){drawer?.close();media.close();session.close();proof=''}});
+  window.addEventListener('pagehide',e=>{if(!e.persisted){if(session.getStatus().dirty||media.summary().dirty){void Promise.allSettled([session.flush(),media.flushAll()]);return}drawer?.close();media.close();session.close();proof=''}});
   return Object.freeze({getState:session.getState,apply:session.apply,commitField,fields,subscribe:fn=>listeners.add(fn),status,mountGraphics,controllerReady:()=>resolveController(),show,waitController:()=>controllerReady});
  }catch(e){fail({denied:e?.code==='planner_access_denied'});return null}
 }
