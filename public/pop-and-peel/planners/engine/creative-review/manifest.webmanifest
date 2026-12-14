@@ -1,0 +1,24 @@
+{
+  "id": "/pop-and-peel/planners/engine/creative-review/",
+  "start_url": "/pop-and-peel/planners/engine/creative-review/?buyer=2027.1",
+  "scope": "/pop-and-peel/planners/engine/creative-review/",
+  "name": "The Creative Planner",
+  "short_name": "Creative",
+  "display": "standalone",
+  "background_color": "#faf8f3",
+  "theme_color": "#c9b8e5",
+  "icons": [
+    {
+      "src": "./app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "/pop-and-peel/planners/engine/everyday-review/",
+  "start_url": "/pop-and-peel/planners/engine/everyday-review/?buyer=2027.1",
+  "scope": "/pop-and-peel/planners/engine/everyday-review/",
+  "name": "My Everyday Planner",
+  "short_name": "Everyday",
+  "display": "standalone",
+  "background_color": "#faf8f3",
+  "theme_color": "#e9b8cb",
+  "icons": [
+    {
+      "src": "./app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
