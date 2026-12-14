@@ -477,7 +477,7 @@ html.nb-ready[data-theme=dark][data-nb-surface=page] main:has(.pp-motion-spread)
 }
 @media screen and (orientation:portrait),screen and (max-width:649px){
  html.nb-ready[data-nb-surface=page] .pp-motion-compact{
-  height:auto;min-height:0;max-height:none;grid-template-rows:minmax(440px,66dvh) auto auto;
+  height:auto;min-height:0;max-height:none;grid-template-rows:clamp(440px,66dvh,700px) auto auto;
   margin-bottom:16px;grid-template-columns:var(--pp-spine-width) minmax(0,1fr) 40px;margin-right:0;
  }
  html.nb-ready .pp-motion-compact>.paper,html.nb-ready .pp-motion-compact>article,html.nb-ready .pp-motion-compact>.pp-motion-facing:not([hidden]){
@@ -489,7 +489,7 @@ html.nb-ready[data-theme=dark][data-nb-surface=page] main:has(.pp-motion-spread)
  html.nb-ready .pp-motion-compact::after{display:none}
 }
 @media screen and (max-width:480px) and (orientation:portrait){
- html.nb-ready[data-nb-surface=page] .pp-motion-compact{grid-template-rows:minmax(510px,72dvh) auto auto;padding:6px;grid-template-columns:18px minmax(0,1fr) 35px}
+ html.nb-ready[data-nb-surface=page] .pp-motion-compact{grid-template-rows:clamp(510px,72dvh,700px) auto auto;padding:6px;grid-template-columns:18px minmax(0,1fr) 35px}
  html.nb-ready .pp-motion-compact>.paper,html.nb-ready .pp-motion-compact>article{padding-left:23px;padding-right:7px}
  html.nb-ready .pp-motion-compact .datebar{gap:0;flex-wrap:nowrap}
  html.nb-ready .pp-motion-compact .datebar input{font-size:16px;padding-inline:0;min-width:0}
@@ -498,14 +498,14 @@ html.nb-ready[data-theme=dark][data-nb-surface=page] main:has(.pp-motion-spread)
  html.nb-ready .pp-motion-compact #calendar:not(.year) span{font-size:9px;letter-spacing:0}
 }
 @media screen and (min-width:650px) and (orientation:landscape){
- html.nb-ready .pp-motion-spread{height:auto;max-height:none;grid-template-rows:minmax(548px,calc(100dvh - 86px)) auto auto}
+ html.nb-ready .pp-motion-spread{height:auto;max-height:none;grid-template-rows:clamp(548px,calc(100dvh - 86px),900px) auto auto}
  html.nb-ready .pp-motion-spread>.pp-motion-facing{padding-bottom:16px}
  html.nb-ready .pp-motion-spread>.paper,html.nb-ready .pp-motion-spread>article{min-height:0;max-height:100%;overflow-y:auto}
  html.nb-ready .pp-motion-spread>.pp-motion-facing::after{bottom:0;height:85px}
 }
 @media screen and (min-width:650px) and (max-height:500px) and (orientation:landscape){
  html.nb-ready[data-nb-surface=page] main:has(.pp-motion-spread){padding-left:max(57px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
- html.nb-ready .pp-motion-spread{grid-template-rows:minmax(350px,calc(100dvh - 42px)) auto auto;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr) 36px}
+ html.nb-ready .pp-motion-spread{grid-template-rows:clamp(350px,calc(100dvh - 42px),500px) auto auto;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr) 36px}
  html.nb-ready .pp-motion-spread>.pp-motion-facing,html.nb-ready .pp-motion-spread>.paper,html.nb-ready .pp-motion-spread>article{padding:10px 22px;overflow-y:auto}
  html.nb-ready .pp-motion-spread .pp-motion-note-canvas{min-height:180px;flex:1 0 180px}
  html.nb-ready[data-nb-surface=page] main:has(.pp-motion-spread)>.nb-toolbar:not([hidden]){top:0;transform:none;max-height:calc(100dvh - 12px);overflow-y:auto}
