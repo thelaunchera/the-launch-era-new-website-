@@ -151,5 +151,5 @@ export async function handleMarketingOwnerPreview(request,env,{authorize=authent
    if(typeof data?.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(data.id)){receipt=data.id;break}
   }
   return receipt?reply({accepted:true,id:receipt}):reply({error:"provider_unconfirmed"},502);
- }catch{return reply({error:"unavailable"},503)}
+ }catch(e){diagnostic("preview_handler_failure",{kind:transportKind(e),reason:["template_unavailable","image_unavailable","marketing_image_required","invalid_step"].includes(e?.message)?e.message:"unavailable"});return reply({error:"unavailable"},503)}
 }
