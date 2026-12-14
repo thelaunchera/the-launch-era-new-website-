@@ -1,6 +1,6 @@
 import {sampleStickers,getSticker,moveSticker,rotateSticker,scaleSticker,createSticker,clamp} from './stickers.mjs';
 const $=id=>document.getElementById(id);
-export function mountStickerDrawer({getState,getPage,apply,translate,rerender,collection=null}){
+export function mountStickerDrawer({getState,getPage,getPassivePage,apply,translate,rerender,collection=null}){
  const t=translate,board=$('stickerBoard'),grid=$('stickerChoices'),cats=$('stickerCategories'),tools=$('stickerTools'),status=$('stickerStatus');
  let selected=null,selectedPage=null,category='all',favorites=new Set(),recent=[],drag=null,uploading=false,uploadMessage='';
  const floating=document.createElement('div');floating.className='pp-sticker-quick';floating.hidden=true;floating.style.cssText='position:fixed;z-index:50;display:none;gap:1px;padding:2px;background:#fffaf5;border:1px solid #ded4c8;border-radius:8px;box-shadow:0 2px 8px #50352d20;touch-action:manipulation';document.body.append(floating);
@@ -42,6 +42,17 @@ export function mountStickerDrawer({getState,getPage,apply,translate,rerender,co
    ['Remove','Eliminar',()=>{if(apply({type:'element-remove',page:getPage(),id:e.id})){selected=null;render()}}]
   ];for(const [en,es,fn] of actions){const b=button(t(en,es),()=>{if(context===getPage()&&selectedPage===context&&current()?.id===e?.id&&e)fn()});b.disabled=!e;tools.append(b)}
  }
+ function renderPassive(){
+  document.querySelectorAll('.pp-passive-sticker-board').forEach(n=>n.remove());
+  if(!getPassivePage||document.documentElement.dataset.nbSurface!=='page'||document.documentElement.dataset.nbView!=='page')return;
+  const activeLeft=board.parentElement?.classList.contains('pp-motion-left-graphics');
+  const target=activeLeft?(document.querySelector('.paper')?.dataset.nbSheet==='writing'?document.getElementById('notes')?.parentElement:document.getElementById('nbPageSurface')):document.querySelector('.pp-motion-left-graphics');
+  if(!target||target===board.parentElement)return;
+  const page=getPassivePage();if(!page||page===getPage())return;
+  const passive=document.createElement('div');passive.className='pp-passive-sticker-board';passive.setAttribute('aria-hidden','true');passive.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden';
+  for(const e of getState().pages[page]?.elements||[]){const item=e.kind==='sticker'&&lookup(e.assetId);if(!item)continue;const n=document.createElement('span');n.className='placed-sticker';n.style.cssText='position:absolute;display:grid;place-items:center;pointer-events:none';n.dataset.passiveId=e.id;n.append(art(item));transformStyle(n,e);passive.append(n)}
+  if(passive.childElementCount){if(getComputedStyle(target).position==='static')target.style.position='relative';target.append(passive)}
+ }
  function renderBoard(){const context=getPage();if(drag){const d=drag;drag=null;try{if(d.node.hasPointerCapture(d.id))d.node.releasePointerCapture(d.id)}catch{}}board.replaceChildren();for(const e of getElements()){
   const s=e.kind==='sticker'&&lookup(e.assetId);if(!s)continue;
   const n=button(label(s),()=>{if(context===getPage())select(e.id)});n.textContent='';n.className='placed-sticker';n.dataset.id=e.id;n.setAttribute('aria-label',label(s));n.setAttribute('aria-pressed',String(e.id===selected));n.append(art(s));transformStyle(n,e);
@@ -67,6 +78,6 @@ export function mountStickerDrawer({getState,getPage,apply,translate,rerender,co
   if(!items.length){const p=document.createElement('p');p.textContent=collection&&collection.status()!=='ready'?(collection.status()==='loading'?t('Loading your stickers…','Cargando tus stickers…'):t('Private collection unavailable.','Colección privada no disponible.')):t('Nothing here yet.','Todavía no hay elementos.');grid.append(p)}
   for(const s of items){const tile=document.createElement('div');tile.className='sticker-tile';const addButton=button('',()=>{if(context===getPage())add(s)});addButton.setAttribute('aria-label',t('Add ','Añadir ')+label(s));addButton.append(art(s));const fav=button(favorites.has(s.id)?'♥':'♡',()=>{favorites.has(s.id)?favorites.delete(s.id):favorites.add(s.id);renderChoices()});fav.className='pp-sticker-favorite';fav.setAttribute('aria-pressed',String(favorites.has(s.id)));fav.setAttribute('aria-label',t('Favorite ','Favorito ')+label(s));tile.append(addButton,fav);grid.append(tile)}
  }
- function render(){if(selectedPage!==getPage()){selected=null;expanded=false;selectedPage=getPage()}if(!current())selected=null;$('stickerTitle').textContent=t('Sticker Drawer','Cajón de stickers');$('stickerHint').textContent=collection?t('Choose a sticker, then drag it on the page.','Elige un sticker y arrástralo sobre la página.'):t('15 original review samples. Drag a sticker on the page or use its arrow keys. Purchased collections are not connected yet.','15 muestras originales de revisión. Arrastra un sticker o utiliza las flechas del teclado. Las colecciones compradas aún no están conectadas.');board.setAttribute('aria-label',t('Sticker placement area','Área de stickers'));renderChoices();renderBoard();renderTools();quick()}
+ function render(){if(selectedPage!==getPage()){selected=null;expanded=false;selectedPage=getPage()}if(!current())selected=null;$('stickerTitle').textContent=t('Sticker Drawer','Cajón de stickers');$('stickerHint').textContent=collection?t('Choose a sticker, then drag it on the page.','Elige un sticker y arrástralo sobre la página.'):t('15 original review samples. Drag a sticker on the page or use its arrow keys. Purchased collections are not connected yet.','15 muestras originales de revisión. Arrastra un sticker o utiliza las flechas del teclado. Las colecciones compradas aún no están conectadas.');board.setAttribute('aria-label',t('Sticker placement area','Área de stickers'));renderChoices();renderBoard();renderPassive();renderTools();quick()}
  return {render,reset(){selected=null;favorites.clear();recent=[];category='all';render()}};
 }
