@@ -12,7 +12,7 @@ const r2Client=()=>{const accessKeyId=(Deno.env.get("R2_ACCESS_KEY_ID")||"").tri
 async function verifiedR2Read(bucket:string,path:string){const rows=await api("pop_peel_r2_objects?bucket_id=eq."+bucket+"&object_path=eq."+encodeURIComponent(path)+"&status=eq.verified&select=r2_key");const expected=(bucket==="pop-peel-originals"?"originals/":"previews/")+path;if(!rows.some((x:any)=>x.r2_key===expected))return null;const cfg=r2Client();if(!cfg)return null;const r=await cfg.aws.fetch(cfg.base+"/"+expected.split("/").map(encodeURIComponent).join("/"),{signal:AbortSignal.timeout(12000)});if(!r.ok){await r.body?.cancel();return null}return new Uint8Array(await r.arrayBuffer())}
 
 const api=async(path:string,method="GET",body?:unknown)=>{const r=await fetch(project+"/rest/v1/"+path,{method,headers:{...auth,"Content-Type":"application/json","Prefer":"return=representation"},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw Error("database "+r.status);return r.json()};
-const audit=async(trace:string,path:string,source:string,input:string,outcome:string,bytes:number,statusCode=200)=>{try{await api("pop_peel_asset_delivery_audit","POST",{trace_id:trace,consumer:"catalog-preview",asset_path:path,source:source==="cloudflare-r2-legacy-preview"?"cloudflare-r2-preview-cache":source,input_source:input,outcome,bytes,status_code:statusCode})}catch(e){console.error("asset-audit-write-failed",trace)}};
+const audit=async(trace:string,path:string,source:string,input:string,outcome:string,bytes:number,statusCode=200)=>{try{const r=await fetch(project+"/rest/v1/pop_peel_asset_delivery_audit",{method:"POST",headers:{...auth,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({trace_id:trace,consumer:"catalog-preview",asset_path:path,source:source==="cloudflare-r2-legacy-preview"?"cloudflare-r2-preview-cache":source,input_source:input,outcome,bytes,status_code:statusCode})});await r.body?.cancel();if(!r.ok)throw Error("audit "+r.status)}catch(e){console.error("asset-audit-write-failed",trace)}};
 const glyph:Record<string,string[]>={P:["1110","1001","1110","1000","1000"],O:["0110","1001","1001","1001","0110"],E:["1111","1000","1110","1000","1111"],L:["1000","1000","1000","1000","1111"],S:["0111","1000","0110","0001","1110"],T:["111","010","010","010","010"],U:["1001","1001","1001","1001","0110"],D:["1110","1001","1001","1001","1110"],I:["111","010","010","010","111"],V:["1001","1001","1001","1001","0110"],R:["1110","1001","1110","1010","1001"],W:["10001","10001","10101","10101","01010"]};
 function watermark(out:Uint8Array,n:number){
  const label="POP PEEL STUDIO",s=Math.max(2,Math.round(n/320)),angle=-Math.PI/9,co=Math.cos(angle),si=Math.sin(angle);
@@ -51,14 +51,16 @@ Deno.serve(async req=>{try{
   await saved?.body?.cancel();
   return saved?.ok===true;
  };
- const r2Redirect=async(objectKey:string,trace:string,assetSource:string,inputSource:string)=>{
+ const r2Redirect=async(objectKey:string,trace:string,assetSource:string,inputSource:string,verifiedHead=false)=>{
   if(!cfg)return null;
   const objectUrl=cfg.base+"/"+objectKey.split("/").map(encodeURIComponent).join("/");
+  if(!verifiedHead){
   const head=await cfg.aws.fetch(objectUrl,{method:"HEAD",signal:AbortSignal.timeout(5000),redirect:"error"}).catch(()=>null);
   if(!head?.ok){await head?.body?.cancel();return null;}
   const contentType=head.headers.get("content-type")||"";
   await head.body?.cancel();
   if(!contentType.startsWith("image/jpeg"))return null;
+  }
   const signed=await cfg.aws.sign(new Request(objectUrl+"?X-Amz-Expires=300"),{aws:{signQuery:true}});
   await audit(trace,id,assetSource,inputSource,"delivered",0,302);
   return new Response(null,{status:302,headers:{...cors,Location:signed.url,"Cache-Control":"private, max-age=240","Referrer-Policy":"no-referrer","X-Asset-Source":assetSource,"X-Asset-Input-Source":inputSource,"X-Asset-Trace":trace}});
@@ -71,7 +73,7 @@ Deno.serve(async req=>{try{
    if(url.searchParams.get("check")==="1"){
     return reply({ready:true,format:"jpeg",cached:true,source:"cloudflare-r2-preview-cache",input_source:"none",trace,width:n,height:n,original_width:row.preview_width,original_height:row.preview_height,version:5});
    }
-   const redirect=await r2Redirect(r2CacheKey,trace,"cloudflare-r2-preview-cache","none");
+   const redirect=await r2Redirect(r2CacheKey,trace,"cloudflare-r2-preview-cache","none",true);
    if(redirect)return redirect;
   }else await cached?.body?.cancel();
  }
