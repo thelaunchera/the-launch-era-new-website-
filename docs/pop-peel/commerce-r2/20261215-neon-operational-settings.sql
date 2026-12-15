@@ -14,7 +14,7 @@ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'pg_catalog',
 DECLARE v jsonb;
 BEGIN
  IF public.pp_studio_neon_admin_allowed(p_subject) IS DISTINCT FROM true THEN RAISE EXCEPTION 'forbidden' USING ERRCODE='42501'; END IF;
- IF p_key IS NULL OR p_key NOT IN ('pop_peel_content_progress','pop_peel_expenses','pop_peel_discount_plans','pop_peel_recovery_history') OR p_value IS NULL OR octet_length(p_value::text)>200000 OR jsonb_typeof(p_value) IS DISTINCT FROM CASE WHEN p_key='pop_peel_content_progress' THEN 'object' ELSE 'array' END THEN RAISE EXCEPTION 'invalid setting' USING ERRCODE='22023'; END IF;
+ IF p_key IS NULL OR p_key NOT IN ('pop_peel_content_progress','pop_peel_expenses','pop_peel_discount_plans','pop_peel_recovery_history') OR p_value IS NULL OR octet_length(p_value::text)>200000 OR (p_key='pop_peel_content_progress' AND jsonb_typeof(p_value) IS DISTINCT FROM 'object') OR (p_key<>'pop_peel_content_progress' AND jsonb_typeof(p_value) IS DISTINCT FROM 'array') THEN RAISE EXCEPTION 'invalid setting' USING ERRCODE='22023'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(p_key,0));
  SELECT value INTO v FROM public.studio_settings WHERE key=p_key FOR UPDATE;
  IF v IS DISTINCT FROM p_expected THEN RAISE EXCEPTION 'setting changed' USING ERRCODE='40001'; END IF;
