@@ -1084,6 +1084,16 @@ async function renderShoppingActivity(run){
 const studioDate=v=>v?new Date(v+'T12:00:00').toLocaleDateString('es-US',{day:'numeric',month:'short'}):'—';
 const easternDay=v=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(v));
 const studioMarketingSettingPattern=/^pop_peel_(?:email_(?:campaign|strategy)|promo_email_campaign|sticker_drop_campaign|resend_template_art_pop-peel-postpurchase-day(?:1|7)-(?:en|es)|(?:(?:buyer_|creative_)?email_draft_(?:0|1|3|6|10)_(?:en|es))|promo_email_draft_(?:14|18|23|30)_(?:en|es))$/;
+const studioOperationalKeys=new Set(['pop_peel_instagram_calendar','pop_peel_content_progress','pop_peel_product_roadmap','pop_peel_expenses','pop_peel_discount_plans','pop_peel_recovery_history','pop_peel_operations_snapshot']);
+const studioOperationalSnapshots=new Map();
+async function neonOperationalSetting(key,write=null){
+ const owner=user?.id,token=await requirePricingToken(),url='https://downloads.thelaunchera.com/studio/api/v1/operational-settings'+(write?'':'?key='+encodeURIComponent(key));
+ if(!owner||user?.id!==owner)throw Error('Inicia sesión nuevamente.');
+ const r=await fetch(url,{method:write?'POST':'GET',headers:{Authorization:'Bearer '+token,...(write?{'Content-Type':'application/json'}:{})},...(write?{body:JSON.stringify(write)}:{}),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'}),d=await r.json().catch(()=>null);
+ if(!r.ok||user?.id!==owner||!d||(write?d.ok!==true:d.key!==key))throw Error(d?.error==='setting_changed'?'La configuración cambió. Actualiza el Studio.':'No se pudo verificar la configuración.');
+ studioOperationalSnapshots.set(key,{owner,value:JSON.stringify(d.value??null)});
+ return d.value;
+}
 async function neonMarketingSettingsRequest(key=null,write=null){
  const token=await requirePricingToken(),url='https://downloads.thelaunchera.com/studio/api/v1/marketing-settings'+(key?'?key='+encodeURIComponent(key):'');
  const response=await fetch(url,{method:write?'POST':'GET',headers:{Authorization:'Bearer '+token,...(write?{'Content-Type':'application/json'}:{})},...(write?{body:JSON.stringify(write)}:{}),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'}),data=await response.json().catch(()=>null);
@@ -1097,8 +1107,8 @@ async function studioSetting(key){
  if(!['pop_peel_instagram_calendar','pop_peel_product_roadmap'].includes(key))return studioSettingFresh(key);
  return studioCachedRead('setting:'+key,()=>studioSettingFresh(key));
 }
-async function studioSettingFresh(key){if(studioMarketingSettingPattern.test(key))return (await neonMarketingSettingsRequest(key)).value;const {data,error}=await sb.from('studio_settings').select('value').eq('key',key).maybeSingle();if(error)throw error;return data?.value}
-async function saveStudioSetting(key,value){if(studioMarketingSettingPattern.test(key)){const expected=(await neonMarketingSettingsRequest(key)).value;const saved=await neonMarketingSettingsRequest(null,{action:'write',key,expected:expected??null,value});if(!saved?.ok)throw Error('No se confirmó el guardado.')}else{const {error}=await sb.from('studio_settings').upsert({key,value},{onConflict:'key'});if(error)throw error}clearStudioReads()}
+async function studioSettingFresh(key){if(studioOperationalKeys.has(key))return neonOperationalSetting(key);if(studioMarketingSettingPattern.test(key))return (await neonMarketingSettingsRequest(key)).value;const {data,error}=await sb.from('studio_settings').select('value').eq('key',key).maybeSingle();if(error)throw error;return data?.value}
+async function saveStudioSetting(key,value){if(studioOperationalKeys.has(key)){const snapshot=studioOperationalSnapshots.get(key);if(!snapshot||snapshot.owner!==user?.id)throw Error('Actualiza el Studio antes de guardar.');await neonOperationalSetting(key,{action:'write',key,expected:JSON.parse(snapshot.value),value});}else if(studioMarketingSettingPattern.test(key)){const expected=(await neonMarketingSettingsRequest(key)).value;const saved=await neonMarketingSettingsRequest(null,{action:'write',key,expected:expected??null,value});if(!saved?.ok)throw Error('No se confirmó el guardado.')}else{const {error}=await sb.from('studio_settings').upsert({key,value},{onConflict:'key'});if(error)throw error}clearStudioReads()}
 function studioMetrics(values,parent=view){const m=el('div','metrics');for(const [n,l] of values){const d=el('div','metric');d.append(el('strong','',n),el('small','',l));m.append(d)}parent.append(m);return m}
 function studioCopy(label,value){return button(label,async()=>{try{await navigator.clipboard.writeText(value);message('#notice','Copiado.','ok')}catch{message('#notice','Selecciona el texto y cópialo manualmente.')}})}
 function studioQuick(parent,links){const g=el('div','studio-quick');for(const [label,key] of links)g.append(button(label,()=>goStudio(key)));parent.append(g)}
