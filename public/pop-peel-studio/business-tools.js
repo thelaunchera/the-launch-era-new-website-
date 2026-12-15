@@ -113,32 +113,43 @@ async function renderStickerDropEditor(panel,run){
  const resolvedFeaturedPack=()=>featureSelect.value==='auto'?(recentPack?.slug||''):featureSelect.value==='new-arrivals'?'':featureSelect.value.startsWith('slug:')?featureSelect.value.slice(5):'';
  const refreshDestination=()=>{const slug=resolvedFeaturedPack();destination.href=slug?'https://thelaunchera.com/pop-and-peel/?featured_pack='+encodeURIComponent(slug)+'#books':'https://thelaunchera.com/pop-and-peel/?view=new#all';destination.textContent=slug?'Ver pack: '+(livePacks.find(p=>p.slug===slug)?.name_en||slug):'Ver New Arrivals'};
  featureSelect.onchange=refreshDestination;refreshDestination();panel.append(destination,el('p','muted','El modo automático elige el pack publicado más recientemente durante los últimos siete días. Si no hay uno, abre New Arrivals. El destino se fija para cada edición del correo.'));
- const validUrl=validPeelMarketingImage;
- let imageUrl=validUrl(initial.image_url)?initial.image_url:'';
- const preview=el('img');preview.alt='Imagen de New Sticker Drops';preview.style.cssText='width:100%;max-width:560px;height:auto;border-radius:12px;';preview.referrerPolicy='no-referrer';
- const refresh=()=>{preview.hidden=!imageUrl;if(imageUrl)preview.src=imageUrl;else preview.removeAttribute('src')};refresh();panel.append(preview);
- const file=el('input');file.type='file';file.accept='image/png,image/jpeg,image/webp';file.hidden=true;panel.append(file);
- const upload=button('Subir o reemplazar imagen',()=>file.click());panel.append(upload);
- file.onchange=async()=>{const f=file.files?.[0];if(!f)return;upload.disabled=true;save.disabled=true;try{
- imageUrl=await uploadPeelMarketingImage(f);refresh();status.textContent='Imagen verificada en R2. Guarda los cambios.';
- }catch(e){status.textContent=e.message}finally{upload.disabled=false;save.disabled=false;file.value=''}};
- const save=button('Guardar campaña',async()=>{save.disabled=true;upload.disabled=true;try{
- const next={};for(const lang of ['en','es']){next[lang]={};for(const k of Object.keys(fields[lang])){next[lang][k]=fields[lang][k].value.trim();if(!next[lang][k])throw Error('Completa todos los campos.');}}
- if(!validUrl(imageUrl))throw Error('Sube una imagen verificada antes de guardar.');
- const latest=await studioSetting(key)||{};const featureMode=featureSelect.value==='auto'?'auto':featureSelect.value==='new-arrivals'?'new-arrivals':'specific',featuredPack=featureMode==='specific'?featureSelect.value.slice(5):featureMode==='auto'?resolvedFeaturedPack():'';const value={...latest,...next,image_url:imageUrl,featured_pack_mode:featureMode,featured_pack:featuredPack,updated_at:new Date().toISOString()};
- if(!latest.status){value.status='draft';value.send_enabled=false}
- await saveStudioSetting(key,value);const verified=await studioSetting(key);
- if(verified?.updated_at!==value.updated_at||verified.image_url!==imageUrl||verified.featured_pack_mode!==featureMode||String(verified.featured_pack||'')!==featuredPack||['en','es'].some(l=>Object.keys(next[l]).some(k=>verified[l]?.[k]!==next[l][k])))throw Error('No se confirmó el guardado.');
- status.textContent='Campaña guardada y verificada · '+(verified.send_enabled?'Envío habilitado':'Sin envío automático');
- }catch(e){status.textContent=e.message}finally{save.disabled=false;upload.disabled=false}},true);panel.append(save);
-
- const savedMatches=async()=>{const stored=await studioSetting(key);if(!stored||stored.image_url!==imageUrl||!validUrl(imageUrl)||stored.featured_pack_mode!==(featureSelect.value==='auto'?'auto':featureSelect.value==='new-arrivals'?'new-arrivals':'specific')||String(stored.featured_pack||'')!==(featureSelect.value.startsWith('slug:')?featureSelect.value.slice(5):featureSelect.value==='auto'?resolvedFeaturedPack():'')||['en','es'].some(l=>Object.keys(fields[l]).some(k=>stored[l]?.[k]!==fields[l][k].value.trim())))throw Error('Guarda primero la imagen y los cambios.');return stored};
- const call=async body=>{const {data,error}=await sb.functions.invoke('pop-peel-email',{body});if(error||!data?.ok&&!data?.accepted)throw Error('El servidor no confirmó la operación.');return data};
- const lang=peelSelect(panel,'Idioma de prueba',['en','es']);
- const test=button('Enviar prueba a mi Gmail',async()=>{test.disabled=true;try{await savedMatches();await call({action:'sticker_drop_owner_preview',language:lang.value,batch:crypto.randomUUID()});status.textContent='Resend aceptó la prueba. Comprueba tu Gmail.'}catch(e){status.textContent=e.message}finally{test.disabled=false}});
- const toggle=button(initial.send_enabled?'Pausar campaña':'Activar campaña',async()=>{toggle.disabled=true;try{const latest=await studioSetting(key)||{};const enable=!latest.send_enabled;if(enable){await savedMatches();if(!confirm('¿Activar los envíos automáticos de nuevas publicaciones a suscriptores autorizados?'))return}await call({action:'sticker_drop_toggle',enabled:enable});await load()}catch(e){status.textContent=e.message}finally{toggle.disabled=false}});
- panel.append(test,toggle,el('p','muted','Actualiza y guarda la imagen después de publicar los stickers. El servidor programa como máximo una edición cada siete días. Pausar detiene los envíos pendientes.'));
-
+ const canonicalImage=u=>/^https:\/\/downloads\.thelaunchera\.com\/email-visuals\/file\/[a-f0-9]{64}\.png$/.test(u||'');
+ const visualCall=async(path='',options={})=>{const token=await requirePricingToken();const r=await fetch('https://downloads.thelaunchera.com/email-visuals/admin'+path,{...options,cache:'no-store',credentials:'omit',redirect:'error',headers:{Authorization:'Bearer '+token,...options.headers}});const d=await r.json();if(!r.ok)throw Error('No se pudo verificar la imagen.');return d};
+ const imageSlots=await visualCall();if(run!==epoch||tab!=='discounts')return;
+ const images={},uploads=[];
+ const readSlot=(l,data)=>data.items?.find(x=>x.id==='sticker-drop-'+l)?.hero;
+ for(const l of ['en','es']){
+  const slot=el('div','item'),caption=el('p','muted'),preview=el('img'),file=el('input');slot.append(el('h3','',l==='en'?'Imagen · English':'Imagen · Español'));preview.alt='Imagen de campaña '+l;preview.style.cssText='width:100%;max-width:480px;height:auto;border-radius:12px';file.type='file';file.accept='image/png,image/jpeg,image/webp';file.hidden=true;
+  const stored=readSlot(l,imageSlots);images[l]=canonicalImage(stored)?stored:canonicalImage(initial[l]?.image_url)?initial[l].image_url:'';
+  const refresh=()=>{preview.hidden=!images[l]&&!validPeelMarketingImage(initial.image_url);preview.src=images[l]||initial.image_url||'';caption.textContent=images[l]?'Imagen propia guardada en R2':'Falta imagen individual · la imagen anterior era compartida';};refresh();preview.onerror=()=>{caption.textContent='No se pudo mostrar la imagen guardada.'};
+  const upload=button('Subir foto '+l.toUpperCase(),()=>file.click());uploads.push(upload);slot.append(preview,caption,file,upload);panel.append(slot);
+  file.onchange=async()=>{const f=file.files?.[0];if(!f)return;setBusy(true);try{
+    if(f.size>20*1024*1024)throw Error('Imagen demasiado grande.');
+    let bitmap,release=()=>{};try{bitmap=await createImageBitmap(f);release=()=>bitmap.close()}catch{const url=URL.createObjectURL(f);bitmap=new Image();release=()=>URL.revokeObjectURL(url);try{bitmap.src=url;await bitmap.decode()}catch(e){release();throw e}}
+    let blob;try{const w=bitmap.width||bitmap.naturalWidth,h=bitmap.height||bitmap.naturalHeight,scale=Math.min(1,1200/Math.max(w,h)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))}finally{release()}
+    if(!blob)throw Error('No se pudo preparar la imagen.');
+    const d=await visualCall('/sticker-drop-'+l+'/hero',{method:'POST',headers:{'Content-Type':'image/png'},body:blob});if(d.ok!==true||!canonicalImage(d.url))throw Error('No se confirmó la subida.');
+    const confirmed=await visualCall();if(readSlot(l,confirmed)!==d.url)throw Error('No se confirmó la persistencia.');images[l]=d.url;refresh();status.textContent='Imagen '+l.toUpperCase()+' guardada. Guarda la campaña para registrar la nueva edición.';studioFeedback('Imagen '+l.toUpperCase()+' guardada y verificada.','ok');
+   }catch(e){status.textContent=e.message;studioFeedback(e.message,'error')}finally{file.value='';setBusy(false)}};
+ }
+ const setBusy=v=>{for(const upload of uploads)upload.disabled=v;save.disabled=test.disabled=toggle.disabled=v};
+ const mode=()=>featureSelect.value==='auto'?'auto':featureSelect.value==='new-arrivals'?'new-arrivals':'specific';
+ const pack=()=>mode()==='specific'?featureSelect.value.slice(5):mode()==='auto'?resolvedFeaturedPack():'';
+ const values=()=>Object.fromEntries(['en','es'].map(l=>[l,{...Object.fromEntries(Object.entries(fields[l]).map(([k,f])=>[k,f.value.trim()])),image_url:images[l]}]));
+ const savedMatches=async()=>{const stored=await studioSetting(key);const next=values();if(!stored||!['en','es'].every(l=>canonicalImage(images[l])&&Object.entries(next[l]).every(([k,v])=>stored[l]?.[k]===v))||stored.featured_pack_mode!==mode()||String(stored.featured_pack||'')!==pack())throw Error('Guarda primero las dos imágenes y la campaña.');return stored};
+ const save=button('Guardar campaña',async()=>{setBusy(true);try{
+  const next=values();if(!['en','es'].every(l=>canonicalImage(images[l])&&Object.values(next[l]).every(Boolean)))throw Error('Completa ambos idiomas y sube una imagen para cada uno.');
+  const stored=await visualCall();if(!['en','es'].every(l=>readSlot(l,stored)===images[l]))throw Error('Las imágenes cambiaron. Actualiza el Studio.');
+  const latest=await studioSetting(key)||null;const value={...(latest||{}),...next,image_url:images.en,featured_pack_mode:mode(),featured_pack:pack(),updated_at:new Date().toISOString()};
+  if(!latest?.status){value.status='draft';value.send_enabled=false}
+  const result=await neonMarketingSettingsRequest(null,{action:'write',key,expected:latest,value});if(!result?.ok)throw Error('No se confirmó el guardado.');
+  await savedMatches();const verified=await studioSetting(key);if(verified.updated_at!==value.updated_at)throw Error('La campaña cambió. Actualiza.');
+  status.textContent='Campaña guardada y verificada · '+(verified.send_enabled?'Configurada para envío automático':'Pausada');studioFeedback('Campaña bilingüe guardada.','ok');
+ }catch(e){status.textContent=e.message;studioFeedback(e.message,'error')}finally{setBusy(false)}},true);panel.append(save);
+ const lang=peelSelect(panel,'Idioma de prueba',['en','es']);let previewBatch=null;
+ const test=button('Enviar prueba a mi Gmail',async()=>{setBusy(true);try{await savedMatches();const token=await requirePricingToken();previewBatch=previewBatch||crypto.randomUUID();const r=await fetch('https://downloads.thelaunchera.com/marketing/owner-preview',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({family:'drop',language:lang.value,step:'sticker_drop',batch:previewBatch}),credentials:'omit',cache:'no-store',redirect:'error'});const d=await r.json();if(!r.ok||!d.accepted)throw Error('No se confirmó la prueba. Revisa tu correo antes de reintentar.');previewBatch=null;status.textContent='Prueba aceptada por Resend.';studioFeedback(status.textContent,'ok')}catch(e){status.textContent=e.message;studioFeedback(e.message,'error')}finally{setBusy(false)}});
+ const toggle=button(initial.send_enabled?'Pausar campaña':'Activar campaña',async()=>{setBusy(true);try{const latest=await studioSetting(key);if(!latest)throw Error('Guarda la campaña primero.');const enable=!latest.send_enabled;if(enable){await savedMatches();if(!confirm('¿Habilitar el envío automático a suscriptores autorizados?'))return}const value={...latest,send_enabled:enable,status:enable?'active':'paused'};const r=await neonMarketingSettingsRequest(null,{action:'write',key,expected:latest,value});if(!r.ok)throw Error('No se confirmó el cambio.');toggle.textContent=enable?'Pausar campaña':'Activar campaña';status.textContent=enable?'Campaña habilitada en configuración. El procesador debe estar operativo.':'Campaña pausada.';studioFeedback(status.textContent,'ok')}catch(e){status.textContent=e.message;studioFeedback(e.message,'error')}finally{setBusy(false)}});
+ panel.append(test,toggle,el('p','muted','Guarda la campaña después de publicar los stickers. Las dos imágenes quedan fijadas en cada nueva edición; no se envía ningún correo al guardar. El límite de siete días se mantiene.'));
 }
 
 async function renderPromotionDesk(run){
