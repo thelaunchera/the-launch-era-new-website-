@@ -1,3 +1,8 @@
+## 2026-12-15 — Sticker launch Neon cutover candidate
+- Storefront and Studio sticker previews: https://downloads.thelaunchera.com/public/preview/{public_id}; published records only. Worker returns protected JPEG, never original PNG. Catalog and commerce use /commerce; public contact uses /contact. No Supabase catalog/preview fallback.
+- Sticker drop art: authenticated /email-visuals/admin/sticker-drop-{en|es}/hero; immutable /email-visuals/file/{hash}.png. Campaign settings via /studio/api/v1/marketing-settings; history via ?history=sticker-drop (requires Neon migration); owner test via /marketing/owner-preview family drop. Both languages snapshot on save. Existing seven-day and consent gates retained. Legacy shared image is not proof that both uploads persisted.
+- Production marketing readiness currently disabled; do not enable or retry queued sends until legacy retirement, consent and delivery ledger reconciliation are verified. Cart activity remains a separate legacy endpoint pending migration. Candidate only, pending CI, Neon migration and deployment.
+
 ## 2026-12-14 — SOVA Pages artifact correction (candidate)
 - Owner reported canonical /demos/sova/ returns 404 after #1243. Existing Pages workflow copied only storefront, Studio and legacy redirects, not SOVA or its shared CSS/JS. Candidate copies exact SOVA directory and explicit dependency allowlist, validates the actual deployable artifact and preserves other retired routes and commercial sitemap. CI, merge and canonical live verification pending.
 
