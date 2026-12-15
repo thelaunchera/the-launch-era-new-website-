@@ -1,3 +1,8 @@
+## 2026-12-15 — Sticker launch missing previews and bilingual artwork (candidate)
+- Verified 13 published/qualified Christmas stickers today, each Worker check returned ready JPEG 640x640; old Supabase sample 404, Worker sample private/unknown denied 404. User expected 14. Source still pointed previews and fallback catalog to Supabase. No need to re-upload the 13 originals.
+- Campaign stored a single legacy image URL; EN/ES canonical visual settings absent. Revision predates the new publications, no new edition, marketing readiness disabled with 8 existing queued sequence jobs. Preserve those jobs; do not activate sends as a test.
+- Candidate switches preview, catalog, commerce and contact routes, persists language-specific images and immutable snapshots, fixes JSONB order false negatives, migrates history behind authenticated Neon owner check. Existing admin-only preview and idempotency preserved; no real emails sent. Regression tests added. Full QA, migration, publication and actual owner receipt pending. Do not claim recovered photos or completed cutover.
+
 ## 2026-12-14 — SOVA Pages artifact correction (candidate)
 - Owner reported canonical /demos/sova/ returns 404 after #1243. Existing Pages workflow copied only storefront, Studio and legacy redirects, not SOVA or its shared CSS/JS. Candidate copies exact SOVA directory and explicit dependency allowlist, validates the actual deployable artifact and preserves other retired routes and commercial sitemap. CI, merge and canonical live verification pending.
 
