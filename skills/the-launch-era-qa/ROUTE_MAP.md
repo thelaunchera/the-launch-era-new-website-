@@ -1,3 +1,6 @@
+## 2026-12-15 — Studio operational settings Neon candidate
+- Owner-only GET/POST `/studio/api/v1/operational-settings` uses restricted Neon functions for seven allowlisted operational documents. Calendar, roadmap and operations snapshot read-only via this route; progress, expenses, promotion drafts and recovery history writable with optimistic compare-and-set. Existing live pricing, marketing and Resend paths unchanged. No Supabase fallback for these keys in candidate. Browser rollout and external writer reconciliation pending.
+
 ## 2026-12-15 — Neon cart activity cutover candidate
 - Storefront anonymous POST `/commerce/cart-activity` on existing `downloads.thelaunchera.com` Worker, same opt-out, validated IDs/revision, bounded arrays, server-calculated prices and checkout-request linkage. No email or payment information accepted. Studio owner-only GET `/studio/api/v1/cart-activity?cutoff=...&offset=...` uses mapped Neon JWT and restricted RPC, paginated 200 rows. Dashboard, shopping activity, recovery and assistant cart reads switch to this route. Other order/analytics/settings/AI dependencies remain; do not retire entire Supabase project.
 
