@@ -1341,7 +1341,7 @@ header .cart-trigger svg{width:18px;height:18px}
   function syncFavoriteButtons(){document.querySelectorAll('[data-favorite]').forEach(b=>{const selected=favorites.has(b.dataset.favorite);b.textContent=selected?'♥':'♡';b.setAttribute('aria-pressed',String(selected));b.setAttribute('aria-label',selected?tr('Remove from favorites','Quitar de favoritos'):tr('Save to favorites','Guardar en favoritos'))});const f=$('#browseFavorites');f.textContent=tr('Favorites','Favoritos')+' ('+favorites.size+')';f.classList.toggle('on',favoritesOnly);f.setAttribute('aria-pressed',String(favoritesOnly))}
 
   const tr=(en,es)=>lang==='es'?es:en;
-  const activityEndpoint='https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-cart-activity';
+  const activityEndpoint='https://downloads.thelaunchera.com/commerce/cart-activity';
   let activityTimer=0,activityRevision=0,activityId='';
   function activityAllowed(){try{return localStorage.getItem('ppCartActivityOptOut')!=='1'}catch{return false}}
   function cartActivityId(){if(activityId)return activityId;try{activityId=sessionStorage.getItem('ppCartActivityId')||crypto.randomUUID();sessionStorage.setItem('ppCartActivityId',activityId)}catch{activityId=crypto.randomUUID()}return activityId}
