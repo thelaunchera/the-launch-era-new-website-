@@ -189,7 +189,7 @@ const p=section(finance?'Registrar gasto':'Crear borrador'),form=el('div','grid'
 
 async function renderRecovery(run){
  const now=Date.now(),cutoff=new Date(now-30*86400000).toISOString();
- async function recentCarts(){const rows=[];for(let i=0;;i+=500){const {data,error}=await sb.from('shop_cart_activity').select('*').gte('updated_at',cutoff).order('updated_at',{ascending:false}).order('id').range(i,i+499);if(error)throw error;rows.push(...data);if(data.length<500)return rows}}
+ async function recentCarts(){return neonCartRows(cutoff)}
  const [orders,attempts,subs,history,carts,assets,packs]=await Promise.all([read('orders'),orderRead('shop_checkout_attempts','order_id,checkout_request_id,checkout_email,stripe_session_id,payment_confirmed_at,access_revoked_at','order_id'),read('shop_subscribers','*','consent_at'),peelRows('pop_peel_recovery_history'),recentCarts(),orderRead('shop_order_assets','order_id,public_id,title,quantity','public_id'),catalogRows('shop_packs','slug')]);if(run!==epoch||tab!=='recovery')return;
  const consent=new Map(subs.filter(x=>x.consent_at&&x.email_verified_at&&!x.unsubscribed_at).map(x=>[String(x.email||'').trim().toLowerCase(),x]));
  const by=new Map(attempts.map(x=>[x.order_id,x])),requests=new Set(attempts.map(x=>x.checkout_request_id).filter(Boolean)),reviewed=new Set(history.map(x=>x.order_id)),packNames=new Map(packs.map(x=>[x.slug,x.name_es])),assetMap=new Map();
