@@ -8,6 +8,7 @@ import {runCardGifts} from "./card-gift-delivery.mjs";
 import {handleMiniPlannerAccess} from "./mini-planner-access.mjs";
 import {handleCreativeStarterKit} from "./creative-starter-kit.mjs";
 import {handleMarketingSettings} from "./marketing-settings.mjs";
+import {handleCartActivity} from "./cart-activity.mjs";
 import {handlePlannerEngine} from "./planner-engine.mjs";
 import {handlePlannerOwnedStickers} from "./planner-owned-stickers.mjs";
 import {handlePlannerPersonalStickers} from "./planner-personal-stickers.mjs";
@@ -576,6 +577,7 @@ export default {async scheduled(event,env,ctx){
  const studioUpload=await handleStudioStickerUpload(request,env);if(studioUpload)return studioUpload;
  const studioOriginal=await handleStudioPrivateOriginal(request,env);if(studioOriginal)return studioOriginal;
  const studioLibrary=await handleStudioLibrary(request,env);if(studioLibrary)return studioLibrary;
+ const cartActivity=await handleCartActivity(request,env);if(cartActivity)return cartActivity;
  const marketingSettings=await handleMarketingSettings(request,env);if(marketingSettings)return marketingSettings;
  const mascot=await handlePublicMascot(request,env);if(mascot)return mascot;
  const publicPreview=await handlePublicPreview(request,env);if(publicPreview)return publicPreview;
