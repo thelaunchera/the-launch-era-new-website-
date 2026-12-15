@@ -13,7 +13,7 @@ async function verifiedImage(url,http){
  try{const r=await http(url,{headers:{Range:"bytes=0-7"},redirect:"error",signal:AbortSignal.timeout(8000)});if(!r.ok||!r.body)return false;const reader=r.body.getReader();try{const v=(await reader.read()).value;return !!v&&v.length>=8&&[137,80,78,71,13,10,26,10].every((b,i)=>v[i]===b)}finally{await reader.cancel()}}catch{return false}
 }
 export async function handleMarketingSettings(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery,http=fetch}={}){
- const url=new URL(request.url);if(url.pathname!=="/studio/api/v1/marketing-settings")return null;
+ const url=new URL(request.url),ops=url.pathname==="/studio/api/v1/operational-settings";if(!ops&&url.pathname!=="/studio/api/v1/marketing-settings")return null;
  const origin=request.headers.get("Origin")||"",headers={"Cache-Control":"private, no-store","Vary":"Origin","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
  const reply=(body,status=200)=>Response.json(body,{status,headers});
  if(!origins.has(origin))return reply({error:"origin_denied"},403);
@@ -25,21 +25,23 @@ export async function handleMarketingSettings(request,env,{authorize=authenticat
   if(!await authorize(request,undefined,env,queryFactory))return reply({error:"forbidden"},403);
   const subject=JSON.parse(new TextDecoder().decode(decode(request.headers.get("Authorization").split(".")[1]))).sub,q=queryFactory(env);
   if(request.method==="GET"){
-   if(url.searchParams.get("history")==="sticker-drop"&&[...url.searchParams.keys()].length===1){const data=row(await q("select public.pp_studio_neon_sticker_drop_history($1::uuid) as data",[subject]),"data");return reply(data); }
+   if(!ops&&url.searchParams.get("history")==="sticker-drop"&&[...url.searchParams.keys()].length===1){const data=row(await q("select public.pp_studio_neon_sticker_drop_history($1::uuid) as data",[subject]),"data");return reply(data); }
    if([...url.searchParams.keys()].some(k=>k!=="key"||url.searchParams.getAll(k).length!==1))return reply({error:"invalid_setting"},400);
    const key=url.searchParams.get("key");
-   const data=row(await q("select public.pp_studio_marketing_settings_read($1::uuid,$2::text) as data",[subject,key]),"data");
+   if(ops&&!key)return reply({error:"invalid_setting"},400);
+   const data=row(await q(ops?"select public.pp_studio_ops_setting_read($1::uuid,$2::text) as data":"select public.pp_studio_marketing_settings_read($1::uuid,$2::text) as data",[subject,key]),"data");
    return key?reply({key,value:data??null}):reply({rows:Array.isArray(data)?data:[]});
   }
   if(request.headers.get("Content-Type")?.split(";")[0]!=="application/json")return reply({error:"invalid_request"},415);
-  const raw=await request.text();if(raw.length>40000)return reply({error:"body_too_large"},413);
+  const max=ops?410000:40000,reader=request.body?.getReader();if(!reader)return reply({error:"invalid_request"},400);
+  const decoder=new TextDecoder(),parts=[];let length=0;try{for(;;){const {done,value}=await reader.read();if(done)break;length+=value.byteLength;if(length>max){await reader.cancel();return reply({error:"body_too_large"},413)}parts.push(decoder.decode(value,{stream:true}))}parts.push(decoder.decode())}finally{reader.releaseLock()}const raw=parts.join("");
   let b;try{b=JSON.parse(raw)}catch{return reply({error:"invalid_request"},400)}
   if(b?.action==="write"){
    if(Object.keys(b).some(k=>!["action","key","expected","value"].includes(k))||!Object.hasOwn(b,"expected")||!Object.hasOwn(b,"value"))return reply({error:"invalid_setting"},400);
-   let data;try{data=row(await q("select public.pp_studio_marketing_setting_write($1::uuid,$2::text,$3::jsonb,$4::jsonb) as data",[subject,b.key,b.expected===null?null:JSON.stringify(b.expected),JSON.stringify(b.value)]),"data")}catch(e){if(e?.code==="40001")return reply({error:"setting_changed"},409);if(e?.code==="22023")return reply({error:"invalid_setting"},400);throw e}
+   let data;try{data=row(await q(ops?"select public.pp_studio_ops_setting_write($1::uuid,$2::text,$3::jsonb,$4::jsonb) as data":"select public.pp_studio_marketing_setting_write($1::uuid,$2::text,$3::jsonb,$4::jsonb) as data",[subject,b.key,b.expected===null?null:JSON.stringify(b.expected),JSON.stringify(b.value)]),"data")}catch(e){if(e?.code==="40001")return reply({error:"setting_changed"},409);if(e?.code==="22023")return reply({error:"invalid_setting"},400);throw e}
    return JSON.stringify(canonical(data))===JSON.stringify(canonical(b.value))?reply({ok:true,value:data}):reply({error:"write_unverified"},503);
   }
-  if(b?.action!=="sync_resend_template_image"||Object.keys(b).some(k=>!["action","alias","image_url"].includes(k))||!aliases.has(b.alias)||!imagePattern.test(b.image_url))return reply({error:"invalid_request"},400);
+  if(ops||b?.action!=="sync_resend_template_image"||Object.keys(b).some(k=>!["action","alias","image_url"].includes(k))||!aliases.has(b.alias)||!imagePattern.test(b.image_url))return reply({error:"invalid_request"},400);
   if(!await verifiedImage(b.image_url,http))return reply({error:"r2_image_not_verified"},422);
   if(!/^re_/.test(env.RESEND_API_KEY||""))return reply({error:"unavailable"},503);
   const auth={Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},templateUrl="https://api.resend.com/templates/"+b.alias;
