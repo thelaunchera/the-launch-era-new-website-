@@ -1,0 +1,4 @@
+BEGIN;
+ALTER TABLE public.shop_checkout_attempts DROP CONSTRAINT pp_free_checkout_entitlement_check, ADD CONSTRAINT pp_free_checkout_entitlement_check CHECK (((free_confirmed_at IS NULL) OR ((expected_total_cents = 0) AND (promo_code = ANY (ARRAY['BUILDTEST100'::text, 'CARDTEST100'::text, 'PLANNERTEST100'::text])) AND (discount_cents > 0) AND (stripe_session_id IS NULL) AND (payment_confirmed_at IS NULL))));
+ALTER TABLE public.shop_checkout_attempts DROP CONSTRAINT shop_checkout_attempts_expected_total_cents_check, ADD CONSTRAINT shop_checkout_attempts_expected_total_cents_check CHECK (((expected_total_cents > 0) OR ((expected_total_cents = 0) AND (promo_code = ANY (ARRAY['BUILDTEST100'::text, 'CARDTEST100'::text, 'PLANNERTEST100'::text])) AND (discount_cents > 0) AND (free_confirmed_at IS NOT NULL) AND (stripe_session_id IS NULL) AND (payment_confirmed_at IS NULL))));
+COMMIT;
