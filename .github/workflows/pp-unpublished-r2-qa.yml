@@ -25,3 +25,9 @@ jobs:
       - run: node --check scripts/pp-scan-r2-candidate-hashes.mjs
       - run: node --test workers/pop-peel-downloads/neon.test.mjs
       - run: node scripts/qa-route-integrity.mjs --static
+      - name: Read-only physical candidate scan
+        if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'audit/pp-candidate-live-readonly-20261210'
+        timeout-minutes: 30
+        env:
+          PP_NEON_PRODUCTION_PROBE_TOKEN: ${{ secrets.PP_NEON_PRODUCTION_PROBE_TOKEN }}
+        run: node scripts/pp-scan-r2-candidate-hashes.mjs
