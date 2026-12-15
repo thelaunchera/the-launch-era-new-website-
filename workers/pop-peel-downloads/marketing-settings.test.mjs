@@ -39,3 +39,14 @@ test("sticker history is owner-only and uses Neon subject",async()=>{
  const denied=await handleMarketingSettings(req("?history=sticker-drop"),env,{authorize:async()=>false,queryFactory});assert.equal(denied.status,403);assert.equal(calls,0);
  const r=await handleMarketingSettings(req("?history=sticker-drop"),env,{authorize,queryFactory});assert.equal(r.status,200);assert.deepEqual(await r.json(),{editions:[]});assert.equal(calls,1);
 });
+
+test("operational settings route reads and writes only through dedicated Neon RPCs",async()=>{
+ const key="pop_peel_content_progress",value={post:{state:"Listo"}},ops=base.replace("marketing-settings","operational-settings"),calls=[];
+ const rreq=(suffix="",options={})=>new Request(ops+suffix,{...options,headers:{Origin:"https://thelaunchera.com",Authorization:"Bearer "+token,...options.headers}});
+ const queryFactory=()=>async(sql,p)=>{calls.push({sql,p});return {rows:[{data:value}]}};
+ let r=await handleMarketingSettings(rreq("?key="+key),env,{authorize,queryFactory});assert.equal(r.status,200);assert.deepEqual(await r.json(),{key,value});assert.match(calls[0].sql,/pp_studio_ops_setting_read/);
+ r=await handleMarketingSettings(rreq("",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"write",key,expected:{},value})}),env,{authorize,queryFactory});assert.equal(r.status,200);assert.match(calls[1].sql,/pp_studio_ops_setting_write/);
+ r=await handleMarketingSettings(rreq(),env,{authorize,queryFactory});assert.equal(r.status,400);
+ r=await handleMarketingSettings(rreq("?key="+key),env,{authorize:async()=>false,queryFactory});assert.equal(r.status,403);
+ r=await handleMarketingSettings(rreq("",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"sync_resend_template_image"})}),env,{authorize,queryFactory,http:async()=>{throw Error("no provider call")}});assert.equal(r.status,400);assert.equal(calls.length,2);
+});
