@@ -17,14 +17,14 @@ BEGIN
  END CASE;
  RETURN result;
 END $fn$;
-CREATE OR REPLACE FUNCTION public.pp_studio_recovery_eligible(p_subject uuid,p_order uuid)
+CREATE OR REPLACE FUNCTION public.pp_studio_recovery_eligible(p_subject uuid,p_order uuid,p_email text)
 RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'pg_catalog','pg_temp' AS $fn$
 BEGIN
  IF public.pp_studio_neon_admin_allowed(p_subject) IS DISTINCT FROM true THEN RAISE EXCEPTION 'forbidden' USING ERRCODE='42501'; END IF;
- RETURN EXISTS(SELECT 1 FROM public.orders o JOIN public.shop_checkout_attempts a ON a.order_id=o.id JOIN public.shop_subscribers s ON lower(trim(s.email))=lower(trim(a.checkout_email)) WHERE o.id=p_order AND NOT o.is_test AND o.status='pending' AND o.created_at<=now()-interval '24 hours' AND a.payment_confirmed_at IS NULL AND a.free_confirmed_at IS NULL AND a.access_revoked_at IS NULL AND a.stripe_session_id IS NOT NULL AND s.consent_at IS NOT NULL AND s.email_verified_at IS NOT NULL AND s.unsubscribed_at IS NULL);
+ RETURN EXISTS(SELECT 1 FROM public.orders o JOIN public.shop_checkout_attempts a ON a.order_id=o.id JOIN public.shop_subscribers s ON lower(trim(s.email))=lower(trim(a.checkout_email)) WHERE o.id=p_order AND lower(trim(a.checkout_email))=lower(trim(p_email)) AND NOT o.is_test AND o.status='pending' AND o.created_at<=now()-interval '24 hours' AND a.payment_confirmed_at IS NULL AND a.free_confirmed_at IS NULL AND a.access_revoked_at IS NULL AND a.stripe_session_id IS NOT NULL AND s.consent_at IS NOT NULL AND s.email_verified_at IS NOT NULL AND s.unsubscribed_at IS NULL);
 END $fn$;
 REVOKE ALL ON FUNCTION public.pp_studio_commercial_rows(uuid,text,integer) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.pp_studio_recovery_eligible(uuid,uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.pp_studio_recovery_eligible(uuid,uuid,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.pp_studio_commercial_rows(uuid,text,integer) TO pp_worker;
-GRANT EXECUTE ON FUNCTION public.pp_studio_recovery_eligible(uuid,uuid) TO pp_worker;
+GRANT EXECUTE ON FUNCTION public.pp_studio_recovery_eligible(uuid,uuid,text) TO pp_worker;
 COMMIT;
