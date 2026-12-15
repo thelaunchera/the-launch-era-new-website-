@@ -27,3 +27,15 @@ test("Resend image sync verifies R2, republishes the existing template and confi
  const r=await handleMarketingSettings(req("",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"sync_resend_template_image",alias,image_url:image})}),env,{authorize,queryFactory,http});
  assert.equal(r.status,200);assert.deepEqual(await r.json(),{ok:true,alias,image_url:image,published:true});assert.match(template,new RegExp(image.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")));assert.match(calls.at(-1).sql,/pp_studio_marketing_setting_write/);
 });
+
+
+test("marketing settings JSONB key order is not a false save error",async()=>{
+ const value={status:"active",send_enabled:true,en:{image_url:"example",subject:"hello"},es:{subject:"hola",image_url:"example"}};
+ const reordered={es:{image_url:"example",subject:"hola"},en:{subject:"hello",image_url:"example"},send_enabled:true,status:"active"};
+ const r=await handleMarketingSettings(req("",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"write",key:"pop_peel_sticker_drop_campaign",expected:{},value})}),env,{authorize,queryFactory:()=>async()=>({rows:[{data:reordered}]})});assert.equal(r.status,200);assert.equal((await r.json()).ok,true);
+});
+test("sticker history is owner-only and uses Neon subject",async()=>{
+ let calls=0;const queryFactory=()=>async(sql,p)=>{calls++;assert.match(sql,/pp_studio_neon_sticker_drop_history/);assert.deepEqual(p,[subject]);return {rows:[{data:{editions:[]}}]}};
+ const denied=await handleMarketingSettings(req("?history=sticker-drop"),env,{authorize:async()=>false,queryFactory});assert.equal(denied.status,403);assert.equal(calls,0);
+ const r=await handleMarketingSettings(req("?history=sticker-drop"),env,{authorize,queryFactory});assert.equal(r.status,200);assert.deepEqual(await r.json(),{editions:[]});assert.equal(calls,1);
+});

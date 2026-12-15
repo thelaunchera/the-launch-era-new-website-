@@ -7,6 +7,7 @@ const imagePattern=/^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/ma
 const decode=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(s.length/4)*4,"=")),c=>c.charCodeAt(0));
 const parsed=x=>{if(typeof x!=="string")return x;try{return JSON.parse(x)}catch{return x}};
 const row=(result,key)=>parsed(result?.rows?.[0]?.[key]);
+const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
 async function verifiedImage(url,http){
  if(!imagePattern.test(url))return false;
  try{const r=await http(url,{headers:{Range:"bytes=0-7"},redirect:"error",signal:AbortSignal.timeout(8000)});if(!r.ok||!r.body)return false;const reader=r.body.getReader();try{const v=(await reader.read()).value;return !!v&&v.length>=8&&[137,80,78,71,13,10,26,10].every((b,i)=>v[i]===b)}finally{await reader.cancel()}}catch{return false}
@@ -24,6 +25,7 @@ export async function handleMarketingSettings(request,env,{authorize=authenticat
   if(!await authorize(request,undefined,env,queryFactory))return reply({error:"forbidden"},403);
   const subject=JSON.parse(new TextDecoder().decode(decode(request.headers.get("Authorization").split(".")[1]))).sub,q=queryFactory(env);
   if(request.method==="GET"){
+   if(url.searchParams.get("history")==="sticker-drop"&&[...url.searchParams.keys()].length===1){const data=row(await q("select public.pp_studio_neon_sticker_drop_history($1::uuid) as data",[subject]),"data");return reply(data); }
    if([...url.searchParams.keys()].some(k=>k!=="key"||url.searchParams.getAll(k).length!==1))return reply({error:"invalid_setting"},400);
    const key=url.searchParams.get("key");
    const data=row(await q("select public.pp_studio_marketing_settings_read($1::uuid,$2::text) as data",[subject,key]),"data");
@@ -35,7 +37,7 @@ export async function handleMarketingSettings(request,env,{authorize=authenticat
   if(b?.action==="write"){
    if(Object.keys(b).some(k=>!["action","key","expected","value"].includes(k))||!Object.hasOwn(b,"expected")||!Object.hasOwn(b,"value"))return reply({error:"invalid_setting"},400);
    let data;try{data=row(await q("select public.pp_studio_marketing_setting_write($1::uuid,$2::text,$3::jsonb,$4::jsonb) as data",[subject,b.key,b.expected===null?null:JSON.stringify(b.expected),JSON.stringify(b.value)]),"data")}catch(e){if(e?.code==="40001")return reply({error:"setting_changed"},409);if(e?.code==="22023")return reply({error:"invalid_setting"},400);throw e}
-   return JSON.stringify(data)===JSON.stringify(b.value)?reply({ok:true,value:data}):reply({error:"write_unverified"},503);
+   return JSON.stringify(canonical(data))===JSON.stringify(canonical(b.value))?reply({ok:true,value:data}):reply({error:"write_unverified"},503);
   }
   if(b?.action!=="sync_resend_template_image"||Object.keys(b).some(k=>!["action","alias","image_url"].includes(k))||!aliases.has(b.alias)||!imagePattern.test(b.image_url))return reply({error:"invalid_request"},400);
   if(!await verifiedImage(b.image_url,http))return reply({error:"r2_image_not_verified"},422);

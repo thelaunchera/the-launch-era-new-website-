@@ -9,13 +9,15 @@ const read=async(q,sql,p=[])=>obj((await q(sql,p)).rows?.[0]?.data);
 const setting=(q,k)=>read(q,"select public.pp_marketing_setting($1::text) as data",[k]);
 const readiness=q=>read(q,"select public.pp_marketing_ready() as data");
 const ready=x=>x?.enabled===true&&x.signing_ready===true&&x.address_ready===true;
+const canonicalDropArt=u=>typeof u==='string'&&/^https:\/\/downloads\.thelaunchera\.com\/email-visuals\/file\/[a-f0-9]{64}\.png$/.test(u);
+const dropArt=(snapshot,lang)=>snapshot?.[lang]?.image_url||snapshot?.image_url;
 async function verifyLegacyArt(url,http){
- if(typeof url!=="string"||!/^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png$/.test(url))return false;
+ if(!canonicalDropArt(url)&&(typeof url!=="string"||!/^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png$/.test(url)))return false;
  try{const r=await http(url,{headers:{Range:"bytes=0-7"},redirect:"error",signal:AbortSignal.timeout(8000)});if(!r.ok||!r.body)return false;const reader=r.body.getReader();try{const v=(await reader.read()).value;return !!v&&v.length>=8&&[137,80,78,71,13,10,26,10].every((b,i)=>v[i]===b)}finally{await reader.cancel()}}catch{return false}
 }
 export async function renderMarketing(query,j,{http=fetch,preview=false}={}){
  const s=j,step=j.step,es=s.language==="es",first=step==="confirm",creative=s.source==="creative-freebie",buyer=s.source==="buyer-opt-in",promo=Object.hasOwn(promoDays,step),drop=step==="sticker_drop",dropSnapshot=j.snapshot;
- const template=drop?{...dropSnapshot?.[es?"es":"en"],image_url:dropSnapshot?.image_url}:await setting(query,"pop_peel_"+(promo?"promo_email_draft_":buyer?"buyer_email_draft_":creative?"creative_email_draft_":"email_draft_")+(promo?promoDays[step]:first?0:days[step])+"_"+(es?"es":"en"));
+ const template=drop?{...dropSnapshot?.[es?"es":"en"],image_url:dropArt(dropSnapshot,es?"es":"en")}:await setting(query,"pop_peel_"+(promo?"promo_email_draft_":buyer?"buyer_email_draft_":creative?"creative_email_draft_":"email_draft_")+(promo?promoDays[step]:first?0:days[step])+"_"+(es?"es":"en"));
  if(!template||!template.subject||!template.body||!template.cta||promo&&!preview&&template.status!=="published")throw Error("template_unavailable");
  if(!promo&&/(?:\$\s*\d|\b\d+(?:[.,]\d+)?\s*(?:USD|dollars|dólares|%))/i.test([template.subject,template.body,template.preheader,template.cta].join(" ")))throw Error("template_unavailable");
  if((promo||drop)&&!await verifyLegacyArt(template.image_url,http))throw Error("image_unavailable");
@@ -28,10 +30,10 @@ export async function renderMarketing(query,j,{http=fetch,preview=false}={}){
  const featuredPack=drop&&typeof dropSnapshot?.featured_pack==="string"&&/^[a-z0-9][a-z0-9_-]{0,160}$/.test(dropSnapshot.featured_pack)?dropSnapshot.featured_pack:"";
  const selected=drop?{query:featuredPack?"featured_pack="+encodeURIComponent(featuredPack):"view=new",art:"discover"}:promo?{query:"view=mix",art:"mix"}:target[step];if(!selected)throw Error("invalid_step");
  const shop=site+"?lang="+(es?"es":"en")+"&"+selected.query+"&utm_source=pop_peel_email&utm_medium=email&utm_campaign="+(drop?"new_":promo?"promotion_":"welcome_")+step+(drop?(featuredPack?"#books":"#all"):"");
- const directArt=typeof template.image_url==="string"&&/^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png$/.test(template.image_url)?template.image_url:"";if((promo||drop)&&!directArt)throw Error("marketing_image_required");// Evergreen mail uses the R2 image chosen in Studio. The public store cover is only a safe fallback until an owner uploads a campaign-specific R2 image; no Supabase Storage/Edge image dependency.
+ const directArt=(drop&&canonicalDropArt(template.image_url)||typeof template.image_url==="string"&&/^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png$/.test(template.image_url))?template.image_url:"";if((promo||drop)&&!directArt)throw Error("marketing_image_required");// Evergreen mail uses the R2 image chosen in Studio. The public store cover is only a safe fallback until an owner uploads a campaign-specific R2 image; no Supabase Storage/Edge image dependency.
  const visualKey=(drop?"sticker-drop":promo?"promo-day"+promoDays[step]:(buyer?"buyer":creative?"creative":"subscriber")+"-day"+(first?0:days[step]))+"-"+(es?"es":"en");
  const visuals=await emailVisuals(query,visualKey);
- const art=visuals.hero+(directArt&&!visuals.hero.includes('/file/')?"&source="+encodeURIComponent(directArt):"");
+ const art=drop&&directArt?directArt:visuals.hero+(directArt&&!visuals.hero.includes('/file/')?"&source="+encodeURIComponent(directArt):"");
  let body=String(template.body), label=String(template.cta), link=shop;
  if(first){link=shop;} // Until collection click tracking is installed, the day-6 draft is general, not personalized.
  const footer=preview?(es?"Vista previa — sin cancelar suscripción":"Preview — no unsubscribe action"):es?"Cancelar suscripción":"Unsubscribe from emails", note=s.source==="buyer-opt-in"?(es?"Recibiste este mensaje porque aceptaste recibir novedades de Pop & Peel Studio al comprar.":"You received this message because you opted in to Pop & Peel Studio updates at checkout."):creative?(es?"Recibiste este mensaje porque solicitaste un recurso gratuito y aceptaste recibir novedades de Pop & Peel Studio.":"You received this message because you requested a free resource and opted in to Pop & Peel Studio updates."):(es?"Recibiste este mensaje porque solicitaste el pack de Pop & Peel.":"You received this message because you requested the Pop & Peel pack.");
@@ -46,7 +48,7 @@ export async function runMarketingCampaigns(env,{queryFactory=createPopPeelNeonQ
  await q("select public.pp_marketing_reconcile()");
  const result={enabled:true,sent:0,skipped:0,review:0};
  const drop=await setting(q,"pop_peel_sticker_drop_campaign");
- const dropReady=drop?.status==="active"&&drop.send_enabled===true&&await verifyLegacyArt(drop.image_url,http);
+ const dropReady=drop?.status==="active"&&drop.send_enabled===true&&(await Promise.all(["en","es"].map(l=>verifyLegacyArt(dropArt(drop,l),http)))).every(Boolean);
  if(dropReady)await q("select public.pp_marketing_prepare_drop()");
  for(const [kind,limit] of [["sequence",10],["drop",5]]){
   if(kind==="drop"&&!dropReady)continue;
@@ -124,9 +126,10 @@ export async function handleMarketingOwnerPreview(request,env,{authorize=authent
   if(typeof recipient!=="string"||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||!/^re_/.test(env.RESEND_API_KEY||""))return reply({error:"unavailable"},503);
   const raw=await request.text();if(raw.length>1024)return reply({error:"invalid"},400);
   const d=JSON.parse(raw);
-  if(!d||Object.keys(d).some(k=>!["family","language","step","batch"].includes(k))||!["subscriber","buyer","creative","promo"].includes(d.family)||!["en","es"].includes(d.language)||!(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(d.batch||""))||!(d.family==="promo"?Object.hasOwn(promoDays,d.step):["confirm",...Object.keys(days)].includes(d.step)))return reply({error:"invalid"},400);
+  if(!d||Object.keys(d).some(k=>!["family","language","step","batch"].includes(k))||!["subscriber","buyer","creative","promo","drop"].includes(d.family)||!["en","es"].includes(d.language)||!(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(d.batch||""))||!(d.family==="drop"?d.step==="sticker_drop":d.family==="promo"?Object.hasOwn(promoDays,d.step):["confirm",...Object.keys(days)].includes(d.step)))return reply({error:"invalid"},400);
   const q=queryFactory(env);
-  const doc=await renderMarketing(q,{email:recipient,language:d.language,step:d.step,source:d.family==="buyer"?"buyer-opt-in":d.family==="creative"?"creative-freebie":"starter-freebie"},{http,preview:true});
+  const snapshot=d.family==="drop"?await setting(q,"pop_peel_sticker_drop_campaign"):undefined;
+  const doc=await renderMarketing(q,{email:recipient,language:d.language,step:d.step,snapshot,source:d.family==="buyer"?"buyer-opt-in":d.family==="creative"?"creative-freebie":"starter-freebie"},{http,preview:true});
   doc.subject="[Preview] "+doc.subject;
   const payload=JSON.stringify(doc),idempotencyKey="pp-owner-preview-"+d.batch+"-"+d.family+"-"+d.language+"-"+d.step;
   let receipt=null;
