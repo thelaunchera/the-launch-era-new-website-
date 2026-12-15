@@ -1,0 +1,21 @@
+name: Neon Auth staging tests
+on:
+  push:
+    branches: [migration/neon-auth-staging]
+  pull_request:
+    paths:
+      - 'workers/neon-auth-staging/**'
+      - '.github/workflows/neon-auth-staging.yml'
+permissions:
+  contents: read
+jobs:
+  session-fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test workers/neon-auth-staging/session-adapter.test.mjs
