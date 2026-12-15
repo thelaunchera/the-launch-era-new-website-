@@ -132,3 +132,29 @@ test("sticker drops use immutable per-language art, not mutable visual settings"
   assert.deepEqual(seen,[expected]);assert.ok(doc.html.includes('src="'+expected+'"'));assert.ok(!doc.html.includes('src="'+other+'"'));assert.ok(!doc.html.includes(later));
  }
 });
+
+test("owner preview uses bounded manual redirect transport without native timeout",async()=>{
+ const f=fixture(),e={...env,PP_MARKETING_PREVIEW_EMAIL:"owner@example.invalid"};
+ const req=new Request("https://downloads.thelaunchera.com/marketing/owner-preview",{method:"POST",headers:{Origin:"https://thelaunchera.com"},body:JSON.stringify({family:"subscriber",language:"es",step:"confirm",batch:id})});
+ let sends=0;const original=AbortSignal.timeout;
+ try{AbortSignal.timeout=undefined;const res=await handleMarketingOwnerPreview(req,e,{authorize:async()=>true,queryFactory:()=>f.q,send:async(url,opts)=>{sends++;assert.equal(opts.redirect,"manual");assert.ok(opts.signal instanceof AbortSignal);return Response.json({id:"fixture-preview-id"})}});assert.equal(res.status,200);assert.equal(sends,1)}finally{AbortSignal.timeout=original}
+});
+test("owner preview refuses redirects without another provider request",async()=>{
+ const f=fixture(),e={...env,PP_MARKETING_PREVIEW_EMAIL:"owner@example.invalid"};let sends=0;
+ const req=new Request("https://downloads.thelaunchera.com/marketing/owner-preview",{method:"POST",headers:{Origin:"https://thelaunchera.com"},body:JSON.stringify({family:"subscriber",language:"es",step:"confirm",batch:id})});
+ const res=await handleMarketingOwnerPreview(req,e,{authorize:async()=>true,queryFactory:()=>f.q,send:async()=>{sends++;return new Response(null,{status:302,headers:{Location:"https://example.invalid"}})}});assert.equal(res.status,502);assert.equal(sends,1)
+});
+
+test("bilingual owner preview checks actual R2 artwork without fetching its own public Worker",async()=>{
+ const en="a".repeat(64),es="b".repeat(64),url=h=>"https://downloads.thelaunchera.com/email-visuals/file/"+h+".png",snapshot={en:{subject:"New stickers",body:"Discover the drop",cta:"Shop",image_url:url(en)},es:{subject:"Nuevos stickers",body:"Descubre la colección",cta:"Tienda",image_url:url(es)}};
+ const q=async(sql,p)=>{if(sql.includes("pp_email_visuals_get"))return row({});if(sql.includes("pp_marketing_setting"))return row(p[0]==="pp_marketing_mailing_address"?"100 Example Road, Example City":snapshot);throw Error("unexpected query")};
+ for(const language of ["en","es"]){
+  const hash=language==="en"?en:es,key="email-visuals/"+hash+".png",calls=[];
+  const assets={head:async k=>{assert.equal(k,key);calls.push("head");return {size:100,etag:"fixture",httpMetadata:{contentType:"image/png"},customMetadata:{sha256:hash}}},get:async(k,opts)=>{assert.equal(k,key);assert.deepEqual(opts.range,{offset:0,length:8});calls.push("get");return {body:true,arrayBuffer:async()=>new Uint8Array([137,80,78,71,13,10,26,10]).buffer}}};
+  const req=()=>new Request("https://downloads.thelaunchera.com/marketing/owner-preview",{method:"POST",headers:{Origin:"https://thelaunchera.com"},body:JSON.stringify({family:"drop",language,step:"sticker_drop",batch:id})});
+  let sends=0;const deps={authorize:async()=>true,queryFactory:()=>q,http:async()=>{throw Error("self-fetch forbidden")},send:async(u,opts)=>{sends++;const doc=JSON.parse(opts.body);assert.ok(doc.html.includes('src="'+url(hash)+'"'));return Response.json({id:"fixture-preview-id"})}};
+  const e={...env,PP_MARKETING_PREVIEW_EMAIL:"owner@example.invalid",ASSETS:assets};
+  assert.equal((await handleMarketingOwnerPreview(req(),e,deps)).status,200);assert.deepEqual(calls,["head","get"]);assert.equal(sends,1);
+  const bad=await handleMarketingOwnerPreview(req(),{...e,ASSETS:{head:async()=>null}},deps);assert.equal(bad.status,503);assert.equal((await bad.json()).error,"image_unavailable");assert.equal(sends,1);
+ }
+});
