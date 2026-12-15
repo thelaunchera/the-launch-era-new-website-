@@ -9,11 +9,19 @@ const read=async(q,sql,p=[])=>obj((await q(sql,p)).rows?.[0]?.data);
 const setting=(q,k)=>read(q,"select public.pp_marketing_setting($1::text) as data",[k]);
 const readiness=q=>read(q,"select public.pp_marketing_ready() as data");
 const ready=x=>x?.enabled===true&&x.signing_ready===true&&x.address_ready===true;
+const workerFetch=(url,options)=>globalThis.fetch(url,options);
+const transportKind=e=>["AbortError","TimeoutError","TypeError","NetworkError"].includes(e?.name)?e.name:"OtherError";
+const diagnostic=(stage,fields={})=>console.error(JSON.stringify({component:"pp-marketing",stage,...fields}));
+async function bounded(send,url,options,ms,read){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
+ try{return await read(await send(url,{...options,redirect:"manual",signal:controller.signal}));}
+ finally{clearTimeout(timer)}
+}
 async function verifyLegacyArt(url,http){
  if(typeof url!=="string"||!/^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png$/.test(url))return false;
- try{const r=await http(url,{headers:{Range:"bytes=0-7"},redirect:"error",signal:AbortSignal.timeout(8000)});if(!r.ok||!r.body)return false;const reader=r.body.getReader();try{const v=(await reader.read()).value;return !!v&&v.length>=8&&[137,80,78,71,13,10,26,10].every((b,i)=>v[i]===b)}finally{await reader.cancel()}}catch{return false}
+ try{return await bounded(http,url,{headers:{Range:"bytes=0-7"}},8000,async r=>{if(!r.ok||!r.body)return false;const reader=r.body.getReader();try{const v=(await reader.read()).value;return !!v&&v.length>=8&&[137,80,78,71,13,10,26,10].every((b,i)=>v[i]===b)}finally{await reader.cancel()}})}catch(e){diagnostic("art_transport",{kind:transportKind(e)});return false}
 }
-export async function renderMarketing(query,j,{http=fetch,preview=false}={}){
+export async function renderMarketing(query,j,{http=workerFetch,preview=false}={}){
  const s=j,step=j.step,es=s.language==="es",first=step==="confirm",creative=s.source==="creative-freebie",buyer=s.source==="buyer-opt-in",promo=Object.hasOwn(promoDays,step),drop=step==="sticker_drop",dropSnapshot=j.snapshot;
  const template=drop?{...dropSnapshot?.[es?"es":"en"],image_url:dropSnapshot?.image_url}:await setting(query,"pop_peel_"+(promo?"promo_email_draft_":buyer?"buyer_email_draft_":creative?"creative_email_draft_":"email_draft_")+(promo?promoDays[step]:first?0:days[step])+"_"+(es?"es":"en"));
  if(!template||!template.subject||!template.body||!template.cta||promo&&!preview&&template.status!=="published")throw Error("template_unavailable");
@@ -40,7 +48,7 @@ export async function renderMarketing(query,j,{http=fetch,preview=false}={}){
  const html='<div style="display:none;max-height:0;overflow:hidden;opacity:0">'+preheader+'</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#FBE9E8" style="background:#FBE9E8;font-family:Arial,sans-serif"><tr><td align="center" style="padding:20px 8px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#FFF8EF" style="max-width:560px;background:#FFF8EF;border-radius:22px;overflow:hidden"><tr><td align="center" style="padding:23px 18px 12px"><img src="'+esc(visuals.logo)+'" width="150" alt="Pop &amp; Peel Studio" style="display:block;width:150px;max-width:100%;height:auto"><h1 style="font-size:28px;line-height:1.18;letter-spacing:-.5px;color:#3C2530;margin:22px 0 4px">'+heading+'</h1></td></tr><tr><td align="center" style="padding:10px 18px 20px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#F2D4D9" style="background:#F2D4D9;border-radius:18px;max-width:360px"><tr><td align="center" style="padding:12px 10px 10px"><p style="font-size:10px;font-weight:bold;letter-spacing:2px;color:#79425C;margin:0 0 7px">'+featured+'</p><a href="'+esc(link)+'" style="text-decoration:none"><img src="'+esc(art)+'" width="320" height="320" alt="'+alt+'" style="display:block;width:100%;max-width:320px;height:auto;border-radius:12px;border:0"></a></td></tr></table></td></tr><tr><td style="padding:0 26px">'+paragraphs+'</td></tr><tr><td align="center" style="padding:8px 24px 28px"><table role="presentation" cellspacing="0" cellpadding="0"><tr><td bgcolor="#79425C" style="background:#79425C;border-radius:30px"><a href="'+esc(link)+'" style="display:block;padding:15px 24px;color:#FFFFFF;font-size:15px;font-weight:bold;text-decoration:none;border-radius:30px">'+esc(label)+'</a></td></tr></table></td></tr><tr><td align="center" style="border-top:1px solid #EAD7D3;padding:20px 24px;color:#635D56;font-size:12px;line-height:1.65">'+esc(note)+'<br>Pop &amp; Peel Studio · '+esc(address)+'<table role="presentation" cellspacing="0" cellpadding="0" align="center" style="margin:14px auto 0"><tr><td align="center" bgcolor="#FFF8EF" style="border:1px solid #79425C;border-radius:12px;background:#FFF8EF"><a href="'+esc(optout)+'" style="display:block;padding:13px 18px;color:#79425C;font-size:14px;line-height:20px;font-weight:bold;text-decoration:underline;border-radius:12px">'+footer+'</a></td></tr></table></td></tr></table></td></tr></table>';
  return {from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[s.email],subject:template.subject,html,text:body+"\n"+label+": "+link+"\n"+footer+": "+optout+"\nPop & Peel Studio · "+address,reply_to:"hello@thelaunchera.com",headers:preview?{}:{"List-Unsubscribe":"<"+endpoint+"?token="+encodeURIComponent(unsubToken)+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}};
 }
-export async function runMarketingCampaigns(env,{queryFactory=createPopPeelNeonQuery,send=fetch,http=fetch}={}){
+export async function runMarketingCampaigns(env,{queryFactory=createPopPeelNeonQuery,send=workerFetch,http=workerFetch}={}){
  if(env.PP_NEON_TARGET!=="production"||env.PP_MARKETING_CAMPAIGNS_ENABLED!=="true"||!/^re_/.test(env.RESEND_API_KEY||""))return {enabled:false};
  const q=queryFactory(env),state=await readiness(q);if(!ready(state))return {enabled:false};
  await q("select public.pp_marketing_reconcile()");
@@ -59,10 +67,10 @@ export async function runMarketingCampaigns(env,{queryFactory=createPopPeelNeonQ
     const auth=(await q("select public.pp_marketing_authorize($1::uuid,$2::text) as ok",[j.id,kind])).rows?.[0]?.ok===true;
     if(!auth)reason="not_authorized";
     else {
-     const response=await send("https://api.resend.com/emails",{method:"POST",redirect:"error",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pop-peel-email-"+j.id},body:JSON.stringify(doc),signal:AbortSignal.timeout(20000)});
-     if(response.ok){const data=await response.json();if(typeof data.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(data.id))provider=data.id}
+     const response=await bounded(send,"https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pop-peel-email-"+j.id},body:JSON.stringify(doc)},20000,async r=>({ok:r.ok,status:r.status,data:await r.json().catch(()=>null)}));
+     if(response.ok&&typeof response.data?.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(response.data.id))provider=response.data.id;else diagnostic("campaign_provider",{status:response.status});
     }
-   }catch(e){if(["template_unavailable","image_unavailable"].includes(e?.message))reason=e.message}
+   }catch(e){if(["template_unavailable","image_unavailable"].includes(e?.message))reason=e.message;diagnostic("campaign_failure",{kind:transportKind(e),reason})}
    const done=await q("select public.pp_marketing_finish($1::uuid,$2::text,$3::text,$4::text) as ok",[j.id,kind,provider,provider?null:reason]);
    if(done.rows?.[0]?.ok!==true)throw Error("marketing_receipt");
    if(provider)result.sent++;else result.review++;
@@ -109,7 +117,7 @@ export async function handleMarketingHealth(request,env,{authorize=authenticated
   const state=await readiness(queryFactory(env));
   if(typeof state?.enabled!=="boolean"||typeof state.address_ready!=="boolean"||typeof state.signing_ready!=="boolean")return reply({error:"unavailable"},503);
   return reply({ok:true,provider_configured:/^re_/.test(env.RESEND_API_KEY||""),preview_configured:typeof env.PP_MARKETING_PREVIEW_EMAIL==="string"&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.PP_MARKETING_PREVIEW_EMAIL),address_ready:state.address_ready,signing_ready:state.signing_ready,worker_enabled:env.PP_MARKETING_CAMPAIGNS_ENABLED==="true",database_enabled:state.enabled});
- }catch{return reply({error:"unavailable"},503)}
+ }catch(e){diagnostic("handler_failure",{kind:transportKind(e),reason:["template_unavailable","image_unavailable","marketing_image_required","invalid_step"].includes(e?.message)?e.message:"unavailable"});return reply({error:"unavailable"},503)}
 }
 export async function handleMarketingOwnerPreview(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery,send=(url,options)=>globalThis.fetch(url,options),http=(url,options)=>globalThis.fetch(url,options)}={}){
  const headers={"Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type"};
@@ -134,13 +142,14 @@ export async function handleMarketingOwnerPreview(request,env,{authorize=authent
   // when a network failure obscures the first response. Never retry a 4xx.
   for(let attempt=0;attempt<2;attempt++){
    let response;
-   try{response=await send("https://api.resend.com/emails",{method:"POST",redirect:"error",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:payload,signal:AbortSignal.timeout(10000)})}
-   catch{continue}
-   if(response.status>=400&&response.status<500)return reply({error:"provider_unconfirmed"},502);
+   try{response=await bounded(send,"https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:payload},15000,async r=>({ok:r.ok,status:r.status,data:await r.json().catch(()=>null)}))}
+   catch(e){diagnostic("preview_transport",{attempt:attempt+1,kind:transportKind(e)});continue}
+   if(!response.ok)diagnostic("preview_provider",{attempt:attempt+1,status:response.status});
+   if(response.status>=300&&response.status<500)return reply({error:"provider_unconfirmed"},502);
    if(!response.ok)continue;
-   const data=await response.json().catch(()=>null);
+   const data=response.data;
    if(typeof data?.id==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(data.id)){receipt=data.id;break}
   }
   return receipt?reply({accepted:true,id:receipt}):reply({error:"provider_unconfirmed"},502);
- }catch{return reply({error:"unavailable"},503)}
+ }catch(e){diagnostic("preview_handler_failure",{kind:transportKind(e),reason:["template_unavailable","image_unavailable","marketing_image_required","invalid_step"].includes(e?.message)?e.message:"unavailable"});return reply({error:"unavailable"},503)}
 }

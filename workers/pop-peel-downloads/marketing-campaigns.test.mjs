@@ -121,3 +121,15 @@ test("owner preview definitive provider 422 is not retried",async()=>{
    assert.equal(doc.headers["List-Unsubscribe-Post"],"List-Unsubscribe=One-Click");
   }
  });
+
+test("owner preview uses bounded manual redirect transport without native timeout",async()=>{
+ const f=fixture(),e={...env,PP_MARKETING_PREVIEW_EMAIL:"owner@example.invalid"};
+ const req=new Request("https://downloads.thelaunchera.com/marketing/owner-preview",{method:"POST",headers:{Origin:"https://thelaunchera.com"},body:JSON.stringify({family:"subscriber",language:"es",step:"confirm",batch:id})});
+ let sends=0;const original=AbortSignal.timeout;
+ try{AbortSignal.timeout=undefined;const res=await handleMarketingOwnerPreview(req,e,{authorize:async()=>true,queryFactory:()=>f.q,send:async(url,opts)=>{sends++;assert.equal(opts.redirect,"manual");assert.ok(opts.signal instanceof AbortSignal);return Response.json({id:"fixture-preview-id"})}});assert.equal(res.status,200);assert.equal(sends,1)}finally{AbortSignal.timeout=original}
+});
+test("owner preview refuses redirects without another provider request",async()=>{
+ const f=fixture(),e={...env,PP_MARKETING_PREVIEW_EMAIL:"owner@example.invalid"};let sends=0;
+ const req=new Request("https://downloads.thelaunchera.com/marketing/owner-preview",{method:"POST",headers:{Origin:"https://thelaunchera.com"},body:JSON.stringify({family:"subscriber",language:"es",step:"confirm",batch:id})});
+ const res=await handleMarketingOwnerPreview(req,e,{authorize:async()=>true,queryFactory:()=>f.q,send:async()=>{sends++;return new Response(null,{status:302,headers:{Location:"https://example.invalid"}})}});assert.equal(res.status,502);assert.equal(sends,1)
+});
