@@ -121,3 +121,14 @@ test("owner preview definitive provider 422 is not retried",async()=>{
    assert.equal(doc.headers["List-Unsubscribe-Post"],"List-Unsubscribe=One-Click");
   }
  });
+
+
+test("sticker drops use immutable per-language art, not mutable visual settings",async()=>{
+ const en="https://downloads.thelaunchera.com/email-visuals/file/"+"a".repeat(64)+".png",es="https://downloads.thelaunchera.com/email-visuals/file/"+"b".repeat(64)+".png",later="c".repeat(64),snapshot={en:{subject:"New drop",body:"New stickers",cta:"Shop",image_url:en},es:{subject:"Novedades",body:"Nuevos stickers",cta:"Tienda",image_url:es},image_url:en,featured_pack:""};
+ for(const language of ["en","es"]){
+  const expected=language==="en"?en:es,other=language==="en"?es:en,seen=[];
+  const q=async(sql,p)=>{if(sql.includes("pp_marketing_mailing_address"))return row("100 Example Road, Example City");if(sql.includes("pp_marketing_setting"))return row("100 Example Road, Example City");if(sql.includes("pp_email_visuals_get"))return row({hero:later});throw Error("unexpected "+sql)};
+  const doc=await renderMarketing(q,{...job,step:"sticker_drop",language,snapshot},{preview:true,http:async url=>{seen.push(url);return new Response(new Uint8Array([137,80,78,71,13,10,26,10]))}});
+  assert.deepEqual(seen,[expected]);assert.ok(doc.html.includes('src="'+expected+'"'));assert.ok(!doc.html.includes('src="'+other+'"'));assert.ok(!doc.html.includes(later));
+ }
+});
