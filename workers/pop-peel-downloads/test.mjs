@@ -1,3 +1,4 @@
+import "./cart-activity.test.mjs";
 import "./inquiry-delivery.test.mjs";
 import "./private-mixed-library.test.mjs";
 import "./private-quest-rewards.test.mjs";
