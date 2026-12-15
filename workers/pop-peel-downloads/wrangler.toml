@@ -73,6 +73,9 @@ PP_PLANNER_DEVICE_SESSION_ENABLED = "true"
 PP_PLANNER_ADMIN_ENABLED = "true"
 
 
+[vars]
+PP_NEON_TARGET = "production"
+
 # Preview bindings deliberately omit R2, production routes and cron.
 [previews]
 r2_buckets = []
