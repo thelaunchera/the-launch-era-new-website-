@@ -17,20 +17,43 @@ function readSubject(auth){
 export function createStudioCommerceAdmin({authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery}={}){
  return async function(request,env){
   const url=new URL(request.url);
-  if(url.pathname!=="/studio/api/v1/commerce-admin")return null;
+  const rowsRoute=url.pathname==="/studio/api/v1/commercial-rows",recoveryRoute=url.pathname==="/studio/api/v1/recovery-eligibility";
+  if(!rowsRoute&&!recoveryRoute&&url.pathname!=="/studio/api/v1/commerce-admin")return null;
   const origin=request.headers.get("Origin");
   const headers={"Cache-Control":"private, no-store","Vary":"Origin","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
   const json=(data,status=200)=>Response.json(data,{status,headers});
   if(!origins.has(origin))return json({error:"origin_denied"},403);
   headers["Access-Control-Allow-Origin"]=origin;
-  headers["Access-Control-Allow-Methods"]="GET, OPTIONS";
-  headers["Access-Control-Allow-Headers"]="Authorization";
+  const method=recoveryRoute?"POST":"GET";
+  headers["Access-Control-Allow-Methods"]=method+", OPTIONS";
+  headers["Access-Control-Allow-Headers"]=recoveryRoute?"Authorization, Content-Type":"Authorization";
   if(request.method==="OPTIONS"){
-   if(request.headers.get("Access-Control-Request-Method")!=="GET")return json({error:"method_not_allowed"},405);
+   if(request.headers.get("Access-Control-Request-Method")!==method)return json({error:"method_not_allowed"},405);
    return new Response(null,{status:204,headers});
   }
-  if(request.method!=="GET")return json({error:"method_not_allowed"},405);
+  if(request.method!==method)return json({error:"method_not_allowed"},405);
   if(env?.PP_NEON_TARGET!=="production"||env?.PP_STUDIO_PRICING_ENABLED!=="true")return json({error:"commerce_admin_unavailable"},503);
+  if(rowsRoute||recoveryRoute){
+   try{
+    if(!await authorize(request,undefined,env,queryFactory))return json({error:"forbidden"},403);
+    const subject=readSubject(request.headers.get("Authorization"));if(!subject)return json({error:"forbidden"},403);
+    if(recoveryRoute){
+     if(url.search||request.headers.get("Content-Type")?.split(";")[0]!=="application/json")return json({error:"invalid_filters"},400);
+     const reader=request.body?.getReader();if(!reader)return json({error:"invalid_filters"},400);
+     const decoder=new TextDecoder(),parts=[];let size=0;
+     try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2048){await reader.cancel();return json({error:"invalid_filters"},413)}parts.push(decoder.decode(value,{stream:true}))}parts.push(decoder.decode())}finally{reader.releaseLock()}
+     let d;try{d=JSON.parse(parts.join(""))}catch{return json({error:"invalid_filters"},400)}
+     if(!d||Array.isArray(d)||Object.keys(d).some(k=>!["order","email"].includes(k))||!uuid.test(d.order||"")||typeof d.email!=="string"||d.email.length>254||!/^\S+@\S+\.\S+$/.test(d.email))return json({error:"invalid_filters"},400);
+     const result=await queryFactory(env)("select public.pp_studio_recovery_eligible($1::uuid,$2::uuid,$3::text) as eligible",[subject,d.order,d.email]);
+     return json({eligible:result.rows?.[0]?.eligible===true});
+    }
+    const kind=url.searchParams.get("kind"),raw=url.searchParams.get("offset"),offset=Number(raw);
+    if([...url.searchParams.keys()].some(k=>!["kind","offset"].includes(k)||url.searchParams.getAll(k).length!==1)||!["orders","customers","shop_checkout_attempts","shop_order_assets","shop_delivery_jobs","shop_email_jobs"].includes(kind)||!raw||!/^\d+$/.test(raw)||!Number.isSafeInteger(offset)||offset>2147483447)return json({error:"invalid_filters"},400);
+    const result=await queryFactory(env)("select public.pp_studio_commercial_rows($1::uuid,$2::text,$3::integer) as data",[subject,kind,offset]),rawRows=result.rows?.[0]?.data,rows=typeof rawRows==="string"?JSON.parse(rawRows):rawRows;
+    if(!Array.isArray(rows)||rows.length>200)return json({error:"commerce_admin_unavailable"},503);
+    return json({kind,offset,rows,next:rows.length===200?offset+200:null});
+   }catch(e){return json({error:e?.code==="42501"?"forbidden":e?.code==="22023"?"invalid_filters":"commerce_admin_unavailable"},e?.code==="42501"?403:e?.code==="22023"?400:503)}
+  }
   if([...url.searchParams.keys()].some(k=>!allowedParams.has(k)||url.searchParams.getAll(k).length!==1))return json({error:"invalid_filters"},400);
   const kind=url.searchParams.get("kind")||"orders";
   const offset=url.searchParams.get("offset")||"0",limit=url.searchParams.get("limit")||"50";
