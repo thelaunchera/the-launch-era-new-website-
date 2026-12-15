@@ -27,5 +27,6 @@ jobs:
         run: |
           node --check scripts/qa-private-christmas-games.mjs
           node scripts/qa-private-christmas-games.mjs
+          node scripts/qa-sticker-quest-bilingual-download.mjs
           node scripts/qa-pop-peel-shared-commerce.mjs
           echo "Pop & Peel game and commerce checks passed; sitewide route integrity runs in its own workflow."
