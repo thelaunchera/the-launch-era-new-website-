@@ -150,3 +150,46 @@ html.pp-life .life-week-form select,html.pp-life .life-week-form input{width:100
 html.pp-life .life-week-form button{grid-column:1/-1;min-height:44px;background:var(--life-sidebar);color:var(--life-sidebar-ink)}
 html.pp-life .life-week-detail{grid-column:1/-1;font-size:12px}
 @media(max-width:480px){html.pp-life .life-native-week{padding:10px}html.pp-life .life-week-days{gap:3px}html.pp-life .life-week-day{min-height:66px}html.pp-life .life-week-day small,html.pp-life .life-week-day span{font-size:9px}html.pp-life .life-week-form{grid-template-columns:minmax(0,1fr)}}
+
+/* Everyday touch polish: one visual button language, native-size tap targets and reduced motion. */
+html.pp-life .life-mobile-dock,html.pp-life .life-menu-shade{display:none}
+html.pp-life .paper button,html.pp-life .top button{min-height:44px;border-radius:10px;touch-action:manipulation;transition:background-color .16s ease,opacity .16s ease,transform .16s ease}
+html.pp-life .paper button:active:not(:disabled),html.pp-life .top button:active:not(:disabled){transform:scale(.97)}
+html.pp-life .paper input:not([type=checkbox]):not([type=radio]),html.pp-life .paper select,html.pp-life .paper textarea{font-size:max(16px,1em)}
+html.pp-life .paper input[type=checkbox]{width:20px;height:20px;accent-color:var(--life-sidebar);flex-shrink:0}
+html.pp-life .life-activities li label,html.pp-life .life-ledger-row label{min-height:44px}
+html.pp-life .life-wins{margin:14px 0 22px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+html.pp-life .life-wins>div{display:flex;align-items:center;gap:9px}
+html.pp-life .life-wins svg{width:21px;height:21px;flex:none}
+html.pp-life .life-wins h4{margin:0;flex:1;font-size:19px;font-weight:500}
+html.pp-life .life-wins strong{font-size:14px;font-variant-numeric:tabular-nums}
+html.pp-life .life-wins progress{width:100%;height:8px;accent-color:var(--life-sidebar);margin:12px 0 0}
+html.pp-life .life-wins p{font-size:13px;margin:7px 0 0}
+html.pp-life .life-toast{position:fixed;z-index:1200;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 12px);max-width:min(360px,calc(100vw - 32px));width:max-content;display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 28px #0002;pointer-events:none;font:500 13px/1.4 var(--life-body,system-ui);animation:life-toast-in .22s ease-out}
+html.pp-life .life-toast svg{width:19px;height:19px;flex:none}
+html.pp-life .life-toast[data-kind=win] svg{color:var(--ink);animation:life-win-in .38s ease-out}
+html.pp-life .life-toast[data-kind=error]{border-color:#b85e59}
+@keyframes life-toast-in{from{opacity:0;translate:0 -8px}to{opacity:1;translate:0 0}}
+@keyframes life-win-in{0%{scale:.65;rotate:-15deg}65%{scale:1.12;rotate:5deg}100%{scale:1;rotate:0deg}}
+@media(min-width:701px) and (max-width:850px){
+ html.pp-life .book{grid-template-columns:190px minmax(0,1fr)}
+ html.pp-life .book>aside{display:block;position:sticky;top:0;max-height:100dvh;min-height:calc(100dvh - 84px);padding:16px 8px}
+ html.pp-life .life-menu-toggle{display:none}
+ html.pp-life .paper{padding:20px 16px 40px}
+}
+@media(max-width:700px){
+ html.pp-life .top{position:sticky;top:0;z-index:30;padding-top:max(7px,env(safe-area-inset-top,0px))}
+ html.pp-life .paper{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+ html.pp-life .life-mobile-dock{position:fixed;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));bottom:0;left:0;right:0;z-index:60;padding:5px 10px calc(5px + env(safe-area-inset-bottom,0px));background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -4px 20px #0000000d}
+ html.pp-life .life-mobile-dock button{min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:500 11px/1.2 var(--life-body);padding:4px 2px;touch-action:manipulation}
+ html.pp-life .life-mobile-dock button svg{width:21px;height:21px}
+ html.pp-life .life-mobile-dock button[aria-current=page],html.pp-life .life-mobile-dock button[data-active=true]{background:var(--life-nav-active);color:var(--life-nav-ink)}
+ html.pp-life .book>aside.life-expanded{display:block;position:fixed;inset:calc(58px + env(safe-area-inset-top,0px)) auto calc(65px + env(safe-area-inset-bottom,0px)) 0;width:min(300px,88vw);z-index:80;max-height:none;min-height:0;overscroll-behavior:contain;overflow:auto;border-radius:0 18px 18px 0;padding:18px 12px}
+ html.pp-life .life-menu-shade:not([hidden]){display:block;position:fixed;inset:0;z-index:70;border:0;background:#0006;border-radius:0;min-height:0}
+ html.pp-life .life-activities li{grid-template-columns:52px minmax(0,1fr) auto 44px}
+ html.pp-life .life-activities li button{min-height:44px}
+ html.pp-life .life-week-days{gap:3px}
+ html.pp-life .life-grid button{min-height:74px}
+}
+@media(prefers-reduced-motion:reduce){html.pp-life .paper button,html.pp-life .top button,html.pp-life .life-toast,html.pp-life .life-toast svg{animation:none!important;transition:none!important;transform:none}}
+@media print{html.pp-life .life-mobile-dock,html.pp-life .life-menu-shade,html.pp-life .life-toast{display:none!important}}
