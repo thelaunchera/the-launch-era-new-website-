@@ -1,5 +1,5 @@
 import {createPopPeelNeonQuery} from './neon.mjs';
-import {emailVisuals,logoMarkup,heroMarkup} from './email-visuals.mjs';
+import {renderEverydayRecovery} from './email-visuals.mjs';
 const origins=new Set(['https://thelaunchera.com','https://www.thelaunchera.com']);
 const route='/commerce/everyday/recover';
 const enc=new TextEncoder(),token=/^[A-Za-z0-9_-]{43}$/,uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,13 +38,9 @@ export async function handleEverydayRecovery(request,env,{queryFactory=createPop
    const record=asObject((await q('select public.pp_everyday_recovery_request($1::text,$2::text,$3::text) as data',[email,await fingerprint(env.DOWNLOAD_SIGNING_SECRET,'email',email),await fingerprint(env.DOWNLOAD_SIGNING_SECRET,'ip',ip)])).rows?.[0]?.data);
    if(!record||!uuid.test(record.attempt_id||'')||!Array.isArray(record.links)||!record.links.length||record.links.length>10||record.links.some(x=>!token.test(x.proof||'')||!/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')))return;
    attempt=record.attempt_id;
-   const es=b.locale==='es',art=await emailVisuals(q,'order-access-'+b.locale);
-   const title=es?'Recupera tu My Everyday':'Return to your My Everyday';
-   const intro=es?'Aquí tienes los enlaces privados de tus compras de Everyday. Tus datos guardados permanecen en el mismo planner.':'Here are the private links for your Everyday purchases. Your saved pages stay in the same planner.';
-   const cta=es?'Abrir mi planner':'Open my planner',note=es?'Si no solicitaste este correo, puedes ignorarlo. No compartas estos enlaces.':'If you did not request this email, you can ignore it. Keep these links private.';
-   const links=record.links.map(x=>({label:cta+' · '+x.date,url:'https://thelaunchera.com/pop-and-peel/planners/everyday/#'+x.proof}));
-   const html='<html lang="'+b.locale+'"><body style="margin:0;background:#FAF8F3;padding:20px;font-family:Arial;color:#261a13"><div style="max-width:520px;margin:auto;background:#fff;padding:24px;border-radius:18px">'+logoMarkup(art.logo)+'<h1 style="font-family:Georgia;font-weight:normal">'+title+'</h1>'+heroMarkup(art.hero)+'<p>'+intro+'</p>'+links.map(x=>'<p><a style="display:block;padding:15px;background:#261a13;color:white;text-decoration:none;border-radius:10px;text-align:center" href="'+x.url+'">'+x.label+'</a></p>').join('')+'<p>'+note+'</p></div></body></html>';
-   const result=await http('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'pp-everyday-recovery/'+attempt},body:JSON.stringify({from:'Pop & Peel Studio <hello@thelaunchera.com>',to:[email],reply_to:'hello@thelaunchera.com',subject:title,html,text:[title,intro,...links.map(x=>x.label+': '+x.url),note].join('\n\n')})});
+   const links=record.links.map(x=>({date:x.date,url:'https://thelaunchera.com/pop-and-peel/planners/everyday/#'+x.proof}));
+   const {subject,html,text}=await renderEverydayRecovery(q,b.locale,links);
+   const result=await http('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'pp-everyday-recovery/'+attempt},body:JSON.stringify({from:'Pop & Peel Studio <hello@thelaunchera.com>',to:[email],reply_to:'hello@thelaunchera.com',subject,html,text})});
    if(!result.ok){status=result.status>=400&&result.status<500?'failed':'unknown';return;}
    provider=(await result.json()).id;
    if(/^[A-Za-z0-9_-]{8,128}$/.test(provider||''))status='accepted';else provider=null;
