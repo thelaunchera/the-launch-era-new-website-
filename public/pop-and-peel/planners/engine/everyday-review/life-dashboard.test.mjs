@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {normalizeAppearance,nextAppearance,schedulePage,decodeActivity} from './life-dashboard.mjs';
+import {normalizeAppearance,nextAppearance,schedulePage,decodeActivity,activityCommands} from './life-dashboard.mjs';
 import {plannerEngine as E} from '../core.mjs';
 describe('Everyday life dashboard state',()=>{
  it('validates independent appearance settings and rejects injected values',()=>{
@@ -27,6 +27,22 @@ describe('Everyday life dashboard state',()=>{
   state=E.apply(state,{type:'task-upsert',page:day,task:{...task,done:true}});
   expect(decodeActivity(state.pages[day].tasks[0]).done).toBe(true);
   state=E.apply(state,{type:'task-remove',page:day,id:task.id});expect(state.pages[day].tasks).toEqual([]);
+ });
+ it('moves an activity without changing its ID or completion and rejects duplicates',()=>{
+  const from='2027-06-12',to='2027-06-13',id='life-edit-1';
+  const original={id,type:'workout',title:'Walk',time:'09:00',done:true};
+  let state=E.createState('everyday');
+  for(const cmd of activityCommands(state,from,from,original))state=E.apply(state,cmd);
+  const updated={...original,title:'Walk outside',time:'10:00'};
+  const commands=activityCommands(state,from,to,updated);
+  expect(commands).toHaveLength(2);
+  for(const cmd of commands)state=E.apply(state,cmd);
+  expect(state.pages[schedulePage(from)].tasks).toEqual([]);
+  expect(decodeActivity(state.pages[schedulePage(to)].tasks[0])).toEqual(updated);
+  expect(()=>activityCommands(state,from,to,original)).toThrow();
+  expect(()=>activityCommands(state,to,'2027-02-30',updated)).toThrow();
+  let duplicate=E.apply(state,{type:'task-upsert',page:schedulePage(from),task:state.pages[schedulePage(to)].tasks[0]});
+  expect(()=>activityCommands(duplicate,from,to,updated)).toThrow();
  });
  it('does not interpret unrelated or malformed task data',()=>{
   expect(decodeActivity({id:'unrelated',text:'{"type":"meal","title":"Lunch","time":"12:30"}'})).toBeNull();
