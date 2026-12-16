@@ -307,6 +307,7 @@ export async function handlePopPeelCommerce(request,env){
     }
     if(path==="/commerce/checkout"){
       let promoGuard;try{promoGuard=await request.clone().json();}catch{return json({error:"invalid_selection"},400,headers);}
+      if(promoGuard?.wedding_bundle===true||(Array.isArray(promoGuard?.planners)&&promoGuard.planners.some(sku=>sku!=="everyday-full")))return json({error:"planner_unavailable"},409,headers);
       if(isPlannerTestAttempt(promoGuard?.promo_code))return json({error:"free_planner_checkout_required"},400,headers);
       if(isCardTestAttempt(promoGuard?.promo_code))return json({error:"free_card_checkout_required"},400,headers);
       if(!mixedDeliveryReady(env)){

@@ -76,7 +76,7 @@ function staticChecks(){
   if(!popPeelHome.includes(marker))errors.push('Storefront commercial SEO metadata missing: '+marker);
  }
  const ppPlanners=readFileSync(join(pub,'pop-and-peel/planners/index.html'),'utf8');
- for(const marker of ['rel="canonical" href="https://thelaunchera.com/pop-and-peel/planners/"','name="description"','property="og:title"','property="og:description"','Digital Planners | Pop & Peel Studio','Agendas digitales | Pop & Peel Studio']) {
+ for(const marker of ['rel="canonical" href="https://thelaunchera.com/pop-and-peel/planners/"','name="description"','property="og:title"','property="og:description"','My Everyday V3 | Pop & Peel Studio','Mi agenda diaria V3 | Pop & Peel Studio']) {
   if(!ppPlanners.includes(marker))errors.push('Planner catalog SEO metadata missing: '+marker);
  }
  const ppCards=readFileSync(join(pub,'pop-and-peel/cards/index.html'),'utf8');

@@ -2630,3 +2630,7 @@ Verified signing and scheduler credential equality by digest, without printing s
 
 ## 2026-12-16 — Everyday integrated Gym tools (candidate)
 - Following #1266 production Pages deployment, add selected-week grocery aggregation with per-serving amounts from the existing catalog, editable extras, checked state, and a guided workout dialog with explicit completion of the calendar item. Keep catalog IDs and portions backward compatible; recognize exact prior native names, do not invent ingredients for custom meals. New regression covers grocery persistence, workout close without completion and confirmed finish in Chromium/WebKit. Candidate only; browser QA and deployment unverified. No customer changes or real charge.
+
+
+## 2026-12-16 — Retire other paid planner offers (owner directive)
+- Production Neon transaction narrowed paid and new owner-test planner selection to Everyday full, disabled Wedding & Party sales flag, and published `available_skus: [everyday-full]`. Negative SQL checks rejected all six retired SKU paths without creating orders. Existing SKU prices and buyer grants untouched. Public landing still used legacy Supabase prices; candidate switches to authoritative Worker, removes obsolete offers and filters stale cart selections. Added source/fixture and Worker regression checks. CI and live frontend/Worker verification pending.
