@@ -39,3 +39,12 @@ html.pp-life button:focus-visible,html.pp-life select:focus-visible{outline:2px 
 @media(max-width:850px){html.pp-life .book{grid-template-columns:minmax(0,1fr)}html.pp-life .book>aside{position:static;padding:12px}html.pp-life .life-nav{display:flex;overflow-x:auto;gap:5px;margin-top:8px;scrollbar-width:thin}html.pp-life .life-nav button{white-space:nowrap;flex:0 0 auto}html.pp-life .life-brand{font-size:18px}}
 @media(max-width:480px){html.pp-life main{padding-inline:10px}html.pp-life .life-card{padding:12px}html.pp-life .life-form{grid-template-columns:minmax(0,1fr) 98px}html.pp-life .life-form>button{grid-column:1/-1}html.pp-life .life-grid{gap:8px}html.pp-life .life-appearance{grid-template-columns:1fr}}
 @media print{html.pp-life .life-nav,html.pp-life .life-period,html.pp-life .life-form,html.pp-life .life-appearance{display:none!important}html.pp-life .book{display:block}}
+
+/* Calendar editor keeps actions readable on narrow touch screens. */
+html.pp-life .life-form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+html.pp-life .life-form select{min-width:0;width:100%;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:inherit;padding:8px}
+html.pp-life .life-activities li{grid-template-columns:minmax(58px,96px) minmax(0,1fr) auto 44px}
+html.pp-life .life-activities li>small{display:grid;gap:2px;overflow-wrap:anywhere}
+html.pp-life .life-activities li[data-done=true] label span{text-decoration:line-through;opacity:.7}
+html.pp-life .life-activities li button{font-size:13px;padding:6px}
+@media(max-width:480px){html.pp-life .life-form>button{grid-column:auto}html.pp-life .life-activities li{grid-template-columns:52px minmax(0,1fr) auto 44px;gap:4px}}
