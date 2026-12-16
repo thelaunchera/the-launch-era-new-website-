@@ -52,6 +52,13 @@ try{
      await list.getByText('Fixture lunch moved',{exact:true}).waitFor();assert.equal(await list.getByRole('checkbox').isChecked(),true);
      await page.locator('#date').fill('2027-06-12');await page.locator('#date').dispatchEvent('change');assert.equal(await list.getByText('Fixture lunch',{exact:false}).count(),0);
      await page.locator('#date').fill('2027-06-13');await page.locator('#date').dispatchEvent('change');assert.equal(await list.getByText('Fixture lunch moved',{exact:true}).count(),1);
+     const nav=page.locator('.life-nav');if(width<=850)await page.locator('.life-menu-toggle').click();await nav.getByRole('button',{name:'Money',exact:true}).click();
+     await page.locator('.life-money-total').waitFor();assert.equal(await page.locator('.life-money-total').innerText(),'$0.00');
+     const ledger=page.locator('.life-money-form');await ledger.getByLabel('Description').fill('Fixture income');await ledger.getByLabel('Amount (USD)').fill('1000');await ledger.getByLabel('Type').selectOption('income');await ledger.getByRole('button',{name:'Add transaction'}).click();
+     await ledger.getByLabel('Description').fill('Fixture groceries');await ledger.getByLabel('Amount (USD)').fill('125');await ledger.getByLabel('Type').selectOption('expense');await ledger.getByRole('button',{name:'Add transaction'}).click();assert.equal(await page.locator('.life-money-total').innerText(),'$875.00');
+     const limit=page.getByLabel('Budget for Groceries');await limit.fill('300');await limit.dispatchEvent('change');assert.match(await page.locator('.life-budget-row').first().innerText(),/\$175\.00 left/);
+     await ledger.getByLabel('Description').fill('Fixture bill');await ledger.getByLabel('Amount (USD)').fill('50');await ledger.getByLabel('Type').selectOption('bill');await ledger.getByRole('button',{name:'Add transaction'}).click();await page.getByRole('button',{name:'Mark paid',exact:true}).click();assert.equal(await page.locator('.life-money-total').innerText(),'$825.00');
+     await page.reload();await page.locator('#lifeColorCycle').waitFor();if(width<=850)await page.locator('.life-menu-toggle').click();await nav.getByRole('button',{name:'Money',exact:true}).click();assert.equal(await page.locator('.life-money-total').innerText(),'$825.00');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
      assert.deepEqual(errors,[]);console.log(name+' dashboard '+width+' PASS');
     }finally{await context.close()}
    }
