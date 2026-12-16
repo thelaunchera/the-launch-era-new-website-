@@ -107,6 +107,7 @@ async function initialize(edition){
   window.addEventListener('beforeunload',e=>{if(session.getStatus().dirty||media.summary().dirty){e.preventDefault();e.returnValue=''}});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){void session.flush();void media.flushAll()}});
   window.addEventListener('pagehide',e=>{if(!e.persisted){if(session.getStatus().dirty||media.summary().dirty){void Promise.allSettled([session.flush(),media.flushAll()]);return}drawer?.close();media.close();session.close();proof=''}});
-  return Object.freeze({getState:session.getState,apply:session.apply,commitField,fields,subscribe:fn=>listeners.add(fn),status,mountGraphics,controllerReady:()=>resolveController(),show,waitController:()=>controllerReady});
+  async function flushBeforeNavigation(){await Promise.all([session.flush(),media.flushAll()]);const s=session.getStatus(),m=media.summary();return !s.dirty&&!m.dirty&&!s.sessionError&&!['error','conflict'].includes(s.status)&&!['error','conflict'].includes(m.status)}
+  return Object.freeze({getState:session.getState,apply:session.apply,commitField,fields,flushBeforeNavigation,subscribe:fn=>listeners.add(fn),status,mountGraphics,controllerReady:()=>resolveController(),show,waitController:()=>controllerReady});
  }catch(e){fail({denied:e?.code==='planner_access_denied'});return null}
 }
