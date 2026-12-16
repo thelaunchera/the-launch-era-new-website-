@@ -20,6 +20,23 @@ export function activityCommands(state,fromDay,toDay,item){
  const upsert={type:'task-upsert',page:target,task};
  return source===target?[upsert]:[upsert,{type:'task-remove',page:source,id:task.id}];
 }
+// Explicit file transfer; no cross-origin storage, account tokens, or health history.
+export function gymCalendarCommands(state,data,start,filter){
+ schedulePage(start);
+ if(!['meal','workout'].includes(filter)||data?.format!=='slg-calendar-week-v1'||data.kind!==filter||!Array.isArray(data.entries)||data.entries.length>28)throw Error('Invalid calendar file');
+ const slots=filter==='meal'?{breakfast:'08:00',lunch:'12:00',dinner:'18:00',snack:'15:00'}:{workout:'09:00'};
+ const seen=new Set(),commands=[];
+ const existing=new Set(Object.entries(state.pages).filter(([page])=>page.startsWith('notes:life-day-')).flatMap(([,p])=>(p.tasks||[]).map(t=>t.id)));
+ for(const entry of data.entries){
+  if(!entry||!Number.isInteger(entry.day)||entry.day<0||entry.day>6||!Object.hasOwn(slots,entry.slot)||typeof entry.title!=='string'||!entry.title.trim()||entry.title.length>180)throw Error('Invalid calendar item');
+  const key=entry.day+'-'+entry.slot;if(seen.has(key))throw Error('Duplicate calendar item');seen.add(key);
+  const d=new Date(start+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+entry.day);const day=d.toISOString().slice(0,10);schedulePage(day);
+  const id='life-slg-'+filter+'-'+day+'-'+entry.slot;
+  if(existing.has(id))continue;
+  commands.push(...activityCommands(state,day,day,{id,type:filter,title:entry.title.trim(),time:slots[entry.slot],done:false}));
+ }
+ return commands;
+}
 export function mountLifeDashboard({getState,change,changeBatch,getDate,pickDate,rerender,privateMode}){
  const root=document.documentElement,$=id=>document.getElementById(id),paper=document.querySelector('.paper'),aside=document.querySelector('.book>aside'),t=(en,es)=>root.lang==='es'?es:en;
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
@@ -63,7 +80,15 @@ export function mountLifeDashboard({getState,change,changeBatch,getDate,pickDate
  for(const [key,en,es] of [['heading','Heading font','Tipografía de títulos'],['body','Body font','Tipografía del texto']]){const c=options(el('select'),Object.keys(fonts).map(f=>[f,f[0].toUpperCase()+f.slice(1)]),appearance[key]);c.onchange=()=>{if(!persistAppearance({...appearance,[key]:c.value}))c.value=appearance[key]};controls.append(label(t(en,es),c))}
  const size=options(el('select'),[14,16,18,20,22].map(n=>[String(n),n+' px']),String(appearance.size));size.onchange=()=>{if(!persistAppearance({...appearance,size:Number(size.value)}))size.value=appearance.size};controls.append(label(t('Text size','Tamaño del texto'),size));panel.append(controls,btn(t('Reset appearance','Restablecer apariencia'),()=>{if(persistAppearance({...defaults}))drawPanel()}))}
  function showSchedule(filter){const all=activities(),items=filter?all.filter(a=>a.type===filter):all;panel.append(el('h3',filter?t(...types[filter]):t('Your schedule','Tu agenda del día')));
- if(filter==='meal'||filter==='workout')panel.append(el('p',t('Plan activities manually here. App synchronization is not connected yet.','Planifica actividades manualmente aquí. La sincronización con la app aún no está conectada.')));
+ if(filter==='meal'||filter==='workout'){
+ const transfer=el('section',undefined,'life-transfer'),source=el('a',filter==='meal'?'Better Eating':'Free Workout'),file=el('input'),start=el('input'),confirm=el('button',t('Import week','Importar semana')),form=el('form',undefined,'life-form');
+ source.href=filter==='meal'?'https://gym.thelaunchera.com/eating/':'https://gym.thelaunchera.com/workout/';source.target='_blank';source.rel='noopener noreferrer';
+ file.type='file';file.accept='.json,application/json';file.required=true;start.type='date';start.min='2027-01-01';start.max='2027-12-25';start.value=getDate()>'2027-12-25'?'2027-12-25':getDate();start.required=true;confirm.type='submit';
+ transfer.append(el('h4',t('Bring your weekly plan into Everyday','Trae tu plan semanal a Everyday')),el('p',t('Open the app, export your planned week, then select the file and the first day of the week in this calendar. No account details or workout history are imported.','Abre la app, exporta tu semana planificada y selecciona el archivo y el primer día de la semana en este calendario. No se importan datos de cuenta ni historial de entrenamientos.')),source);
+ form.append(label(t('Calendar file','Archivo de calendario'),file),label(t('First day in Everyday','Primer día en Everyday'),start),confirm);transfer.append(form);
+ form.onsubmit=async e=>{e.preventDefault();confirm.disabled=true;try{const chosen=file.files?.[0];if(!chosen||chosen.size>64000)throw Error('Invalid file');const commands=gymCalendarCommands(getState(),JSON.parse(await chosen.text()),start.value,filter);if(!commands.length){message(t('No new activities to import.','No hay actividades nuevas para importar.'));return}if(!changeBatch(commands))throw Error('Unable to save');message(t('Activities imported: ','Actividades importadas: ')+commands.length);pickDate(start.value)}catch{message(t('File not imported. Check the format and dates.','Archivo no importado. Comprueba el formato y las fechas.'))}finally{confirm.disabled=false}};
+ panel.append(transfer);
+ }
  const form=el('form',undefined,'life-form'),title=el('input'),time=el('input'),date=el('input');title.required=true;title.maxLength=180;title.placeholder=t('What are you planning?','¿Qué vas a planificar?');time.type='time';time.value='09:00';time.required=true;date.type='date';date.min='2027-01-01';date.max='2027-12-31';date.value=getDate();date.required=true;
  const type=options(el('select'),Object.entries(types).map(([k,v])=>[k,t(...v)]),filter||'task');if(!filter)form.append(label(t('Category','Categoría'),type));
  const add=el('button',t('Add','Añadir'));add.type='submit';const cancel=btn(t('Cancel edit','Cancelar edición'),()=>{refresh()});cancel.hidden=true;
