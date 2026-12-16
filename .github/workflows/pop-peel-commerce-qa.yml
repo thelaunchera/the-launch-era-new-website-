@@ -10,6 +10,8 @@ on:
       - 'supabase/functions/pop-peel-email/**'
       - 'supabase/migrations/**'
       - 'scripts/qa-pop-peel-growth-system.mjs'
+      - 'scripts/qa-pp-everyday-welcome.sql'
+      - 'docs/pop-peel/commerce-r2/20261216-everyday-versioned-welcome.sql'
       - 'scripts/qa-pop-peel-request-confirmations.mjs'
       - 'scripts/qa-pop-peel-shared-commerce.mjs'
       - 'scripts/qa-pop-peel-free-checkout.mjs'
@@ -26,6 +28,8 @@ on:
       - 'supabase/functions/pop-peel-email/**'
       - 'supabase/migrations/**'
       - 'scripts/qa-pop-peel-growth-system.mjs'
+      - 'scripts/qa-pp-everyday-welcome.sql'
+      - 'docs/pop-peel/commerce-r2/20261216-everyday-versioned-welcome.sql'
       - 'scripts/qa-pop-peel-request-confirmations.mjs'
       - 'scripts/qa-pop-peel-shared-commerce.mjs'
       - 'scripts/qa-pop-peel-free-checkout.mjs'
@@ -63,6 +67,12 @@ jobs:
           node --test scripts/qa-pp-buyer-planner-buttons.test.mjs
           node --test scripts/qa-pp-private-game-client.test.mjs
           node scripts/qa-pp-commerce-inline-syntax.mjs
+
+      - name: Verify Everyday welcome migration in ephemeral PostgreSQL
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres createdb pp_everyday_welcome_qa
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d pp_everyday_welcome_qa -f scripts/qa-pp-everyday-welcome.sql
 
       - name: Verify printable card paper sizes and PDF structure
         run: node scripts/qa-pop-peel-print-layouts.mjs
