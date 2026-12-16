@@ -25,7 +25,9 @@ html.pp-life .life-period button{flex:1}
 html.pp-life .life-form{display:grid;grid-template-columns:minmax(0,1fr) 105px auto;gap:8px;align-items:end}
 html.pp-life .life-form label,html.pp-life .life-appearance label{display:grid;gap:4px;font-size:13px}
 html.pp-life .life-form input,html.pp-life .life-appearance input,html.pp-life .life-appearance select{min-width:0;width:100%;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);padding:8px;font:inherit}
-html.pp-life .life-appearance input[type=color]{padding:5px}
+html.pp-life .top .life-color-cycle{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border:0;background:transparent;display:grid;place-items:center;border-radius:50%;touch-action:manipulation}
+html.pp-life .life-color-cycle:before{content:'';display:block;width:26px;height:26px;border-radius:50%;background:var(--life-swatch,#805b48);box-shadow:0 0 0 1px var(--ink),inset 0 0 0 3px var(--paper)}
+@media print{html.pp-life .life-color-cycle{display:none!important}}
 html.pp-life .life-appearance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 html.pp-life .life-activities li{display:grid;grid-template-columns:58px minmax(0,1fr) 44px;gap:8px}
 html.pp-life .life-activities li small{font-size:12px}
