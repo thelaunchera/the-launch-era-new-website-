@@ -130,3 +130,23 @@ html.pp-life .life-intro{margin:22px 0 18px}
 html.pp-life .life-capture input{font-size:13px}
 html.pp-life .life-money-stats strong{font-size:16px}
 }
+
+/* Native weekly planning, scoped to the Everyday dashboard. */
+html.pp-life .life-native-week{border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 20px;background:var(--paper)}
+html.pp-life .life-week-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+html.pp-life .life-week-head h4{margin:0;font-size:20px;font-weight:500}
+html.pp-life .life-week-head small{font-size:12px}
+html.pp-life .life-week-nav{display:flex;align-items:center;justify-content:space-between;margin:12px 0}
+html.pp-life .life-week-nav button{min-width:44px;min-height:44px}
+html.pp-life .life-week-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+html.pp-life .life-week-day{display:grid;justify-items:center;gap:4px;min-width:0;min-height:76px;padding:8px 2px;border:1px solid var(--line);background:var(--paper)}
+html.pp-life .life-week-day strong{font-size:19px}
+html.pp-life .life-week-day small,html.pp-life .life-week-day span{font-size:10px}
+html.pp-life .life-week-day[aria-pressed="true"]{background:var(--life-nav-active);color:var(--life-nav-ink)}
+html.pp-life .life-week-progress{font-size:12px;margin:12px 0;color:var(--ink)}
+html.pp-life .life-week-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+html.pp-life .life-week-form label{display:grid;gap:5px;font-size:12px;min-width:0}
+html.pp-life .life-week-form select,html.pp-life .life-week-form input{width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:6px;padding:8px;color:var(--ink);background:var(--paper);font:inherit}
+html.pp-life .life-week-form button{grid-column:1/-1;min-height:44px;background:var(--life-sidebar);color:var(--life-sidebar-ink)}
+html.pp-life .life-week-detail{grid-column:1/-1;font-size:12px}
+@media(max-width:480px){html.pp-life .life-native-week{padding:10px}html.pp-life .life-week-days{gap:3px}html.pp-life .life-week-day{min-height:66px}html.pp-life .life-week-day small,html.pp-life .life-week-day span{font-size:9px}html.pp-life .life-week-form{grid-template-columns:minmax(0,1fr)}}
