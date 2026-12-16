@@ -58,4 +58,22 @@ BEGIN
 END $fn$;
 REVOKE ALL ON FUNCTION public.pp_everyday_recovery_mark(uuid,text,text) FROM PUBLIC,anon,authenticated,pp_worker;
 GRANT EXECUTE ON FUNCTION public.pp_everyday_recovery_mark(uuid,text,text) TO pp_worker;
+CREATE FUNCTION public.pp_everyday_recovery_settings_set(p_template text,p_expected jsonb,p_copy jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'pg_catalog','pg_temp' AS $settings$
+DECLARE v jsonb; k text; item text;
+BEGIN
+ IF p_template IS NULL OR p_template NOT IN ('everyday-recovery-en','everyday-recovery-es') OR jsonb_typeof(p_copy) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION 'Invalid template' USING ERRCODE='22023'; END IF;
+ IF (SELECT count(*) FROM jsonb_object_keys(p_copy))<>4 THEN RAISE EXCEPTION 'Invalid copy' USING ERRCODE='22023'; END IF;
+ FOREACH k IN ARRAY ARRAY['heading','copy','cta','reminder'] LOOP
+  item:=p_copy->>k;
+  IF jsonb_typeof(p_copy->k) IS DISTINCT FROM 'string' OR length(btrim(coalesce(item,'')))<1 OR length(item)>(CASE k WHEN 'heading' THEN 100 WHEN 'cta' THEN 60 ELSE 600 END) THEN RAISE EXCEPTION 'Invalid text' USING ERRCODE='22023'; END IF;
+ END LOOP;
+ INSERT INTO public.studio_settings(key,value) VALUES('pp_email_visuals_'||p_template,'{}'::jsonb) ON CONFLICT(key) DO NOTHING;
+ SELECT value INTO v FROM public.studio_settings WHERE key='pp_email_visuals_'||p_template FOR UPDATE;
+ IF v->'welcome_copy' IS DISTINCT FROM p_expected THEN RAISE EXCEPTION 'Setting changed' USING ERRCODE='40001'; END IF;
+ UPDATE public.studio_settings SET value=v||jsonb_build_object('welcome_copy',p_copy) WHERE key='pp_email_visuals_'||p_template;
+ RETURN p_copy;
+END $settings$;
+REVOKE ALL ON FUNCTION public.pp_everyday_recovery_settings_set(text,jsonb,jsonb) FROM PUBLIC,anon,authenticated,pp_worker;
+GRANT EXECUTE ON FUNCTION public.pp_everyday_recovery_settings_set(text,jsonb,jsonb) TO pp_worker;
 COMMIT;
