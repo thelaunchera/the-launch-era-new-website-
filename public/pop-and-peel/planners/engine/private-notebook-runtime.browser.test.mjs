@@ -123,6 +123,20 @@ try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]])
     await page.locator('.life-toast[data-kind=win]').waitFor();assert.equal(await page.locator('.life-wins progress').evaluate(p=>p.value),1);
     await page.locator('.life-toast').waitFor({state:'hidden',timeout:7000});
     await page.setViewportSize({width:820,height:1180});assert.equal(await page.locator('.life-mobile-dock').isVisible(),false);assert.equal(await page.locator('.life-nav').isVisible(),true);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+    const sectionNames=['Home','Plan','Habits','Routines','Projects','Notes','Reset','Your year','Goals','Bucket list','Challenges','Workouts','Meals','Wellness','Money','Library','Learning','Travel','Household','People','Events','Stickers','Drawing','Settings'];
+    for(const name of sectionNames){await page.locator('.life-nav').getByRole('button',{name,exact:true}).click();assert.equal(await page.locator('.life-nav button[aria-current=page]').innerText(),name);assert.equal(await page.locator('.life-intro h1').isVisible(),true);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,'Tablet section overflow: '+name)}
+    await page.locator('.life-nav').getByRole('button',{name:'Habits',exact:true}).click();
+    await page.getByLabel('Habit 1',{exact:true}).fill('Fixture habit');
+    await page.locator('.habit-table tbody tr').first().locator('input[type=checkbox]:enabled').first().check();
+    await page.locator('.life-toast[data-kind=win]').waitFor();assert.match(await page.locator('#habitProgress').innerText(),/Completed: 1/);
+    await page.locator('.life-nav').getByRole('button',{name:'Routines',exact:true}).click();
+    await page.locator('.routine-row input:not([type=checkbox])').first().fill('Fixture routine');
+    await page.locator('.routine-row input[type=checkbox]').first().check();await page.locator('.life-toast[data-kind=win]').waitFor();
+    await page.locator('.life-nav').getByRole('button',{name:'Goals',exact:true}).click();
+    await page.locator('.life-list-form input').fill('Fixture goal');await page.locator('.life-list-form button').click();await page.locator('.life-ledger-row').filter({hasText:'Fixture goal'}).locator('input[type=checkbox]').check();await page.waitForFunction(()=>document.getElementById('status')?.textContent==='Saved');
+    assert.equal(new URL(page.url()).searchParams.get('section'),'goals');
+    assert.ok(JSON.stringify(payload).includes('Fixture habit'));assert.ok(JSON.stringify(payload).includes('Fixture routine'));assert.ok(JSON.stringify(payload).includes('Fixture goal'));
+
     await page.setViewportSize({width:390,height:844});assert.equal(await page.locator('.life-mobile-dock').isVisible(),true);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
     await page.locator('.life-mobile-dock [data-view="more"]').click();await page.locator('.life-nav').getByRole('button',{name:'Settings',exact:true}).click();
 
@@ -130,7 +144,7 @@ try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]])
     await page.waitForFunction(()=>document.getElementById('status')?.textContent==='Saved');
     assert.equal(exchangeAttempts,originalExchanges);assert.ok(JSON.stringify(payload).includes('Berry overnight oats'));assert.ok(JSON.stringify(payload).includes('The feel-good start'));assert.ok(JSON.stringify(payload).includes('Private fixture note'));
     await afterPersonalImage(()=>page.getByRole('button',{name:'Open classic notebook',exact:true}).click());await page.locator('#nbCover').waitFor();assert.equal(exchangeAttempts,originalExchanges);
-    await afterPersonalImage(()=>page.goto(url+'&layout=dashboard&section=settings'));await page.getByLabel('Your preferred name (optional)').waitFor();assert.equal(await page.getByLabel('Your preferred name (optional)').inputValue(),'Fixture buyer');assert.equal(exchangeAttempts,originalExchanges);
+    await page.locator('#nbCoverMenu').click();await page.locator('#nbDashboard').click();await page.locator('.life-mobile-dock [data-view="more"]').click();await page.locator('.life-nav').getByRole('button',{name:'Settings',exact:true}).click();await page.getByLabel('Your preferred name (optional)').waitFor();assert.equal(await page.getByLabel('Your preferred name (optional)').inputValue(),'Fixture buyer');assert.equal(exchangeAttempts,originalExchanges);
     await afterPersonalImage(()=>page.getByRole('button',{name:'Open classic notebook',exact:true}).click());await page.locator('#nbCover').waitFor();await page.waitForFunction(()=>['Private planner ready','Saved'].includes(document.getElementById('status')?.textContent));assert.equal(exchangeAttempts,originalExchanges);assert.ok(JSON.stringify(payload).includes('Fixture buyer'));assert.ok(JSON.stringify(payload).includes('Berry overnight oats'));assert.ok(JSON.stringify(payload).includes('The feel-good start'));saved=JSON.stringify(payload);
    }
    allow=false;deviceSession=false;await page.reload();await page.getByRole('button',{name:'Use private access link / Usar enlace privado',exact:true}).waitFor();assert.equal(await page.locator('#ppPrivateGate > form').isVisible(),false);assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.locator('#stickerChoices img').count(),0);assert.deepEqual(errors,[]);
