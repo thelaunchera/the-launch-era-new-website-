@@ -48,3 +48,85 @@ html.pp-life .life-activities li>small{display:grid;gap:2px;overflow-wrap:anywhe
 html.pp-life .life-activities li[data-done=true] label span{text-decoration:line-through;opacity:.7}
 html.pp-life .life-activities li button{font-size:13px;padding:6px}
 @media(max-width:480px){html.pp-life .life-form>button{grid-column:auto}html.pp-life .life-activities li{grid-template-columns:52px minmax(0,1fr) auto 44px;gap:4px}}
+
+/* Life Planner editorial shell. Isolated from the purchased book's legacy layout. */
+html.pp-life body{margin:0;background:var(--bg);color:var(--ink)}
+html.pp-life .top{position:relative;max-width:none;margin:0;padding:10px 24px;background:var(--bg);border-bottom:1px solid var(--line)}
+html.pp-life main{max-width:none;margin:0;padding:0;min-height:calc(100dvh - 65px)}
+html.pp-life .review{margin:0;padding:7px 20px;border-radius:0;font-size:11px}
+html.pp-life .book{grid-template-columns:226px minmax(0,1fr);gap:0;align-items:start}
+html.pp-life .book>aside{position:sticky;top:0;max-height:100dvh;overflow:auto;border-radius:0;padding:20px 12px 12px;min-height:calc(100dvh - 84px);scrollbar-width:thin}
+html.pp-life .life-brand{font:600 16px var(--life-body);letter-spacing:-.025em;margin:2px 10px 24px}
+html.pp-life .life-kicker{margin:0 10px;font-size:9px;opacity:.68;letter-spacing:.13em}
+html.pp-life .life-nav{display:flex;flex-direction:column;gap:14px;margin:0}
+html.pp-life .life-nav-group{display:grid;gap:1px}
+html.pp-life .life-nav-group p{font:500 10px var(--life-body);letter-spacing:.09em;opacity:.72;margin:0 10px 4px}
+html.pp-life .life-nav-group button{display:flex;align-items:center;gap:11px;font-size:13px;min-height:44px;padding:7px 10px;line-height:1.3;border:0}
+html.pp-life .life-nav-group button svg{width:17px;height:17px;flex:0 0 17px}
+html.pp-life .life-nav-group:last-child{border-top:1px solid currentColor;margin-top:12px;padding-top:8px}
+html.pp-life .paper{padding:24px clamp(18px,4vw,54px) 48px;min-width:0;min-height:100dvh;background-image:radial-gradient(var(--line) .55px,transparent .55px);background-size:19px 19px}
+html.pp-life .life-intro{margin:30px 0 24px}
+html.pp-life .life-intro h1{font:400 clamp(31px,4vw,48px)/1.1 var(--life-heading);letter-spacing:-.045em;margin:0 0 9px;color:var(--ink)}
+html.pp-life .life-intro p{font-size:14px;max-width:64ch;line-height:1.5;margin:0}
+html.pp-life .life-capture{display:flex;align-items:center;gap:10px;padding:4px 12px;background:var(--paper);border-radius:8px;border:1px solid var(--line)}
+html.pp-life .life-capture svg{width:19px;flex-shrink:0}
+html.pp-life .life-capture input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;min-height:44px}
+html.pp-life .life-capture button{font-size:12px;min-height:44px;background:none;color:var(--ink);border:0}
+html.pp-life .life-card{box-shadow:none;border:1px solid var(--line);border-radius:9px;padding:20px}
+html.pp-life .life-money-panel{border:0;padding:0;background:none;display:grid;gap:17px}
+html.pp-life .life-money-summary,html.pp-life .life-money-budget,html.pp-life .life-ledger{background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:23px}
+html.pp-life .life-money-month{display:flex;align-items:center;gap:12px;width:max-content;max-width:100%}
+html.pp-life .life-money-month button{min-width:44px;min-height:44px;background:none;border:0;font-size:22px}
+html.pp-life .life-money-summary{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px}
+html.pp-life .life-eyebrow{font-size:10px;letter-spacing:.10em;font-weight:600}
+html.pp-life .life-money-total{font:400 clamp(34px,4.1vw,55px)/1.1 var(--life-heading);letter-spacing:-.04em;margin:10px 0}
+html.pp-life .life-money-overview>p,.life-money-chart>p{font-size:12px;line-height:1.5}
+html.pp-life .life-money-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:22px 0}
+html.pp-life .life-money-stats strong{font-weight:600;font-size:18px}
+html.pp-life .life-money-stats span{display:block;font-size:12px;margin-top:4px}
+html.pp-life .life-money-meter{height:28px;position:relative;background:repeating-linear-gradient(90deg,var(--line) 0 2px,transparent 2px 6px);margin:8px 0}
+html.pp-life .life-money-meter:before{content:'';position:absolute;inset:0 auto 0 0;width:var(--used);background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 6px)}
+html.pp-life .life-primary{margin-top:12px;background:var(--life-sidebar);color:var(--life-sidebar-ink);border:0;border-radius:6px;padding:8px 15px;min-height:44px}
+html.pp-life .life-money-chart{border-left:1px solid var(--line);padding-left:20px;min-width:0}
+html.pp-life .life-bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;min-height:153px;margin:15px 0}
+html.pp-life .life-bar-col{min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px;font-size:10px}
+html.pp-life .life-bar{width:100%;max-width:25px;border-radius:5px 5px 2px 2px;background:var(--life-nav-active)}
+html.pp-life .life-budget-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 28px;margin-top:20px}
+html.pp-life .life-budget-row{display:grid;gap:8px;min-width:0}
+html.pp-life .life-budget-top{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:12px;flex-wrap:wrap}
+html.pp-life .life-budget-top strong{font-weight:500}
+html.pp-life .life-budget-balance{background:var(--button);border-radius:5px;padding:4px 6px;font-size:11px}
+html.pp-life .life-budget-row progress{appearance:none;width:100%;height:7px;accent-color:var(--life-nav-active)}
+html.pp-life .life-budget-row progress::-webkit-progress-bar{background:var(--button);border-radius:4px}
+html.pp-life .life-budget-row progress::-webkit-progress-value{background:var(--life-nav-active);border-radius:4px}
+html.pp-life .life-budget-row progress::-moz-progress-bar{background:var(--life-nav-active);border-radius:4px}
+html.pp-life .life-budget-row label{display:flex;align-items:center;gap:10px;font-size:11px;justify-content:space-between}
+html.pp-life .life-budget-row input{width:100px;min-height:44px}
+html.pp-life .life-money-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+html.pp-life .life-money-form label{display:grid;gap:4px;font-size:12px}
+html.pp-life .life-money-form input,html.pp-life .life-money-form select,html.pp-life .life-budget-row input,html.pp-life .life-list-form input{min-width:0;max-width:100%;border:1px solid var(--line);border-radius:5px;min-height:44px;color:var(--ink);background:var(--paper);padding:8px;font:inherit}
+html.pp-life .life-money-form button{grid-column:1/-1;min-height:44px}
+html.pp-life .life-ledger-row{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+html.pp-life .life-ledger-row button{font-size:12px;min-height:44px}
+html.pp-life .life-ledger-row label{display:flex;align-items:center;gap:8px}
+html.pp-life .life-list-form{display:flex;gap:8px;margin:0 0 16px}
+html.pp-life .life-list-form input{flex:1}
+html.pp-life .life-menu-toggle{display:none}
+@media(max-width:850px){
+html.pp-life .top{padding:7px 12px}
+html.pp-life .life-menu-toggle{display:block;min-height:44px}
+html.pp-life .book{grid-template-columns:minmax(0,1fr)}
+html.pp-life .book>aside{position:static;min-height:0;max-height:none;display:none}
+html.pp-life .book>aside.life-expanded{display:block;max-height:65dvh}
+html.pp-life .paper{padding:18px 16px 32px}
+html.pp-life .life-money-summary{grid-template-columns:minmax(0,1fr);gap:22px}
+html.pp-life .life-money-chart{padding-left:0;border:0;border-top:1px solid var(--line);padding-top:16px}
+}
+@media(max-width:480px){
+html.pp-life .life-money-summary,html.pp-life .life-money-budget,html.pp-life .life-ledger{padding:17px}
+html.pp-life .life-budget-grid{grid-template-columns:1fr;gap:20px}
+html.pp-life .life-money-form{grid-template-columns:1fr}
+html.pp-life .life-intro{margin:22px 0 18px}
+html.pp-life .life-capture input{font-size:13px}
+html.pp-life .life-money-stats strong{font-size:16px}
+}
