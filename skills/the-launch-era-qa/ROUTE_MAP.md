@@ -2282,3 +2282,7 @@ Existing Supabase pop-peel-email URL remains compatible. Local unsubscribe occur
 
 ## 2026-12-16 — Everyday sole paid planner
 - Owner directed that only My Everyday V3 be sold. Neon production new checkout permits only `everyday-full`; other editions, PDF-only offers, four-planner collection and Wedding & Party bundle are retired. Standalone games, stickers, cards, free Mini Planner and historical purchased entitlements remain intact. No price changes. Existing `planner_prices` adds authoritative `available_skus`; legacy price records retained for compatibility. Public planners landing uses Worker `/commerce/planner-prices`, one bilingual product CTA and same session bag; stale cart SKU filtering and Worker 409 guard. SQL applied and negative tests passed; website/Worker deployment pending PR QA.
+
+
+## 2026-12-16 — Everyday compact mobile dashboard (candidate)
+- Existing dashboard Home is now a daily overview with progress, six direct sections and scheduled activities; the full Year/Month/Week/Day/Notes calendar is available under Plan. Mobile dock is the sole navigation entry; menu drawer has an explicit Close control. Daily date controls remain available outside Plan. Preview notice remains explicit about sample data, no purchase access and no cloud saving; private buyer flow is unchanged. No URL, purchase, entitlement, Neon or provider changes. Browser QA pending.
