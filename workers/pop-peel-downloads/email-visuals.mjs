@@ -9,13 +9,16 @@ const storefront="https://thelaunchera.com/pop-and-peel/";
 const hash=/^[a-f0-9]{64}$/;
 const roles=new Set(["logo","hero"]);
 export const emailTemplateIds=Object.freeze([
- ...["purchase","card-gift","mini-planner","business-surprise","followup-day1","followup-day3","followup-day7","fitness-freebie","inquiry","order-access","sticker-drop"].flatMap(k=>["en","es"].map(l=>k+"-"+l)),
+ ...["purchase","everyday-welcome","card-gift","mini-planner","business-surprise","followup-day1","followup-day3","followup-day7","fitness-freebie","inquiry","order-access","sticker-drop"].flatMap(k=>["en","es"].map(l=>k+"-"+l)),
  ...["notion","canva"].flatMap(k=>["en","es"].map(l=>"creative-"+k+"-"+l)),
  "creative-90s",
  ...["subscriber","buyer","creative"].flatMap(k=>[0,1,3,6,10].flatMap(d=>["en","es"].map(l=>k+"-day"+d+"-"+l))),
  ...[14,18,23,30].flatMap(d=>["en","es"].map(l=>"promo-day"+d+"-"+l))
 ]);
 const ids=new Set(emailTemplateIds);
+const everydayTemplate=id=>["everyday-welcome-en","everyday-welcome-es"].includes(id);
+const everydayDefaults=es=>es?{heading:"Bienvenido a My Everyday",copy:"Tu agenda, comidas y ejercicios en un solo lugar. Organiza tu semana y personaliza tus colores y tipografías. No necesitas otra cuenta para usar las herramientas integradas.",cta:"Abrir My Everyday",reminder:"Conserva este correo privado. En el mismo dispositivo podrás volver sin introducir un código adicional mientras tu sesión sea válida."}:{heading:"Welcome to My Everyday",copy:"Your planner, meals and workouts in one place. Plan your week and customize your colors and fonts. No separate account is needed for the integrated tools.",cta:"Open My Everyday",reminder:"Keep this email private. On the same device, you can return without another code while your secure session remains valid."};
+const validWelcomeCopy=v=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===4&&["heading","copy","cta","reminder"].every(k=>typeof v[k]==="string"&&v[k].trim().length>0&&v[k].length<=(k==="heading"?100:k==="cta"?60:600));
 const origins=new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
 const keyFor=d=>"email-visuals/"+d+".png";
 const bytes=b64=>Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
@@ -89,25 +92,37 @@ export async function handleEmailVisuals(request,env,{authorize=authenticatedAdm
    const all=asObject(row(await q("select public.pp_email_visuals_list() as data"),"data"));
    const items=emailTemplateIds.map(id=>{
     const cfg=asObject(all[id]);
-    return {id,...Object.fromEntries([...roles].map(role=>[role,hash.test(cfg[role]||"")?root+"/email-visuals/file/"+cfg[role]+".png":emailVisualUrl(id,role,"20261212")]))};
+    return {id,...(everydayTemplate(id)?{welcome_copy:validWelcomeCopy(cfg.welcome_copy)?cfg.welcome_copy:everydayDefaults(id.endsWith("-es")),welcome_expected:validWelcomeCopy(cfg.welcome_copy)?cfg.welcome_copy:null}:{}),...Object.fromEntries([...roles].map(role=>[role,hash.test(cfg[role]||"")?root+"/email-visuals/file/"+cfg[role]+".png":emailVisualUrl(id,role,"20261212")]))};
    });return reply({items});
   }
-  if(parts.length===5&&["purchase-en","purchase-es"].includes(parts[3])&&parts[4]==="preview"&&request.method==="POST"){
+  if(parts.length===5&&everydayTemplate(parts[3])&&parts[4]==="copy"&&request.method==="POST"){
+   const data=JSON.parse(new TextDecoder().decode(await bounded(request,12000)));
+   if(!data||Object.keys(data).length!==2||!Object.hasOwn(data,"expected")||!(data.expected===null||validWelcomeCopy(data.expected))||!validWelcomeCopy(data.copy))return reply({error:"invalid_request"},400);
+   try{const saved=asObject(row(await q("select public.pp_everyday_welcome_settings_set($1::text,$2::jsonb,$3::jsonb) as data",[parts[3],data.expected===null?null:JSON.stringify(data.expected),JSON.stringify(data.copy)]),"data"));if(!validWelcomeCopy(saved)||Object.keys(data.copy).some(k=>data.copy[k]!==saved[k]))return reply({error:"write_unverified"},503);return reply({ok:true,copy:saved});}catch(e){return reply({error:e?.code==="40001"?"setting_changed":"unavailable"},e?.code==="40001"?409:503)}
+  }
+  if(parts.length===5&&(["purchase-en","purchase-es"].includes(parts[3])||everydayTemplate(parts[3]))&&parts[4]==="preview"&&request.method==="POST"){
    const recipient=env.PP_MARKETING_PREVIEW_EMAIL;
    if(typeof recipient!=="string"||recipient.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||!/^re_/.test(env.RESEND_API_KEY||"")){console.error(JSON.stringify({component:"pp-purchase-preview",stage:"configuration"}));return reply({error:"preview_unavailable"},503);}
    // No caller-supplied recipient, order ID, purchase, or delivery credential.
    const raw=await request.text();if(raw.length>200)return reply({error:"invalid_request"},400);
    let data;try{data=JSON.parse(raw)}catch{return reply({error:"invalid_request"},400)}
    if(!data||Object.keys(data).length!==1||typeof data.request_id!=="string"||!/^[0-9a-f-]{36}$/.test(data.request_id))return reply({error:"invalid_request"},400);
-   const es=parts[3]==="purchase-es",art=await emailVisuals(q,parts[3]);
-   const subject=es?"[PRUEBA] ¡Gracias por tu compra! | Pop & Peel Studio":"[TEST] Thank you for your purchase! | Pop & Peel Studio";
+   const everyday=everydayTemplate(parts[3]),es=parts[3].endsWith("-es"),art=await emailVisuals(q,parts[3]);
+   const subject=everyday?(es?"[PRUEBA] Bienvenida My Everyday":"[TEST] My Everyday welcome"):(es?"[PRUEBA] ¡Gracias por tu compra! | Pop & Peel Studio":"[TEST] Thank you for your purchase! | Pop & Peel Studio");
    const title=es?"¡Compra confirmada!":"Purchase confirmed!";
    const copy=es?"Tus productos digitales ya están disponibles.":"Your digital products are ready to access.";
    const notice=es?"Vista previa de imágenes. No es una compra real ni contiene enlaces privados.":"Image preview only. This is not a real purchase and contains no private links.";
-   const html='<html lang="'+(es?"es":"en")+'"><body style="margin:0;padding:24px;background:#FAF8F3;font-family:Arial;color:#30272e"><div style="max-width:520px;margin:auto;background:#fff;border-radius:22px;padding:24px">'+logoMarkup(art.logo)+'<h1 style="color:#743b58">'+title+'</h1>'+heroMarkup(art.hero)+'<p>'+copy+'</p><p style="font-size:12px;color:#666">'+notice+'</p></div></body></html>';
+   let html='<html lang="'+(es?"es":"en")+'"><body style="margin:0;padding:24px;background:#FAF8F3;font-family:Arial;color:#30272e"><div style="max-width:520px;margin:auto;background:#fff;border-radius:22px;padding:24px">'+logoMarkup(art.logo)+'<h1 style="color:#743b58">'+title+'</h1>'+heroMarkup(art.hero)+'<p>'+copy+'</p><p style="font-size:12px;color:#666">'+notice+'</p></div></body></html>';
+   let plain=title+"\n\n"+copy+"\n\n"+notice;
+   if(everyday){
+    const shell={html:'<!doctype html><html lang="'+(es?"es":"en")+'"><body style="margin:0;background:#FAF8F3;padding:20px"><div style="max-width:560px;margin:auto"><h1>'+title+'</h1><p>'+notice+'</p></div></body></html>',text:notice};
+    const rendered=asObject(row(await q("select public.pp_everyday_welcome_copy($1::text,null::text,$2::text) as data",[JSON.stringify(shell),es?"es":"en"]),"data"));
+    if(typeof rendered.html!=="string"||!rendered.html.includes('data-everyday-welcome="1"')||typeof rendered.text!=="string")return reply({error:"preview_unavailable"},503);
+    html=rendered.html;plain=rendered.text;
+   }
    let res,receipt;const controller=typeof AbortSignal.timeout==="function"?null:new AbortController(),timer=controller?setTimeout(()=>controller.abort(),15000):null;
    try{
-    res=await http("https://api.resend.com/emails",{method:"POST",redirect:"manual",signal:controller?controller.signal:AbortSignal.timeout(15000),headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-purchase-visual-preview/"+parts[3]+"/"+data.request_id},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[recipient],reply_to:"hello@thelaunchera.com",subject,html,text:title+"\n\n"+copy+"\n\n"+notice})});
+    res=await http("https://api.resend.com/emails",{method:"POST",redirect:"manual",signal:controller?controller.signal:AbortSignal.timeout(15000),headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pp-purchase-visual-preview/"+parts[3]+"/"+data.request_id},body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",to:[recipient],reply_to:"hello@thelaunchera.com",subject,html,text:plain})});
     receipt=await res.json().catch(()=>null);
    }catch(e){console.error(JSON.stringify({component:"pp-purchase-preview",stage:"transport",kind:["TypeError","AbortError","TimeoutError","NetworkError"].includes(e?.name)?e.name:"OtherError"}));return reply({error:"preview_transport"},503)}
    finally{if(timer!==null)clearTimeout(timer)}

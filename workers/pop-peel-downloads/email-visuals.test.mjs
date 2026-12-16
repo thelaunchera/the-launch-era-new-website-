@@ -8,7 +8,7 @@ const req=(path,method="GET",body,headers={})=>new Request(base+path,{method,bod
 const row=(data)=>({rows:[{data}]});
 function fixture(){
  const settings=new Map(),objects=new Map();let saves=0;
- const query=async(sql,p=[])=>{if(sql.includes("pp_email_visuals_get"))return row(settings.get(p[0])||{});if(sql.includes("pp_email_visuals_list"))return row(Object.fromEntries(settings));if(sql.includes("pp_email_visuals_set")){saves++;const next={...settings.get(p[0]),[p[1]]:p[2]};settings.set(p[0],next);return row(next)}throw Error("unexpected query")};
+ const query=async(sql,p=[])=>{if(sql.includes("pp_everyday_welcome_settings_set")){const current=settings.get(p[0])||{},expected=p[1]===null?null:JSON.parse(p[1]);if(JSON.stringify(current.welcome_copy??null)!==JSON.stringify(expected))throw Object.assign(Error("changed"),{code:"40001"});const copy=JSON.parse(p[2]);settings.set(p[0],{...current,welcome_copy:copy});return row(copy)}if(sql.includes("pp_everyday_welcome_copy")){const shell=JSON.parse(p[0]);assert.equal(p.length,2);assert.ok(sql.includes("null::text"));return row(JSON.stringify({...shell,html:shell.html.replace("</h1>",'</h1><table data-everyday-welcome="1"><tr><td>Fixture welcome</td></tr></table>')}))}if(sql.includes("pp_email_visuals_get"))return row(settings.get(p[0])||{});if(sql.includes("pp_email_visuals_list"))return row(Object.fromEntries(settings));if(sql.includes("pp_email_visuals_set")){saves++;const next={...settings.get(p[0]),[p[1]]:p[2]};settings.set(p[0],next);return row(next)}throw Error("unexpected query")};
  const bucket={get:async k=>objects.get(k)||null,head:async k=>objects.get(k)||null,put:async(k,v,m)=>{objects.set(k,{...m,size:v.length,body:v})}};
  const env={PP_NEON_TARGET:"production",ASSETS:bucket},deps={authorize:async()=>true,queryFactory:()=>query,http:async()=>{throw Error("public site unavailable")}};
  return {settings,objects,env,deps,query,saves:()=>saves};
@@ -59,4 +59,27 @@ test("generated production defaults preserve every original product image, not a
   assert.equal(response.headers.get("content-type"),"image/jpeg");
   assert.deepEqual(Buffer.from(await response.arrayBuffer()),Buffer.from(generatedHeroes[key],"base64"));
  }
+});
+
+test("Everyday welcome edits use existing authenticated storage, independent EN/ES and preserved artwork",async()=>{
+ const f=fixture(),headers={"Content-Type":"application/json"},path="/admin/everyday-welcome-en/copy",copy={heading:"Welcome fixture",copy:"Meals & workouts",cta:"Open My Everyday",reminder:"Keep your private email."};
+ f.settings.set("everyday-welcome-en",{logo:"a".repeat(64)});
+ const edit=(expected,value=copy)=>req(path,"POST",JSON.stringify({expected,copy:value}),headers);
+ assert.equal((await handleEmailVisuals(edit(null),f.env,{...f.deps,authorize:async()=>false})).status,403);
+ assert.equal((await handleEmailVisuals(edit(null,{...copy,href:"https://evil.invalid"}),f.env,f.deps)).status,400);
+ assert.equal((await handleEmailVisuals(edit(null,{...copy,cta:" "}),f.env,f.deps)).status,400);
+ let r=await handleEmailVisuals(edit(null),f.env,f.deps);assert.equal(r.status,200);assert.deepEqual((await r.json()).copy,copy);
+ assert.equal(f.settings.get("everyday-welcome-en").logo,"a".repeat(64));assert.equal(f.settings.has("everyday-welcome-es"),false);
+ assert.equal((await handleEmailVisuals(edit(null),f.env,f.deps)).status,409);
+ const listing=await handleEmailVisuals(req("/admin"),f.env,f.deps),items=(await listing.json()).items;
+ assert.deepEqual(items.find(x=>x.id==="everyday-welcome-en").welcome_expected,copy);assert.equal(items.find(x=>x.id==="everyday-welcome-es").welcome_expected,null);
+});
+test("Everyday preview renders without purchase proof, sends only to configured owner and rejects caller recipient",async()=>{
+ const f=fixture(),env={...f.env,PP_MARKETING_PREVIEW_EMAIL:"owner@example.invalid",RESEND_API_KEY:"re_fixture"},calls=[];
+ const deps={...f.deps,http:async(url,opts)=>{calls.push({url,body:JSON.parse(opts.body),headers:opts.headers});return Response.json({id:"fixture-preview-id"})}};
+ const path="/admin/everyday-welcome-es/preview",id="11111111-1111-4111-8111-111111111111",headers={"Content-Type":"application/json"};
+ assert.equal((await handleEmailVisuals(req(path,"POST",JSON.stringify({request_id:id,to:"other@example.invalid"}),headers),env,deps)).status,400);
+ assert.equal(calls.length,0);
+ assert.equal((await handleEmailVisuals(req(path,"POST",JSON.stringify({request_id:id}),headers),env,deps)).status,200);
+ assert.equal(calls.length,1);assert.deepEqual(calls[0].body.to,["owner@example.invalid"]);assert.match(calls[0].body.subject,/^\[PRUEBA\]/);assert.match(calls[0].body.html,/data-everyday-welcome/);assert.doesNotMatch(calls[0].body.html,/#purchase=|#[A-Za-z0-9_-]{43}/);assert.match(calls[0].headers["Idempotency-Key"],/everyday-welcome-es/);
 });
