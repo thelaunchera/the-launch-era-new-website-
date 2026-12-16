@@ -67,12 +67,21 @@ async function resendPaidOrder(env,{order_id,to,locale,html}){
   if(!liveCheckoutReady(env)||!/^[0-9a-f-]{36}$/i.test(order_id||"")||
     typeof to!=="string"||to.length>254||!/^\S+@\S+\.\S+$/.test(to)||
     typeof html!=="string"||!html||html.length>150000)throw Error("Unsafe delivery");
+  // Neon supplies the verified order envelope for the versioned Everyday welcome.
+  // Preserve the existing idempotency key, recipient and all other order behavior.
+  let text;
+  if(html.startsWith("{")){let doc;try{doc=JSON.parse(html)}catch{}
+   if(typeof doc?.html==="string"&&doc.html.includes('data-everyday-welcome="1"')){
+    if(doc.from!=="Pop & Peel Studio <hello@thelaunchera.com>"||!Array.isArray(doc.to)||doc.to.length!==1||doc.to[0]!==to||typeof doc.text!=="string"||doc.html.length>150000)throw Error("Unsafe welcome delivery");
+    html=doc.html;text=doc.text;
+   }
+  }
   html=await applyPurchaseVisuals(html,locale,validatedQuery(env));
   const result=await fetch(new Request("https://api.resend.com/emails",{
     method:"POST",
     headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"pop-peel-purchase/"+order_id},
     body:JSON.stringify({from:"Pop & Peel Studio <hello@thelaunchera.com>",
-      to:[to],subject:locale==="es"?"Tu pedido de Pop & Peel está listo":"Your Pop & Peel order is ready",html}),
+      to:[to],subject:locale==="es"?"Tu pedido de Pop & Peel está listo":"Your Pop & Peel order is ready",html,...(text?{text}:{})}),
     redirect:"manual"
   }));
   if(!result.ok)throw Error("Resend unavailable");
