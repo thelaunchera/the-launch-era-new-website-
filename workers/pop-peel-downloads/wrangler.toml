@@ -70,6 +70,8 @@ PP_PLANNER_PERSONAL_STICKERS_ENABLED = "true"
 PP_PLANNER_ENGINE_CLAIM_ENABLED = "true"
 PP_PLANNER_MEDIA_ENABLED = "true"
 PP_PLANNER_DEVICE_SESSION_ENABLED = "true"
+# Recovery migration installed in Neon production; only existing eligible purchases, no new release activation.
+PP_EVERYDAY_RECOVERY_ENABLED = "true"
 PP_PLANNER_ADMIN_ENABLED = "true"
 
 
