@@ -2634,3 +2634,7 @@ Verified signing and scheduler credential equality by digest, without printing s
 
 ## 2026-12-16 — Retire other paid planner offers (owner directive)
 - Production Neon transaction narrowed paid and new owner-test planner selection to Everyday full, disabled Wedding & Party sales flag, and published `available_skus: [everyday-full]`. Negative SQL checks rejected all six retired SKU paths without creating orders. Existing SKU prices and buyer grants untouched. Public landing still used legacy Supabase prices; candidate switches to authoritative Worker, removes obsolete offers and filters stale cart selections. Added source/fixture and Worker regression checks. CI and live frontend/Worker verification pending.
+
+
+## 2026-12-16 — Everyday dashboard mobile presentation (owner iPhone screenshot)
+- Screenshot shows oversized duplicate top Menu and bottom More, long preview notice and month calendar occupying the visible Home surface. Verified source mounted the full calendar on both Home and Plan, and positioned the capture before the intro. Reorganize Home into progress + six real navigation shortcuts, compact date controls and clean mobile spacing; retain full Plan calendar, all functions, required privacy notice, existing theme controls and private save. Keep one mobile dock, with explicit drawer close. Added Chromium/WebKit assertions for first-screen overview, mobile drawer, calendar visibility, daily arrows and authorized buyer navigation. No real customer writes. CI, deployment and physical-device verification pending.
