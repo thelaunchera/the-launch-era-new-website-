@@ -65,6 +65,28 @@ function validatePng(data){
  if(!w||!h||w>1200||h>1200||w*h>1440000)return false;
  try{const decoded=PNG.sync.read(Buffer.from(data),{checkCRC:true});return decoded.width===w&&decoded.height===h}catch{return false}
 }
+// Immutable email-only image upload. Does not change a template or send mail.
+async function storeEmailArt(request,bucket){
+ if(request.headers.get("Content-Type")!=="image/png")throw Error("invalid_image");
+ const data=await bounded(request,6*1024*1024);if(!validatePng(data))throw Error("invalid_image");
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data)),x=>x.toString(16).padStart(2,"0")).join("");
+ const exists=await bucket.head(keyFor(digest));
+ if(!exists)await bucket.put(keyFor(digest),data,{httpMetadata:{contentType:"image/png"},customMetadata:{sha256:digest}});
+ const check=await bucket.head(keyFor(digest));
+ if(check?.size!==data.length||check?.httpMetadata?.contentType!=="image/png"||check?.customMetadata?.sha256!==digest)throw Error("asset_verification");
+ return digest;
+}
+export const canonicalEmailArt=u=>typeof u==="string"&&/^https:\/\/downloads\.thelaunchera\.com\/email-visuals\/file\/[a-f0-9]{64}\.png$/.test(u);
+export async function verifyCanonicalEmailArt(url,bucket){
+ if(!canonicalEmailArt(url)||!bucket)return false;
+ try{
+  const digest=url.slice(-68,-4),key=keyFor(digest),head=await bucket.head(key);
+  if(!head||head.httpMetadata?.contentType!=="image/png"||head.customMetadata?.sha256!==digest||!Number.isSafeInteger(head.size)||head.size<33||head.size>6*1024*1024)return false;
+  const file=await bucket.get(key,{range:{offset:0,length:8},onlyIf:{etagMatches:head.etag}});
+  if(!file?.body)return false;
+  const bytes=new Uint8Array(await file.arrayBuffer());return bytes.length===8&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
+ }catch{return false}
+}
 export async function handleEmailVisuals(request,env,{authorize=authenticatedAdmin,queryFactory=createPopPeelNeonQuery,http=(url,options)=>globalThis.fetch(url,options)}={}){
  const u=new URL(request.url),parts=u.pathname.split("/");
  if(parts[1]!=="email-visuals")return null;
@@ -84,6 +106,11 @@ export async function handleEmailVisuals(request,env,{authorize=authenticatedAdm
   if(parts[2]!=="admin"||!origins.has(origin))return reply({error:"not_found"},404);
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
   if(!await authorize(request,undefined,env,queryFactory))return reply({error:"forbidden"},403);
+  if(parts.length===4&&parts[3]==="upload"&&request.method==="POST"){
+   if(u.search)return reply({error:"invalid_request"},400);
+   try{const d=await storeEmailArt(request,env.ASSETS);return reply({ok:true,r2_verified:true,image_url:root+"/email-visuals/file/"+d+".png"})}
+   catch(e){return reply({error:e?.message==="too_large"?"too_large":e?.message==="invalid_image"?"invalid_image":"unavailable"},e?.message==="too_large"?413:e?.message==="invalid_image"?400:503)}
+  }
   const q=queryFactory(env);
   if(parts.length===3&&request.method==="GET"){
    const all=asObject(row(await q("select public.pp_email_visuals_list() as data"),"data"));
