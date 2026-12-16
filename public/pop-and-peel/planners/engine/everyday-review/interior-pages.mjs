@@ -1,5 +1,5 @@
 import {sections,routineSlots,habitSlots,weekDays,interiorKeys,getPage,getTask,fieldCommand,checkCommand,habitProgress} from './interior-model.mjs';
-export function mountInterior({getState,getDate,apply,translate,refreshPriorities}){
+export function mountInterior({getState,getDate,apply,translate,refreshPriorities,onCompletion=()=>{}}){
  const $=id=>document.getElementById(id),t=translate,body=$('interiorBody'),tabs=$('interiorTabs');
  let section='routines';
  const element=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
@@ -12,9 +12,10 @@ export function mountInterior({getState,getDate,apply,translate,refreshPrioritie
   input.oninput=()=>{if(apply(fieldCommand(state(),page,id,input.value))&&onChange)onChange(input.value)};
   l.append(title,input);return l;
  }
+ function applyTick(page,id,text,input){const done=input.checked;if(!apply(checkCommand(state(),page,id,text,done))){input.checked=!done;return false}if(done)onCompletion();return true}
  function tick(page,id,label,text,disabled=false,onChange=()=>{}){
   const input=element('input');input.type='checkbox';input.setAttribute('aria-label',label);input.checked=getTask(state(),page,id).done;input.disabled=disabled;
-  input.onchange=()=>{if(!apply(checkCommand(state(),page,id,text,input.checked)))input.checked=!input.checked;onChange()};
+  input.onchange=()=>{applyTick(page,id,text,input);onChange()};
   return input;
  }
  function textArea(page,label,placeholder){const l=element('label','interior-field'),input=element('textarea');input.rows=7;input.maxLength=20000;input.value=getPage(state(),page).text;input.placeholder=placeholder;input.oninput=()=>apply({type:'text',page,text:input.value});l.append(element('span','',label),input);body.append(l)}
@@ -28,7 +29,7 @@ export function mountInterior({getState,getDate,apply,translate,refreshPrioritie
    for(const [i,id] of routineSlots.filter(s=>s.startsWith(prefix)).entries()){
     const row=element('div','routine-row'),record=id+'-'+idx,old=getTask(state(),k.routineTemplate,id).text;
     const c=tick(k.routines,record,t(en,es)+' '+(i+1)+' '+t('complete','completado'),old,!old.trim());
-    const field=labelField(k.routineTemplate,id,t('Step ','Paso ')+(i+1),{placeholder:t('Add a routine step','Añade un paso'),onChange:v=>{c.disabled=!v.trim();c.onchange=()=>{if(!apply(checkCommand(state(),k.routines,record,v,c.checked)))c.checked=!c.checked}}});
+    const field=labelField(k.routineTemplate,id,t('Step ','Paso ')+(i+1),{placeholder:t('Add a routine step','Añade un paso'),onChange:v=>{c.disabled=!v.trim();c.onchange=()=>{applyTick(k.routines,record,v,c)}}});
     row.append(c,field);card.append(row);
    }
    columns.append(card);
@@ -44,7 +45,7 @@ export function mountInterior({getState,getDate,apply,translate,refreshPrioritie
   head.append(header);table.append(head);const rows=element('tbody');
   for(const [i,id] of habitSlots.entries()){
    const row=element('tr'),name=getTask(state(),k.habitTemplate,id).text,checks=[],th=element('th');th.scope='row';
-   th.append(labelField(k.habitTemplate,id,t('Habit ','Hábito ')+(i+1),{placeholder:t('Habit name','Nombre'),onChange:v=>{for(const [c,d] of checks){c.disabled=!v.trim()||!d.enabled;c.onchange=()=>{if(!apply(checkCommand(state(),k.habits,id+'-'+d.index,v,c.checked)))c.checked=!c.checked;updateProgress()}}updateProgress()}}));row.append(th);
+   th.append(labelField(k.habitTemplate,id,t('Habit ','Hábito ')+(i+1),{placeholder:t('Habit name','Nombre'),onChange:v=>{for(const [c,d] of checks){c.disabled=!v.trim()||!d.enabled;c.onchange=()=>{applyTick(k.habits,id+'-'+d.index,v,c);updateProgress()}}updateProgress()}}));row.append(th);
    for(const d of days){const td=element('td'),c=tick(k.habits,id+'-'+d.index,t('Habit ','Hábito ')+(i+1)+' '+d.date,name,!name.trim()||!d.enabled,updateProgress);checks.push([c,d]);td.append(c);row.append(td)}
    rows.append(row);
   }
@@ -53,7 +54,7 @@ export function mountInterior({getState,getDate,apply,translate,refreshPrioritie
  function priorities(k){
   heading(t('Today’s top priorities','Prioridades del día'),t('Add up to three priorities. They also appear in your daily checklist.','Añade hasta tres prioridades. También aparecen en tu lista diaria.'));
   for(let i=1;i<=3;i++){const id='everyday-priority-'+i,row=element('div','routine-row'),name=getTask(state(),k.priorities,id).text,c=tick(k.priorities,id,t('Priority ','Prioridad ')+i+' '+t('complete','completada'),name,!name.trim(),()=>refreshPriorities?.());
-   row.append(c,labelField(k.priorities,id,t('Priority ','Prioridad ')+i,{placeholder:t('What matters most?','¿Qué importa más?'),onChange:v=>{c.disabled=!v.trim();c.onchange=()=>{if(!apply(checkCommand(state(),k.priorities,id,v,c.checked)))c.checked=!c.checked;refreshPriorities?.()};refreshPriorities?.()}}));body.append(row)}
+   row.append(c,labelField(k.priorities,id,t('Priority ','Prioridad ')+i,{placeholder:t('What matters most?','¿Qué importa más?'),onChange:v=>{c.disabled=!v.trim();c.onchange=()=>{applyTick(k.priorities,id,v,c);refreshPriorities?.()};refreshPriorities?.()}}));body.append(row)}
  }
  function prompts(page,pairs,dayPrefix=''){const grid=element('div','interior-two');for(const [id,en,es] of pairs)grid.append(labelField(page,dayPrefix+id,t(en,es),{multiline:true}));body.append(grid)}
  function render(){
