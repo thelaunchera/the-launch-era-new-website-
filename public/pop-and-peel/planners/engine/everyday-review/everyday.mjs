@@ -1,10 +1,13 @@
 import {plannerEngine as E} from '../core.mjs';
 import {mountReviewEditor} from '../review-editor.mjs';
 import {mountInterior} from './interior-pages.mjs';
+import {mountLifeDashboard} from './life-dashboard.mjs';
+const dashboardMode=new URLSearchParams(location.search).get('layout')==='dashboard';
 const buyerMode=new URLSearchParams(location.search).get('buyer')==='2027.1';
 function startNotebook(runtime){
 const $=id=>document.getElementById(id),key='pp-2027-everyday-review-v1';
 const tr=(en,es)=>state.preferences.language==='es'?es:en;
+let dashboard=null;
 let state=runtime?runtime.getState():E.createState('everyday'),kind='month',day='2027-01-01',saved=false;
 if(!runtime)try{const v=JSON.parse(sessionStorage.getItem(key)||'null');if(v?.state?.edition==='everyday'&&v.state.version===E.VERSION){const s=E.apply(v.state,{type:'preferences',patch:{}});state={...s,revision:v.state.revision};if(['year','month','week','day','notes'].includes(v.kind))kind=v.kind;if(E.validPage('day:'+v.day))day=v.day;}}catch{}
 const ids=['year','month','week','day','notes'];if(runtime){try{const v=JSON.parse(state.pages['notes:review-calendar-location']?.text||'null');if(v&&ids.includes(v.kind)&&E.validPage('day:'+v.day)){kind=v.kind;day=v.day}}catch{}}let lastLocation=runtime?JSON.stringify({kind,day}):'';const coverNames={linen:['Linen','Lino'],stripe:['Stripes','Rayas'],gingham:['Gingham','Cuadros'],dot:['Dots','Lunares'],ribbon:['Ribbon','Lazo'],classic:['Classic','Clásica']};
@@ -32,13 +35,14 @@ const cal=$('calendar');cal.className='calendar'+(kind==='year'?' year':'');cal.
 if(kind==='year'){for(let m=1;m<=12;m++){const v='2027-'+String(m).padStart(2,'0')+'-01';cal.append(button(dateLabel(v,{month:'long'}),()=>pickDate(v,'month')))}}
 if(kind==='month'||kind==='week'){const start=kind==='week'?1:state.preferences.weekStart;for(let i=0;i<7;i++){const d=document.createElement('span');const date='2027-01-'+String(3+(start+i)%7).padStart(2,'0');d.textContent=dateLabel(date,{weekday:'short'});cal.append(d)}
 const cells=kind==='month'?E.monthGrid(Number(day.slice(5,7)),start):Array.from({length:7},(_,i)=>{const d=E.parseDay(E.monday(day));d.setUTCDate(d.getUTCDate()+i);return {date:d.toISOString().slice(0,10),day:d.getUTCDate(),inYear:d.getUTCFullYear()===2027,inMonth:true}});
-for(const c of cells){const b=button(String(c.day),()=>pickDate(c.date,'day'));b.disabled=!c.inYear;b.className=(c.inMonth?'':'outside ')+(c.date===day?'selected':'');b.setAttribute('aria-label',dateLabel(c.date,{dateStyle:'full'}));cal.append(b)}}
+for(const c of cells){const b=button(String(c.day),()=>pickDate(c.date,'day'));b.disabled=!c.inYear;b.dataset.lifeDate=c.date;b.className=(c.inMonth?'':'outside ')+(c.date===day?'selected':'');b.setAttribute('aria-label',dateLabel(c.date,{dateStyle:'full'}));cal.append(b)}}
 $('taskTitle').textContent=tr('My priorities','Mis prioridades');$('taskInput').placeholder=tr('Add a little goal','Añade una pequeña meta');$('taskInput').setAttribute('aria-label',$('taskInput').placeholder);$('addTask').textContent=tr('Add','Añadir');$('noteTitle').textContent=tr('Notes & reflections','Notas y reflexiones');$('notes').value=p.text;
 renderTasks();
-$('clear').textContent=tr('Reset demo','Reiniciar demo');$('print').textContent=tr('Print preview','Imprimir vista');editor.render();interior.render();persist()}
+$('clear').textContent=tr('Reset demo','Reiniciar demo');$('print').textContent=tr('Print preview','Imprimir vista');editor.render();interior.render();persist();dashboard?.refresh()}
 $('language').onclick=()=>{change({type:'preferences',patch:{language:state.preferences.language==='en'?'es':'en'}});render()};$('theme').onclick=()=>{change({type:'preferences',patch:{theme:state.preferences.theme==='light'?'dark':'light'}});render()};$('date').onchange=e=>pickDate(e.target.value);$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('today').onclick=()=>{const n=new Date(),v=[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.getDate()).padStart(2,'0')].join('-');pickDate(v.startsWith('2027-')?v:v<'2027-01-01'?'2027-01-01':'2027-12-31','day')};
 $('taskForm').onsubmit=e=>{e.preventDefault();const input=$('taskInput'),value=input.value.trim();if(!value)return;if(change({type:'task-upsert',page:currentPage(),task:{id:'task-'+crypto.randomUUID(),text:value,done:false}})){input.value='';render();input.focus()}};
 $('notes').oninput=e=>change({type:'text',page:currentPage(),text:e.target.value});$('clear').onclick=()=>{if(runtime)return;if(confirm(tr('Reset this sample planner?','¿Reiniciar esta agenda de ejemplo?'))){state=E.createState('everyday');kind='month';day='2027-01-01';editor.reset();interior.reset();render()}};$('print').onclick=()=>window.print();render();
-if(runtime){$('clear').hidden=true;$('clear').style.display='none';runtime.controllerReady()}
+if(dashboardMode){$('theme').hidden=true;dashboard=mountLifeDashboard({getState:()=>state,change,getDate:()=>day,rerender:render,privateMode:!!runtime});}
+if(runtime){$('clear').hidden=true;$('clear').style.display='none';runtime.controllerReady();if(dashboardMode)void runtime.show()}
 }
 if(buyerMode){void import('../private-notebook-runtime.mjs').then(m=>m.openPrivateNotebook('everyday')).then(runtime=>{if(runtime)startNotebook(runtime)})}else startNotebook(null);
