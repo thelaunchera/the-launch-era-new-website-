@@ -45,7 +45,8 @@ export function mountLifeDashboard({getState,change,changeBatch,getDate,pickDate
  const capture=el('form',undefined,'life-capture'),thought=el('input'),captureAdd=el('button',t('Save','Guardar'));thought.placeholder=t('Catch a thought — sort it later','Captura una idea — organízala después');thought.setAttribute('aria-label',thought.placeholder);thought.maxLength=300;thought.required=true;captureAdd.type='submit';capture.append(icon('note'),thought,captureAdd);paper.prepend(capture);
  capture.onsubmit=e=>{e.preventDefault();const value=thought.value.trim();if(!value)return;if(change({type:'task-upsert',page:'notes:life-list-inbox',task:{id:'life-'+crypto.randomUUID(),text:value,done:false}})){thought.value='';message(t('Thought captured.','Idea guardada.'));if(view==='tasks')refresh()}};
  const mobileMenu=btn(t('Menu','Menú'),()=>{const open=aside.classList.toggle('life-expanded');mobileMenu.setAttribute('aria-expanded',String(open))});mobileMenu.className='life-menu-toggle';mobileMenu.setAttribute('aria-expanded','false');document.querySelector('.top .tools').prepend(mobileMenu);
- let view='home',timer,appearance=readAppearance(),lastLanguage='';
+ const requestedSection=new URLSearchParams(location.search).get('section');
+ let view=menu.some(item=>item[0]===requestedSection)?requestedSection:'home',timer,appearance=readAppearance(),lastLanguage='';
  const colorButton=btn('',()=>{persistAppearance(nextAppearance(appearance))});colorButton.className='life-color-cycle';colorButton.id='lifeColorCycle';document.querySelector('.top .tools').prepend(colorButton);
  function syncColorButton(){colorButton.style.setProperty('--life-swatch',appearance.accent);const name=t('Change planner color','Cambiar color del planner');colorButton.setAttribute('aria-label',name+' ('+appearance.theme+')');colorButton.title=name}
  function readAppearance(){try{return normalizeAppearance(JSON.parse(getState().pages[AP]?.text||'null'))}catch{return {...defaults}}}
