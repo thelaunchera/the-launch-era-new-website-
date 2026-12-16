@@ -1,8 +1,8 @@
 import {plannerEngine as E} from '../core.mjs';
 import {mountReviewEditor} from '../review-editor.mjs';
 import {mountInterior} from './interior-pages.mjs';
-import {mountLifeDashboard} from './life-dashboard.mjs';
 const dashboardMode=new URLSearchParams(location.search).get('layout')==='dashboard';
+const mountLifeDashboard=dashboardMode?(await import('./life-dashboard.mjs')).mountLifeDashboard:null;
 const buyerMode=new URLSearchParams(location.search).get('buyer')==='2027.1';
 function startNotebook(runtime){
 const $=id=>document.getElementById(id),key='pp-2027-everyday-review-v1';
