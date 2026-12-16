@@ -40,7 +40,7 @@ function adapter(ctx){
  const commitField=next=>{
   // Models return a single validated task mutation. Apply only that task to the actual Everyday state.
   const edits=[];for(const [page,value] of Object.entries(next.pages)){const before=state.pages[page];if(before===value)continue;for(const task of value.tasks||[]){const old=before?.tasks.find(t=>t.id===task.id);if(!old||old.text!==task.text||old.done!==task.done)edits.push([page,task]);}}
-  if(edits.length!==1)throw Error('Unexpected module change');
+  if(edits.length===0)return;if(edits.length!==1)throw Error('Unexpected module change');
   if(!ctx.change(moduleCommand(ctx.getState(),ctx.kind,...edits[0])))throw Error('Not saved');refresh();
  };
  return {get state(){return state},commitField,refresh};
