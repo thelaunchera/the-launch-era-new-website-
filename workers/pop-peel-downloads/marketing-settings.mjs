@@ -1,5 +1,6 @@
 import {createPopPeelNeonQuery} from "./neon.mjs";
 import {authenticatedAdmin} from "./studio-neon-admin-auth.mjs";
+import {canonicalEmailArt,verifyCanonicalEmailArt} from "./email-visuals.mjs";
 
 const origins=new Set(["https://thelaunchera.com","https://www.thelaunchera.com"]);
 const aliases=new Set(["pop-peel-postpurchase-day1-en","pop-peel-postpurchase-day1-es","pop-peel-postpurchase-day7-en","pop-peel-postpurchase-day7-es"]);
@@ -8,7 +9,8 @@ const decode=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/").padEn
 const parsed=x=>{if(typeof x!=="string")return x;try{return JSON.parse(x)}catch{return x}};
 const row=(result,key)=>parsed(result?.rows?.[0]?.[key]);
 const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
-async function verifiedImage(url,http){
+async function verifiedImage(url,http,assets){
+ if(canonicalEmailArt(url))return verifyCanonicalEmailArt(url,assets);
  if(!imagePattern.test(url))return false;
  try{const r=await http(url,{headers:{Range:"bytes=0-7"},redirect:"error",signal:AbortSignal.timeout(8000)});if(!r.ok||!r.body)return false;const reader=r.body.getReader();try{const v=(await reader.read()).value;return !!v&&v.length>=8&&[137,80,78,71,13,10,26,10].every((b,i)=>v[i]===b)}finally{await reader.cancel()}}catch{return false}
 }
@@ -41,13 +43,13 @@ export async function handleMarketingSettings(request,env,{authorize=authenticat
    let data;try{data=row(await q(ops?"select public.pp_studio_ops_setting_write($1::uuid,$2::text,$3::jsonb,$4::jsonb) as data":"select public.pp_studio_marketing_setting_write($1::uuid,$2::text,$3::jsonb,$4::jsonb) as data",[subject,b.key,b.expected===null?null:JSON.stringify(b.expected),JSON.stringify(b.value)]),"data")}catch(e){if(e?.code==="40001")return reply({error:"setting_changed"},409);if(e?.code==="22023")return reply({error:"invalid_setting"},400);throw e}
    return JSON.stringify(canonical(data))===JSON.stringify(canonical(b.value))?reply({ok:true,value:data}):reply({error:"write_unverified"},503);
   }
-  if(ops||b?.action!=="sync_resend_template_image"||Object.keys(b).some(k=>!["action","alias","image_url"].includes(k))||!aliases.has(b.alias)||!imagePattern.test(b.image_url))return reply({error:"invalid_request"},400);
-  if(!await verifiedImage(b.image_url,http))return reply({error:"r2_image_not_verified"},422);
+  if(ops||b?.action!=="sync_resend_template_image"||Object.keys(b).some(k=>!["action","alias","image_url"].includes(k))||!aliases.has(b.alias)||!(canonicalEmailArt(b.image_url)||imagePattern.test(b.image_url)))return reply({error:"invalid_request"},400);
+  if(!await verifiedImage(b.image_url,http,env.ASSETS))return reply({error:"r2_image_not_verified"},422);
   if(!/^re_/.test(env.RESEND_API_KEY||""))return reply({error:"unavailable"},503);
   const auth={Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},templateUrl="https://api.resend.com/templates/"+b.alias;
   const current=await http(templateUrl,{headers:auth,redirect:"error",signal:AbortSignal.timeout(12000)});if(!current.ok)return reply({error:"provider_unconfirmed"},502);
   const template=await current.json();if(template.status!=="published"||typeof template.html!=="string")return reply({error:"template_not_published"},409);
-  const slot=/<img\b[^>]*\bsrc="(?:https:\/\/ulmjngflopipcradglno\.supabase\.co\/functions\/v1\/pop-peel-email-art\/feature-hd-[^"]+\.jpg|https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png|https:\/\/thelaunchera\.com\/pop-and-peel\/assets\/pop-peel-hero\.png)"/g,matches=[...template.html.matchAll(slot)];
+  const slot=/<img\b[^>]*\bsrc="(?:https:\/\/ulmjngflopipcradglno\.supabase\.co\/functions\/v1\/pop-peel-email-art\/feature-hd-[^"]+\.jpg|https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png|https:\/\/downloads\.thelaunchera\.com\/email-visuals\/file\/[a-f0-9]{64}\.png|https:\/\/thelaunchera\.com\/pop-and-peel\/assets\/pop-peel-hero\.png)"/g,matches=[...template.html.matchAll(slot)];
   if(matches.length!==1)return reply({error:"template_art_slot_requires_review"},409);
   const next=template.html.replace(matches[0][0],matches[0][0].replace(/src="[^"]+"/,'src="'+b.image_url+'"'));
   if(next!==template.html){
