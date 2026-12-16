@@ -26,6 +26,8 @@ assert.deepEqual(habitProgress(demo,'2027-01-04'),{completed:0,total:7});
 const require=createRequire(process.env.PP_PLAYWRIGHT_PACKAGE_JSON);
 const {chromium,webkit}=require('playwright');
 const allowed=new Set(['/everyday-review/index.html','/everyday-review/everyday.css','/everyday-review/everyday.mjs','/core.mjs','/everyday-review/stickers.mjs','/everyday-review/sticker-drawer.mjs','/everyday-review/drawing-tools.mjs','/everyday-review/drawing-model.mjs','/everyday-review/interior-model.mjs','/everyday-review/interior-pages.mjs','/review-editor.mjs','/review-editor.css','/notebook-review.mjs','/notebook-review.css','/private-planner-session.mjs','/planner-autosave.mjs','/included-sticker-drawer.mjs','/owned-sticker-client.mjs','/personal-sticker-client.mjs','/notebook-art/tab-normal.png','/notebook-art/tab-selected.png','/notebook-art/everyday-left.svg','/notebook-art/everyday-right.svg',"/cover-previews/01-blush-lavender.webp","/cover-previews/02-rose-gold.webp","/cover-previews/03-watercolor-blossom.webp","/cover-previews/04-blush-leather.webp","/cover-previews/05-botanical-ribbon.webp","/cover-previews/06-colorful-daisies.webp","/cover-previews/07-terracotta-arch.webp","/cover-previews/08-burgundy-bloom.webp","/cover-previews/09-sage-garden.webp","/cover-previews/10-blue-serenity.webp","/cover-previews/11-peach-botanical.webp","/cover-previews/12-lavender-moon.webp"]);
+// Explicit local fixture dependencies for both legacy and dashboard layouts.
+for(const path of ['/everyday-review/life-dashboard.mjs','/everyday-review/life-dashboard.css','/planner-pwa.mjs','/planner-sw.js','/everyday-review/manifest.webmanifest','/everyday-review/app-icon-192.png','/motion-book.mjs','/motion-book.css',...['13-editorial-lavender-heart','14-editorial-blush-peony','15-editorial-sage-magnolia','16-editorial-lilac-charms','17-editorial-ivory-sage','18-editorial-botanical-ivory'].map(id=>'/cover-previews/'+id+'.webp')])allowed.add(path);
 const server=createServer(async(req,res)=>{try{const path=new URL(req.url,'http://localhost').pathname;if(!allowed.has(path)){res.writeHead(404);res.end();return}const body=await readFile(new URL('.'+path,import.meta.url));res.writeHead(200,{'Content-Type':path.endsWith('.mjs')?'text/javascript':path.endsWith('.css')?'text/css':path.endsWith('.webp')?'image/webp':path.endsWith('.png')?'image/png':path.endsWith('.svg')?'image/svg+xml':'text/html'});res.end(body)}catch{res.writeHead(500);res.end()}});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port+'/everyday-review/index.html';
@@ -33,6 +35,26 @@ try{
  for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   const browser=await engine.launch({headless:true});
   try{
+   // Separate synthetic dashboard session; the legacy coverage below is unchanged.
+   for(const width of [390,820,1440]){
+    const context=await browser.newContext({viewport:{width,height:900},locale:'en-US'});
+    try{
+     const page=await context.newPage(),errors=[];
+     page.on('pageerror',e=>errors.push(e.message));
+     await page.goto(url+'?layout=dashboard');
+     const color=page.locator('#lifeColorCycle');await color.waitFor();
+     const original=await page.locator('html').evaluate(e=>e.style.getPropertyValue('--bg'));
+     await color.click();const changed=await page.locator('html').evaluate(e=>e.style.getPropertyValue('--bg'));assert.notEqual(changed,original);
+     await page.reload();await color.waitFor();assert.equal(await page.locator('html').evaluate(e=>e.style.getPropertyValue('--bg')),changed);
+     const form=page.locator('.life-form');await form.getByLabel('Activity').fill('Fixture lunch');await form.getByLabel('Time').fill('12:30');await form.getByLabel('Category').selectOption('meal');await form.getByLabel('Date').fill('2027-06-12');await form.getByRole('button',{name:'Add',exact:true}).click();
+     const list=page.locator('.life-activities');await list.getByText('Fixture lunch',{exact:true}).waitFor();await list.getByRole('checkbox').check();await list.getByRole('button',{name:'Edit Fixture lunch'}).click();
+     await form.getByLabel('Activity').fill('Fixture lunch moved');await form.getByLabel('Date').fill('2027-06-13');await form.getByRole('button',{name:'Save',exact:true}).click();
+     await list.getByText('Fixture lunch moved',{exact:true}).waitFor();assert.equal(await list.getByRole('checkbox').isChecked(),true);
+     await page.locator('#date').fill('2027-06-12');await page.locator('#date').dispatchEvent('change');assert.equal(await list.getByText('Fixture lunch',{exact:false}).count(),0);
+     await page.locator('#date').fill('2027-06-13');await page.locator('#date').dispatchEvent('change');assert.equal(await list.getByText('Fixture lunch moved',{exact:true}).count(),1);
+     assert.deepEqual(errors,[]);console.log(name+' dashboard '+width+' PASS');
+    }finally{await context.close()}
+   }
    for(const width of [360,390,768,820,1024,1440]){
     const context=await browser.newContext({viewport:{width,height:900},locale:'en-US'});
     try{
@@ -48,7 +70,7 @@ try{
      await page.locator('#nbSheet').click();assert.equal(await page.locator('.writing').isVisible(),true);assert.equal(await page.locator('#calendar').isVisible(),false);assert.equal(await decorations.count(),0);assert.equal(await strokes.count(),0);
      await page.locator('#nbView-stickers').click();await page.getByRole('button',{name:'Add Focus',exact:true}).click();const notesSticker=await decorations.first().getAttribute('data-id');assert.notEqual(notesSticker,calendarSticker);await page.locator('#nbCloseStickers').click();
      const sheetSnapshot=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('pp-2027-everyday-review-v1')).state.pages['notes:review-writing-month-2027-01'].elements);assert.equal(sheetSnapshot[0].id,notesSticker);
-     await page.reload();assert.equal(await page.locator('.writing').isVisible(),true);assert.equal(await decorations.first().getAttribute('data-id'),notesSticker);assert.equal(await strokes.count(),0);
+     await page.reload();await page.waitForFunction(()=>document.documentElement.classList.contains('nb-ready')&&!document.documentElement.classList.contains('pp-motion-boot'));assert.equal(await page.locator('.writing').isVisible(),true);assert.equal(await decorations.first().getAttribute('data-id'),notesSticker);assert.equal(await strokes.count(),0);
      await page.locator('#nbSheet').click();assert.equal(await page.locator('#calendar').isVisible(),true);assert.equal(await decorations.first().getAttribute('data-id'),calendarSticker);assert.equal(await strokes.count(),1);
      // Remove only regression fixtures so the remaining existing scenarios retain their original expectations.
      await decorations.first().click();await page.locator('#nbView-stickers').click();await page.getByRole('button',{name:'Remove',exact:true}).click();await page.locator('#nbCloseStickers').click();await page.locator('#nbView-draw').click();page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Clear drawing',exact:true}).click();assert.equal(await strokes.count(),0);await page.locator('#nbView-draw').click();
@@ -112,7 +134,7 @@ try{
      const original=await photoSnapshot();await page.getByRole('button',{name:'Larger +',exact:true}).click();assert.ok((await photoSnapshot()).w>original.w);
      await ink.scrollIntoViewIfNeeded();const photoBox=await ink.locator('image').boundingBox();const point=await ink.locator('image').evaluate(el=>{const r=el.getBoundingClientRect();for(const x of [.25,.4,.65,.75,.5])for(const y of [.25,.4,.65,.75,.5]){const px=r.left+r.width*x,py=r.top+r.height*y;const hit=document.elementFromPoint(px,py);if(hit?.closest('#inkBoard')&&!hit.closest('[data-photo=resize]'))return {x:px,y:py}}return null});assert.ok(point,'An unobstructed photo drag target must remain available');await page.mouse.move(point.x,point.y);await page.mouse.down();await page.mouse.move(point.x+18,point.y+10,{steps:4});await page.mouse.up();const moved=await photoSnapshot();assert.ok(moved.x>original.x);assert.ok(moved.y>original.y);
      await page.locator('#next').click();assert.equal(await ink.locator('image').count(),0);await page.locator('#prev').click();assert.equal(await ink.locator('image').count(),1);assert.deepEqual(await photoSnapshot(),moved);
-     await page.reload();assert.equal(await ink.locator('image').count(),1);assert.deepEqual(await photoSnapshot(),moved);await page.locator('#nbView-draw').click();
+     await page.reload();await page.waitForFunction(()=>document.documentElement.classList.contains('nb-ready')&&!document.documentElement.classList.contains('pp-motion-boot'));assert.equal(await ink.locator('image').count(),1);assert.deepEqual(await photoSnapshot(),moved);await page.locator('#nbView-draw').click();
      await page.locator('.nb-tool-popover summary').filter({hasText:/^Photo$/}).click();await page.getByRole('button',{name:'Remove photo',exact:true}).click();assert.equal(await ink.locator('image').count(),0);
      const interior=page.locator('.interior-section');await page.locator('#nbView-extras').click();
      await interior.getByRole('button',{name:'Routines',exact:true}).click();
@@ -145,7 +167,7 @@ try{
      assert.equal(await interior.getByRole('checkbox',{name:'Morning 1 complete',exact:true}).isChecked(),false);
      await page.locator('#prev').click();
      assert.equal(await interior.getByRole('checkbox',{name:'Morning 1 complete',exact:true}).isChecked(),true);
-     await page.reload();await page.locator('#nbView-extras').click();
+     await page.reload();await page.waitForFunction(()=>document.documentElement.classList.contains('nb-ready')&&!document.documentElement.classList.contains('pp-motion-boot'));await page.locator('#nbView-extras').click();
      await interior.getByRole('button',{name:'Gratitude',exact:true}).click();
      assert.equal(await interior.getByLabel('I’m grateful for…',{exact:true}).inputValue(),'A sunny day');
      await interior.getByRole('button',{name:'Reflections',exact:true}).click();
