@@ -222,3 +222,9 @@ html.pp-life .life-module-body .water-unit.filled{background:var(--life-nav-acti
 html.pp-life .life-module-body .water-count{font-size:30px;font-weight:600}
 html.pp-life .life-module-body .water-row button{min-width:52px}
 @media(max-width:700px){html.pp-life .life-integrated{padding:12px}html.pp-life .life-module-tabs{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:thin}html.pp-life .life-module-tabs button{flex:0 0 auto}html.pp-life .life-module-body .grid,html.pp-life .life-module-body .panel-grid,html.pp-life .life-module-body .palette-grid{grid-template-columns:1fr}}
+
+html.pp-life .life-gym-detail{grid-column:1/-1;min-width:0}
+html.pp-life .life-gym-preview{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--paper);font-size:14px}
+html.pp-life .life-gym-preview summary{min-height:44px;cursor:pointer;padding-block:12px;font-weight:600}
+html.pp-life .life-gym-preview ol,html.pp-life .life-gym-preview ul{display:block;padding-inline-start:24px}
+html.pp-life .life-gym-preview li{display:list-item;margin-block:8px}
