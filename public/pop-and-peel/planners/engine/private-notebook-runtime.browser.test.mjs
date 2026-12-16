@@ -113,7 +113,7 @@ try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]])
     await page.locator('.life-week-form').getByLabel('Recipe').selectOption('oats');
     await page.locator('.life-week-form').getByRole('button',{name:'Add meal to calendar'}).click();
     await page.locator('.life-activities').getByText('Berry overnight oats · ×1',{exact:true}).waitFor();
-    await page.locator('.life-menu-toggle').click();await page.locator('.life-nav').getByRole('button',{name:'Workouts',exact:true}).click();
+    await page.locator('.life-mobile-dock [data-view="more"]').click();await page.locator('.life-nav').getByRole('button',{name:'Workouts',exact:true}).click();
     await page.locator('.life-week-form').getByLabel('Routine').selectOption('foundation');
     await page.locator('.life-week-form').getByRole('button',{name:'Add workout to calendar'}).click();
     await page.locator('.life-activities').getByText(/The feel-good start · \d+ min/).waitFor();
