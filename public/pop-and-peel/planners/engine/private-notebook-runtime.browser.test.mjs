@@ -117,7 +117,15 @@ try{for(const [browserName,engine] of [['chromium',chromium],['webkit',webkit]])
     await page.locator('.life-week-form').getByLabel('Routine').selectOption('foundation');
     await page.locator('.life-week-form').getByRole('button',{name:'Add workout to calendar'}).click();
     await page.locator('.life-activities').getByText(/The feel-good start · \d+ min/).waitFor();
-    await page.locator('.life-menu-toggle').click();await page.locator('.life-nav').getByRole('button',{name:'Settings',exact:true}).click();
+    await page.locator('.life-mobile-dock [data-view="home"]').click();
+    await page.locator('.life-wins').waitFor();
+    const activity=page.locator('.life-activities li').filter({hasText:'Berry overnight oats · ×1'});await activity.locator('input[type=checkbox]').check();
+    await page.locator('.life-toast[data-kind=win]').waitFor();assert.equal(await page.locator('.life-wins progress').evaluate(p=>p.value),1);
+    await page.locator('.life-toast').waitFor({state:'hidden',timeout:7000});
+    await page.setViewportSize({width:820,height:1180});assert.equal(await page.locator('.life-mobile-dock').isVisible(),false);assert.equal(await page.locator('.life-nav').isVisible(),true);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+    await page.setViewportSize({width:390,height:844});assert.equal(await page.locator('.life-mobile-dock').isVisible(),true);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+    await page.locator('.life-mobile-dock [data-view="more"]').click();await page.locator('.life-nav').getByRole('button',{name:'Settings',exact:true}).click();
+
     await page.getByLabel('Your preferred name (optional)').fill('Fixture buyer');await page.getByRole('button',{name:'Save preferences',exact:true}).click();
     await page.waitForFunction(()=>document.getElementById('status')?.textContent==='Saved');
     assert.equal(exchangeAttempts,originalExchanges);assert.ok(JSON.stringify(payload).includes('Berry overnight oats'));assert.ok(JSON.stringify(payload).includes('The feel-good start'));assert.ok(JSON.stringify(payload).includes('Private fixture note'));
