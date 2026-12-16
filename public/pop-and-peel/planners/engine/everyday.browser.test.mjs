@@ -134,7 +134,7 @@ try{
      const original=await photoSnapshot();await page.getByRole('button',{name:'Larger +',exact:true}).click();assert.ok((await photoSnapshot()).w>original.w);
      await ink.scrollIntoViewIfNeeded();const photoBox=await ink.locator('image').boundingBox();const point=await ink.locator('image').evaluate(el=>{const r=el.getBoundingClientRect();for(const x of [.25,.4,.65,.75,.5])for(const y of [.25,.4,.65,.75,.5]){const px=r.left+r.width*x,py=r.top+r.height*y;const hit=document.elementFromPoint(px,py);if(hit?.closest('#inkBoard')&&!hit.closest('[data-photo=resize]'))return {x:px,y:py}}return null});assert.ok(point,'An unobstructed photo drag target must remain available');await page.mouse.move(point.x,point.y);await page.mouse.down();await page.mouse.move(point.x+18,point.y+10,{steps:4});await page.mouse.up();const moved=await photoSnapshot();assert.ok(moved.x>original.x);assert.ok(moved.y>original.y);
      await page.locator('#next').click();assert.equal(await ink.locator('image').count(),0);await page.locator('#prev').click();assert.equal(await ink.locator('image').count(),1);assert.deepEqual(await photoSnapshot(),moved);
-     await page.reload();assert.equal(await ink.locator('image').count(),1);assert.deepEqual(await photoSnapshot(),moved);await page.locator('#nbView-draw').click();
+     await page.reload();await page.waitForFunction(()=>document.documentElement.classList.contains('nb-ready')&&!document.documentElement.classList.contains('pp-motion-boot'));assert.equal(await ink.locator('image').count(),1);assert.deepEqual(await photoSnapshot(),moved);await page.locator('#nbView-draw').click();
      await page.locator('.nb-tool-popover summary').filter({hasText:/^Photo$/}).click();await page.getByRole('button',{name:'Remove photo',exact:true}).click();assert.equal(await ink.locator('image').count(),0);
      const interior=page.locator('.interior-section');await page.locator('#nbView-extras').click();
      await interior.getByRole('button',{name:'Routines',exact:true}).click();
@@ -167,7 +167,7 @@ try{
      assert.equal(await interior.getByRole('checkbox',{name:'Morning 1 complete',exact:true}).isChecked(),false);
      await page.locator('#prev').click();
      assert.equal(await interior.getByRole('checkbox',{name:'Morning 1 complete',exact:true}).isChecked(),true);
-     await page.reload();await page.locator('#nbView-extras').click();
+     await page.reload();await page.waitForFunction(()=>document.documentElement.classList.contains('nb-ready')&&!document.documentElement.classList.contains('pp-motion-boot'));await page.locator('#nbView-extras').click();
      await interior.getByRole('button',{name:'Gratitude',exact:true}).click();
      assert.equal(await interior.getByLabel('I’m grateful for…',{exact:true}).inputValue(),'A sunny day');
      await interior.getByRole('button',{name:'Reflections',exact:true}).click();
