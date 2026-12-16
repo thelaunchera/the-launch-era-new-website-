@@ -41,8 +41,13 @@ try{
     try{
      const page=await context.newPage(),errors=[];
      page.on('pageerror',e=>errors.push(e.message));
-     await page.goto(url+'?layout=dashboard');
-     const color=page.locator('#lifeColorCycle');await color.waitFor();
+     // Delay the real dashboard module to prove the old calendar never becomes visible.
+     let release;const barrier=new Promise(resolve=>{release=resolve});
+     const delayed=async route=>{await barrier;await route.continue()};
+     await page.route('**/life-dashboard.mjs',delayed);
+     const opening=page.goto(url+'?layout=dashboard',{waitUntil:'commit'});
+     try{await opening;await page.locator('#ppLifeBoot').waitFor({state:'visible'});assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.locator('#cover').isVisible(),false);assert.equal(await page.locator('#calendar').isVisible(),false);await page.locator('html[data-pp-life-boot]').waitFor()}finally{release()}
+     const color=page.locator('#lifeColorCycle');await color.waitFor();await page.unroute('**/life-dashboard.mjs',delayed);assert.equal(await page.locator('#ppLifeBoot').isVisible(),false);assert.equal(await page.locator('html[data-pp-life-boot]').count(),0);assert.equal(await page.locator('main').isVisible(),true);assert.equal(await page.locator('#cover').isVisible(),false);
      const original=await page.locator('html').evaluate(e=>e.style.getPropertyValue('--bg'));
      await color.click();const changed=await page.locator('html').evaluate(e=>e.style.getPropertyValue('--bg'));assert.notEqual(changed,original);
      await page.reload();await color.waitFor();assert.equal(await page.locator('html').evaluate(e=>e.style.getPropertyValue('--bg')),changed);
