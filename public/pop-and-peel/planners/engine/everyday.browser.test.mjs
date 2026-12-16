@@ -65,6 +65,12 @@ try{
      await transfer.getByLabel('Calendar file').setInputFiles(payload);await transfer.getByRole('button',{name:'Import week'}).click();await page.locator('.life-activities').getByText('Fixture oatmeal',{exact:true}).waitFor();
      await transfer.getByLabel('First day in Everyday').fill('2027-06-13');await transfer.getByLabel('Calendar file').setInputFiles(payload);await transfer.getByRole('button',{name:'Import week'}).click();await page.getByRole('status').filter({hasText:'No new activities to import.'}).waitFor();assert.equal(await page.locator('.life-activities').getByText('Fixture oatmeal',{exact:true}).count(),1);
      await page.locator('#date').fill('2027-06-14');await page.locator('#date').dispatchEvent('change');await page.locator('.life-activities').getByText('Fixture soup',{exact:true}).waitFor();
+     const week=page.locator('.life-week-form');await week.getByLabel('Meal slot').selectOption('breakfast');await week.getByLabel('Recipe').selectOption('oats');await week.getByLabel('Servings').selectOption('2');await week.getByRole('button',{name:'Add meal to calendar'}).click();await page.locator('.life-activities').getByText('Berry overnight oats · ×2',{exact:true}).waitFor();
+     await week.getByLabel('Recipe').selectOption('oats');await week.getByLabel('Servings').selectOption('2');await week.getByRole('button',{name:'Add meal to calendar'}).click();assert.equal(await page.locator('.life-activities').getByText('Berry overnight oats · ×2',{exact:true}).count(),1);
+     if(width<=850)await page.locator('.life-menu-toggle').click();await nav.getByRole('button',{name:'Workouts',exact:true}).click();
+     await week.getByLabel('Workout level').selectOption('beginner');await week.getByLabel('Routine').selectOption('foundation');await week.getByRole('button',{name:'Add workout to calendar'}).click();await page.locator('.life-activities').getByText(/The feel-good start · \d+ min/).waitFor();
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+     await page.reload();await page.locator('#lifeColorCycle').waitFor();if(width<=850)await page.locator('.life-menu-toggle').click();await nav.getByRole('button',{name:'Workouts',exact:true}).click();await page.locator('.life-activities').getByText(/The feel-good start · \d+ min/).waitFor();
      assert.deepEqual(errors,[]);console.log(name+' dashboard '+width+' PASS');
     }finally{await context.close()}
    }
