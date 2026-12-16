@@ -8,7 +8,7 @@ const req=(path,method="GET",body,headers={})=>new Request(base+path,{method,bod
 const row=(data)=>({rows:[{data}]});
 function fixture(){
  const settings=new Map(),objects=new Map();let saves=0;
- const query=async(sql,p=[])=>{if(sql.includes("pp_everyday_welcome_settings_set")){const current=settings.get(p[0])||{},expected=p[1]===null?null:JSON.parse(p[1]);if(JSON.stringify(current.welcome_copy??null)!==JSON.stringify(expected))throw Object.assign(Error("changed"),{code:"40001"});const copy=JSON.parse(p[2]);settings.set(p[0],{...current,welcome_copy:copy});return row(copy)}if(sql.includes("pp_everyday_welcome_copy")){const shell=JSON.parse(p[0]);assert.equal(p.length,2);assert.ok(sql.includes("null::text"));return row(JSON.stringify({...shell,html:shell.html.replace("</h1>",'</h1><table data-everyday-welcome="1"><tr><td>Fixture welcome</td></tr></table>')}))}if(sql.includes("pp_email_visuals_get"))return row(settings.get(p[0])||{});if(sql.includes("pp_email_visuals_list"))return row(Object.fromEntries(settings));if(sql.includes("pp_email_visuals_set")){saves++;const next={...settings.get(p[0]),[p[1]]:p[2]};settings.set(p[0],next);return row(next)}throw Error("unexpected query")};
+ const query=async(sql,p=[])=>{if(sql.includes("pp_everyday_welcome_settings_set")||sql.includes("pp_everyday_recovery_settings_set")){const current=settings.get(p[0])||{},expected=p[1]===null?null:JSON.parse(p[1]);if(JSON.stringify(current.welcome_copy??null)!==JSON.stringify(expected))throw Object.assign(Error("changed"),{code:"40001"});const copy=JSON.parse(p[2]);settings.set(p[0],{...current,welcome_copy:copy});return row(copy)}if(sql.includes("pp_everyday_welcome_copy")){const shell=JSON.parse(p[0]);assert.equal(p.length,2);assert.ok(sql.includes("null::text"));return row(JSON.stringify({...shell,html:shell.html.replace("</h1>",'</h1><table data-everyday-welcome="1"><tr><td>Fixture welcome</td></tr></table>')}))}if(sql.includes("pp_email_visuals_get"))return row(settings.get(p[0])||{});if(sql.includes("pp_email_visuals_list"))return row(Object.fromEntries(settings));if(sql.includes("pp_email_visuals_set")){saves++;const next={...settings.get(p[0]),[p[1]]:p[2]};settings.set(p[0],next);return row(next)}throw Error("unexpected query")};
  const bucket={get:async k=>objects.get(k)||null,head:async k=>objects.get(k)||null,put:async(k,v,m)=>{objects.set(k,{...m,size:v.length,body:v})}};
  const env={PP_NEON_TARGET:"production",ASSETS:bucket},deps={authorize:async()=>true,queryFactory:()=>query,http:async()=>{throw Error("public site unavailable")}};
  return {settings,objects,env,deps,query,saves:()=>saves};
@@ -86,3 +86,19 @@ test("Everyday preview renders without purchase proof, sends only to configured 
 
 // Keep the recovery route regression in the existing email QA suite.
 import './everyday-recovery.test.mjs';
+
+test("Everyday recovery editor saves separate language copy and sends a safe owner-only preview",async()=>{
+ const f=fixture(),headers={"Content-Type":"application/json"},path="/admin/everyday-recovery-es",copy={heading:"Vuelve <a> & organiza",copy:"Tu agenda privada",cta:"Abrir",reminder:"Conserva este correo"};
+ f.settings.set("everyday-recovery-es",{logo:"a".repeat(64)});
+ const edit=req(path+"/copy","POST",JSON.stringify({expected:null,copy}),headers);
+ assert.equal((await handleEmailVisuals(edit,f.env,f.deps)).status,200);
+ assert.equal(f.settings.get("everyday-recovery-es").logo,"a".repeat(64));
+ assert.equal(f.settings.has("everyday-recovery-en"),false);
+ assert.equal(f.settings.has("everyday-welcome-es"),false);
+ const env={...f.env,PP_MARKETING_PREVIEW_EMAIL:"owner@example.invalid",RESEND_API_KEY:"re_fixture"},calls=[];
+ const deps={...f.deps,http:async(url,opts)=>{calls.push(JSON.parse(opts.body));return Response.json({id:"fixture-preview-id"})}};
+ const id="11111111-1111-4111-8111-111111111111";
+ assert.equal((await handleEmailVisuals(req(path+"/preview","POST",JSON.stringify({request_id:id,to:"other@example.invalid"}),headers),env,deps)).status,400);
+ assert.equal((await handleEmailVisuals(req(path+"/preview","POST",JSON.stringify({request_id:id}),headers),env,deps)).status,200);
+ assert.equal(calls.length,1);assert.deepEqual(calls[0].to,["owner@example.invalid"]);assert.ok(calls[0].html.includes("Vuelve &lt;a&gt; &amp; organiza"));assert.ok(!calls[0].html.includes("/planners/everyday/#"));assert.ok(!calls[0].text.includes("/planners/everyday/#"));
+});
