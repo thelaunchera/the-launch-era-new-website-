@@ -1,11 +1,18 @@
 import {describe,it,expect} from 'vitest';
-import {normalizeAppearance,schedulePage,decodeActivity} from './life-dashboard.mjs';
+import {normalizeAppearance,nextAppearance,schedulePage,decodeActivity} from './life-dashboard.mjs';
 import {plannerEngine as E} from '../core.mjs';
 describe('Everyday life dashboard state',()=>{
  it('validates independent appearance settings and rejects injected values',()=>{
   const a=normalizeAppearance({bg:'#abcdef',paper:'url(https://invalid.example)',sidebar:'#123456',accent:'#abcdef',heading:'classic',body:'unknown',size:20,theme:'custom'});
   expect(a.bg).toBe('#abcdef');expect(a.paper).toBe('#fffdf9');expect(a.sidebar).toBe('#123456');expect(a.heading).toBe('classic');expect(a.body).toBe('modern');expect(a.size).toBe(20);
   expect(normalizeAppearance({size:100}).size).toBe(16);
+ });
+ it('cycles ten complete themes in order and preserves typography',()=>{
+  let a=normalizeAppearance({heading:'classic',body:'mono',size:20});
+  const first=a,seen=new Set([a.theme]);
+  for(let i=0;i<9;i++){a=nextAppearance(a);expect(seen.has(a.theme)).toBe(false);seen.add(a.theme);expect(a.heading).toBe('classic');expect(a.body).toBe('mono');expect(a.size).toBe(20)}
+  expect(seen.size).toBe(10);expect(nextAppearance(a)).toEqual(first);
+  expect(nextAppearance({theme:'custom'}).theme).toBe('ivory');
  });
  it('uses valid existing notes pages and rejects invalid dates',()=>{
   expect(E.validPage(schedulePage('2027-06-12'))).toBe(true);
