@@ -49,6 +49,20 @@ try{
      const opening=page.goto(url+'?layout=dashboard',{waitUntil:'commit'});
      try{await opening;await page.locator('#ppLifeBoot').waitFor({state:'visible'});assert.equal(await page.locator('main').isVisible(),false);assert.equal(await page.locator('#cover').isVisible(),false);assert.equal(await page.locator('#calendar').isVisible(),false);await page.locator('html[data-pp-life-boot]').waitFor()}finally{release()}
      const color=page.locator('#lifeColorCycle');await color.waitFor();await page.unroute('**/life-dashboard.mjs',delayed);assert.equal(await page.locator('#ppLifeBoot').isVisible(),false);assert.equal(await page.locator('html[data-pp-life-boot]').count(),0);assert.equal(await page.locator('main').isVisible(),true);assert.equal(await page.locator('#cover').isVisible(),false);
+     // Home shows actionable tools, not a duplicate monthly calendar.
+     assert.equal(await page.locator('#calendar').isVisible(),false);
+     assert.equal(await page.locator('.life-period').isVisible(),false);
+     assert.equal(await page.locator('.life-grid [data-life-space]').count(),6);
+     assert.equal(await page.locator('.top .life-menu-toggle').count(),0);
+     assert.equal(await page.locator('.life-wins').isVisible(),true);
+     const overview=await page.locator('.life-grid').boundingBox();
+     assert.ok(overview.y<450,'Overview must appear early: '+JSON.stringify(overview));
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+     if(width<=700){await page.locator('.life-mobile-dock [data-view="more"]').click();await page.locator('.life-menu-close').click();assert.equal(await page.locator('.life-nav').isVisible(),false);await page.locator('.life-mobile-dock [data-view="calendar"]').click();}
+     else await page.locator('.life-nav').getByRole('button',{name:'Plan',exact:true}).click();
+     assert.equal(await page.locator('#calendar').isVisible(),true);assert.equal(await page.locator('.life-period').isVisible(),true);
+     if(width<=700)await page.locator('.life-mobile-dock [data-view="home"]').click();else await page.locator('.life-nav').getByRole('button',{name:'Home',exact:true}).click();
+     await page.locator('#next').click();assert.equal(await page.locator('#date').inputValue(),'2027-01-02');await page.locator('#prev').click();assert.equal(await page.locator('#date').inputValue(),'2027-01-01');
      const original=await page.locator('html').evaluate(e=>e.style.getPropertyValue('--bg'));
      await color.click();const changed=await page.locator('html').evaluate(e=>e.style.getPropertyValue('--bg'));assert.notEqual(changed,original);
      await page.reload();await color.waitFor();assert.equal(await page.locator('html').evaluate(e=>e.style.getPropertyValue('--bg')),changed);
