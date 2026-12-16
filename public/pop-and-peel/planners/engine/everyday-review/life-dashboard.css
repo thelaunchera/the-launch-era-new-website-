@@ -245,3 +245,62 @@ html.pp-life .life-session-clock{display:block;text-align:center;font-size:clamp
 html.pp-life .life-session-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 html.pp-life .life-workout-session button{min-height:44px;border-radius:12px;background:var(--button);color:var(--ink);border:1px solid var(--line);padding:8px 12px}
 html.pp-life .life-session-actions button{flex:1 1 110px}
+
+/* Home is a dashboard, not a second calendar. All calendar tools live in Plan. */
+html.pp-life .paper{box-shadow:none;border:0;border-radius:0}
+html.pp-life .life-intro{margin:0 0 18px}
+html.pp-life .life-intro h1{font-size:clamp(30px,3.5vw,44px);line-height:1.12}
+html.pp-life .life-intro p:empty{display:none}
+html.pp-life .life-capture{margin:16px 0}
+html.pp-life .life-menu-close{display:none}
+html.pp-life[data-life-view=home] .life-card{padding:0;background:transparent;border:0}
+html.pp-life[data-life-view=home] .life-wins{margin:14px 0 20px;background:var(--life-sidebar);color:var(--life-sidebar-ink);padding:17px 18px;border:0;border-radius:16px}
+html.pp-life[data-life-view=home] .life-wins progress{accent-color:var(--life-nav-active)}
+html.pp-life[data-life-view=home] .life-wins svg{color:inherit}
+html.pp-life[data-life-view=home] .life-wins p{opacity:.9}
+html.pp-life .life-spaces-title{font-family:var(--life-body,system-ui);font-size:17px!important;font-weight:600!important;letter-spacing:-.02em;margin:0 0 8px!important}
+html.pp-life .life-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 24px}
+html.pp-life .life-grid button{position:relative;display:flex;align-items:center;gap:10px;min-height:78px;padding:12px;background:var(--paper);border:1px solid var(--line);border-radius:13px;color:var(--ink);text-align:left}
+html.pp-life .life-grid button>svg{width:23px;height:23px;flex:0 0 23px;color:var(--ink)}
+html.pp-life .life-space-copy{display:grid;gap:2px;min-width:0}
+html.pp-life .life-space-copy strong{font-weight:650;font-size:14px;line-height:1.25}
+html.pp-life .life-space-copy small{font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+html.pp-life .life-space-count{align-self:flex-start;font-size:10px;line-height:1.4;background:var(--life-nav-active);color:var(--life-nav-ink);padding:2px 5px;border-radius:8px;margin-left:auto}
+html.pp-life[data-life-view=home] .datebar{margin:0 0 8px}
+html.pp-life[data-life-view=home] .datebar input{font-size:14px;font-weight:500}
+html.pp-life[data-life-mode=private] .review{font-size:11px;line-height:1.35;padding:6px 18px}
+html.pp-life[data-life-mode=preview] .review{font:400 11px/1.45 system-ui,sans-serif;color:var(--ink);padding:8px 18px}
+@media(max-width:1000px){html.pp-life .life-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+ html.pp-life .top{gap:6px;min-height:54px;padding:5px 14px;padding-top:max(5px,env(safe-area-inset-top,0px))}
+ html.pp-life .top .brand{font-size:11px;letter-spacing:.085em;line-height:1.3}
+ html.pp-life .top .brand small{font-size:9px}
+ html.pp-life .top .tools{gap:4px;align-items:center}
+ html.pp-life .top #language{min-width:44px;min-height:44px;font-size:12px;background:transparent;border:0;padding:5px}
+ html.pp-life .top .life-color-cycle:before{width:23px;height:23px}
+ html.pp-life .paper{padding:15px 16px calc(92px + env(safe-area-inset-bottom,0px));background-image:none}
+ html.pp-life .life-intro{margin:0 0 12px}
+ html.pp-life .life-intro h1{font-size:clamp(27px,7.4vw,34px);margin:0 0 4px}
+ html.pp-life .life-intro p{font-size:13px;line-height:1.4}
+ html.pp-life .datebar{gap:7px}
+ html.pp-life .datebar button{min-width:44px;padding:4px 10px}
+ html.pp-life .life-period{gap:4px}
+ html.pp-life .life-period button{font-size:12px;padding:5px 4px}
+ html.pp-life .life-grid{gap:8px;margin-bottom:18px}
+ html.pp-life .life-grid button{min-height:65px;padding:10px 8px;gap:8px}
+ html.pp-life .life-grid button>svg{width:19px;height:19px;flex-basis:19px}
+ html.pp-life .life-space-copy strong{font-size:13px}
+ html.pp-life .life-space-copy small{font-size:10px}
+ html.pp-life[data-life-view=home] .life-wins{padding:12px 14px;margin:10px 0 16px}
+ html.pp-life[data-life-view=home] .life-wins h4{font-size:15px}
+ html.pp-life[data-life-view=home] .life-wins progress{margin-top:7px}
+ html.pp-life[data-life-view=home] .life-wins p{font-size:11px;margin-top:3px}
+ html.pp-life .life-capture{margin:12px 0}
+ html.pp-life .life-capture input{font-size:16px}
+ html.pp-life .book>aside.life-expanded .life-menu-close{display:block;margin:0 0 12px auto;color:inherit;background:transparent;border:1px solid currentColor;font-size:13px;padding:6px 14px;min-height:44px}
+ html.pp-life .book>aside.life-expanded{inset:calc(54px + env(safe-area-inset-top,0px)) auto calc(65px + env(safe-area-inset-bottom,0px)) 0}
+ html.pp-life .life-mobile-dock{padding-inline:8px}
+ html.pp-life .life-mobile-dock button{min-height:48px;font-size:11px}
+ html.pp-life .life-mobile-dock button svg{width:19px;height:19px}
+}
+@media(max-width:350px){html.pp-life .life-grid button{gap:6px;padding:9px 6px}html.pp-life .life-space-copy small{font-size:10px}html.pp-life .life-space-count{display:none}}
