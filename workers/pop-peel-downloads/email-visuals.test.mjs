@@ -83,3 +83,6 @@ test("Everyday preview renders without purchase proof, sends only to configured 
  assert.equal((await handleEmailVisuals(req(path,"POST",JSON.stringify({request_id:id}),headers),env,deps)).status,200);
  assert.equal(calls.length,1);assert.deepEqual(calls[0].body.to,["owner@example.invalid"]);assert.match(calls[0].body.subject,/^\[PRUEBA\]/);assert.match(calls[0].body.html,/data-everyday-welcome/);assert.doesNotMatch(calls[0].body.html,/#purchase=|#[A-Za-z0-9_-]{43}/);assert.match(calls[0].headers["Idempotency-Key"],/everyday-welcome-es/);
 });
+
+// Keep the recovery route regression in the existing email QA suite.
+import './everyday-recovery.test.mjs';
