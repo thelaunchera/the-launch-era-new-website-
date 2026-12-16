@@ -57,14 +57,14 @@ try{
      await list.getByText('Fixture lunch moved',{exact:true}).waitFor();assert.equal(await list.getByRole('checkbox').isChecked(),true);
      await page.locator('#date').fill('2027-06-12');await page.locator('#date').dispatchEvent('change');assert.equal(await list.getByText('Fixture lunch',{exact:false}).count(),0);
      await page.locator('#date').fill('2027-06-13');await page.locator('#date').dispatchEvent('change');assert.equal(await list.getByText('Fixture lunch moved',{exact:true}).count(),1);
-     const nav=page.locator('.life-nav');if(width<=850)await page.locator('.life-menu-toggle').click();await nav.getByRole('button',{name:'Money',exact:true}).click();
+     const nav=page.locator('.life-nav');if(width<=700)await page.locator('.life-mobile-dock [data-view="more"]').click();await nav.getByRole('button',{name:'Money',exact:true}).click();
      await page.locator('.life-money-total').waitFor();assert.equal(await page.locator('.life-money-total').innerText(),'$0.00');
      const ledger=page.locator('.life-money-form');await ledger.getByLabel('Description').fill('Fixture income');await ledger.getByLabel('Amount (USD)').fill('1000');await ledger.getByLabel('Type').selectOption('income');await ledger.getByRole('button',{name:'Add transaction'}).click();
      await ledger.getByLabel('Description').fill('Fixture groceries');await ledger.getByLabel('Amount (USD)').fill('125');await ledger.getByLabel('Type').selectOption('expense');await ledger.getByRole('button',{name:'Add transaction'}).click();assert.equal(await page.locator('.life-money-total').innerText(),'$875.00');
      const limit=page.getByLabel('Budget for Groceries');await limit.fill('300');await limit.dispatchEvent('change');assert.match(await page.locator('.life-budget-row').first().innerText(),/\$175\.00 left/);
      await ledger.getByLabel('Description').fill('Fixture bill');await ledger.getByLabel('Amount (USD)').fill('50');await ledger.getByLabel('Type').selectOption('bill');await ledger.getByRole('button',{name:'Add transaction'}).click();await page.getByRole('button',{name:'Mark paid',exact:true}).click();assert.equal(await page.locator('.life-money-total').innerText(),'$825.00');
-     await page.reload();await page.locator('#lifeColorCycle').waitFor();if(width<=850)await page.locator('.life-menu-toggle').click();await nav.getByRole('button',{name:'Money',exact:true}).click();assert.equal(await page.locator('.life-money-total').innerText(),'$825.00');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-     if(width<=850)await page.locator('.life-menu-toggle').click();await nav.getByRole('button',{name:'Meals',exact:true}).click();
+     await page.reload();await page.locator('#lifeColorCycle').waitFor();if(width<=700)await page.locator('.life-mobile-dock [data-view="more"]').click();await nav.getByRole('button',{name:'Money',exact:true}).click();assert.equal(await page.locator('.life-money-total').innerText(),'$825.00');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+     if(width<=700)await page.locator('.life-mobile-dock [data-view="more"]').click();await nav.getByRole('button',{name:'Meals',exact:true}).click();
      const transfer=page.locator('.life-transfer');await transfer.getByLabel('First day in Everyday').fill('2027-06-13');
      const payload={name:'meals.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'slg-calendar-week-v1',kind:'meal',entries:[{day:0,slot:'breakfast',title:'Fixture oatmeal'},{day:1,slot:'lunch',title:'Fixture soup'}]}))};
      await transfer.getByLabel('Calendar file').setInputFiles(payload);await transfer.getByRole('button',{name:'Import week'}).click();await page.locator('.life-activities').getByText('Fixture oatmeal',{exact:true}).waitFor();
@@ -72,10 +72,10 @@ try{
      await page.locator('#date').fill('2027-06-14');await page.locator('#date').dispatchEvent('change');await page.locator('.life-activities').getByText('Fixture soup',{exact:true}).waitFor();
      const week=page.locator('.life-week-form');await week.getByLabel('Meal slot').selectOption('breakfast');await week.getByLabel('Recipe').selectOption('oats');await week.getByLabel('Servings').selectOption('2');await week.getByRole('button',{name:'Add meal to calendar'}).click();await page.locator('.life-activities').getByText('Berry overnight oats · ×2',{exact:true}).waitFor();
      await week.getByLabel('Recipe').selectOption('oats');await week.getByLabel('Servings').selectOption('2');await week.getByRole('button',{name:'Add meal to calendar'}).click();assert.equal(await page.locator('.life-activities').getByText('Berry overnight oats · ×2',{exact:true}).count(),1);
-     if(width<=850)await page.locator('.life-menu-toggle').click();await nav.getByRole('button',{name:'Workouts',exact:true}).click();
+     if(width<=700)await page.locator('.life-mobile-dock [data-view="more"]').click();await nav.getByRole('button',{name:'Workouts',exact:true}).click();
      await week.getByLabel('Workout level').selectOption('beginner');await week.getByLabel('Routine').selectOption('foundation');await week.getByRole('button',{name:'Add workout to calendar'}).click();await page.locator('.life-activities').getByText(/The feel-good start · \d+ min/).waitFor();
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-     await page.reload();await page.locator('#lifeColorCycle').waitFor();if(width<=850)await page.locator('.life-menu-toggle').click();await nav.getByRole('button',{name:'Workouts',exact:true}).click();await page.locator('.life-activities').getByText(/The feel-good start · \d+ min/).waitFor();
+     await page.reload();await page.locator('#lifeColorCycle').waitFor();if(width<=700)await page.locator('.life-mobile-dock [data-view="more"]').click();await nav.getByRole('button',{name:'Workouts',exact:true}).click();await page.locator('.life-activities').getByText(/The feel-good start · \d+ min/).waitFor();
      assert.deepEqual(errors,[]);console.log(name+' dashboard '+width+' PASS');
     }finally{await context.close()}
    }
