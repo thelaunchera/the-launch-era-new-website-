@@ -10,6 +10,7 @@ import {handleCreativeStarterKit} from "./creative-starter-kit.mjs";
 import {handleMarketingSettings} from "./marketing-settings.mjs";
 import {handleCartActivity} from "./cart-activity.mjs";
 import {handlePlannerEngine} from "./planner-engine.mjs";
+import {handleEverydayRecovery} from "./everyday-recovery.mjs";
 import {handlePlannerOwnedStickers} from "./planner-owned-stickers.mjs";
 import {handlePlannerPersonalStickers} from "./planner-personal-stickers.mjs";
 import {handleApprovedPlannerIngest} from "./planner-2027-ingest.mjs";
@@ -555,7 +556,7 @@ export default {async scheduled(event,env,ctx){
  }
  if(env.PP_NEON_TARGET!=="preproduction")ctx.waitUntil(cleanupIncoming(env.ASSETS));
  ctx.waitUntil(logNeonConnectivity(env));
-},async fetch(request,env){
+},async fetch(request,env,ctx){
  const url=new URL(request.url);
  if(url.pathname==="/contact")return handlePublicContact(request,env);
  if(url.pathname==="/freebies/starter-pack"||url.pathname==="/freebies/starter-pack/status")return handleStarterPack(request,env);
@@ -583,6 +584,7 @@ export default {async scheduled(event,env,ctx){
  const publicPreview=await handlePublicPreview(request,env);if(publicPreview)return publicPreview;
  const plannerFile=await handlePrivatePlannerFile(request,env);if(plannerFile)return plannerFile;
  // Versioned planner engine and sticker routes remain fail-closed until explicit feature activation.
+ if(url.pathname==='/commerce/everyday/recover')return handleEverydayRecovery(request,env,{waitUntil:ctx?.waitUntil?.bind(ctx)});
  const plannerEngine=await handlePlannerEngine(request,env);if(plannerEngine)return plannerEngine;
  const personalStickers=await handlePlannerPersonalStickers(request,env);if(personalStickers)return personalStickers;
  const plannerStickers=await handlePlannerOwnedStickers(request,env);if(plannerStickers)return plannerStickers;
