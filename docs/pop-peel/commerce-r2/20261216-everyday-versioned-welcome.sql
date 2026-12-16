@@ -14,10 +14,10 @@ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'pg_catalog',
 AS $settings$
 DECLARE v jsonb; k text; item text;
 BEGIN
- IF p_template NOT IN ('everyday-welcome-en','everyday-welcome-es') OR jsonb_typeof(p_copy) IS DISTINCT FROM 'object' OR (SELECT count(*) FROM jsonb_object_keys(p_copy))<>4 THEN RAISE EXCEPTION 'Invalid template' USING ERRCODE='22023'; END IF;
+ IF p_template IS NULL OR p_template NOT IN ('everyday-welcome-en','everyday-welcome-es') OR jsonb_typeof(p_copy) IS DISTINCT FROM 'object' OR (SELECT count(*) FROM jsonb_object_keys(p_copy))<>4 THEN RAISE EXCEPTION 'Invalid template' USING ERRCODE='22023'; END IF;
  FOREACH k IN ARRAY ARRAY['heading','copy','cta','reminder'] LOOP
   item:=p_copy->>k;
-  IF jsonb_typeof(p_copy->k) IS DISTINCT FROM 'string' OR length(btrim(coalesce(item,'')))<1 OR length(item)>CASE k WHEN 'heading' THEN 100 WHEN 'cta' THEN 60 ELSE 600 END THEN RAISE EXCEPTION 'Invalid text' USING ERRCODE='22023'; END IF;
+  IF jsonb_typeof(p_copy->k) IS DISTINCT FROM 'string' OR length(btrim(coalesce(item,'')))<1 OR length(item)>(CASE k WHEN 'heading' THEN 100 WHEN 'cta' THEN 60 ELSE 600 END) THEN RAISE EXCEPTION 'Invalid text' USING ERRCODE='22023'; END IF;
  END LOOP;
  INSERT INTO public.studio_settings(key,value) VALUES('pp_email_visuals_'||p_template,'{}'::jsonb) ON CONFLICT(key) DO NOTHING;
  SELECT value INTO v FROM public.studio_settings WHERE key='pp_email_visuals_'||p_template FOR UPDATE;
