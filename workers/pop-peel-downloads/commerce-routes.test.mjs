@@ -61,6 +61,14 @@ test("Payment webhook rejects absent signatures before confirming an order",asyn
  assert.equal(response.status,400);
 });
 
+test("Retired planner SKUs cannot reach checkout, including stale bags and wedding bundle",async()=>{
+ for(const sku of ["wellness-full","creative-full","money-full","collection","everyday-pdf","wedding-party-bundle"]){
+  const request=new Request("https://downloads.thelaunchera.com/commerce/checkout",{method:"POST",headers:{"Origin":"https://thelaunchera.com","Content-Type":"application/json"},body:JSON.stringify({planners:[sku],wedding_bundle:sku==="wedding-party-bundle"})});
+  const res=await handlePopPeelCommerce(request,{...base,PP_DELIVERY_MIXED_READY:"true"});
+  assert.equal(res.status,409,sku);
+  assert.equal((await res.json()).error,"planner_unavailable",sku);
+ }
+});
 test("Mixed-product checkout must fail closed without delivery capability",async()=>{
  const selection={request_id:"12345678-1234-4234-8234-123456789abc",cards:[{id:"birthday"}],singles:[],packs:[]};
  const request=new Request("https://downloads.thelaunchera.com/commerce/checkout",{
