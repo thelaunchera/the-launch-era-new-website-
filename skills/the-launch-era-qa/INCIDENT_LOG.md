@@ -2620,3 +2620,9 @@ Verified signing and scheduler credential equality by digest, without printing s
 
 ## 2026-12-13 — Marketing unsubscribe visibility (candidate)
 - Owner reported no visible unsubscribe button. Two actual Resend marketing messages contained a small underlined footer link (12px parent), not a prominent button. Both current legacy source and gated Neon renderer now use a bilingual outlined email-safe table CTA with 14px bold text and 46px nominal height; signed destinations, plain-text fallback, mailing address and one-click headers preserved. No subscriber changes, sends, or activation. Added mocked bilingual regression. CI, legacy deployment and Worker deployment plus actual mobile email visual proof pending.
+
+
+## 2026-12-16 — Everyday dashboard first-paint flash (candidate)
+- Owner reports legacy calendar briefly visible when entering the unified dashboard. Source confirms classic markup is rendered before the dynamically imported dashboard mounts; buyer boot already has its separate authorization gate, but public dashboard did not have a first-paint guard.
+- Inline dashboard-only boot marker and critical CSS now hide legacy header/main before the first paint, show a neutral non-animated loading screen, and reveal only after dashboard mount. Existing private gate remains authoritative and takes precedence; classic layout unchanged. Failed demo initialization offers retry rather than revealing legacy content. No purchase, session, Worker, data or email modifications.
+- Regression deliberately delays the dashboard module at iPhone, tablet and desktop widths in Chromium and WebKit; asserts old cover/calendar cannot be seen, then verifies dashboard visible after initialization. Existing authorized controller fixtures continue to run. CI and production readback pending.
