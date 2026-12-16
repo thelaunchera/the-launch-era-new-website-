@@ -193,3 +193,6 @@ html.pp-life .life-toast[data-kind=error]{border-color:#b85e59}
 }
 @media(prefers-reduced-motion:reduce){html.pp-life .paper button,html.pp-life .top button,html.pp-life .life-toast,html.pp-life .life-toast svg{animation:none!important;transition:none!important;transform:none}}
 @media print{html.pp-life .life-mobile-dock,html.pp-life .life-menu-shade,html.pp-life .life-toast{display:none!important}}
+
+/* Never show navigation or notifications over a revoked/denied purchase gate. */
+html.pp-life body:has(#ppPrivateGate:not([hidden])) .life-mobile-dock,html.pp-life body:has(#ppPrivateGate:not([hidden])) .life-toast,html.pp-life body:has(#ppPrivateGate:not([hidden])) .life-menu-shade{display:none!important}
