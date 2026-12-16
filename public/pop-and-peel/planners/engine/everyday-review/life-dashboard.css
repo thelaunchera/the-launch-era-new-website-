@@ -1,0 +1,39 @@
+/* Dashboard layout: scoped to the existing Everyday engine, never the authorization gate. */
+html.pp-life main{max-width:1440px;padding:0 18px 32px}
+html.pp-life .top{max-width:1440px}
+html.pp-life .book{grid-template-columns:218px minmax(0,1fr);gap:18px;align-items:start}
+html.pp-life .book>aside{display:block;position:sticky;top:12px;background:var(--life-sidebar,#30251f);color:var(--life-sidebar-ink,#fff);padding:18px;border:0;border-radius:12px;box-shadow:none}
+html.pp-life .book>aside>#cover,html.pp-life .book>aside>#coversTitle,html.pp-life .book>aside>#swatches{display:none}
+html.pp-life .book>aside>#nav{display:none}
+html.pp-life .paper{border:0;background:transparent;box-shadow:none;padding:0}
+html.pp-life body{font-family:var(--life-body,system-ui,sans-serif);font-size:var(--life-size,16px)}
+html.pp-life .paperhead h2,html.pp-life .paper h3,html.pp-life .paper h4,html.pp-life .paper h5,html.pp-life .writing label{font-family:var(--life-heading,Georgia,serif);font-style:normal}
+html.pp-life .writing li label{font-family:var(--life-body,system-ui,sans-serif)!important}
+html.pp-life .life-nav{display:grid;gap:4px;margin:16px 0 0}
+html.pp-life .life-nav button{background:transparent;color:inherit;border:1px solid transparent;text-align:left;border-radius:6px;min-height:44px;font-size:14px}
+html.pp-life .life-nav button[aria-current=page]{background:var(--life-nav-active,#fff);color:var(--life-nav-ink,#30251f)}
+html.pp-life .life-brand{font-family:var(--life-heading,Georgia,serif);font-size:22px;line-height:1.2}
+html.pp-life .life-kicker{font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+html.pp-life .life-card,html.pp-life .writing>section,html.pp-life .interior-section,html.pp-life .sticker-section,html.pp-life .ink-section{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+html.pp-life .life-card h3{margin:0 0 12px;font-size:22px;font-weight:500}
+html.pp-life .life-card p{margin:6px 0}
+html.pp-life .life-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+html.pp-life .life-grid button{text-align:left;min-height:70px}
+html.pp-life .life-card small{color:var(--muted)}
+html.pp-life .life-period{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+html.pp-life .life-period button{flex:1}
+html.pp-life .life-form{display:grid;grid-template-columns:minmax(0,1fr) 105px auto;gap:8px;align-items:end}
+html.pp-life .life-form label,html.pp-life .life-appearance label{display:grid;gap:4px;font-size:13px}
+html.pp-life .life-form input,html.pp-life .life-appearance input,html.pp-life .life-appearance select{min-width:0;width:100%;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);padding:8px;font:inherit}
+html.pp-life .life-appearance input[type=color]{padding:5px}
+html.pp-life .life-appearance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+html.pp-life .life-activities li{display:grid;grid-template-columns:58px minmax(0,1fr) 44px;gap:8px}
+html.pp-life .life-activities li small{font-size:12px}
+html.pp-life .life-activities li label{font-size:inherit!important}
+html.pp-life .life-status{min-height:1.5em;color:var(--muted);font-size:13px}
+html.pp-life .calendar button[data-life-count]:not([data-life-count="0"]):after{content:attr(data-life-count);display:block;font-size:10px;line-height:1.15;color:var(--accent);font-weight:700}
+html.pp-life [hidden]{display:none!important}
+html.pp-life button:focus-visible,html.pp-life select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:850px){html.pp-life .book{grid-template-columns:minmax(0,1fr)}html.pp-life .book>aside{position:static;padding:12px}html.pp-life .life-nav{display:flex;overflow-x:auto;gap:5px;margin-top:8px;scrollbar-width:thin}html.pp-life .life-nav button{white-space:nowrap;flex:0 0 auto}html.pp-life .life-brand{font-size:18px}}
+@media(max-width:480px){html.pp-life main{padding-inline:10px}html.pp-life .life-card{padding:12px}html.pp-life .life-form{grid-template-columns:minmax(0,1fr) 98px}html.pp-life .life-form>button{grid-column:1/-1}html.pp-life .life-grid{gap:8px}html.pp-life .life-appearance{grid-template-columns:1fr}}
+@media print{html.pp-life .life-nav,html.pp-life .life-period,html.pp-life .life-form,html.pp-life .life-appearance{display:none!important}html.pp-life .book{display:block}}
