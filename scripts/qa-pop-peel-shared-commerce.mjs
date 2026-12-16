@@ -120,6 +120,29 @@ try {
  results.push({name:'new card purchase gate requires server-approved exact language',ok:!!readiness&&new Script(code).runInNewContext()===true});
 }catch(e){results.push({name:'new card readiness gate: '+e.message,ok:false})}
 
+// The only new paid planner SKU is Everyday full. Historical delivery paths remain independent.
+const plannerRefresh=s.planners.match(/async function refresh\(\)\{[\s\S]*?(?=\n\$\('lang'\)\.onclick)/)?.[0];
+for(const [name,payload,expected] of [
+ ['current planner', {currency:'usd',available_skus:['everyday-full'],prices:{'everyday-full':799},checkout_enabled:true},true],
+ ['retired catalog',{currency:'usd',available_skus:['wellness-full'],prices:{'everyday-full':799},checkout_enabled:true},false],
+ ['missing availability',{currency:'usd',prices:{'everyday-full':799},checkout_enabled:true},false],
+ ['disabled checkout',{currency:'usd',available_skus:['everyday-full'],prices:{'everyday-full':799},checkout_enabled:false},false],
+ ['invalid price',{currency:'usd',available_skus:['everyday-full'],prices:{'everyday-full':0},checkout_enabled:true},false]
+]){
+ try{
+ if(!plannerRefresh)throw Error('Planner price refresh not found');
+ const code="(async()=>{const base='https://downloads.thelaunchera.com/commerce/',sku='everyday-full';let ready=false,status='loading',request=0,price=null,gifts=[];const draw=()=>{};"+plannerRefresh+";await refresh();return ready})()";
+ const actual=await new Script(code).runInNewContext({fetch:async url=>{if(url!=='https://downloads.thelaunchera.com/commerce/planner-prices')throw Error('wrong endpoint');return {ok:true,json:async()=>payload}}});
+ results.push({name:'planner sale gate: '+name,ok:actual===expected});
+ }catch(e){results.push({name:'planner sale gate: '+name+': '+e.message,ok:false})}
+}
+const plannerPredicate=s.shop.match(/const validPlanner=([^;]+);/)?.[1];
+try{
+ const code="(()=>{const validPlanner="+plannerPredicate+";return validPlanner('everyday-full')&&['everyday-pdf','wellness-full','creative-full','money-full','collection','wedding-party-bundle'].every(v=>!validPlanner(v))})()";
+ results.push({name:'shared cart rejects all retired planner SKUs',ok:!!plannerPredicate&&new Script(code).runInNewContext()===true});
+}catch(e){results.push({name:'shared cart retirement: '+e.message,ok:false})}
+results.push({name:'only one paid planner purchase control; free mini remains',ok:s.planners.includes("button.dataset.plannerSku=sku")&&s.planners.includes("sku='everyday-full'")&&!s.planners.includes('id="bundle"')&&!s.planners.includes('weddingAddButton')&&s.planners.includes('/pop-and-peel/planners/mini/')});
+
 for(const [key,source] of Object.entries(s)){
  const snippets=paths[key].endsWith('.js')?[source]:[...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(m=>! /\bsrc\s*=/.test(m[1])&&! /\btype\s*=\s*['"](?:application\/ld\+json|application\/json|module)['"]/i.test(m[1])).map(m=>m[2]);
  for(const [i,code] of snippets.entries()){try{new Script(code,{filename:paths[key]+':script-'+i});results.push({name:key+' script '+i+' parses',ok:true})}catch(e){results.push({name:key+' script '+i+' parses: '+e.message,ok:false})}}
