@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {programs as gymPrograms} from './everyday-review/gym-catalog.mjs';
 import {createRequire} from 'node:module';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -73,7 +74,7 @@ try{
      const week=page.locator('.life-week-form');await week.getByLabel('Meal slot').selectOption('breakfast');await week.getByLabel('Recipe').selectOption('oats');await week.getByLabel('Servings').selectOption('2');await week.locator('.life-gym-preview summary').click();assert.match(await week.locator('.life-gym-preview').innerText(),/80 g · rolled oats/);assert.match(await week.locator('.life-gym-preview').innerText(),/Refrigerate overnight/);await week.getByRole('button',{name:'Add meal to calendar'}).click();await page.locator('.life-activities').getByText('Berry overnight oats · ×2',{exact:true}).waitFor();
      await week.getByLabel('Recipe').selectOption('oats');await week.getByLabel('Servings').selectOption('2');await week.getByRole('button',{name:'Add meal to calendar'}).click();assert.equal(await page.locator('.life-activities').getByText('Berry overnight oats · ×2',{exact:true}).count(),1);
      if(width<=700)await page.locator('.life-mobile-dock [data-view="more"]').click();await nav.getByRole('button',{name:'Workouts',exact:true}).click();
-     await week.getByLabel('Workout level').selectOption('beginner');await week.getByLabel('Routine').selectOption('foundation');await week.locator('.life-gym-preview summary').click();assert.match(await week.locator('.life-gym-preview').innerText(),/Chair sit-to-stand/);assert.equal(await week.locator('.life-gym-preview ol li').count(),7);await week.getByRole('button',{name:'Add workout to calendar'}).click();await page.locator('.life-activities').getByText(/The feel-good start · \d+ min/).waitFor();
+     await week.getByLabel('Workout level').selectOption('beginner');await week.getByLabel('Routine').selectOption('foundation');await week.locator('.life-gym-preview summary').click();assert.match(await week.locator('.life-gym-preview').innerText(),/Chair sit-to-stand/);assert.equal(await week.locator('.life-gym-preview ol li').count(),gymPrograms.find(p=>p.id==='foundation').moves.length);await week.getByRole('button',{name:'Add workout to calendar'}).click();await page.locator('.life-activities').getByText(/The feel-good start · \d+ min/).waitFor();
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
      await page.reload();await page.locator('#lifeColorCycle').waitFor();if(width<=700)await page.locator('.life-mobile-dock [data-view="more"]').click();await nav.getByRole('button',{name:'Workouts',exact:true}).click();await page.locator('.life-activities').getByText(/The feel-good start · \d+ min/).waitFor();
      if(width<=700)await page.locator('.life-mobile-dock [data-view="more"]').click();await nav.getByRole('button',{name:'Projects',exact:true}).click();
