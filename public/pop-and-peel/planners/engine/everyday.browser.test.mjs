@@ -59,6 +59,12 @@ try{
      const limit=page.getByLabel('Budget for Groceries');await limit.fill('300');await limit.dispatchEvent('change');assert.match(await page.locator('.life-budget-row').first().innerText(),/\$175\.00 left/);
      await ledger.getByLabel('Description').fill('Fixture bill');await ledger.getByLabel('Amount (USD)').fill('50');await ledger.getByLabel('Type').selectOption('bill');await ledger.getByRole('button',{name:'Add transaction'}).click();await page.getByRole('button',{name:'Mark paid',exact:true}).click();assert.equal(await page.locator('.life-money-total').innerText(),'$825.00');
      await page.reload();await page.locator('#lifeColorCycle').waitFor();if(width<=850)await page.locator('.life-menu-toggle').click();await nav.getByRole('button',{name:'Money',exact:true}).click();assert.equal(await page.locator('.life-money-total').innerText(),'$825.00');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+     if(width<=850)await page.locator('.life-menu-toggle').click();await nav.getByRole('button',{name:'Meals',exact:true}).click();
+     const transfer=page.locator('.life-transfer');await transfer.getByLabel('First day in Everyday').fill('2027-06-13');
+     const payload={name:'meals.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'slg-calendar-week-v1',kind:'meal',entries:[{day:0,slot:'breakfast',title:'Fixture oatmeal'},{day:1,slot:'lunch',title:'Fixture soup'}]}))};
+     await transfer.getByLabel('Calendar file').setInputFiles(payload);await transfer.getByRole('button',{name:'Import week'}).click();await page.locator('.life-activities').getByText('Fixture oatmeal',{exact:true}).waitFor();
+     await transfer.getByLabel('First day in Everyday').fill('2027-06-13');await transfer.getByLabel('Calendar file').setInputFiles(payload);await transfer.getByRole('button',{name:'Import week'}).click();await page.getByRole('status').filter({hasText:'No new activities to import.'}).waitFor();assert.equal(await page.locator('.life-activities').getByText('Fixture oatmeal',{exact:true}).count(),1);
+     await page.locator('#date').fill('2027-06-14');await page.locator('#date').dispatchEvent('change');await page.locator('.life-activities').getByText('Fixture soup',{exact:true}).waitFor();
      assert.deepEqual(errors,[]);console.log(name+' dashboard '+width+' PASS');
     }finally{await context.close()}
    }
