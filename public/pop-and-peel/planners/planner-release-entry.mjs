@@ -5,6 +5,6 @@ export async function selectPlannerRelease({edition,purchase,fetcher=fetch,origi
  if(!response.ok)throw Error(response.status===404?'denied':'unavailable');
  const data=await response.json();
  if(data?.status==='legacy'&&Object.keys(data).length===1)return null;
- if(data?.status==='engine'&&data.version==='2027.1'&&Object.keys(data).length===2)return new URL('/pop-and-peel/planners/engine/'+edition+'-review/?buyer=2027.1#purchase='+purchase,origin).href;
+ if(data?.status==='engine'&&data.version==='2027.1'&&Object.keys(data).length===2)return new URL('/pop-and-peel/planners/engine/'+edition+'-review/?buyer=2027.1'+(edition==='everyday'?'&layout=dashboard':'')+'#purchase='+purchase,origin).href;
  throw Error('unavailable');
 }
