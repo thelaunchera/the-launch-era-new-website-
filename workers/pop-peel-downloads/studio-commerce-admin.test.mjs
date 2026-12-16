@@ -52,3 +52,22 @@ test("Studio commerce admin answers only authorized preflight and rejects unveri
  const bad=await endpoint(makeRequest("?kind=orders","GET","https://thelaunchera.com","invalid"),production);
  assert.equal(bad.status,403);
 });
+
+
+test("commercial reports use restricted Neon projections and deny unauthorized access",async()=>{
+ const url="https://downloads.thelaunchera.com/studio/api/v1/commercial-rows?kind=orders&offset=0",req=()=>new Request(url,{headers:{Origin:"https://thelaunchera.com",Authorization:"Bearer "+token}});
+ let reads=0;
+ const queryFactory=()=>async(sql,p)=>{reads++;assert.match(sql,/pp_studio_commercial_rows/);assert.deepEqual(p,[subject,"orders",0]);return {rows:[{data:[{id:subject,status:"fulfilled"}]}]}};
+ const denied=createStudioCommerceAdmin({authorize:async()=>false,queryFactory});
+ assert.equal((await denied(req(),production)).status,403);assert.equal(reads,0);
+ const ok=createStudioCommerceAdmin({authorize:async()=>true,queryFactory});
+ const r=await ok(req(),production);assert.equal(r.status,200);assert.deepEqual(await r.json(),{kind:"orders",offset:0,rows:[{id:subject,status:"fulfilled"}],next:null});assert.equal(reads,1);
+ const bad=await ok(new Request(url.replace("orders","studio_settings"),{headers:{Origin:"https://thelaunchera.com",Authorization:"Bearer "+token}}),production);assert.equal(bad.status,400);assert.equal(reads,1);
+});
+test("recovery eligibility is read-only, owner-authorized and bound to the recipient",async()=>{
+ const order="e4c23643-383c-43f4-96a8-0dad667e1ff0",email="fixture@example.invalid",req=()=>new Request("https://downloads.thelaunchera.com/studio/api/v1/recovery-eligibility",{method:"POST",headers:{Origin:"https://thelaunchera.com",Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({order,email})});
+ let reads=0;
+ const queryFactory=()=>async(sql,p)=>{reads++;assert.match(sql,/pp_studio_recovery_eligible/);assert.deepEqual(p,[subject,order,email]);return {rows:[{eligible:false}]}};
+ const denied=createStudioCommerceAdmin({authorize:async()=>false,queryFactory});assert.equal((await denied(req(),production)).status,403);assert.equal(reads,0);
+ const allowed=createStudioCommerceAdmin({authorize:async()=>true,queryFactory});const r=await allowed(req(),production);assert.equal(r.status,200);assert.deepEqual(await r.json(),{eligible:false});assert.equal(reads,1);
+});

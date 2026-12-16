@@ -1,3 +1,6 @@
+## 2026-12-15 — Neon commercial Studio reporting candidate
+- Owner-only GET `/studio/api/v1/commercial-rows?kind=...&offset=...` uses six fixed, sanitized Neon projections with 200-row pages. Studio Dashboard, activity, recovery, finance, global search and email history consume the existing authoritative database. POST `/studio/api/v1/recovery-eligibility` is read-only and verifies current unpaid status, age, recipient, non-revoked access and verified consent in one database query. Existing checkout, commercial admin, delivery and marketing sends unchanged. Metricool and Instagram statistics explicitly excluded.
+
 ## 2026-12-15 — Studio operational settings Neon candidate
 - Owner-only GET/POST `/studio/api/v1/operational-settings` uses restricted Neon functions for seven allowlisted operational documents. Calendar, roadmap and operations snapshot read-only via this route; progress, expenses, promotion drafts and recovery history writable with optimistic compare-and-set. Existing live pricing, marketing and Resend paths unchanged. No Supabase fallback for these keys in candidate. Browser rollout and external writer reconciliation pending.
 
