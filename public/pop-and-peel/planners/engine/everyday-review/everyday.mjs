@@ -45,5 +45,7 @@ $('taskForm').onsubmit=e=>{e.preventDefault();const input=$('taskInput'),value=i
 $('notes').oninput=e=>change({type:'text',page:currentPage(),text:e.target.value});$('clear').onclick=()=>{if(runtime)return;if(confirm(tr('Reset this sample planner?','¿Reiniciar esta agenda de ejemplo?'))){state=E.createState('everyday');kind='month';day='2027-01-01';editor.reset();interior.reset();render()}};$('print').onclick=()=>window.print();render();
 if(dashboardMode){$('theme').hidden=true;dashboard=mountLifeDashboard({getState:()=>state,change,changeBatch,getDate:()=>day,pickDate:v=>pickDate(v,'day'),rerender:render,privateMode:!!runtime,flushBeforeNavigation:runtime?.flushBeforeNavigation});}
 if(runtime){$('clear').hidden=true;$('clear').style.display='none';runtime.controllerReady();if(dashboardMode)void runtime.show()}
+// The legacy DOM stays hidden until dashboard layout, theme and controls are mounted.
+if(dashboardMode)document.documentElement.removeAttribute('data-pp-life-boot');
 }
 if(buyerMode){void import('../private-notebook-runtime.mjs').then(m=>m.openPrivateNotebook('everyday')).then(runtime=>{if(runtime)startNotebook(runtime)})}else startNotebook(null);
