@@ -171,3 +171,16 @@ test("signed browser and one-click opt-out remain available while sending is pau
  const unready=fixture({state:{enabled:false,signing_ready:false,address_ready:true}});
  assert.equal((await handleMarketingUnsubscribe(new Request(base,{method:"POST",headers:{Origin:"https://thelaunchera.com"},body:JSON.stringify({token})}),env,unready.deps)).status,503);
 });
+
+test("creative and buyer confirmation uses verify-only signed CTA, not private download or old access scope",async()=>{
+ for(const source of ["creative-freebie","buyer-opt-in"]){
+  for(const language of ["en","es"]){
+   const q=fixture().q;
+   const doc=await renderMarketing(q,{...job,source,language,step:"confirm"},{http:async()=>new Response(null,{status:200})});
+   assert.ok(doc.html.includes("https://thelaunchera.com/pop-and-peel/email/#verify="+token+"&amp;lang="+language));
+   assert.ok(doc.text.includes("#verify="+token+"&lang="+language));
+   assert.ok(!doc.html.includes("#access="));
+   assert.ok(doc.text.includes(language==="es"?"Verificar mi correo":"Verify my email"));
+  }
+ }
+});
