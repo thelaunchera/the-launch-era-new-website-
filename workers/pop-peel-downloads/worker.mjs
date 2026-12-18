@@ -3,6 +3,7 @@ import {handleInquiryDelivery} from "./inquiry-delivery.mjs";
 import {handlePublicContact} from "./public-contact.mjs";
 import {handleStarterPack} from "./starter-pack.mjs";
 import {runMarketingCampaigns,handleMarketingUnsubscribe,handleMarketingOwnerPreview,handleMarketingHealth} from "./marketing-campaigns.mjs";
+import {handleSubscriberVerification} from "./subscriber-verification.mjs";
 import {handleEmailVisuals} from "./email-visuals.mjs";
 import {runCardGifts} from "./card-gift-delivery.mjs";
 import {handleMiniPlannerAccess} from "./mini-planner-access.mjs";
@@ -564,6 +565,7 @@ export default {async scheduled(event,env,ctx){
  if(url.pathname==="/marketing/health")return handleMarketingHealth(request,env);
  if(url.pathname==="/marketing/owner-preview")return handleMarketingOwnerPreview(request,env);
  if(url.pathname==="/marketing/unsubscribe")return handleMarketingUnsubscribe(request,env);
+ if(url.pathname==="/marketing/verify")return handleSubscriberVerification(request,env);
  if(url.pathname.startsWith("/email-visuals/"))return handleEmailVisuals(request,env);
  if(url.pathname==="/freebies/mini-planner")return handleMiniPlannerAccess(request,env);
  if(url.pathname==="/freebies/creative-starter-kit"||url.pathname==="/freebies/creative-starter-kit/status")return handleCreativeStarterKit(request,env);

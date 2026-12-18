@@ -54,6 +54,18 @@ export async function renderMarketing(query,j,{http=workerFetch,preview=false,as
  const art=drop&&directArt?directArt:visuals.hero+(directArt&&!visuals.hero.includes('/file/')?"&source="+encodeURIComponent(directArt):"");
  let body=String(template.body), label=String(template.cta), link=shop;
  if(first){link=shop;} // Until collection click tracking is installed, the day-6 draft is general, not personalized.
+ if(first&&!creative&&!buyer&&!preview){
+  const accessToken=(await query("select public.pp_marketing_token($1::uuid,$2::text) as token",[j.subscriber_id,"access"])).rows?.[0]?.token;
+  if(typeof accessToken!=="string"||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.[A-Za-z0-9_-]{43}$/.test(accessToken))throw Error("verification_token_unavailable");
+  link=landing+"#access="+accessToken+"&lang="+(es?"es":"en");
+  label=es?"Confirmar y descargar":"Confirm & download";
+ }
+ if(first&&(creative||buyer)&&!preview){
+  const verifyToken=(await query("select public.pp_marketing_token($1::uuid,$2::text) as token",[j.subscriber_id,"verify"])).rows?.[0]?.token;
+  if(typeof verifyToken!=="string"||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.[A-Za-z0-9_-]{43}$/.test(verifyToken))throw Error("verification_token_unavailable");
+  link=landing+"#verify="+verifyToken+"&lang="+(es?"es":"en");
+  label=es?"Verificar mi correo":"Verify my email";
+ }
  const footer=preview?(es?"Vista previa — sin cancelar suscripción":"Preview — no unsubscribe action"):es?"Cancelar suscripción":"Unsubscribe from emails", note=s.source==="buyer-opt-in"?(es?"Recibiste este mensaje porque aceptaste recibir novedades de Pop & Peel Studio al comprar.":"You received this message because you opted in to Pop & Peel Studio updates at checkout."):creative?(es?"Recibiste este mensaje porque solicitaste un recurso gratuito y aceptaste recibir novedades de Pop & Peel Studio.":"You received this message because you requested a free resource and opted in to Pop & Peel Studio updates."):(es?"Recibiste este mensaje porque solicitaste el pack de Pop & Peel.":"You received this message because you requested the Pop & Peel pack.");
  const heading=esc(promo?(template.title||template.subject):template.subject), preheader=esc(template.preheader||""), featured=drop?(es?"NUEVOS STICKERS":"NEW STICKER DROPS"):(creative||buyer)?(es?"UN DETALLE CREATIVO":"A LITTLE CREATIVE PICK"):(es?"EL STICKER DE HOY":"TODAY’S STICKER"), alt=drop?(es?"Novedades de Pop & Peel Studio":"Pop & Peel Studio new arrivals"):(creative||buyer)?(es?"Vista creativa de Pop & Peel":"Pop & Peel creative preview"):(es?"Diseño de muestra de Pop & Peel, protegido":"Protected Pop & Peel sticker preview");
  const paragraphs=(body+(promo&&template.signature?"\n\n"+template.signature:"")).split(/\n\n+/).map(p=>'<p style="margin:0 0 15px;line-height:1.65;text-align:left;font-size:16px;color:#30282b">'+esc(p).replace(/\n/g,"<br>")+'</p>').join("");
