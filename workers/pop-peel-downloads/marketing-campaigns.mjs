@@ -111,7 +111,8 @@ export async function handleMarketingUnsubscribe(request,env,{queryFactory=creat
    const status=(await q("select public.pp_marketing_legacy_optout($1::text,$2::text) as state",[token,bridge])).rows?.[0]?.state;
    return status==="mirrored"||status==="legacy_only"?out({ok:true,state:status}):out({error:"forbidden"},403);
   }
-  if(!ready(await readiness(q)))return out({error:"unavailable"},503);
+  // Opt-out must remain available even while promotional sending is paused.
+  if((await readiness(q))?.signing_ready!==true)return out({error:"unavailable"},503);
   const ok=(await q("select public.pp_marketing_unsubscribe($1::text) as ok",[token])).rows?.[0]?.ok===true;
   return ok?out({ok:true}):out({error:"invalid"},400);
  }catch{return out({error:"unavailable"},503)}

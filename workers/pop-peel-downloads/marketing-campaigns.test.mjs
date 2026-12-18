@@ -158,3 +158,16 @@ test("bilingual owner preview checks actual R2 artwork without fetching its own 
   const bad=await handleMarketingOwnerPreview(req(),{...e,ASSETS:{head:async()=>null}},deps);assert.equal(bad.status,503);assert.equal((await bad.json()).error,"image_unavailable");assert.equal(sends,1);
  }
 });
+
+
+test("signed browser and one-click opt-out remain available while sending is paused",async()=>{
+ const base="https://downloads.thelaunchera.com/marketing/unsubscribe";
+ const f=fixture({state:{enabled:false,signing_ready:true,address_ready:false}});
+ const browser=new Request(base,{method:"POST",headers:{Origin:"https://thelaunchera.com","Content-Type":"application/json"},body:JSON.stringify({token})});
+ assert.equal((await handleMarketingUnsubscribe(browser,env,f.deps)).status,200);
+ const oneClick=new Request(base+"?token="+token,{method:"POST",body:"List-Unsubscribe=One-Click"});
+ assert.equal((await handleMarketingUnsubscribe(oneClick,env,f.deps)).status,200);
+ assert.equal(f.sends(),0);
+ const unready=fixture({state:{enabled:false,signing_ready:false,address_ready:true}});
+ assert.equal((await handleMarketingUnsubscribe(new Request(base,{method:"POST",headers:{Origin:"https://thelaunchera.com"},body:JSON.stringify({token})}),env,unready.deps)).status,503);
+});
