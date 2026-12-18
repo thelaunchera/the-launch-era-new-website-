@@ -54,6 +54,12 @@ export async function renderMarketing(query,j,{http=workerFetch,preview=false,as
  const art=drop&&directArt?directArt:visuals.hero+(directArt&&!visuals.hero.includes('/file/')?"&source="+encodeURIComponent(directArt):"");
  let body=String(template.body), label=String(template.cta), link=shop;
  if(first){link=shop;} // Until collection click tracking is installed, the day-6 draft is general, not personalized.
+ if(first&&!creative&&!buyer&&!preview){
+  const accessToken=(await query("select public.pp_marketing_token($1::uuid,$2::text) as token",[j.subscriber_id,"access"])).rows?.[0]?.token;
+  if(typeof accessToken!=="string"||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.[A-Za-z0-9_-]{43}$/.test(accessToken))throw Error("verification_token_unavailable");
+  link=landing+"#access="+accessToken+"&lang="+(es?"es":"en");
+  label=es?"Confirmar y descargar":"Confirm & download";
+ }
  if(first&&(creative||buyer)&&!preview){
   const verifyToken=(await query("select public.pp_marketing_token($1::uuid,$2::text) as token",[j.subscriber_id,"verify"])).rows?.[0]?.token;
   if(typeof verifyToken!=="string"||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.[A-Za-z0-9_-]{43}$/.test(verifyToken))throw Error("verification_token_unavailable");
