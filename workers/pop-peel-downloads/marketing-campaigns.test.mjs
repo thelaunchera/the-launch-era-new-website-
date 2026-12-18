@@ -184,3 +184,13 @@ test("creative and buyer confirmation uses verify-only signed CTA, not private d
   }
  }
 });
+
+test("starter welcome links to existing signed confirmation and private pack endpoint",async()=>{
+ for(const language of ["en","es"]){
+  const q=fixture().q;
+  const doc=await renderMarketing(q,{...job,source:"starter-freebie",language,step:"confirm"},{http:async()=>new Response(null,{status:200})});
+  assert.ok(doc.html.includes("https://thelaunchera.com/pop-and-peel/email/#access="+token+"&amp;lang="+language));
+  assert.ok(doc.text.includes("#access="+token+"&lang="+language));
+  assert.ok(doc.text.includes(language==="es"?"Confirmar y descargar":"Confirm & download"));
+ }
+});
