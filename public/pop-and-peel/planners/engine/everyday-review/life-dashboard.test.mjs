@@ -49,3 +49,16 @@ describe('Everyday life dashboard state',()=>{
   expect(decodeActivity({id:'life-1',text:'{"type":"workout","title":"Run","time":"28:00"}'})).toBeNull();
  });
 });
+
+describe('Dashboard motion preferences',()=>{
+ it('defaults to device preference and rejects unknown values',()=>{
+  expect(normalizeAppearance(null).motion).toBe('system');
+  expect(normalizeAppearance({motion:'invalid'}).motion).toBe('system');
+ });
+ it('preserves valid motion preferences when changing themes',()=>{
+  for(const motion of ['system','soft','off']){
+   expect(normalizeAppearance({motion}).motion).toBe(motion);
+   expect(nextAppearance({motion}).motion).toBe(motion);
+  }
+ });
+});
