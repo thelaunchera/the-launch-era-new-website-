@@ -276,3 +276,16 @@ html.pp-life .book>aside.life-expanded{animation:life-sheet-reveal .22s ease-out
 @media(prefers-reduced-motion:reduce){
 html.pp-life .life-grid button,html.pp-life .life-bar,html.pp-life .life-workout-session[open],html.pp-life .book>aside.life-expanded,html.pp-life .life-week-day,html.pp-life .life-nav-group button{animation:none!important;transition:none!important;transform:none!important}
 }
+
+/* Live overview and weekly planner */
+html.pp-life .life-overview-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+html.pp-life .life-overview-grid button{display:grid;gap:8px;min-height:120px;align-content:start;background:var(--paper);color:var(--ink)}
+html.pp-life .life-overview-grid button svg{width:22px;height:22px}
+html.pp-life .life-overview-grid button div{font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+html.pp-life .life-time-grid{display:grid;grid-template-columns:repeat(7,minmax(105px,1fr));gap:8px;overflow-x:auto;padding:8px 0;scroll-snap-type:x proximity}
+html.pp-life .life-time-day{display:flex;flex-direction:column;gap:6px;min-height:150px;border:1px solid var(--line);border-radius:12px;padding:6px;scroll-snap-align:start}
+html.pp-life .life-time-day>button{white-space:normal;overflow-wrap:anywhere;font-size:12px}
+html.pp-life .life-time-day>button[aria-pressed=true]{background:var(--life-nav-active);color:var(--life-nav-ink)}
+html.pp-life .life-time-block{text-align:left;background:var(--button);color:var(--ink);border:0}
+html.pp-life .life-time-block[data-done=true]{text-decoration:line-through;opacity:.7}
+@media(max-width:700px){html.pp-life .life-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}html.pp-life .life-overview-grid button div{font-size:16px}}
