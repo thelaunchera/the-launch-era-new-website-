@@ -38,8 +38,8 @@ export function mountInterior({getState,getDate,apply,translate,refreshPrioritie
  }
  function habits(k,day){
   heading(t('Weekly habit tracker','Registro semanal de hábitos'),t('Name up to eight habits, then mark each day. Renaming a slot keeps its recorded checks.','Define hasta ocho hábitos y marca cada día. Cambiar el nombre conserva las marcas del espacio.'));
-  const progress=element('p','habit-progress');progress.id='habitProgress';const updateProgress=()=>{const p=habitProgress(state(),day);progress.textContent=t('Completed: ','Completados: ')+p.completed+' / '+p.total};
-  body.append(progress);
+  const progress=element('p','habit-progress');progress.id='habitProgress';const meter=element('progress','habit-meter');meter.setAttribute('aria-label',t('Weekly habit completion','Progreso semanal de hábitos'));const updateProgress=()=>{const p=habitProgress(state(),day);progress.textContent=t('Completed: ','Completados: ')+p.completed+' / '+p.total+' · '+(p.total?Math.round(p.completed/p.total*100):0)+'%';meter.max=Math.max(1,p.total);meter.value=p.completed};
+  body.append(progress,meter);
   const days=weekDays(day),table=element('table','habit-table'),head=element('thead'),header=element('tr');header.append(element('th','',t('Habit','Hábito')));
   for(const d of days){const th=element('th','',dateText(d.date,{weekday:'short'}));th.title=dateText(d.date);th.scope='col';header.append(th)}
   head.append(header);table.append(head);const rows=element('tbody');
