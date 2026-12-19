@@ -296,3 +296,14 @@ html.pp-life .life-hour-label{font-size:11px;padding:12px 5px;font-variant-numer
 html.pp-life .life-hour-cell{min-height:54px;padding:4px;display:grid;align-content:start;gap:4px}
 html.pp-life .life-hour-cell button{font-size:12px;overflow-wrap:anywhere;padding:7px;border-inline-start:3px solid var(--life-nav-active)}
 html.pp-life .life-hour-grid>button[aria-pressed=true]{background:var(--life-nav-active);color:var(--life-nav-ink)}
+
+/* Weekly habit heatmap, backed by the original accessible checkboxes. */
+html.pp-life .habit-meter{width:100%;height:10px;accent-color:var(--life-sidebar);margin:0 0 18px}
+html.pp-life .habit-table{border-collapse:separate;border-spacing:5px}
+html.pp-life .habit-table td{padding:0;border:0;min-width:36px;text-align:center}
+html.pp-life .habit-table td input[type=checkbox]{appearance:none;display:inline-grid;place-content:center;width:36px;height:36px;margin:0;border:1px solid var(--line);border-radius:8px;background:var(--button);cursor:pointer;transition:background-color .18s ease}
+html.pp-life .habit-table td input[type=checkbox]:checked{background:var(--life-sidebar);color:var(--life-sidebar-ink)}
+html.pp-life .habit-table td input[type=checkbox]:checked:after{content:'✓';font-size:18px}
+html.pp-life .habit-table td input[type=checkbox]:disabled{opacity:.3;cursor:default}
+html.pp-life .habit-wrap{overflow-x:auto}
+@media(prefers-reduced-motion:reduce){html.pp-life .habit-table td input[type=checkbox]{transition:none}}
