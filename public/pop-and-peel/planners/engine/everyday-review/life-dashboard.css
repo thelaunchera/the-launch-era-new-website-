@@ -245,3 +245,34 @@ html.pp-life .life-session-clock{display:block;text-align:center;font-size:clamp
 html.pp-life .life-session-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 html.pp-life .life-workout-session button{min-height:44px;border-radius:12px;background:var(--button);color:var(--ink);border:1px solid var(--line);padding:8px 12px}
 html.pp-life .life-session-actions button{flex:1 1 110px}
+
+/* BrewedOps-inspired dashboard motion and inset navigation; no runtime dependency. */
+@media screen {
+html.pp-life .life-card,html.pp-life .life-native-week,html.pp-life .life-money-summary,html.pp-life .life-money-budget,html.pp-life .life-ledger,html.pp-life .life-integrated,html.pp-life .life-wins,html.pp-life .life-grocery-card{border-radius:18px;box-shadow:0 3px 14px #00000008}
+html.pp-life .life-nav-group button{border-radius:10px;transition:background-color .18s ease,color .18s ease}
+html.pp-life .life-grid button{border:1px solid var(--line);border-radius:14px;padding:14px;transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease}
+html.pp-life .life-module-tabs button,html.pp-life .life-period button{border-radius:999px}
+html.pp-life .life-week-day{border-radius:12px;transition:background-color .2s ease,color .2s ease}
+html.pp-life .life-bar{transform-origin:bottom;animation:life-bar-reveal .45s cubic-bezier(.2,.75,.25,1) both}
+html.pp-life .life-workout-session[open]{animation:life-sheet-reveal .25s cubic-bezier(.2,.75,.25,1) both}
+html.pp-life .life-capture:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+html.pp-life .life-module-tabs{scroll-snap-type:x proximity}
+html.pp-life .life-module-tabs button{scroll-snap-align:nearest}
+}
+@keyframes life-bar-reveal{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes life-sheet-reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media screen and (min-width:851px){
+html.pp-life .book{grid-template-columns:240px minmax(0,1fr);gap:12px;padding:12px}
+html.pp-life .book>aside{top:12px;max-height:calc(100dvh - 24px);min-height:calc(100dvh - 100px);border-radius:18px}
+html.pp-life .paper{padding:24px clamp(18px,3vw,44px) 48px;border-radius:18px}
+}
+@media screen and (hover:hover) and (pointer:fine){
+html.pp-life .life-grid button:hover{transform:translateY(-2px);box-shadow:0 6px 16px #00000012}
+}
+@media screen and (max-width:700px){
+html.pp-life .life-mobile-dock{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));border:1px solid var(--line);border-radius:20px;padding:5px 8px;box-shadow:0 6px 24px #0002}
+html.pp-life .book>aside.life-expanded{animation:life-sheet-reveal .22s ease-out}
+}
+@media(prefers-reduced-motion:reduce){
+html.pp-life .life-grid button,html.pp-life .life-bar,html.pp-life .life-workout-session[open],html.pp-life .book>aside.life-expanded,html.pp-life .life-week-day,html.pp-life .life-nav-group button{animation:none!important;transition:none!important;transform:none!important}
+}
