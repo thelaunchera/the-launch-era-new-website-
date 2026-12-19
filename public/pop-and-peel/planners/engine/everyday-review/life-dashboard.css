@@ -322,3 +322,13 @@ html.pp-life .life-theme-grid button[aria-pressed=true]{outline:2px solid var(--
 html.pp-life .life-theme-swatches{display:flex;gap:3px}
 html.pp-life .life-theme-swatches span{height:24px;flex:1;border-radius:5px;border:1px solid #8884}
 html.pp-life .life-appearance input[type=color]{padding:4px;cursor:pointer}
+
+@keyframes life-card-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){
+html.pp-life:not([data-life-motion=off]) .life-overview-grid>button,html.pp-life:not([data-life-motion=off]) .life-year-grid>button,html.pp-life:not([data-life-motion=off]) .life-meal-day{animation:life-card-enter .24s ease-out both}
+html.pp-life:not([data-life-motion=off]) .life-overview-grid>button:nth-child(2n){animation-delay:35ms}
+html.pp-life:not([data-life-motion=off]) .life-overview-grid>button:nth-child(3n){animation-delay:65ms}
+html.pp-life[data-life-motion=soft] .life-overview-grid>button{animation-duration:.4s}
+html.pp-life:not([data-life-motion=off]) .life-overview-grid>button:active,html.pp-life:not([data-life-motion=off]) .life-theme-grid>button:active{transform:scale(.98)}
+}
+html.pp-life[data-life-motion=off] :is(.life-overview-grid,.life-year-grid,.life-meal-board,.life-nav,.life-mobile-dock,.life-theme-grid,.habit-table) *,html.pp-life[data-life-motion=off] :is(.life-bar,.life-workout-session,.life-expanded){animation:none!important;transition:none!important;transform:none!important}
