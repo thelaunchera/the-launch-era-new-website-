@@ -315,3 +315,10 @@ html.pp-life .life-meal-entry{display:grid;gap:4px;background:var(--button);padd
 html.pp-life .life-year-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
 html.pp-life .life-year-grid button{display:grid;gap:8px}
 html.pp-life .life-year-grid progress{width:100%;accent-color:var(--life-sidebar)}
+
+html.pp-life .life-theme-grid{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+html.pp-life .life-theme-grid button{display:grid;gap:10px;align-content:center;background:var(--paper);color:var(--ink)}
+html.pp-life .life-theme-grid button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px}
+html.pp-life .life-theme-swatches{display:flex;gap:3px}
+html.pp-life .life-theme-swatches span{height:24px;flex:1;border-radius:5px;border:1px solid #8884}
+html.pp-life .life-appearance input[type=color]{padding:4px;cursor:pointer}
