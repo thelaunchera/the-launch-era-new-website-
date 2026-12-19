@@ -307,3 +307,11 @@ html.pp-life .habit-table td input[type=checkbox]:checked:after{content:'✓';fo
 html.pp-life .habit-table td input[type=checkbox]:disabled{opacity:.3;cursor:default}
 html.pp-life .habit-wrap{overflow-x:auto}
 @media(prefers-reduced-motion:reduce){html.pp-life .habit-table td input[type=checkbox]{transition:none}}
+
+html.pp-life .life-meal-board{display:grid;grid-template-columns:repeat(7,minmax(120px,1fr));gap:8px;overflow-x:auto;margin:16px 0;scroll-snap-type:x proximity}
+html.pp-life .life-meal-day{display:grid;align-content:start;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;scroll-snap-align:start}
+html.pp-life .life-meal-day>button{font-size:12px}
+html.pp-life .life-meal-entry{display:grid;gap:4px;background:var(--button);padding:8px;border-radius:8px;overflow-wrap:anywhere;font-size:12px}
+html.pp-life .life-year-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+html.pp-life .life-year-grid button{display:grid;gap:8px}
+html.pp-life .life-year-grid progress{width:100%;accent-color:var(--life-sidebar)}
