@@ -289,3 +289,10 @@ html.pp-life .life-time-day>button[aria-pressed=true]{background:var(--life-nav-
 html.pp-life .life-time-block{text-align:left;background:var(--button);color:var(--ink);border:0}
 html.pp-life .life-time-block[data-done=true]{text-decoration:line-through;opacity:.7}
 @media(max-width:700px){html.pp-life .life-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}html.pp-life .life-overview-grid button div{font-size:16px}}
+
+html.pp-life .life-hour-grid{grid-template-columns:52px repeat(var(--life-days,7),minmax(110px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;padding:0;scroll-snap-type:none}
+html.pp-life .life-hour-grid>button,html.pp-life .life-hour-label,html.pp-life .life-hour-cell{background:var(--paper);min-width:0}
+html.pp-life .life-hour-label{font-size:11px;padding:12px 5px;font-variant-numeric:tabular-nums}
+html.pp-life .life-hour-cell{min-height:54px;padding:4px;display:grid;align-content:start;gap:4px}
+html.pp-life .life-hour-cell button{font-size:12px;overflow-wrap:anywhere;padding:7px;border-inline-start:3px solid var(--life-nav-active)}
+html.pp-life .life-hour-grid>button[aria-pressed=true]{background:var(--life-nav-active);color:var(--life-nav-ink)}
