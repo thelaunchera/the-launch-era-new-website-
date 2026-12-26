@@ -20,7 +20,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent,feedback=()=>{},getCatalog,saveCata
  let expected=settings[KEY];
  if(!Array.isArray(expected?.products))throw Error('No se pudo verificar el catálogo en Neon.');
  const cfg={...expected,products:expected.products.map(p=>({...defaults.products.find(b=>b.id===p.id),...p}))};
- const legacySession=async()=>{if(!await connectLegacy())throw Error('Esta prueba privada aún utiliza la conexión anterior. El catálogo ya está en Neon.');return sb.auth.getSession()};
+ const legacySession=async()=>{if(!await connectLegacy())throw Error('Conecta los módulos adicionales en Configuración para abrir la prueba privada.');return sb.auth.getSession()};
  if(!isCurrent())return;
  view.replaceChildren();
  const header=el('div','pp-games-hero');header.append(el('div','eyebrow','Pop & Peel · Digital experiences'),el('h1','','Games Manager'),el('p','muted','Administra tus juegos, descripciones y precios desde aquí. Los cambios de precio se guardan en Neon y se consultan al iniciar el checkout; no necesitas editar enlaces de Stripe.'));view.append(header);
