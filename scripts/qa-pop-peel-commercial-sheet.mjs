@@ -10,3 +10,7 @@ for(const value of ['published:false','sale_enabled:false','review_state:"pendin
 for(const value of ['/auth/v1/user','studio_admins','pop-peel-originals','raw.githubusercontent.com/thelaunchera/todavia-estoy-a-tiempo/main/content-lab/public/resources/','get_pop_peel_drive_import_webhook','hook.us2.make.com','pop-peel-originals/','creator-','isPng'])assert.ok(fn.includes(value),'Missing backend guard: '+value);
 assert.ok(!fn.includes('published:true')&&!fn.includes('sale_enabled:true'),'Commercial listing endpoint must never publish or enable sale.');
 console.log('Pop & Peel commercial sticker listing safety checks passed.');
+
+const worker=await readFile(new URL('../workers/pop-peel-downloads/worker.mjs',import.meta.url),'utf8');
+for(const value of ['commercialize_verified','pp_studio_listing_source','pp_studio_listing_create','row.published!==false','row.sale_enabled!==false','row.review_state!=="pending"'])assert.ok(worker.includes(value),'Missing migrated listing safeguard: '+value);
+assert.ok(studio.includes('createCommercialListing(r,title.value.trim(),category.value,file.files?.[0])')&&studio.includes('createCommercialListing(x.r,x.title.value.trim(),x.category.value,x.file.files?.[0])'),'Single and bulk listings must share Neon route');

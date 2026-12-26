@@ -531,6 +531,23 @@ const body=el('div');view.append(body);
 function matchesScope(r){if(state.scope==='originals')return !!r.drive_file_url||!!labSource(r)||!!recoveredPath(r);if(state.scope==='lab')return !!labSource(r)||!!recoveredPath(r);if(state.scope==='public')return !!publicMeta(r);if(state.scope==='review')return (allCatalogBySticker.get(r.id)||allCatalogByPath.get(r.storage_path))?.review_state==='pending';if(state.scope==='unlisted')return !allCatalogBySticker.has(r.id)&&!(r.storage_path&&allCatalogByPath.has(r.storage_path));return true}
 function folderCard(c,count,index){const a=el('article','folder-card'),b=button('',()=>{state.collection=c.id;state.query='';input.value='';state.page=1;draw();body.scrollIntoView({block:'start',behavior:'smooth'})});b.className='folder-open';const cover=el('div','folder-cover');const theme=folderThemes[index%folderThemes.length];cover.style.setProperty('--folder-color',theme[0]);cover.append(el('span','folder-symbol',theme[1]));const d=el('div','folder-details');d.append(el('strong','',c.name_es),el('small','',count+' diseños'));b.append(cover,d);a.append(b);const foot=el('div','folder-foot');foot.append(el('span','muted',(c.slug?.startsWith('lab-github-')||c.slug?.startsWith('lab-recovered-'))?'Content Lab':c.drive_folder_url?'Originales':'Catálogo'));if(c.drive_folder_url)foot.append(link('Drive ↗',c.drive_folder_url));a.append(foot);return a}
 function hasDriveOriginal(r){try{const u=new URL(r.drive_file_url||'');return u.protocol==='https:'&&u.hostname==='drive.google.com'&&(u.pathname.includes('/file/d/')||(u.pathname==='/uc'&&!!u.searchParams.get('id')))}catch{return false}}
+async function createCommercialListing(r,title,category,file){
+ const owner=user?.id;if(!owner)throw Error('Inicia sesión en el Studio.');
+ if(!file&&/^(catalog\/[a-zA-Z0-9_-]+|recovered-lab\/[a-f0-9]{64})\.png$/.test(r.storage_path||'')){
+  const token=await requirePricingToken();
+  const response=await fetch('https://downloads.thelaunchera.com/studio/api/v1/library',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({kind:'commercialize_verified',sticker_id:r.id,title,category}),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||result.ok!==true||result.sticker_id!==r.id||result.published!==false||result.sale_enabled!==false||user?.id!==owner)throw Error('No se pudo verificar el original privado o crear la ficha. Si falta el original, selecciona el PNG.');
+  return result;
+ }
+ // Existing upload and external-source compatibility remains isolated until migrated.
+ if(!await connectLegacyAdmin())throw Error('La importación desde Drive o PNG de reemplazo aún requiere migración.');
+ const {data,error}=await sb.auth.getSession();if(error||!data.session)throw Error('La conexión anterior no está disponible.');
+ const form=new FormData();form.append('sticker_id',r.id);form.append('public_id',stickerCode(r.id).toLowerCase());form.append('title',title);form.append('category',category);if(file)form.append('file',file,file.name);
+ const response=await fetch(URL_API+'/functions/v1/pop-peel-sticker-commercialize',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+data.session.access_token},body:form});
+ const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok||user?.id!==owner)throw Error(result.error||'No se pudo crear la ficha comercial.');
+ return result;
+}
 function openCommercialSheet(r,cardNode){
  const prior=cardNode.querySelector('.commercial-sheet');if(prior){prior.remove();return}
  const panel=el('div','commercial-sheet');panel.style.cssText='grid-column:1/-1;border:1px solid #e5ddd3;border-radius:14px;padding:14px;background:#fffdf9;display:grid;gap:11px;margin-top:8px';
@@ -538,7 +555,7 @@ function openCommercialSheet(r,cardNode){
  panel.append(el('p','muted','Se prepara como borrador privado. El precio individual actual es $0.89; no se publica ni se habilita la venta hasta aprobar el control de calidad.'));
  const titleLabel=el('label','','Nombre del producto'),title=el('input');title.value=r.title||'';title.maxLength=180;title.required=true;titleLabel.append(title);
  const categoryLabel=el('label','','Categoría de la tienda'),category=el('select');const placeholder=el('option','','Selecciona una categoría…');placeholder.value='';category.append(placeholder);for(const item of categories){const option=el('option','',(item.name_es||item.slug)+' · '+(item.name_en||''));option.value=item.slug;category.append(option)}categoryLabel.append(category);
- const sourceSupported=!!recoveredPath(r)||!!(labSource(r)&&/\.png$/i.test(r.storage_path||''))||hasDriveOriginal(r);
+ const sourceSupported=/^(catalog\/[a-zA-Z0-9_-]+|recovered-lab\/[a-f0-9]{64})\.png$/.test(r.storage_path||'')||!!recoveredPath(r)||!!(labSource(r)&&/\.png$/i.test(r.storage_path||''))||hasDriveOriginal(r);
  const sourceNote=el('p','muted',sourceSupported?'El original disponible (incluido Drive) se copiará al almacenamiento privado de la tienda.':'No encontramos un original accesible; puedes seleccionar el PNG desde tu dispositivo.');
  const fileLabel=el('label','','Subir PNG original (opcional; se usará el original disponible en Drive o la biblioteca)'),file=el('input');file.type='file';file.accept='image/png,.png';fileLabel.append(file);
  const status=el('p','muted','El sticker seguirá oculto hasta que lo apruebes en Control de calidad.');
@@ -549,10 +566,7 @@ function openCommercialSheet(r,cardNode){
   if(!sourceSupported&&!file.files?.[0]){status.textContent='Este diseño necesita que subas su PNG original.';status.className='error';return}
   create.disabled=true;cancel.disabled=true;status.textContent='Guardando el original privado y creando la ficha…';status.className='muted';
   try{
-   if(!await connectLegacyAdmin())throw Error('Este módulo antiguo aún requiere migración; no se solicitará otra contraseña.');const {data,error}=await sb.auth.getSession();if(error||!data.session)throw Error('Tu sesión secundaria expiró.');
-   const form=new FormData();form.append('sticker_id',r.id);form.append('public_id',stickerCode(r.id).toLowerCase());form.append('title',title.value.trim());form.append('category',category.value);if(file.files?.[0])form.append('file',file.files[0],file.files[0].name);
-   const response=await fetch(URL_API+'/functions/v1/pop-peel-sticker-commercialize',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+data.session.access_token},body:form});
-   const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||'No se pudo crear la ficha comercial.');
+   const result=await createCommercialListing(r,title.value.trim(),category.value,file.files?.[0]);
    panel.remove();await load();message('#notice','Ficha privada creada · #'+String(result.display_number||'').padStart(4,'0')+'. El sticker sigue oculto y sin venta hasta aprobar Control de calidad.','ok');$('#notice').append(button('Abrir Control de calidad →',()=>goStudio('quality'),true));
   }catch(error){status.textContent=error.message||'No se pudo crear la ficha.';status.className='error';create.disabled=false;cancel.disabled=false}
  },true);
@@ -568,7 +582,7 @@ function openBulkCommercialSheet(selectedRows){
   row.append(el('strong','',r.title||'Sticker sin nombre'));
   const titleLabel=el('label','','Nombre de esta ficha'),title=el('input');title.value=r.title||'';title.maxLength=180;title.required=true;titleLabel.append(title);
   const categoryLabel=el('label','','Categoría de esta ficha'),category=el('select');const placeholder=el('option','','Selecciona una categoría…');placeholder.value='';category.append(placeholder);for(const item of categories){const option=el('option','',(item.name_es||item.slug)+' · '+(item.name_en||''));option.value=item.slug;category.append(option)}categoryLabel.append(category);
-  const sourceSupported=!!recoveredPath(r)||!!(labSource(r)&&/\.png$/i.test(r.storage_path||''))||hasDriveOriginal(r);
+  const sourceSupported=/^(catalog\/[a-zA-Z0-9_-]+|recovered-lab\/[a-f0-9]{64})\.png$/.test(r.storage_path||'')||!!recoveredPath(r)||!!(labSource(r)&&/\.png$/i.test(r.storage_path||''))||hasDriveOriginal(r);
   const fileLabel=el('label','','PNG original (opcional; se usará Drive si está disponible)'),file=el('input');file.type='file';file.accept='image/png,.png';fileLabel.append(file);
   row.append(titleLabel,categoryLabel,fileLabel);panel.append(row);entries.push({r,title,category,file,sourceSupported,row});
  }
@@ -577,14 +591,11 @@ function openBulkCommercialSheet(selectedRows){
   const invalid=entries.find(x=>!x.title.value.trim()||!x.category.value||(!x.sourceSupported&&!x.file.files?.[0]));
   if(invalid){status.textContent='Revisa cada sticker: todos necesitan nombre, categoría y su PNG cuando el original no está disponible.';status.className='error';invalid.row.scrollIntoView({block:'center',behavior:'smooth'});return}
   submit.disabled=true;cancel.disabled=true;entries.forEach(x=>{x.title.disabled=x.category.disabled=x.file.disabled=true});
-  const legacyReady=await connectLegacyAdmin().catch(()=>false);const {data,error}=legacyReady?await sb.auth.getSession():{data:null,error:true};if(error||!data?.session){status.textContent='Este módulo antiguo aún requiere migración; no se solicitará otra contraseña.';status.className='error';submit.disabled=false;cancel.disabled=false;entries.forEach(x=>{x.title.disabled=x.category.disabled=x.file.disabled=false});return}
   let created=0;const failed=[];
   for(let i=0;i<entries.length;i++){
    const x=entries[i];status.textContent='Creando ficha independiente '+(i+1)+' de '+entries.length+' · '+x.r.title;status.className='muted';
    try{
-    const form=new FormData();form.append('sticker_id',x.r.id);form.append('public_id',stickerCode(x.r.id).toLowerCase());form.append('title',x.title.value.trim());form.append('category',x.category.value);if(x.file.files?.[0])form.append('file',x.file.files[0],x.file.files[0].name);
-    const response=await fetch(URL_API+'/functions/v1/pop-peel-sticker-commercialize',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+data.session.access_token},body:form});
-    const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw Error(result.error||'No se pudo crear la ficha');
+    const result=await createCommercialListing(x.r,x.title.value.trim(),x.category.value,x.file.files?.[0]);
     created++;x.row.dataset.created='true';x.row.style.opacity='.55';x.row.append(el('p','ok','Ficha privada creada · #'+String(result.display_number||'').padStart(4,'0')));
    }catch(e){failed.push({entry:x,error:e.message||'Error desconocido'});x.row.append(el('p','error',e.message||'No se pudo crear esta ficha'))}
   }

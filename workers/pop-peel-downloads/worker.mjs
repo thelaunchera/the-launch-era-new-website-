@@ -399,6 +399,21 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
     if(data?.ok!==true||data.updated!==b.p_items.length||data.pack_slug!==(b.p_pack_price===null?null:b.p_slug)||(b.p_collection==="__keep"?data.collection_id!==null:!uuid.test(data.collection_id||"")||(b.p_collection!=="__new"&&data.collection_id!==b.p_collection)))return json({error:"write_unverified"},503);
     return json(data);
    }
+   if(b?.kind==="commercialize_verified"){
+    if(Object.keys(b).length!==4||typeof b.sticker_id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(b.sticker_id)||typeof b.title!=="string"||!b.title.trim()||b.title.trim().length>180||typeof b.category!=="string"||!/^[a-z0-9][a-z0-9-]{0,79}$/.test(b.category))return json({error:"invalid_listing"},400);
+    const q=queryFactory(env),lookup=await q("select public.pp_studio_listing_source($1::uuid,$2::uuid) as data",[subject,b.sticker_id]);
+    const raw=lookup.rows?.[0]?.data,source=typeof raw==="string"?JSON.parse(raw):raw;
+    if(!source||!env.ASSETS||source.r2_key!=="originals/"+source.storage_path||!/^(catalog\/[a-zA-Z0-9_-]+|recovered-lab\/[a-f0-9]{64})\.png$/.test(source.storage_path)||!Number.isSafeInteger(source.size)||source.size<33||source.size>40*1024*1024||!/^[a-f0-9]{64}$/.test(source.sha256))return json({error:"verified_original_required"},422);
+    const obj=await env.ASSETS.get(source.r2_key);if(!obj||obj.size!==source.size){await obj?.body?.cancel();return json({error:"original_unverified"},422);}
+    const bytes=await obj.arrayBuffer();if(bytes.byteLength!==source.size||hex(await crypto.subtle.digest("SHA-256",bytes))!==source.sha256)return json({error:"original_unverified"},422);
+    const v=new DataView(bytes);if(v.getUint32(0)!==0x89504e47||v.getUint32(4)!==0x0d0a1a0a||v.getUint32(8)!==13||v.getUint32(12)!==0x49484452||!v.getUint32(16)||!v.getUint32(20))return json({error:"invalid_png"},422);
+    let a=2166136261,h=0x9e3779b9;for(let j=0;j<b.sticker_id.length;j++){const c=b.sticker_id.charCodeAt(j);a=Math.imul(a^c,16777619);h=Math.imul(h^c,2246822519);h^=h>>>13;}
+    const public_id="pp-"+(a>>>0).toString(16).padStart(8,"0")+(h>>>0).toString(16).padStart(8,"0").slice(0,4);
+    const result=await q("select public.pp_studio_listing_create($1::uuid,$2::uuid,$3::text,$4::text,$5::jsonb) as data",[subject,b.sticker_id,b.title.trim(),b.category,JSON.stringify({...source,public_id})]);
+    const value=result.rows?.[0]?.data,row=typeof value==="string"?JSON.parse(value):value;
+    if(row?.ok!==true||row.sticker_id!==b.sticker_id||row.public_id!==public_id||row.published!==false||row.sale_enabled!==false||row.review_state!=="pending"||row.r2_verified!==true)return json({error:"write_unverified"},503);
+    return json(row);
+   }
    if(b?.kind==="commercial_metadata"){
     const plain=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
     const fields=["title","category"];
