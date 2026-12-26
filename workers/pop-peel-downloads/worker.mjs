@@ -128,7 +128,7 @@ export async function verifyImportObject(claims,env,json){
 
 // Admin-only binary upload. Reuse the existing staging namespace and verifier.
 // Production storage is never reachable from preview environments.
-export async function handleStudioStickerUpload(request,env,{authorize=authenticatedAdmin,register=registerStudioSticker,verify=verifyImportObject}={}){
+export async function handleStudioStickerUpload(request,env,{authorize=authenticatedAdmin,register=registerStudioSticker,verify=verifyImportObject,queryFactory=createPopPeelNeonQuery}={}){
  if(new URL(request.url).pathname!=="/studio/api/v1/sticker-upload")return null;
  const origin=request.headers.get("Origin");
  const headers={"Cache-Control":"private, no-store","Vary":"Origin","X-Content-Type-Options":"nosniff"};
@@ -158,11 +158,29 @@ export async function handleStudioStickerUpload(request,env,{authorize=authentic
   const view=new DataView(bytes.buffer);
   if(view.getUint32(0)!==0x89504e47||view.getUint32(4)!==0x0d0a1a0a||view.getUint32(8)!==13||view.getUint32(12)!==0x49484452||!view.getUint32(16)||!view.getUint32(20))return json({error:"invalid_png"},422);
   const details={slug,title,category,collection_id,commercial:commercial==="true",sha256,size};
+  const listingSticker=p.get("listing_sticker_id");
+  let listingArgs=null,q=null,public_id=null;
+  if(listingSticker!==null){
+   if(!uuid.test(listingSticker)||commercial!=="true"||collection_id!==null)return json({error:"invalid_listing"},400);
+   let a=2166136261,h=0x9e3779b9;for(let j=0;j<listingSticker.length;j++){const c=listingSticker.charCodeAt(j);a=Math.imul(a^c,16777619);h=Math.imul(h^c,2246822519);h^=h>>>13;}
+   public_id="pp-"+(a>>>0).toString(16).padStart(8,"0")+(h>>>0).toString(16).padStart(8,"0").slice(0,4);
+   if(slug!==public_id+"-"+sha256.slice(0,12))return json({error:"invalid_listing"},400);
+   q=queryFactory(env);listingArgs=[subject,listingSticker,title,category,public_id,sha256,size];
+   const check=await q("select public.pp_studio_listing_upload($1::uuid,$2::uuid,$3::text,$4::text,$5::text,$6::text,$7::bigint,$8::jsonb) as data",[...listingArgs,null]);
+   const raw=check.rows?.[0]?.data,ready=typeof raw==="string"?JSON.parse(raw):raw;
+   if(ready?.ok!==true||ready.storage_path!=="catalog/"+slug+".png")return json({error:"listing_not_ready"},409);
+  }
   const staging="_incoming/"+subject+"/"+sha256+".png";
   await env.ASSETS.put(staging,bytes,{onlyIf:{etagDoesNotMatch:"*"},sha256,httpMetadata:{contentType:"image/png"}});
   const response=await verify({uid:subject,slug,sha256,size},env,json);
   if(!response.ok)return response;
   const receipt=await response.json();
+  if(listingArgs){
+   const result=await q("select public.pp_studio_listing_upload($1::uuid,$2::uuid,$3::text,$4::text,$5::text,$6::text,$7::bigint,$8::jsonb) as data",[...listingArgs,JSON.stringify(receipt)]);
+   const raw=result.rows?.[0]?.data,row=typeof raw==="string"?JSON.parse(raw):raw;
+   if(row?.ok!==true||row.sticker_id!==listingSticker||row.public_id!==public_id||row.published!==false||row.sale_enabled!==false||row.review_state!=="pending"||row.r2_verified!==true||row.storage_path!=="catalog/"+slug+".png")return json({error:"write_unverified"},503);
+   return json(row);
+  }
   const registered=await register(env,subject,details,receipt);
   return json(registered);
  }catch(e){

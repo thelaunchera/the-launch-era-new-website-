@@ -540,8 +540,19 @@ async function createCommercialListing(r,title,category,file){
   if(!response.ok||result.ok!==true||result.sticker_id!==r.id||result.published!==false||result.sale_enabled!==false||user?.id!==owner)throw Error('No se pudo verificar el original privado o crear la ficha. Si falta el original, selecciona el PNG.');
   return result;
  }
- // Existing upload and external-source compatibility remains isolated until migrated.
- if(!await connectLegacyAdmin())throw Error('La importación desde Drive o PNG de reemplazo aún requiere migración.');
+ if(file){
+  if(!(file instanceof Blob)||file.size<33||file.size>40*1024*1024)throw Error('Selecciona un PNG válido de hasta 40 MB.');
+  const sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+  const publicId=stickerCode(r.id).toLowerCase(),slug=publicId+'-'+sha256.slice(0,12),token=await requirePricingToken();
+  const url=new URL('https://downloads.thelaunchera.com/studio/api/v1/sticker-upload');
+  for(const [key,value] of Object.entries({listing_sticker_id:r.id,slug,title,category,collection_id:'',commercial:'true',sha256,size:String(file.size)}))url.searchParams.set(key,value);
+  const response=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'image/png'},body:file,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||result.ok!==true||result.sticker_id!==r.id||result.public_id!==publicId||result.r2_verified!==true||result.review_state!=='pending'||result.published!==false||result.sale_enabled!==false||user?.id!==owner)throw Error(response.status===409?'Ya existe una ficha o un original idéntico. No se creará un duplicado.':'No se pudo verificar el PNG y crear la ficha privada.');
+  return result;
+ }
+ // Existing external-source compatibility remains isolated until migrated.
+ if(!await connectLegacyAdmin())throw Error('La recuperación automática desde Drive o Content Lab aún requiere migración. Selecciona el PNG original desde tu dispositivo.');
  const {data,error}=await sb.auth.getSession();if(error||!data.session)throw Error('La conexión anterior no está disponible.');
  const form=new FormData();form.append('sticker_id',r.id);form.append('public_id',stickerCode(r.id).toLowerCase());form.append('title',title);form.append('category',category);if(file)form.append('file',file,file.name);
  const response=await fetch(URL_API+'/functions/v1/pop-peel-sticker-commercialize',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+data.session.access_token},body:form});

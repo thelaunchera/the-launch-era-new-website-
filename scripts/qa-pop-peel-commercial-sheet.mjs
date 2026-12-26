@@ -14,3 +14,5 @@ console.log('Pop & Peel commercial sticker listing safety checks passed.');
 const worker=await readFile(new URL('../workers/pop-peel-downloads/worker.mjs',import.meta.url),'utf8');
 for(const value of ['commercialize_verified','pp_studio_listing_source','pp_studio_listing_create','row.published!==false','row.sale_enabled!==false','row.review_state!=="pending"'])assert.ok(worker.includes(value),'Missing migrated listing safeguard: '+value);
 assert.ok(studio.includes('createCommercialListing(r,title.value.trim(),category.value,file.files?.[0])')&&studio.includes('createCommercialListing(x.r,x.title.value.trim(),x.category.value,x.file.files?.[0])'),'Single and bulk listings must share Neon route');
+
+assert.ok(studio.includes('listing_sticker_id:r.id')&&studio.includes('result.r2_verified!==true')&&worker.includes('pp_studio_listing_upload')&&worker.includes('if(listingArgs)'),'Replacement PNGs must preserve the existing sticker via Neon and verified R2');
