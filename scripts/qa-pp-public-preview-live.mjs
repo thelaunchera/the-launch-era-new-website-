@@ -106,3 +106,35 @@ console.log(JSON.stringify({
   private_samples_blocked: privateIds.length,
   jpeg_samples_verified: Math.min(3, selected.length),
 }, null, 2));
+
+// Check the actual public image bytes, not a game HTML path or a redirect to a login.
+const catalogResponse=await query('SELECT public.pp_public_checkout_catalog() AS catalog');
+const gameProducts=catalogResponse.rows?.[0]?.catalog?.game_prices?.products;
+if(!Array.isArray(gameProducts)||!gameProducts.length)throw Error('Game catalog unavailable');
+const gameCoverRoutes=Object.fromEntries(gameProducts.map(p=>[p.sku,p.cover_url]));
+const root='https://thelaunchera.com/pop-and-peel/';
+const legacy='https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug=';
+const expectedGameCovers={
+ 'game-missing-christmas-star':legacy+'game-missing-christmas-star&v=20261201-3',
+ 'game-great-christmas-game':root+'assets/great-christmas-game-cover.svg?v=20261201-3',
+ 'game-sticker-quest':legacy+'game-sticker-quest',
+ 'game-wedding-guest-quest':legacy+'game-wedding-guest-quest'
+};
+for(const [sku,url] of Object.entries(gameCoverRoutes))if(expectedGameCovers[sku]!==url)throw Error('Invalid public game cover mapping: '+sku);
+async function verifyImage(label,url){
+ try{
+  const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(20000)});
+  const type=response.headers.get('content-type')?.split(';')[0]||'';
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  const head=new TextDecoder().decode(bytes.slice(0,1024));
+  const valid=(type==='image/png'&&bytes[0]===137&&head.slice(1,4)==='PNG')||(type==='image/jpeg'&&bytes[0]===255&&bytes[1]===216&&bytes.at(-2)===255&&bytes.at(-1)===217)||(type==='image/webp'&&head.slice(0,4)==='RIFF'&&head.slice(8,12)==='WEBP')||(type==='image/svg+xml'&&/<svg\\b/.test(head)&&!/<html\\b/i.test(head));
+  if(!response.ok||bytes.length<64||!valid){console.log(label+' FAIL '+response.status+' '+type);return false;}
+  console.log(label+' PASS '+type+' '+bytes.length+' bytes');return true;
+ }catch(e){console.log(label+' FAIL '+(e?.name||'transport'));return false;}
+}
+const coverResults=await Promise.all(Object.entries(expectedGameCovers).map(([sku,url])=>verifyImage('Game cover '+sku,url)));
+const plannerNames=['everyday','wellness','creative','money','wedding'];
+const plannerResults=await Promise.all(plannerNames.map(id=>verifyImage('Planner fallback '+id,root+'planners/previews/'+id+'-preview-approved.jpg')));
+const heroResult=await verifyImage('Storefront hero',root+'assets/pop-peel-hero.png');
+console.log('Game covers '+coverResults.filter(Boolean).length+'/'+coverResults.length+'; planner preview photos '+plannerResults.filter(Boolean).length+'/'+plannerResults.length+'; hero '+(heroResult?'PASS':'FAIL'));
+if([...coverResults,...plannerResults,heroResult].some(x=>!x))throw Error('One or more public product images are unavailable');

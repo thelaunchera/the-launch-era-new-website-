@@ -148,3 +148,5 @@ for(const [name,ok] of checks)console.log((ok?'PASS ':'FAIL ')+name);
 const failures=checks.filter(([,ok])=>!ok).length;
 console.log((checks.length-failures)+'/'+checks.length+' private-game checks passed');
 if(failures)process.exitCode=1;
+
+if(!manager.includes('cover:gameCovers[p.sku]')||!manager.includes("'game-sticker-quest':'https://")||!manager.includes('Portada no disponible'))throw new Error('Games Manager must normalize legacy cover paths and report unavailable images');

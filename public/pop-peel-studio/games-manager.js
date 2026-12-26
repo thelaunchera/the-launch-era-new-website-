@@ -19,7 +19,14 @@ window.ppGamesAdmin=async({sb,view,isCurrent,feedback=()=>{},getCatalog,saveCata
  const weddingTestPassed=weddingVerification.test_order_passed===true;
  let expected=settings[KEY];
  if(!Array.isArray(expected?.products))throw Error('No se pudo verificar el catálogo en Neon.');
- const cfg={...expected,products:expected.products.map(p=>({...defaults.products.find(b=>b.id===p.id),...p}))};
+ // Stored legacy paths can point to private HTML or obsolete roots, never use them as image URLs.
+ const gameCovers={
+  'game-missing-christmas-star':'https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug=game-missing-christmas-star&v=20261201-3',
+  'game-great-christmas-game':'/pop-and-peel/assets/great-christmas-game-cover.svg?v=20261201-3',
+  'game-sticker-quest':'https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug=game-sticker-quest',
+  'game-wedding-guest-quest':'https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug=game-wedding-guest-quest'
+ };
+ const cfg={...expected,products:expected.products.map(p=>({...defaults.products.find(b=>b.id===p.id),...p,cover:gameCovers[p.sku]||''}))};
  const legacySession=async()=>{if(!await connectLegacy())throw Error('Conecta los módulos adicionales en Configuración para abrir la prueba privada.');return sb.auth.getSession()};
  if(!isCurrent())return;
  view.replaceChildren();
@@ -85,7 +92,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent,feedback=()=>{},getCatalog,saveCata
  creativeBody.append(el('p','muted','Free to play · 3 worlds · 12 puzzles · Sticker collection'));grid.append(creative);
  for(const product of cfg.products){
   const card=el('details','item pp-game-tile');card.style.cssText='padding:14px 18px;border-radius:24px;box-shadow:0 12px 34px rgba(61,37,49,.07);min-width:0;overflow:hidden';const top=el('summary','');top.style.cssText='display:flex;align-items:center;gap:14px;cursor:pointer;list-style:none;min-height:72px';
-  const img=el('img','');img.src=product.cover||("https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug="+encodeURIComponent(product.sku));img.alt=(product.name_en||'Game')+' cover';img.loading='lazy';img.decoding='async';img.style.cssText='display:block;width:144px;height:108px;object-fit:cover;object-position:center;border-radius:16px;background:#f5eee7;box-shadow:0 8px 20px rgba(0,0,0,.08);flex:none';img.onerror=()=>{img.hidden=true};top.append(img);
+  const img=el('img','');img.src=product.cover||("https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-cover?slug="+encodeURIComponent(product.sku));img.alt=(product.name_en||'Game')+' cover';img.loading='lazy';img.decoding='async';img.style.cssText='display:block;width:144px;height:108px;object-fit:cover;object-position:center;border-radius:16px;background:#f5eee7;box-shadow:0 8px 20px rgba(0,0,0,.08);flex:none';img.onerror=()=>{img.onerror=null;img.hidden=true;const note=el('span','muted','Portada no disponible · vuelve a actualizar');note.setAttribute('role','status');top.insertBefore(note,img)};top.append(img);
   const title=el('div','');title.append(el('span','status',product.bundle_only===true?'WEDDING & PARTY BUNDLE':'DIGITAL GAME'),el('h2','',product.bundle_only===true?'Wedding & Party Bundle':product.name_en));title.querySelector('h2').style.cssText='font-size:clamp(19px,2vw,25px);line-height:1.12;margin:4px 0 0';const productReady=salesReady&&product.published===true&&product.sale_enabled===true&&product.access_mode==='protected';title.append(el('small','muted',product.bundle_only?(weddingSalesEnabled&&weddingTestPassed?'Bundle en venta':'Bundle pendiente de verificación'):(productReady?'En venta':product.published?'Visible · no disponible para compra':'Privado')));top.append(title);const caret=el('span','', '＋');caret.style.cssText='margin-left:auto;font-size:22px;color:#a84f77;flex:none';top.append(caret);card.append(top);const cardBody=el('div','');cardBody.style.cssText='display:flex;flex-direction:column;gap:8px;padding-top:14px';card.append(cardBody);card.addEventListener('toggle',()=>{caret.textContent=card.open?'−':'＋'});
   const f={};
   for(const [k,label] of [['name_en','Nombre · English'],['name_es','Nombre · Español'],['description_en','Descripción · English'],['description_es','Descripción · Español']]){f[k]=field(label,product[k]);if(k.startsWith('description'))f[k].input.style.minHeight='64px';cardBody.append(f[k].wrap)}
