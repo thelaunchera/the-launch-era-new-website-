@@ -2286,3 +2286,8 @@ Existing Supabase pop-peel-email URL remains compatible. Local unsubscribe occur
 ## 2026-12-26 — Card Club visual refresh (branch QA passed; production pending)
 - `/pop-and-peel/cards/` loads an additive presentation layer: `cards/look.css`, `cards/look.js` and `cards/look/` images. The first screen shows a working sample envelope through the existing `PopPeelCards.show` preview renderer; the existing `#tabs [data-filter]` buttons become picture tiles; editor view and tool buttons gain pictures and icons.
 - No change to designs, prices, cart, checkout, drafts, gifts, recipient links or `receive/`. Rollback: remove the two `look.*` references from `cards/index.html`.
+
+## 2026-12-26 — Card Club editor in steps (branch QA passed; production pending)
+- The card editor shows one step at a time: 2 Format, 3 Message, 4 Decorate, 5 Send (step 1 is choosing the design). `cards/look.js` only hides or shows the existing sections; field values, prices, cart, checkout and drafts keep their existing code. Checkout buttons appear only in step 5.
+- Card Club CI opens the matching step before using its controls and also checks that checkout stays in the final step.
+- The earlier 2026-12-26 visual refresh is live: published files matched the repository and the sample envelope opened on the production page. Live prices and payment were not checked.

@@ -58,6 +58,8 @@ jobs:
                 assert.equal(await page.evaluate(()=>window.PopPeelPaperCatalog.length),20);
                 assert.equal(await page.locator('#ppTopPapers [data-paper]').count(),21);
                 assert.equal(await page.locator('#ppFrameFinishes').getAttribute('open'),null);
+                const step=n=>page.locator('.pc-steps [data-pc-step="'+n+'"]').click();
+                await step(4);
                 await page.locator('#ppTopPapers [data-paper="paper-blush-floral"]').click();
                 await page.waitForFunction(()=>window.PopPeelExtras.get().back.paper==='paper-blush-floral');
                 assert.equal(await page.locator('#ppTopPapers [data-paper="paper-blush-floral"]').getAttribute('aria-pressed'),'true');
@@ -88,14 +90,19 @@ jobs:
                     else if(d.action==='load'&&staged.has(d.card_key)){await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({settings:staged.get(d.card_key),audioData:''})});}
                     else await route.abort();
                   });
+                  await step(2);
                   await page.locator('#formats [data-format="animated"]').click();
                   assert.equal(await page.locator('#formats').isHidden(),true,'experience options collapse after selection');
                   assert.equal(await page.locator('#ppFormatSummary').isVisible(),true);
                   await page.locator('#ppFormatSummary').click();
                   assert.equal(await page.locator('#formats').isVisible(),true,'change experience reopens choices');
                   await page.locator('#formats [data-format="animated"]').click();
+                  await step(4);
                   await page.locator('#ppTopPapers [data-paper="paper-blush-floral"]').click();
                   await page.waitForFunction(()=>window.PopPeelExtras.get().back.paper==='paper-blush-floral');
+                  assert.equal(await page.locator('#buyNow').isVisible(),false,'checkout stays on the final step');
+                  await step(5);
+                  assert.equal(await page.locator('#buyNow').isVisible(),true,'final step shows checkout');
                   await page.locator('#add').click();
                   await page.waitForFunction(()=>!document.querySelector('#add').disabled);
                   assert.equal(staged.size,1,'paper selection must reach private staging rather than be blocked');

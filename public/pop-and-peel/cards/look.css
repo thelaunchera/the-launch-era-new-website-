@@ -84,3 +84,47 @@ main.wrap>.intro h1[data-x="title"][data-x]{color:#fff6ee!important;-webkit-text
 /* The finish summary showed both languages at once. */
 html[lang=en] #ppFrameFinishes summary [lang=es],html[lang=es] #ppFrameFinishes summary [lang=en]{display:none}
 @media(prefers-reduced-motion:reduce){#designs .design,#designs .tabs button,#designs .tabs button img,.pc-try>img{transition:none!important}}
+
+/* organised editor: one step at a time */
+#editor .pc-off{display:none!important}
+#editor .panel:not(.previewpanel){scroll-margin-top:84px}
+#editor .pp-step-label,#editor #backgrounds .section-head .eyebrow{display:none!important}
+#ppEasyFormat,#ppEasyCover,#ppEasyBack,#ppEasyPaper,#ppEasyEnvelope,#ppEasyExtras,#ppEasyFinish,#ppEasyPreview,#ppLayerShortcut,#ppWorkspaceShortcut{display:none!important}
+.pc-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#ppEasyTools .pc-steps button{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;min-height:62px;padding:7px 2px;border:0!important;border-radius:16px;background:none!important;color:var(--pc-ink);font:800 14px/1.1 Nunito,sans-serif}
+#ppEasyTools .pc-steps button b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--pc-blush);color:var(--pc-wine);font:800 15px/1 Poppins,sans-serif}
+#ppEasyTools .pc-steps button[aria-current]{background:var(--pc-blush)!important}
+#ppEasyTools .pc-steps button[aria-current] b{background:var(--pc-hot);color:#fff}
+#editor [data-pc-step="2"] #ppEasyTools .pp-easy-row,#editor [data-pc-step="5"] #ppEasyTools .pp-easy-row,#editor .panel:not([data-pc-step="5"]) #ppEasyStatus{display:none!important}
+#editor #ppEasyTools .pp-easy-row{justify-content:flex-start;margin-top:8px}
+#editor .pc-step-title{order:-98;margin:8px 0 14px;font:800 clamp(22px,2.6vw,28px)/1.06 Poppins,sans-serif;letter-spacing:-.03em;color:var(--pc-ink)}
+.pc-step-foot{order:90;display:flex;gap:10px;margin-top:18px}
+.pc-step-foot[hidden],.pc-step-foot button[hidden],.pc-step-title[hidden]{display:none!important}
+.pc-step-foot button{min-height:54px;border:0;border-radius:27px;padding:0 22px;font:800 17px/1.1 Nunito,sans-serif;cursor:pointer}
+.pc-next{flex:1;background:var(--pc-hot);color:#fff}
+.pc-back{background:var(--pc-blush);color:var(--pc-ink)}
+.pc-step-foot button:focus-visible,#ppEasyTools .pc-steps button:focus-visible{outline:3px solid var(--pc-wine);outline-offset:2px}
+/* step 4: the same quiet row for every option */
+#editor #backgrounds{border:0!important;margin:0 0 14px!important;padding:0!important}
+#editor #backgrounds h2[data-x="backgrounds"]{font-size:18px!important}
+#editor #envelopeOptions,#editor #ppFrontSettings,#editor #ppCardExtras,#editor #ppOwnCoverControls,#editor #ppLayers{margin:0 0 10px!important;padding:4px 14px!important;border:1.5px solid var(--pc-line)!important;border-radius:16px!important;background:#fffaf6!important;order:0}
+#editor #ppLayers{order:5}
+#editor :is(#envelopeOptions,#ppFrontSettings,#ppCardExtras,#ppOwnCoverControls,#ppLayers)>summary{min-height:50px;padding:0!important;display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;font:800 16px/1.2 Nunito,sans-serif!important;color:var(--pc-ink)!important}
+#editor :is(#ppFrontSettings,#ppCardExtras,#ppOwnCoverControls,#ppLayers)>summary::-webkit-details-marker{display:none}
+#editor :is(#ppFrontSettings,#ppCardExtras,#ppOwnCoverControls,#ppLayers)>summary::after{content:"";flex:0 0 9px;height:9px;margin-right:5px;border:solid var(--pc-hot);border-width:0 2.500px 2.500px 0;transform:rotate(45deg)}
+#editor :is(#ppFrontSettings,#ppCardExtras,#ppOwnCoverControls,#ppLayers)[open]>summary::after{transform:rotate(225deg)}
+/* preview: one full-screen button, quieter */
+#ppWorkspaceOpen{border:0!important;background:none!important;min-height:44px;text-decoration:underline;text-underline-offset:3px;margin:0 auto!important}
+/* designs come before the upload option */
+#designs>.pp-own-cover,#designs>#ppOwnCoverPicker{order:2;margin-top:22px}
+@media(min-width:900px){#ppEasyStage{display:none!important}}
+/* step 5: who it is for, free stickers, then buy */
+#editor #giftDelivery{order:1;margin-top:0!important}
+#editor #ppGiftPicker{order:2}
+#editor .pp-purchase-actions:not(.pc-off){order:3;display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px}
+#editor .pp-purchase-actions>*{grid-column:1/-1!important;grid-row:auto!important;width:100%;order:4!important}
+#editor .pp-purchase-actions #buyNow{order:1!important;box-shadow:none!important}
+#editor .pp-purchase-actions #add{order:2!important;min-height:52px}
+#editor .pp-purchase-actions #ppFullPreview{order:3!important;border:0!important;background:none!important;text-decoration:underline;text-underline-offset:3px}
+#editor .drafts{order:5}#editor .pp-draft-save{order:4;justify-content:center!important}
+#editor #ppOwnCoverControls:not([open]):not(.pc-off){display:block!important;min-height:0!important}

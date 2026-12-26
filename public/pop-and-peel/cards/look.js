@@ -11,6 +11,26 @@
  /* picture on the "Card" view button follows the chosen design */
  const formats=$('formats'),picture=()=>{const i=formats.querySelector('.pp-format-art img');if(i&&!i.hidden&&i.src)$('editor').style.setProperty('--pc-art','url("'+i.src+'")')};
  if(formats){new MutationObserver(picture).observe(formats,{childList:true,subtree:true,attributes:true,attributeFilter:['src','hidden']});picture()}
+ /* one step at a time: groups the existing editor sections, never moves or resets their values */
+ const editor=$('editor'),settings=editor&&editor.querySelector('.panel:not(.previewpanel)'),tools=$('ppEasyTools');
+ if(settings&&tools){
+  const stepOf={ppFormatChoice:2,ppEasyMessageAnchor:3,backgrounds:4,envelopeOptions:4,ppFrontSettings:4,ppCardExtras:4,ppOwnCoverControls:4,ppLayers:4},always=new Set(['ppEasyTools','notice']);
+  const text={en:{2:['Format',''],3:['Message','Write your message'],4:['Decorate','Decorate your card'],5:['Send','Ready to send'],next:'Next: ',back:'Back',nav:'Card steps'},es:{2:['Formato',''],3:['Mensaje','Escribe tu mensaje'],4:['Decora','Decora tu tarjeta'],5:['Enviar','Lista para enviar'],next:'Siguiente: ',back:'Anterior',nav:'Pasos de la tarjeta'}};
+  const make=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(tag==='button')n.type='button';return n};
+  let step=2;const nav=make('nav','pc-steps'),title=make('h3','pc-step-title'),foot=make('div','pc-step-foot'),back=make('button','pc-back'),next=make('button','pc-next');
+  const tabsFor=[2,3,4,5].map(n=>{const b=make('button');b.dataset.pcStep=n;b.append(make('b'),make('span'));b.firstChild.textContent=n;b.onclick=()=>show(n,true);nav.append(b);return b});
+  tools.prepend(nav);tools.after(title);foot.append(back,next);settings.append(foot);always.add(tools);
+  back.onclick=()=>show(step-1,true);next.onclick=()=>show(step+1,true);
+  const words=()=>{const t=text[lang==='es'?'es':'en'];nav.setAttribute('aria-label',t.nav);tabsFor.forEach(b=>b.lastChild.textContent=t[b.dataset.pcStep][0]);title.textContent=t[step][1];title.hidden=!t[step][1];back.textContent=t.back;next.textContent=step<5?t.next+t[step+1][0]:''};
+  const paint=()=>{for(const n of settings.children){if(n===title||n===foot||always.has(n.id))continue;n.classList.toggle('pc-off',(stepOf[n.id]||5)!==step)}};
+  function show(n,move){step=Math.min(5,Math.max(2,n));settings.dataset.pcStep=step;paint();words();tabsFor.forEach(b=>{const on=Number(b.dataset.pcStep)===step;if(on)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});back.hidden=step===2;foot.hidden=step===5;
+   if(!move)return;const view=$(step===3?'ppBackBtn':'frontBtn');if(view&&!view.hidden)view.click();
+   if(tools.getBoundingClientRect().top<90||settings.getBoundingClientRect().top>innerHeight*.75)Element.prototype.scrollIntoView.call(settings,{block:'start',behavior:'auto'})}
+  /* the page already scrolls to a section when something needs attention: open its step first */
+  for(const n of settings.children){if(n===title||n===foot||always.has(n.id)||n.classList.contains('pp-step-label'))continue;n.scrollIntoView=function(o){show(stepOf[n.id]||5);Element.prototype.scrollIntoView.call(n,o)}}
+  $('ppFrontSettings').open=false;
+  new MutationObserver(paint).observe(settings,{childList:true});new MutationObserver(words).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});show(2);
+ }
  /* sample card: the same animated envelope a recipient opens */
  const intro=document.querySelector('.intro');if(!intro)return;
  const wrap=document.createElement('div');wrap.className='pc-try';const demo=document.createElement('div');demo.className='stage pc-demo';wrap.append(demo);
