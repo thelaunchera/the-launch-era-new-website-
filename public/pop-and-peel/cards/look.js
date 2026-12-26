@@ -11,6 +11,16 @@
  /* picture on the "Card" view button follows the chosen design */
  const formats=$('formats'),picture=()=>{const i=formats.querySelector('.pp-format-art img');if(i&&!i.hidden&&i.src)$('editor').style.setProperty('--pc-art','url("'+i.src+'")')};
  if(formats){new MutationObserver(picture).observe(formats,{childList:true,subtree:true,attributes:true,attributeFilter:['src','hidden']});picture()}
+ /* envelopes: photos of the real designs, shown under the preview when "Envelope" is open */
+ const envelopes=$('atelierDesigns'),envBtn=$('envBtn'),stage=$('stage');
+ if(envelopes&&envBtn&&stage){
+  const photo=id=>id?'/pop-and-peel/cards/envelopes/atelier/thumbs/'+id+'.webp':base+'sobre-clasico.webp',rail=document.createElement('div');rail.id='pcEnvelopes';rail.setAttribute('role','group');rail.setAttribute('aria-labelledby','envelopeHeading');stage.after(rail);
+  let drawn='';const sync=()=>{const list=[...envelopes.querySelectorAll('[data-atelier]')],key=lang+list.map(b=>b.dataset.atelier).join();
+   if(key!==drawn){drawn=key;rail.replaceChildren(...list.map(b=>{const n=document.createElement('button'),i=document.createElement('img'),t=document.createElement('span'),id=b.dataset.atelier;n.type='button';n.dataset.pcEnvelope=id;i.alt='';i.width=480;i.height=346;i.decoding='async';i.src=photo(id);i.onerror=()=>{i.onerror=null;const own=envelopes.querySelector('[data-atelier="'+id+'"] img');if(own)i.src=own.src};t.textContent=b.lastElementChild.textContent;n.append(i,t);n.onclick=()=>{const own=[...envelopes.children].find(x=>x.dataset.atelier===id);if(own)own.click()};return n}))}
+   for(const n of rail.children){const on=list.some(b=>b.dataset.atelier===n.dataset.pcEnvelope&&b.getAttribute('aria-pressed')==='true');n.setAttribute('aria-pressed',String(on));if(on)$('editor').style.setProperty('--pc-envelope','url("'+photo(n.dataset.pcEnvelope)+'")')}
+   rail.hidden=envBtn.hidden||envBtn.getAttribute('aria-pressed')!=='true'};
+  new MutationObserver(sync).observe(envelopes,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-pressed']});new MutationObserver(sync).observe(envBtn,{attributes:true,attributeFilter:['aria-pressed','hidden']});sync();$('envelopeOptions').open=true;
+ }
  /* one step at a time: groups the existing editor sections, never moves or resets their values */
  const editor=$('editor'),settings=editor&&editor.querySelector('.panel:not(.previewpanel)'),tools=$('ppEasyTools');
  if(settings&&tools){

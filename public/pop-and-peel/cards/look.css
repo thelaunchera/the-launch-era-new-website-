@@ -56,7 +56,7 @@ main.wrap>.intro h1[data-x="title"][data-x]{color:#fff6ee!important;-webkit-text
 #editor .previewpanel .paneltop .switch button[aria-pressed=true]{background:var(--pc-hot)!important;border-color:var(--pc-hot)!important;color:#fff!important}
 #frontBtn{--pc-pic:var(--pc-art)}
 #ppBackBtn{--pc-pic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 56'%3E%3Crect x='3' y='3' width='38' height='50' rx='4' fill='%23fff8ea' stroke='%23b98a3c' stroke-width='1.5'/%3E%3Cpath d='M11 17h22M11 24h22M11 31h16' stroke='%236b1228' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M23 43q4-7 6-2t5-1' fill='none' stroke='%23b3204f' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")}
-#envBtn{--pc-pic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3Crect x='3' y='5' width='58' height='39' rx='4' fill='%23eba9b5'/%3E%3Cpath d='M4 42l22-19h12l22 19z' fill='%23f3c1ca'/%3E%3Cpath d='M4 7h56L35 29q-3 2-6 0z' fill='%23d98a9a'/%3E%3Ccircle cx='32' cy='27' r='6.500' fill='%236b1228'/%3E%3C/svg%3E")}
+#envBtn{--pc-pic:var(--pc-envelope,url(look/sobre-clasico.webp))}
 #recipientBtn{--pc-pic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 56'%3E%3Crect x='8' y='2' width='28' height='52' rx='6' fill='%233a1420'/%3E%3Crect x='11' y='6' width='22' height='44' rx='3' fill='%23fff6ee'/%3E%3Cpath d='M22 37c-13-8-8-17-2.500-15 1.500.5 2.500 2 2.500 2s1-1.500 2.500-2c5.500-2 10.500 7-2.500 15z' fill='%23b3204f'/%3E%3C/svg%3E")}
 #ppEasyTools{border:0!important;border-radius:0 0 18px 18px!important;background:#fff!important;box-shadow:0 10px 16px -12px #6b122840!important;padding:6px 0 10px!important;--pc-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 16.500l9 5 9-5'/%3E%3C/svg%3E")}
 #ppEasyTools .pp-easy-row{gap:4px}
@@ -122,3 +122,23 @@ html[lang=en] #ppFrameFinishes summary [lang=es],html[lang=es] #ppFrameFinishes 
 #editor .pp-purchase-actions #ppFullPreview{order:3!important;border:0!important;background:none!important;text-decoration:underline;text-underline-offset:3px}
 #editor .drafts{order:5}#editor .pp-draft-save{order:4;justify-content:center!important}
 #editor #ppOwnCoverControls:not([open]):not(.pc-off){display:block!important;min-height:0!important}
+
+/* real envelopes instead of drawings */
+#envBtn::before{background-size:92% auto!important;filter:drop-shadow(0 3px 4px #3a142047)}
+#pcEnvelopes{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:14px;background:#fff}
+#pcEnvelopes[hidden]{display:none}
+#pcEnvelopes button{flex:0 0 116px;scroll-snap-align:center;border:3px solid transparent;border-radius:16px;padding:6px;background:var(--pc-blush);color:var(--pc-ink);font:800 13px/1.15 Nunito,sans-serif;cursor:pointer}
+#pcEnvelopes button[aria-pressed=true]{border-color:var(--pc-hot);background:#fff}
+#pcEnvelopes button:focus-visible{outline:3px solid var(--pc-wine);outline-offset:2px}
+#pcEnvelopes img{display:block;width:100%;height:auto;aspect-ratio:480/346;object-fit:cover;border-radius:9px;margin-bottom:6px}
+#editor #atelierDesigns{grid-auto-flow:row!important;grid-auto-columns:auto!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;overflow:visible!important}
+#editor #atelierDesigns button{border:3px solid transparent;border-radius:14px;background:var(--pc-blush);font-size:12.500px;outline:0}
+#editor #atelierDesigns button[aria-pressed=true]{border-color:var(--pc-hot);background:#fff}
+#editor #atelierDesigns .pp-atelier-thumb img{object-fit:cover}
+#editor #atelierDesigns .pp-classic-thumb{background:url(look/sobre-clasico.webp) center/cover!important}
+#editor #atelierDesigns .pp-classic-thumb::before,#editor #atelierDesigns .pp-classic-thumb::after{display:none!important}
+#editor .pp-envelope-compact-body{padding-inline:0!important}
+#formats .pp-format-animated .pp-format-art:before{height:auto;aspect-ratio:480/346;bottom:8px;left:3px;right:3px;border:0;border-radius:4px;background:var(--pc-envelope,url(look/sobre-clasico.webp)) center/cover}
+#formats .pp-format-animated .pp-format-art:after{display:none}
+#editor .pp-envelope-control-row{display:block!important}
+#editor #atelierHeading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

@@ -2638,3 +2638,8 @@ Verified signing and scheduler credential equality by digest, without printing s
 ## 2026-12-26 — Card Club finish summary showed both languages (FIXED IN BRANCH; PRODUCTION PENDING)
 - Symptom: "Preview frame & paper colors" and its Spanish text appeared joined in the same summary. Fix: `cards/look.css` shows only the active language.
 - Verification: Card Club gallery, cart-staging and recipient-link checks from CI run locally with mocked providers at 390, 820 and 1440 px in EN/ES; no horizontal overflow at 360, 768, 1024 and 1440. No live payment, email or customer data used. Real iPhone Safari and production remain pending.
+
+## 2026-12-26 — Card Club envelopes were hard to find (FIXED IN BRANCH; PRODUCTION PENDING)
+- Symptom: after the step layout, the "Envelope" preview button offered no designs; the chooser sat closed inside Decorate with small, cut-off thumbnails. The files themselves loaded in production.
+- Fix: `cards/look.js` shows every available design under the preview while "Envelope" is open, and the Decorate chooser starts open as a grid. Buttons use photos of the real envelopes instead of drawings. Selection still goes through the existing `[data-atelier]` buttons.
+- Verification: all 14 envelopes selected and drawn on the preview at phone and desktop size in Chromium with the built catalog. Safari on a real iPhone remains pending.
