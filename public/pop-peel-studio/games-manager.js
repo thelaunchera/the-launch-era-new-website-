@@ -11,27 +11,26 @@ const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=
 const btn=(txt,fn,primary=false)=>{const b=el('button',primary?'primary':'',txt);b.type='button';b.addEventListener('click',fn);return b};
 const field=(label,value,type='text')=>{const wrap=el('label','');wrap.append(el('span','',label));const input=el('input');input.type=type;input.value=value??'';if(type==='number'){input.min='0.50';input.max='999.99';input.step='0.01';input.inputMode='decimal'}wrap.append(input);return {wrap,input}};
 const toggle=(label,checked,disabled=false)=>{const l=el('label','');l.style.cssText='display:flex;align-items:center;gap:9px;margin:12px 0;font-size:13px';const i=el('input');i.type='checkbox';i.checked=!!checked;i.disabled=disabled;i.style.cssText='width:18px;height:18px;flex:none';l.append(i,el('span','',label));return {wrap:l,input:i}};
-window.ppGamesAdmin=async({sb,view,isCurrent,feedback=()=>{}})=>{
+window.ppGamesAdmin=async({sb,view,isCurrent,feedback=()=>{},getCatalog,saveCatalog,connectLegacy})=>{
  const notify=(node,text,kind='error')=>{node.textContent=text;node.className=kind;node.setAttribute('role','status');if(isCurrent())feedback(text,kind)};
- const {data,error}=await sb.from('studio_settings').select('value').eq('key',KEY).maybeSingle();
- if(error)throw error;
- const {data:bundleSettings,error:bundleSettingsError}=await sb.from('studio_settings').select('key,value').in('key',['pop_peel_wedding_bundle_asset_verification','pop_peel_wedding_bundle_sales_enabled']);
- if(bundleSettingsError)throw bundleSettingsError;
- const weddingVerification=bundleSettings?.find(x=>x.key==='pop_peel_wedding_bundle_asset_verification')?.value||{};
- const weddingSalesEnabled=bundleSettings?.find(x=>x.key==='pop_peel_wedding_bundle_sales_enabled')?.value===true;
+ const settings=await getCatalog();
+ const weddingVerification=settings.pop_peel_wedding_bundle_asset_verification||{};
+ const weddingSalesEnabled=settings.pop_peel_wedding_bundle_sales_enabled===true;
  const weddingTestPassed=weddingVerification.test_order_passed===true;
- const saved=data?.value&&Array.isArray(data.value.products)?data.value:defaults;
- const merged=defaults.products.map(base=>{const stored=saved.products.find(p=>p.id===base.id)||{};const product={...base,...stored};if(base.id==='wedding-guest-quest'){Object.assign(product,{bundle_only:true,published:false,sale_enabled:false,price_cents:799,bundle_price_cents:Number(product.bundle_price_cents)||799,access_mode:'protected'});}return product;});const extras=saved.products.filter(p=>!defaults.products.some(base=>base.id===p.id));const cfg={...defaults,...saved,products:[...merged,...extras]};
+ let expected=settings[KEY];
+ if(!Array.isArray(expected?.products))throw Error('No se pudo verificar el catálogo en Neon.');
+ const cfg={...expected,products:expected.products.map(p=>({...defaults.products.find(b=>b.id===p.id),...p}))};
+ const legacySession=async()=>{if(!await connectLegacy())throw Error('Esta prueba privada aún utiliza la conexión anterior. El catálogo ya está en Neon.');return sb.auth.getSession()};
  if(!isCurrent())return;
  view.replaceChildren();
- const header=el('div','pp-games-hero');header.append(el('div','eyebrow','Pop & Peel · Digital experiences'),el('h1','','Games Manager'),el('p','muted','Administra tus juegos, descripciones y precios desde aquí. Los cambios de precio se guardan en Supabase y se consultan al iniciar el checkout; no necesitas editar enlaces de Stripe.'));view.append(header);
+ const header=el('div','pp-games-hero');header.append(el('div','eyebrow','Pop & Peel · Digital experiences'),el('h1','','Games Manager'),el('p','muted','Administra tus juegos, descripciones y precios desde aquí. Los cambios de precio se guardan en Neon y se consultan al iniciar el checkout; no necesitas editar enlaces de Stripe.'));view.append(header);
  const salesReady=cfg.access_ready===true&&cfg.sales_locked===false&&cfg.checkout_enabled===true&&cfg.products.some(p=>p.published===true&&p.sale_enabled===true&&p.access_mode==='protected')&&cfg.products.filter(p=>p.sale_enabled===true).every(p=>p.published===true&&p.access_mode==='protected');
  const weddingVerifyNotice=el('p','muted','Las verificaciones privadas se ejecutan desde esta sección. Las ventas permanecen sujetas a la validación completa.');
  const weddingActions=el('div','');weddingActions.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:12px';
  const weddingVerifyButton=btn('Verify Wedding Bundle files',async()=>{
   weddingVerifyButton.disabled=true;weddingVerifyButton.textContent='Verifying private files…';weddingVerifyNotice.textContent='Comprobando PDFs, stickers y juego. No cierres esta pantalla.';
   try{
-   const sessionResult=await sb.auth.getSession(),session=sessionResult?.data?.session;
+   const sessionResult=await legacySession(),session=sessionResult?.data?.session;
    if(sessionResult?.error||!session?.access_token)throw Error('Tu sesión del Studio expiró. Vuelve a iniciar sesión.');
    const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-wedding-bundle-admin',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'verify-and-copy'}),cache:'no-store'});
    const result=await response.json().catch(()=>({}));
@@ -45,7 +44,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent,feedback=()=>{}})=>{
   if(!confirm('Esta prueba crea un pedido sin cobro, envía un correo de prueba y, si supera las verificaciones, habilita la venta del bundle. ¿Continuar?'))return;
   weddingTestButton.disabled=true;weddingTestButton.textContent='Creating private test order…';weddingVerifyNotice.className='muted';weddingVerifyNotice.textContent='Creating a test-only order and checking private library access, both PDFs, all 20 stickers and the game. No payment will be taken.';
   try{
-   const sessionResult=await sb.auth.getSession(),session=sessionResult?.data?.session;
+   const sessionResult=await legacySession(),session=sessionResult?.data?.session;
    if(sessionResult?.error||!session?.access_token)throw Error('Tu sesión del Studio expiró. Vuelve a iniciar sesión.');
    const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-wedding-bundle-admin',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'create-test-order'}),cache:'no-store'});
    const result=await response.json().catch(()=>({}));
@@ -72,7 +71,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent,feedback=()=>{}})=>{
  const creativeButton=btn('Play The Sticker Quest',async()=>{
   creativeButton.disabled=true;creativeButton.textContent='Preparing preview…';
   try{
-   const sessionResult=await sb.auth.getSession();const session=sessionResult?.data?.session;
+   const sessionResult=await legacySession();const session=sessionResult?.data?.session;
    if(sessionResult?.error||!session?.access_token)throw Error('Your Studio session expired. Sign in again.');
    const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-preview',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({slug:'game-sticker-quest'}),cache:'no-store'});
    const result=await response.json().catch(()=>({}));if(!response.ok||(!result.url&&!result.ticket))throw Error(result.error||('Could not prepare the game (HTTP '+response.status+').'));
@@ -105,7 +104,7 @@ window.ppGamesAdmin=async({sb,view,isCurrent,feedback=()=>{}})=>{
   const previewBtn=btn('▶ Jugar y probar',async()=>{
    previewBtn.disabled=true;previewBtn.textContent='Preparando juego…';
    try{
-    const sessionResult=await sb.auth.getSession();const session=sessionResult?.data?.session;
+    const sessionResult=await legacySession();const session=sessionResult?.data?.session;
     if(sessionResult?.error||!session?.access_token)throw Error('Tu sesión del Studio expiró. Vuelve a iniciar sesión.');
     const response=await fetch('https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-commerce/game-preview',{method:'POST',headers:{'Content-Type':'application/json','apikey':sb.supabaseKey,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({slug:product.sku}),cache:'no-store'});
     const result=await response.json().catch(()=>({}));if(!response.ok||(!result.url&&!result.ticket))throw Error(result.error||('No se pudo preparar el juego (HTTP '+response.status+').'));
@@ -139,18 +138,15 @@ installGrid.append(ios,android);installGuide.append(installGrid,el('p','muted','
    const products=cfg.products.map(p=>{const f=inputs.get(p.id),bundleOnly=p.bundle_only===true,price=bundleOnly?0:Number(f.price?.input.value),bundlePrice=bundleOnly?Number(f.bundlePrice.input.value):null;if(!bundleOnly&&(!Number.isFinite(price)||price<0.5||price>999.99))throw Error('Cada precio debe estar entre $0.50 y $999.99.');if(bundleOnly&&(!Number.isFinite(bundlePrice)||bundlePrice<0.5||bundlePrice>999.99))throw Error('El precio del bundle debe estar entre $0.50 y $999.99.');return {...p,name_en:f.name_en.input.value.trim(),name_es:f.name_es.input.value.trim(),description_en:f.description_en.input.value.trim(),description_es:f.description_es.input.value.trim(),price_cents:bundleOnly?0:Math.round(price*100),bundle_price_cents:bundleOnly?Math.round(bundlePrice*100):p.bundle_price_cents,published:bundleOnly?false:f.published.input.checked,sale_enabled:bundleOnly?false:cfg.access_ready===true?f.sale.input.checked:false,access_mode:cfg.access_ready===true?'protected':'protected_pending'}});
    if(products.some(p=>!p.name_en||!p.name_es||!p.description_en||!p.description_es))throw Error('Completa los nombres y descripciones en ambos idiomas.');
    const live=cfg.access_ready===true&&products.some(p=>p.sale_enabled);const value={...cfg,version:1,currency:'USD',sales_locked:!live,access_ready:cfg.access_ready===true,checkout_enabled:live,products,updated_at:new Date().toISOString()};
-   const {error}=await sb.from('studio_settings').upsert({key:KEY,value},{onConflict:'key'});if(error)throw error;
-   const {data:verified,error:readError}=await sb.from('studio_settings').select('value').eq('key',KEY).single();if(readError)throw readError;if(verified?.value?.updated_at!==value.updated_at||verified.value.checkout_enabled!==value.checkout_enabled||!products.every(p=>verified.value.products?.some(x=>x.id===p.id&&x.price_cents===p.price_cents&&x.bundle_price_cents===p.bundle_price_cents&&x.published===p.published&&x.sale_enabled===p.sale_enabled)))throw Error('No se confirmó el guardado del catálogo.');
+   const edits=products.map(p=>({id:p.id,name_en:p.name_en,name_es:p.name_es,description_en:p.description_en,description_es:p.description_es,price_cents:p.price_cents,bundle_price_cents:p.bundle_price_cents??null,published:p.published,sale_enabled:p.sale_enabled}));
+   const verified=await saveCatalog(expected,edits);
+   if(!edits.every(p=>verified.products.some(x=>x.id===p.id&&x.name_en===p.name_en&&x.name_es===p.name_es&&x.description_en===p.description_en&&x.description_es===p.description_es&&x.published===p.published&&x.sale_enabled===p.sale_enabled&&(x.bundle_only?x.bundle_price_cents===p.bundle_price_cents:x.price_cents===p.price_cents))))throw Error('No se confirmó el guardado del catálogo.');
+   expected=verified;
    notify(notice,'Catálogo y precios guardados y verificados en el servidor.','ok');
   }catch(e){notify(notice,e.message||'No se pudo guardar.')}finally{save.disabled=false}
  },true);
  const actions=el('div','bar');actions.append(save);const notice=el('div','');notice.id='games-manager-notice';actions.append(notice);view.append(actions);
- if(window.ppGamesCatalogChannel)sb.removeChannel(window.ppGamesCatalogChannel);
- window.ppGamesCatalogChannel=sb.channel('pp-games-catalog-live-sync').on('postgres_changes',{event:'*',schema:'public',table:'studio_settings'},payload=>{
-  const key=payload?.new?.key||payload?.old?.key;
-  if([KEY,'pop_peel_wedding_bundle_asset_verification','pop_peel_wedding_bundle_sales_enabled'].includes(key)&&isCurrent()&&!(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))){
-   window.ppGamesAdmin({sb,view,isCurrent,feedback}).catch(error=>{if(isCurrent())notify(notice,error.message||'Could not refresh live catalog.')});
-  }
- }).subscribe();
+ const refresh=btn('Actualizar catálogo',()=>{if(isCurrent()&&confirm('¿Actualizar el catálogo? Los cambios sin guardar se perderán.'))window.ppGamesAdmin({sb,view,isCurrent,feedback,getCatalog,saveCatalog,connectLegacy}).catch(error=>notify(notice,error.message));});actions.append(refresh);
+
 };
 })();

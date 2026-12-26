@@ -417,6 +417,15 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
     if(data?.ok!==true||data.updated!==b.p_items.length||data.pack_slug!==(b.p_pack_price===null?null:b.p_slug)||(b.p_collection==="__keep"?data.collection_id!==null:!uuid.test(data.collection_id||"")||(b.p_collection!=="__new"&&data.collection_id!==b.p_collection)))return json({error:"write_unverified"},503);
     return json(data);
    }
+   if(b?.kind==="games_catalog_write"){
+    if(Object.keys(b).sort().join(",")!=="edits,expected,kind"||!b.expected||typeof b.expected!=="object"||Array.isArray(b.expected)||!Array.isArray(b.edits)||b.edits.length>50)return json({error:"invalid_catalog"},400);
+    const q=queryFactory(env);let r;
+    try{r=await q("select public.pp_studio_games_catalog_write($1::uuid,$2::jsonb,$3::jsonb) as data",[subject,JSON.stringify(b.expected),JSON.stringify(b.edits)]);}
+    catch(e){if(e?.code==="40001")return json({error:"catalog_changed"},409);if(["P0002","P0003","22023","22P02"].includes(e?.code))return json({error:"invalid_catalog"},400);throw e;}
+    const raw=r.rows?.[0]?.data,value=typeof raw==="string"?JSON.parse(raw):raw;
+    if(!value||!Array.isArray(value.products)||value.products.length!==b.edits.length||!["access_ready","sales_locked","checkout_enabled"].every(k=>value[k]===b.expected[k]))return json({error:"write_unverified"},503);
+    return json({ok:true,value});
+   }
    if(b?.kind==="card_prices_write"){
     const valid=x=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).sort().join(",")==="animated,digital,print"&&Object.values(x).every(v=>Number.isSafeInteger(v)&&v>=1&&v<=1000000);
     if(Object.keys(b).sort().join(",")!=="expected,kind,prices"||!valid(b.expected)||!valid(b.prices))return json({error:"invalid_prices"},400);
