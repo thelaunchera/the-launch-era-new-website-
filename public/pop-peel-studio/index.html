@@ -288,6 +288,15 @@ function sortNeonLibrary(rows,key,descending=false){
  if(!key)return rows;
  return rows.sort((a,b)=>{const x=a[key],y=b[key];if(x==null)return y==null?0:1;if(y==null)return -1;const n=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:key==='display_number'});return descending?-n:n;});
 }
+async function migratedStudioRead(kind){
+ const owner=user?.id;if(!owner)throw Error('Inicia sesión en el Studio.');
+ const token=await requirePricingToken(),url=new URL('https://downloads.thelaunchera.com/studio/api/v1/library');url.searchParams.set('kind',kind);
+ const response=await fetch(url,{headers:{Authorization:'Bearer '+token},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+ if(!response.ok)throw Error('No se pudo consultar el módulo.');
+ const result=await response.json();if(user?.id!==owner||!Object.hasOwn(result,'data'))throw Error('Consulta no disponible.');
+ return result.data;
+}
+async function migratedStudioResult(kind){try{return {data:await migratedStudioRead(kind),error:null}}catch(e){return {data:null,error:e}}}
 const neonCommercialTables=new Set(['orders','customers','shop_checkout_attempts','shop_order_assets','shop_delivery_jobs','shop_email_jobs']);
 async function neonCommercialRows(kind){
  const owner=user?.id,rows=[],seen=new Set();if(!owner||!neonCommercialTables.has(kind))throw Error('Consulta comercial no válida.');
@@ -304,7 +313,7 @@ async function verifyNeonRecovery(order,email){
  const r=await fetch('https://downloads.thelaunchera.com/studio/api/v1/recovery-eligibility',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({order,email}),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'}),d=await r.json().catch(()=>null);
  if(!r.ok||owner!==user?.id||d?.eligible!==true)throw Error('El estado o consentimiento cambió. Actualiza antes de preparar un seguimiento.');
 }
-async function read(table,cols='*',sort='created_at'){if(neonCommercialTables.has(table))return neonCommercialRows(table);if(table==='shop_subscribers')return neonMarketingSubscribers();if(table==='shop_cart_activity')return neonCartRows();if(neonLibraryTables.has(table)){let rows=await neonLibraryRows(table);if(table==='stickers'&&cols.includes('collections(name_es)')){const collections=new Map((await neonLibraryRows('collections')).map(c=>[c.id,c]));rows=rows.map(r=>({...r,collections:collections.has(r.collection_id)?{name_es:collections.get(r.collection_id).name_es}:null}));}return sortNeonLibrary(rows,sort,true);}let all=[];for(let offset=0;;offset+=500){let q=sb.from(table).select(cols);if(table==='orders')q=q.eq('is_test',false);if(sort)q=q.order(sort,{ascending:false});if(table!=='studio_settings')q=q.order('id',{ascending:true});else q=q.order('key',{ascending:true});const {data,error}=await q.range(offset,offset+499);if(error)throw error;all.push(...(data||[]));if(!data||data.length<500)return all}}
+async function read(table,cols='*',sort='created_at'){if(table==='products')return migratedStudioRead('historical_products');if(neonCommercialTables.has(table))return neonCommercialRows(table);if(table==='shop_subscribers')return neonMarketingSubscribers();if(table==='shop_cart_activity')return neonCartRows();if(neonLibraryTables.has(table)){let rows=await neonLibraryRows(table);if(table==='stickers'&&cols.includes('collections(name_es)')){const collections=new Map((await neonLibraryRows('collections')).map(c=>[c.id,c]));rows=rows.map(r=>({...r,collections:collections.has(r.collection_id)?{name_es:collections.get(r.collection_id).name_es}:null}));}return sortNeonLibrary(rows,sort,true);}let all=[];for(let offset=0;;offset+=500){let q=sb.from(table).select(cols);if(table==='orders')q=q.eq('is_test',false);if(sort)q=q.order(sort,{ascending:false});if(table!=='studio_settings')q=q.order('id',{ascending:true});else q=q.order('key',{ascending:true});const {data,error}=await q.range(offset,offset+499);if(error)throw error;all.push(...(data||[]));if(!data||data.length<500)return all}}
 async function orderRead(table,cols,sort){if(neonCommercialTables.has(table))return neonCommercialRows(table);let all=[];for(let offset=0;;offset+=500){const {data,error}=await sb.from(table).select(cols).order('order_id').order(sort).range(offset,offset+499);if(error)throw error;all.push(...data);if(data.length<500)return all}}
 async function count(table,filter){if(neonCommercialTables.has(table)){const rows=await neonCommercialRows(table);return filter?rows.filter(r=>r[filter[0]]===filter[1]).length:rows.length;}if(neonLibraryTables.has(table)){const rows=await neonLibraryRows(table);return filter?rows.filter(r=>r[filter[0]]===filter[1]).length:rows.length;}let q=sb.from(table).select('*',{head:true,count:'exact'});if(filter)q=q.eq(...filter);const {count,error}=await q;if(error)throw error;return count||0}
 function header(title,desc){view.append(el('h1','',title));if(desc){const d=el('details','compact-help');d.append(el('summary','','Información'),el('p','muted',desc));view.append(d)}}
@@ -660,7 +669,7 @@ async function catalogRows(table,key){
  if(!['shop_catalog','shop_categories'].includes(table))return catalogRowsFresh(table,key);
  return studioCachedRead(table+':'+key,()=>catalogRowsFresh(table,key));
 }
-async function catalogRowsFresh(table,key){if(neonLibraryTables.has(table))return sortNeonLibrary(await neonLibraryRows(table),key);const rows=[];for(let offset=0;;offset+=500){let q=sb.from(table).select('*').order(key);const {data,error}=await q.range(offset,offset+499);if(error)throw error;rows.push(...data);if(data.length<500)return rows;}}
+async function catalogRowsFresh(table,key){if(table==='shop_size_prices')return migratedStudioRead('size_prices');if(neonLibraryTables.has(table))return sortNeonLibrary(await neonLibraryRows(table),key);const rows=[];for(let offset=0;;offset+=500){let q=sb.from(table).select('*').order(key);const {data,error}=await q.range(offset,offset+499);if(error)throw error;rows.push(...data);if(data.length<500)return rows;}}
 function stickerCode(id){let a=2166136261,b=0x9e3779b9;for(let j=0;j<id.length;j++){const c=id.charCodeAt(j);a=Math.imul(a^c,16777619);b=Math.imul(b^c,2246822519);b^=b>>>13}return 'PP-'+(a>>>0).toString(16).padStart(8,'0').toUpperCase()+(b>>>0).toString(16).padStart(8,'0').slice(0,4).toUpperCase()}
 async function renderQuality(run){
  const [rows,categories,collections,library]=await Promise.all([catalogRows('shop_catalog','display_number'),catalogRows('shop_categories','slug'),catalogRows('collections','slug'),catalogRows('stickers','id')]);if(run!==epoch||tab!=='quality')return;view.replaceChildren();header('Control de calidad','Revisa tus stickers antes de ponerlos a la venta. Los pendientes y archivados son privados.');
@@ -814,7 +823,7 @@ async function renderPacks(run){
  await load();message('#notice',verified.published?'Pack publicado y habilitado para venta.':'Pack retirado de la venta.','ok');
  }catch(e){message('#notice',e.message)}}));grid.append(c)}if(!rows.length)grid.append(empty('No hay packs en este filtro.'));const prev=button('←',()=>{page--;draw()}),next=button('→',()=>{page++;draw()});prev.disabled=page===1;next.disabled=page===pages;pager.replaceChildren(prev,el('span','muted',rows.length+' packs · '+page+' / '+pages),next)}
  search.oninput=filter.onchange=()=>{page=1;draw()};draw();
- const history=section('Borradores y colecciones históricas'),details=el('details'),status=el('p','muted','Consulta opcional de registros anteriores.');details.append(el('summary','','Borradores antiguos (no se venden)'));const loadHistory=button('Consultar borradores históricos',async()=>{loadHistory.disabled=true;try{if(!await connectLegacyAdmin())throw Error('Este módulo antiguo aún requiere migración; no se solicitará otra contraseña.');if(run!==epoch||!details.isConnected)return;const drafts=await read('products','*,product_stickers(sticker_id)');if(run!==epoch||!details.isConnected)return;const old=drafts.filter(p=>p.kind==='digital');status.textContent=old.length+' borradores históricos';for(const p of old){const ids=p.product_stickers||[],eligible=ids.filter(x=>{const r=bySticker.get(x.sticker_id);return r&&studioSellable(r)}).length;const c=card(p.name_es,p.name_en+' · '+eligible+' de '+ids.length+' referencias disponibles','Borrador histórico');c.append(el('p','muted','No es un pack comercial ni representa la cantidad total de stickers. Se conserva como referencia.'));details.append(c)}loadHistory.remove();}catch(e){status.textContent=e.message;loadHistory.disabled=false;}},true);details.append(status,loadHistory);history.append(details);
+ const history=section('Borradores y colecciones históricas'),details=el('details'),status=el('p','muted','Consulta opcional de registros anteriores.');details.append(el('summary','','Borradores antiguos (no se venden)'));const loadHistory=button('Consultar borradores históricos',async()=>{loadHistory.disabled=true;try{if(run!==epoch||!details.isConnected)return;const drafts=await read('products','*,product_stickers(sticker_id)');if(run!==epoch||!details.isConnected)return;const old=drafts.filter(p=>p.kind==='digital');status.textContent=old.length+' borradores históricos';for(const p of old){const ids=p.product_stickers||[],eligible=ids.filter(x=>{const r=bySticker.get(x.sticker_id);return r&&studioSellable(r)}).length;const c=card(p.name_es,p.name_en+' · '+eligible+' de '+ids.length+' referencias disponibles','Borrador histórico');c.append(el('p','muted','No es un pack comercial ni representa la cantidad total de stickers. Se conserva como referencia.'));details.append(c)}loadHistory.remove();}catch(e){status.textContent=e.message;loadHistory.disabled=false;}},true);details.append(status,loadHistory);history.append(details);
 }
 async function neonCardRead(kind){
  if(!['card_catalog','card_artwork'].includes(kind))throw Error('Lectura de tarjetas no permitida.');
@@ -1125,7 +1134,7 @@ function studioMetrics(values,parent=view){const m=el('div','metrics');for(const
 function studioCopy(label,value){return button(label,async()=>{try{await navigator.clipboard.writeText(value);message('#notice','Copiado.','ok')}catch{message('#notice','Selecciona el texto y cópialo manualmente.')}})}
 function studioQuick(parent,links){const g=el('div','studio-quick');for(const [label,key] of links)g.append(button(label,()=>goStudio(key)));parent.append(g)}
 async function renderInstagramCalendar(run){
-const [plan,local,queueResult,metricoolResult]=await Promise.all([studioSetting('pop_peel_instagram_calendar'),studioSetting('pop_peel_content_progress'),sb.from('pp_metricool_approval_queue').select('source_url,status,notion_sync_status,metricool_post_id,notion_sync_error').eq('brand_key','pop_and_peel'),sb.from('pp_metricool_post_snapshot').select('*').eq('brand_key','pop_and_peel').order('scheduled_at',{ascending:true})]);const metricoolPosts=metricoolResult.error?[]:(metricoolResult.data||[]);if(run!==epoch||!user||tab!=='instagram')return;view.replaceChildren();header('Content Studio','Calendario, guiones, captions, stories y producción de Instagram.');
+const [plan,local,queueResult,metricoolResult]=await Promise.all([studioSetting('pop_peel_instagram_calendar'),studioSetting('pop_peel_content_progress'),migratedStudioResult('metricool_approvals'),migratedStudioResult('metricool_posts')]);const metricoolPosts=metricoolResult.error?[]:(metricoolResult.data||[]);if(run!==epoch||!user||tab!=='instagram')return;view.replaceChildren();header('Content Studio','Calendario, guiones, captions, stories y producción de Instagram.');
 if(!plan?.calendar_url){view.append(empty('El calendario aún no está configurado.'));return}
 const posts=(Array.isArray(plan.posts)?plan.posts:[]).slice().sort((a,b)=>a.date.localeCompare(b.date));let changes=local&&typeof local==='object'?local:{};let mode='calendar',filter='',selected=posts[0]?.url,monthCursor=new Date();
 const h=el('div','hero'),intro=el('div');intro.append(el('div','eyebrow','Pop & Peel · Content launch'),el('h2','','Calendario editorial'),el('p','','Publicaciones importadas de Notion.'));const a=link('Abrir calendario en Notion ↗',plan.calendar_url);a.className='pill';h.append(intro,a);view.append(h);
@@ -1171,15 +1180,15 @@ async function renderStudioAnalytics(run){
  const [orders,attempts,assets,catalog,eventResult,dailyArchiveResult,excludedResult]=await Promise.all([
   read('orders'),orderRead('shop_checkout_attempts','order_id,payment_confirmed_at,stripe_session_id,analytics_traffic_class','order_id'),
   orderRead('shop_order_assets','order_id,public_id,title,quantity','public_id'),catalogRows('shop_catalog','public_id'),
-  sb.from('pp_analytics_events').select('event_name,session_id,visitor_id,traffic_class,order_id,event_value_cents,page_path,referrer_host,utm_source,utm_medium,utm_campaign,device_category,entity_type,entity_id,created_at').eq('is_archived',false).gte('created_at',since).order('created_at',{ascending:false}).limit(10000),
-  sb.from('pp_analytics_daily_archive').select('day,page_views,sessions,product_views,add_to_cart,checkouts,freebies').order('day',{ascending:false}).limit(3650),
-  sb.from('analytics_excluded_devices').select('visitor_id')
+  migratedStudioResult('analytics_events'),
+  migratedStudioResult('analytics_archive'),
+  migratedStudioResult('analytics_excluded')
  ]);
  if(run!==epoch||tab!=='analytics')return;
  view.replaceChildren();header('Estadísticas y ventas','Visitas, comportamiento y ventas verificadas · Pop & Peel Studio');
  const social=el('div','studio-note');social.append(el('h2','','Instagram · @popandpeelstudio'),el('p','','Consultando estadísticas guardadas…'));view.append(social);
  void (async()=>{try{
- const result=await sb.from('pp_instagram_snapshot').select('account,period_start,period_end,synced_at,metrics').eq('account','popandpeelstudio').maybeSingle();
+ const result=await migratedStudioResult('instagram_snapshot');
  if(run!==epoch||tab!=='analytics'||!social.isConnected)return;
  if(result.error)throw result.error;
  social.replaceChildren(el('h2','','Instagram · @popandpeelstudio'));
@@ -1194,7 +1203,7 @@ async function renderStudioAnalytics(run){
 
  const emailStats=el('div','studio-note');emailStats.append(el('h2','','Estadísticas de correo · Histórico'),el('p','','Cargando datos guardados…'));view.append(emailStats);
  void (async()=>{try{
- const result=await sb.from('email_analytics_snapshot').select('synced_at,metrics').eq('id',1).maybeSingle();
+ const result=await migratedStudioResult('email_snapshot');
  if(run!==epoch||tab!=='analytics'||!emailStats.isConnected)return;
  if(result.error||!result.data)throw new Error('Unavailable');
  const row=result.data,m=row.metrics||{},cards=el('div','metrics');
