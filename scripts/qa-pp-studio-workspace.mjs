@@ -136,7 +136,7 @@ assert.ok(html.includes("tab==='games',feedback:studioFeedback")&&html.includes(
 assert.ok(games.includes("notify(notice,'Catálogo y precios guardados y verificados en el servidor.','ok')"));
 assert.ok(freebies.includes('notify(status,"Guardado y verificado en el servidor.","ok")'));
 assert.ok(tools.includes("if(run===epoch&&tab==='planners')studioFeedback(status.textContent,'ok')"));
-assert.ok(games.includes("window.ppGamesAdmin({sb,view,isCurrent,feedback})"));
+assert.ok(games.includes("window.ppGamesAdmin({sb,view,isCurrent,feedback,getCatalog,saveCatalog,connectLegacy})"));
 
 const freebieCountsSql=fs.readFileSync('supabase/migrations/20261207000311_pp_studio_freebie_counts.sql','utf8');
 assert.ok(freebieCountsSql.includes("security definer set search_path=''")&&freebieCountsSql.includes("public.studio_admins")&&freebieCountsSql.includes("auth.uid() is null")&&freebieCountsSql.includes("from public,anon,authenticated"));
