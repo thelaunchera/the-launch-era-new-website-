@@ -12,8 +12,8 @@ for (const value of [
 const gate=studio.match(/if\(!legacyAdmin&&!\[([^\]]+)\]\.includes\(current\)\)/)?.[1]||'';
 for(const id of ['catalog','quality','packs','products','stickers','notifications','card-envelopes','card-papers','card-gifts','card-catalog','card-designs','marketing','bonuses','launches'])assert.ok(gate.includes("'"+id+"'"),'Migrated module must not require secondary login: '+id);
 assert.ok(gate.includes("'inquiries'")&&studio.includes("inquiryAdmin('list')")&&studio.includes("inquiryAdmin('state'")&&!studio.includes("sb.from('inquiries').update"),'Migrated inquiry module must use restricted Neon routes');
-for(const id of ['dashboard','activity','analytics','roadmap','finance','discounts','recovery','collections','settings'])assert.ok(gate.includes("'"+id+"'"),'Neon-backed module must not require secondary login: '+id);
-for(const id of ['email-marketing','games','planners','agent','instagram','integrations'])assert.ok(!gate.includes("'"+id+"'"),'Unmigrated module must keep secondary authorization: '+id);
+for(const id of ['dashboard','activity','analytics','roadmap','finance','discounts','recovery','collections','settings','instagram'])assert.ok(gate.includes("'"+id+"'"),'Neon-backed module must not require secondary login: '+id);
+for(const id of ['email-marketing','games','planners','agent','integrations'])assert.ok(!gate.includes("'"+id+"'"),'Unmigrated module must keep secondary authorization: '+id);
 assert.ok(studio.includes("migratedStudioRead('inquiry_counts')")&&studio.includes("migratedStudioRead('remaining_settings')")&&studio.includes("https://downloads.thelaunchera.com/commerce/status"),'Dashboard and settings must use Neon-backed Worker routes');
 assert.ok(studio.includes("migratedStudioResult('analytics_events')")&&studio.includes("migratedStudioResult('analytics_archive')")&&studio.includes("kind:'analytics_exclusion'"),'Analytics must use Neon-backed reads and exclusions');
 for (const value of [
@@ -60,3 +60,5 @@ console.log('Shared R2 import wiring checks passed.');
 
 assert.ok(!splitter.includes('options.sb.auth.getSession')&&!splitter.includes('session.access_token'),'Splitter must not require Supabase session');
 assert.ok(splitter.indexOf('await options.requireToken()')<splitter.indexOf('window.ppImportSticker(null, null, null, form)'),'Neon authorization must precede import');
+
+assert.ok(studio.includes("kind:'metricool_approve'")&&!studio.includes("sb.from('pp_metricool_approval_queue')"),'Instagram approval must use restricted Neon route');

@@ -417,6 +417,14 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
     if(data?.ok!==true||data.updated!==b.p_items.length||data.pack_slug!==(b.p_pack_price===null?null:b.p_slug)||(b.p_collection==="__keep"?data.collection_id!==null:!uuid.test(data.collection_id||"")||(b.p_collection!=="__new"&&data.collection_id!==b.p_collection)))return json({error:"write_unverified"},503);
     return json(data);
    }
+   if(b?.kind==="metricool_approve"){
+    const payload=b.payload;
+    if(Object.keys(b).length!==2||!payload||typeof payload!=="object"||Array.isArray(payload)||Object.keys(payload).sort().join(",")!=="asset_url,caption,format,language,scheduled_date,source_url,title"||!["source_url","title","caption","asset_url","format","scheduled_date"].every(k=>typeof payload[k]==="string")||!(payload.language===null||typeof payload.language==="string"))return json({error:"invalid_approval"},400);
+    const q=queryFactory(env),r=await q("select public.pp_studio_metricool_approve($1::uuid,$2::jsonb) as data",[subject,JSON.stringify(payload)]);
+    const raw=r.rows?.[0]?.data,row=typeof raw==="string"?JSON.parse(raw):raw;
+    if(row?.brand_key!=="pop_and_peel"||row.source_url!==payload.source_url||row.caption!==payload.caption.trim()||row.asset_url!==payload.asset_url||row.scheduled_date!==payload.scheduled_date||!["pending","queued","failed"].includes(row.notion_sync_status))return json({error:"write_unverified"},503);
+    return json({ok:true,row});
+   }
    if(b?.kind==="commercialize_verified"){
     if(Object.keys(b).length!==4||typeof b.sticker_id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(b.sticker_id)||typeof b.title!=="string"||!b.title.trim()||b.title.trim().length>180||typeof b.category!=="string"||!/^[a-z0-9][a-z0-9-]{0,79}$/.test(b.category))return json({error:"invalid_listing"},400);
     const q=queryFactory(env),lookup=await q("select public.pp_studio_listing_source($1::uuid,$2::uuid) as data",[subject,b.sticker_id]);

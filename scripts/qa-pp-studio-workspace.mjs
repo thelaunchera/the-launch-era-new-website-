@@ -40,7 +40,7 @@ console.log('Studio inline syntax and private pack/collection safeguards checked
 
 const tools=fs.readFileSync('public/pop-peel-studio/business-tools.js','utf8');
 new vm.Script(tools,{filename:'business-tools.js'});
-for(const phrase of ["clearStudioReads();selection.clear()","neonPackWrite(p,p.published?'withdraw':'publish')","Pack publicado y habilitado para venta","pp_metricool_approval_queue","Aprobaciones y sincronización","studioCommercialOrders(orders,checkoutAttempts)"])assert.ok(html.includes(phrase),phrase);
+for(const phrase of ["clearStudioReads();selection.clear()","neonPackWrite(p,p.published?'withdraw':'publish')","Pack publicado y habilitado para venta","metricool_approve","Aprobaciones y sincronización","studioCommercialOrders(orders,checkoutAttempts)"])assert.ok(html.includes(phrase),phrase);
 for(const phrase of ["Estado operativo","pop_peel_sticker_drop_campaign","pop_peel_promo_email_campaign","neonIntegrationSnapshots","integration_snapshots","En cola","Notion · aprobaciones"]) {
  if(phrase==="En cola")continue;
  assert.ok(tools.includes(phrase),phrase);
