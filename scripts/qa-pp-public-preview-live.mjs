@@ -183,3 +183,68 @@ for(const d of publishedCards)for(const lang of ['en','es']){
 }
 console.log('Card Club reduced previews: '+approvedChecked+'/'+manifest.length+' approved; '+legacyChecked+' legacy language variants; '+dynamicChecked+'/'+(publishedCards.length*2)+' published Studio variants');
 if(cardFailures.length){console.log(JSON.stringify({card_preview_failures:cardFailures}));throw Error('One or more public Card Club previews are unavailable');}
+
+
+// Card Club extras: certify the same live public assets used in the editor and Studio.
+const extrasFailures=[];
+const paperSource=readFileSync(new URL('../public/pop-and-peel/cards/paper-catalog.js',import.meta.url),'utf8');
+const paperCatalog=JSON.parse(paperSource.slice(paperSource.indexOf('['),paperSource.lastIndexOf(']')+1));
+if(!Array.isArray(paperCatalog)||!paperCatalog.length)throw Error('Missing paper catalog');
+let papersChecked=0;
+for(let i=0;i<paperCatalog.length;i+=5)await Promise.all(paperCatalog.slice(i,i+5).map(async p=>{
+ if(!/^\/pop-and-peel\/cards\/assets\/papers\/[a-z0-9-]+\.webp$/.test(p.url)||!await verifyImage('Card paper '+p.id,new URL(p.url,root).href))extrasFailures.push('paper '+p.id);else papersChecked++;
+}));
+function webpData(src){
+ if(typeof src!=='string'||!/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(src))return null;
+ const bytes=Buffer.from(src.slice('data:image/webp;base64,'.length),'base64');
+ return bytes.length>=20&&bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP'&&bytes.readUInt32LE(4)+8===bytes.length?bytes:null;
+}
+const envelopeCatalog=await cardJson('envelopes/atelier/catalog.json');
+if(envelopeCatalog?.version!==1||!Array.isArray(envelopeCatalog.envelopes)||!envelopeCatalog.envelopes.length)throw Error('Invalid live envelope catalog');
+const uniqueEnvelopes=new Set();
+let envelopesChecked=0,layersChecked=0;
+for(let i=0;i<envelopeCatalog.envelopes.length;i+=3)await Promise.all(envelopeCatalog.envelopes.slice(i,i+3).map(async p=>{
+ try{
+  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.id)||uniqueEnvelopes.has(p.id))throw Error('Invalid envelope id');
+  uniqueEnvelopes.add(p.id);
+  const full=await cardJson('envelopes/atelier/'+p.id+'.json');
+  if(full.id!==p.id)throw Error('Wrong envelope');
+  const layers=['closed','back','pocket','flap','seal'].map(k=>webpData(full[k]));
+  if(layers.some(b=>!b))throw Error('Missing envelope layers');
+  const res=await fetch(cardRoot+'envelopes/atelier/thumbs/'+p.id+'.webp',{redirect:'error',signal:AbortSignal.timeout(20000)});
+  const actual=Buffer.from(await res.arrayBuffer());
+  if(!res.ok||res.headers.get('content-type')?.split(';')[0]!=='image/webp'||!actual.equals(layers[0]))throw Error('Thumbnail differs from closed original');
+  layersChecked+=layers.length;envelopesChecked++;console.log('Envelope '+p.id+' PASS (5 layers + matching thumbnail)');
+ }catch{extrasFailures.push('envelope '+p.id);}
+}));
+let classicChecked=0;
+try{
+ const [rose,seals]=await Promise.all([cardJson('envelopes/rose.json?v=1'),cardJson('envelopes/seals.json?v=1')]);
+ if([rose.back,rose.pocket,rose.flap,seals.rose].every(x=>webpData(x)))classicChecked=4;else throw Error('Missing classic layers');
+}catch{extrasFailures.push('classic envelope');}
+const bonusCovers=['carousel-sticker-bundle','editorial-carousel-covers','matcha-carousels'];
+let bonusChecked=0;
+for(const id of bonusCovers){if(await verifyImage('Bonus Vault '+id,root+'assets/pp-bonus-'+id+'.png'))bonusChecked++;else extrasFailures.push('bonus '+id);}
+const giftApi='https://ulmjngflopipcradglno.supabase.co/functions/v1/pop-peel-card-bonus';
+const giftCatalogResponse=await fetch(giftApi,{redirect:'error',signal:AbortSignal.timeout(20000)});
+const giftCatalog=await giftCatalogResponse.json();
+if(!giftCatalogResponse.ok||!Array.isArray(giftCatalog.stickers)||giftCatalog.stickers.length!==10||new Set(giftCatalog.stickers.map(x=>x.id)).size!==10)throw Error('Gift catalog does not contain ten distinct stickers');
+let giftsChecked=0;
+for(const item of giftCatalog.stickers){
+ try{
+  const expected=new URL(giftApi);expected.searchParams.set('decor',item.id);
+  if(typeof item.id!=='string'||!item.id||typeof item.preview!=='string'||new URL(item.preview).href!==expected.href)throw Error('Gift preview mismatch');
+  expected.searchParams.set('v','3');
+  const preview=await fetch(expected,{redirect:'manual',signal:AbortSignal.timeout(20000)});
+  if(preview.status!==302)throw Error('Gift redirect unavailable');
+  const signed=new URL(preview.headers.get('location'));
+  if(signed.protocol!=='https:'||!(/^[a-f0-9]{32}(?:\.(?:eu|us|fedramp))?\.r2\.cloudflarestorage\.com$/i.test(signed.hostname))||!/^\/pop-peel-assets\/card-decor\/v1\/[a-f0-9]{64}\.png$/.test(signed.pathname))throw Error('Unsafe gift preview redirect');
+  const image=await fetch(signed,{redirect:'error',signal:AbortSignal.timeout(20000)});
+  const bytes=Buffer.from(await image.arrayBuffer());
+  if(!image.ok||image.headers.get('content-type')?.split(';')[0]!=='image/png'||bytes.length<33||bytes.readUInt32BE(0)!==0x89504e47||bytes.toString('ascii',12,16)!=='IHDR'||bytes.readUInt32BE(16)<1||bytes.readUInt32BE(20)<1||bytes.readUInt32BE(16)>320||bytes.readUInt32BE(20)>320)throw Error('Invalid reduced gift PNG');
+  giftsChecked++;console.log('Card gift '+item.id+' PASS');
+ }catch{extrasFailures.push('card gift '+item.id);}
+}
+console.log('Card extras: '+papersChecked+'/'+paperCatalog.length+' paper previews; '+envelopesChecked+'/'+envelopeCatalog.envelopes.length+' envelope thumbnails; '+layersChecked+' original envelope layers; classic '+classicChecked+'/4 layers; '+giftsChecked+'/10 gift previews; '+bonusChecked+'/3 Bonus Vault covers');
+console.log('Public gift IDs: '+giftCatalog.stickers.map(x=>x.id).sort().join(', '));
+if(extrasFailures.length){console.log(JSON.stringify({extrasFailures}));throw Error('One or more Card Club extras are unavailable');}

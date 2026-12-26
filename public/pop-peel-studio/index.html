@@ -1431,6 +1431,21 @@ async function renderEmailMarketing(run){
  const history=section('Historial de envíos');studioMetrics([[jobs.filter(j=>j.status==='queued').length,'En cola'],[jobs.filter(j=>j.status==='sent').length,'Aceptados por Resend'],[jobs.filter(j=>['review','sending'].includes(j.status)).length,'Revisión necesaria'],[jobs.filter(j=>j.status==='skipped').length,'Omitidos']],history);const subById=new Map(subs.map(x=>[x.id,x]));for(const j of jobs.slice(0,100)){const c=card(j.step,subById.get(j.subscriber_id)?.email||'Suscriptor',j.status);c.append(el('p','muted',date(j.due_at)+(j.reason?' · '+j.reason:'')));history.append(c)}if(!jobs.length)history.append(empty('Aún no hay envíos en cola.'));history.append(el('p','muted','Aceptado por Resend no significa entregado. Consulta Estadísticas de correo para entregas, aperturas, clics y fallos observados; no se atribuyen ingresos sin evidencia.'));const verified=section('Consentimiento');studioMetrics([[consent.filter(s=>s.email_verified_at).length,'Verificados'],[consent.filter(s=>!s.email_verified_at).length,'Sin verificación de titularidad (no requerida)'],[subs.filter(s=>s.unsubscribed_at).length,'Bajas']],verified);collapsePanel(state,'Conexión y pruebas');collapsePanel(editor,'Secuencias de bienvenida, compradores y creativos');collapsePanel(history,'Historial de envíos');collapsePanel(verified,'Consentimiento y bajas');
 }
 
+// Preview the classic envelope using its existing rose layers and wax seal, without duplicating artwork.
+function appendClassicStudioEnvelope(item,run){
+ const wrap=el('div');wrap.style.cssText='position:relative;width:100%;aspect-ratio:4/3;border-radius:10px;background:#faf8f3;overflow:hidden;display:grid;place-items:center';const status=el('p','muted','Cargando sobre…');wrap.append(status);item.append(wrap);
+ Promise.all([studioCardPreviewJSON('/pop-and-peel/cards/envelopes/rose.json?v=1'),studioCardPreviewJSON('/pop-and-peel/cards/envelopes/seals.json?v=1')]).then(([a,seals])=>{
+  if(run!==epoch||!wrap.isConnected)return;
+  const source=[a.back,a.pocket,a.flap,seals.rose];
+  if(source.some(src=>typeof src!=='string'||!/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(src)))throw Error('Invalid classic art');
+  const group=el('div');group.style.cssText='position:relative;width:100%;aspect-ratio:5/3';group.setAttribute('role','img');group.setAttribute('aria-label','Vista previa del sobre clásico');
+  for(let i=0;i<source.length;i++){
+   const img=el('img');img.alt='';img.style.cssText=i===3?'position:absolute;left:50%;top:54%;width:19%;height:auto;transform:translate(-50%,-50%)':'position:absolute;inset:0;width:100%;height:100%;object-fit:contain';
+   img.onerror=()=>{if(wrap.isConnected)wrap.replaceChildren(el('p','muted','Vista previa no disponible'))};img.src=source[i];group.append(img);
+  }
+  wrap.replaceChildren(group);
+ }).catch(()=>{if(run===epoch&&wrap.isConnected)status.textContent='Vista previa no disponible'});
+}
 async function renderCardEnvelopes(run){
  view.replaceChildren();header('Sobres originales','Catálogo compartido de sobres completos del Card Club. Los nuevos diseños completos aparecen automáticamente al publicar.');
  const r=await fetch('/pop-and-peel/cards/envelopes/atelier/catalog.json',{cache:'no-store'});if(!r.ok)throw Error('Catálogo no disponible');
@@ -1440,7 +1455,7 @@ async function renderCardEnvelopes(run){
  const panel=section((rows.length+1)+' sobres originales');panel.append(link('Abrir Card Club','https://thelaunchera.com/pop-and-peel/cards/'));
  const search=el('input');search.type='search';search.placeholder='Buscar sobre…';search.setAttribute('aria-label','Buscar sobre');panel.append(search);const grid=el('div','grid');grid.style.gridTemplateColumns='repeat(auto-fit,minmax(min(100%,160px),1fr))';panel.append(grid);
  function repaint(){grid.replaceChildren();const q=search.value.trim().toLowerCase();for(const a of [{id:'',en:'Classic',es:'Clásico'},...rows].filter(a=>[a.id,a.en,a.es].join(' ').toLowerCase().includes(q))){
- const item=el('article','item');if(a.id){const img=el('img');img.loading='lazy';img.alt=a.es;img.style.cssText='display:block;width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:10px;background:#faf8f3';img.src=new URL(a.id+'.webp',location.origin+'/pop-and-peel/cards/envelopes/atelier/thumbs/').href;img.onerror=()=>{img.hidden=true;item.prepend(el('p','muted','Imagen no disponible'))};item.append(img)}
+ const item=el('article','item');if(a.id){const img=el('img');img.loading='lazy';img.alt=a.es;img.style.cssText='display:block;width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:10px;background:#faf8f3';img.src=new URL(a.id+'.webp',location.origin+'/pop-and-peel/cards/envelopes/atelier/thumbs/').href;img.onerror=()=>{img.hidden=true;item.prepend(el('p','muted','Imagen no disponible'))};item.append(img)}else appendClassicStudioEnvelope(item,run);
  item.append(el('h3','',a.es),el('p','muted',a.en));grid.append(item)}if(!grid.children.length)grid.append(empty('No se encontraron sobres.'))}
  search.addEventListener('input',repaint);repaint()
 }
