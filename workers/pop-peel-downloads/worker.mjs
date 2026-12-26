@@ -293,6 +293,13 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    const reader=request.body.getReader(),buffer=new Uint8Array(262144);let length=0;
    try{while(true){const {done,value}=await reader.read();if(done)break;if(length+value.byteLength>buffer.length){await reader.cancel();return json({error:"body_too_large"},413);}buffer.set(value,length);length+=value.byteLength;}}finally{reader.releaseLock();}
    let b;try{b=JSON.parse(new TextDecoder().decode(buffer.subarray(0,length)));}catch{return json({error:"invalid_json"},400);}
+   if(b?.kind==="analytics_exclusion"){
+    if(Object.keys(b).length!==3||typeof b.visitor_id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.visitor_id)||typeof b.excluded!=="boolean")return json({error:"invalid_values"},400);
+    const q=queryFactory(env),r=await q("select public.pp_studio_analytics_exclusion($1::uuid,$2::uuid,$3::boolean) as data",[subject,b.visitor_id,b.excluded]);
+    const raw=r.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw;
+    if(data?.ok!==true||data.excluded!==b.excluded||data.visitor_id!==b.visitor_id.toLowerCase())return json({error:"write_unverified"},503);
+    return json(data);
+   }
    if(b?.kind==="notifications_mark_read"){
     if(Object.keys(b).length!==2||!Object.hasOwn(b,"id")||(b.id!==null&&(typeof b.id!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.id))))return json({error:"invalid_values"},400);
     const q=queryFactory(env),r=await q("select public.pp_studio_notifications_mark_read($1::uuid,$2::uuid) as data",[subject,b.id]);
@@ -434,6 +441,13 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    if(r.rows?.length!==1)return json({error:"library_unavailable"},503);
    const raw=r.rows[0].data,data=typeof raw==="string"?JSON.parse(raw):raw;
    if(["instagram_snapshot","email_snapshot"].includes(kind)?!(data===null||(data&&typeof data==="object"&&!Array.isArray(data))):!Array.isArray(data))return json({error:"library_unavailable"},503);
+   return json({data});
+  }
+  if(kind==="remaining_settings"){
+   if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);
+   const q=queryFactory(env),r=await q("select public.pp_studio_remaining_settings($1::uuid) as data",[subject]);
+   const raw=r.rows?.[0]?.data,data=typeof raw==="string"?JSON.parse(raw):raw;
+   if(!Array.isArray(data)||data.length>13||data.some(x=>typeof x?.key!=="string"||!Object.hasOwn(x,"value")))return json({error:"library_unavailable"},503);
    return json({data});
   }
   if(kind==="notifications"){
