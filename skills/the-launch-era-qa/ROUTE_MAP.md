@@ -2282,3 +2282,7 @@ Existing Supabase pop-peel-email URL remains compatible. Local unsubscribe occur
 
 ## 2026-12-16 — Everyday sole paid planner
 - Owner directed that only My Everyday V3 be sold. Neon production new checkout permits only `everyday-full`; other editions, PDF-only offers, four-planner collection and Wedding & Party bundle are retired. Standalone games, stickers, cards, free Mini Planner and historical purchased entitlements remain intact. No price changes. Existing `planner_prices` adds authoritative `available_skus`; legacy price records retained for compatibility. Public planners landing uses Worker `/commerce/planner-prices`, one bilingual product CTA and same session bag; stale cart SKU filtering and Worker 409 guard. SQL applied and negative tests passed; website/Worker deployment pending PR QA.
+
+## 2026-12-26 — Card Club visual refresh (branch QA passed; production pending)
+- `/pop-and-peel/cards/` loads an additive presentation layer: `cards/look.css`, `cards/look.js` and `cards/look/` images. The first screen shows a working sample envelope through the existing `PopPeelCards.show` preview renderer; the existing `#tabs [data-filter]` buttons become picture tiles; editor view and tool buttons gain pictures and icons.
+- No change to designs, prices, cart, checkout, drafts, gifts, recipient links or `receive/`. Rollback: remove the two `look.*` references from `cards/index.html`.

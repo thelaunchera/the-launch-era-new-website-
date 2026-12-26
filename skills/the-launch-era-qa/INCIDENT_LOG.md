@@ -2634,3 +2634,7 @@ Verified signing and scheduler credential equality by digest, without printing s
 
 ## 2026-12-16 — Retire other paid planner offers (owner directive)
 - Production Neon transaction narrowed paid and new owner-test planner selection to Everyday full, disabled Wedding & Party sales flag, and published `available_skus: [everyday-full]`. Negative SQL checks rejected all six retired SKU paths without creating orders. Existing SKU prices and buyer grants untouched. Public landing still used legacy Supabase prices; candidate switches to authoritative Worker, removes obsolete offers and filters stale cart selections. Added source/fixture and Worker regression checks. CI and live frontend/Worker verification pending.
+
+## 2026-12-26 — Card Club finish summary showed both languages (FIXED IN BRANCH; PRODUCTION PENDING)
+- Symptom: "Preview frame & paper colors" and its Spanish text appeared joined in the same summary. Fix: `cards/look.css` shows only the active language.
+- Verification: Card Club gallery, cart-staging and recipient-link checks from CI run locally with mocked providers at 390, 820 and 1440 px in EN/ES; no horizontal overflow at 360, 768, 1024 and 1440. No live payment, email or customer data used. Real iPhone Safari and production remain pending.
