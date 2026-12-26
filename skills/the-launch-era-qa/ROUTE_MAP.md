@@ -2282,3 +2282,9 @@ Existing Supabase pop-peel-email URL remains compatible. Local unsubscribe occur
 
 ## 2026-12-16 — Everyday sole paid planner
 - Owner directed that only My Everyday V3 be sold. Neon production new checkout permits only `everyday-full`; other editions, PDF-only offers, four-planner collection and Wedding & Party bundle are retired. Standalone games, stickers, cards, free Mini Planner and historical purchased entitlements remain intact. No price changes. Existing `planner_prices` adds authoritative `available_skus`; legacy price records retained for compatibility. Public planners landing uses Worker `/commerce/planner-prices`, one bilingual product CTA and same session bag; stale cart SKU filtering and Worker 409 guard. SQL applied and negative tests passed; website/Worker deployment pending PR QA.
+
+
+## 2026-12-26 — Pop & Peel editorial post editor (candidate)
+- Existing private route `/pop-peel-studio/` → Content Studio / Instagram → Editor de posts. New browser-only editor loads under the existing owner gate and uses owner-scoped localStorage for draft design, text, date and status. No new public route, backend credentials or publishing permission.
+- Twenty bilingual starter templates for Jan–Mar 2027; exports individual 1080×1350 / 1080×1920 PNGs, a panoramic strip and ZIP of carousel slides plus caption using existing JSZip. Asset chooser uses approved first-party planner/freebie/card artwork and only published, sale-enabled, verified sticker previews via existing catalogRows + studioSellable. Explicit upload stays on the device. Existing Notion calendar, approval queue and Metricool snapshot remain intact; button opens the original read-only Metricool view, not a schedule or publish action. Dates are suggestions and not provider schedules.
+- After CI and Pages rollout, verify actual owner session on iPhone/iPad. Drafts are device-local; cross-device sync is not implemented.

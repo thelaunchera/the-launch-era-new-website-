@@ -20,7 +20,7 @@ const publicPreviewAudit=fs.readFileSync('scripts/qa-pp-public-preview-live.mjs'
 const productionWorkerWorkflow=fs.readFileSync('.github/workflows/pp-production-neon-secret-check.yml','utf8');
 for(const phrase of ["Public preview route is not deployed","Private preview did not fail closed","body?.width !== 640","cloudflare-r2-preview-cache","private_blocked"])assert.ok(publicPreviewAudit.includes(phrase),'Public preview live gate: '+phrase);
 const previewAuditStep=productionWorkerWorkflow.slice(productionWorkerWorkflow.indexOf('- name: Certify public preview route and private isolation'),productionWorkerWorkflow.indexOf('- name: Clean up temporary preview audit credential'));
-assert.ok(previewAuditStep.includes("spawnSync(process.execPath,['../../scripts/qa-pp-public-preview-live.mjs']")&&previewAuditStep.includes("PP_PUBLIC_PREVIEW_AUDIT_LIMIT:")&&previewAuditStep.includes("github.event_name == 'workflow_dispatch' && '0' || '12'")&&previewAuditStep.includes('PP_NEON_TARGET: production')&&previewAuditStep.includes('PP_NEON_DATABASE_URL:uri')&&previewAuditStep.includes('process.exit(result.status??1)')&&previewAuditStep.includes('timeout:180000')&&previewAuditStep.includes('unlinkSync(temporary)'),'Existing production workflow runs sampled and full public preview certification with certified credential and fail-closed exit');
+assert.ok(previewAuditStep.includes("spawnSync(process.execPath,['../../scripts/qa-pp-public-preview-live.mjs']")&&previewAuditStep.includes("PP_PUBLIC_PREVIEW_AUDIT_LIMIT:")&&previewAuditStep.includes("(github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[full-preview-audit]')) && '0' || '12'")&&previewAuditStep.includes('PP_NEON_TARGET: production')&&previewAuditStep.includes('PP_NEON_DATABASE_URL:uri')&&previewAuditStep.includes('process.exit(result.status??1)')&&previewAuditStep.includes("timeout:process.env.PP_PUBLIC_PREVIEW_AUDIT_LIMIT==='0'?420000:180000")&&previewAuditStep.includes('unlinkSync(temporary)'),'Existing production workflow runs sampled and full public preview certification with certified credential and fail-closed exit');
 assert.ok(!html.includes("sb.rpc('pp_studio_organize_stickers'"),'No legacy Supabase organization writes');
 assert.ok(neonOrganizeSql.includes('public.pp_studio_neon_admin_allowed(p_subject) is distinct from true'),'Neon admin required');
 assert.ok(neonOrganizeSql.includes('p_pack_price,false,false'),'New packs remain private and disabled');
@@ -58,7 +58,7 @@ const freebies=fs.readFileSync('public/pop-peel-studio/creative-freebies.js','ut
 const freebiesSql=fs.readFileSync('docs/pop-peel/commerce-r2/20261210-studio-creative-freebies.sql','utf8');
 assert.ok(!/\bsb[.]/.test(freebies),'Creative freebies must not read or write Supabase');
 for(const phrase of ["kind:'creative_freebie_write'","?kind=creative_freebies",'writeAndConfirm','La lectura posterior no confirmó el guardado'])assert.ok(freebies.includes(phrase),'Neon freebie module: '+phrase);
-assert.ok(html.includes('creative-freebies.js?v=20261210-neon')&&html.includes('ppCreativeFreebiesAdmin({getToken:requirePricingToken'),'Fresh Neon freebie module receives the existing authenticated token getter explicitly');
+assert.ok(html.includes('creative-freebies.js?v=20261226-freebie-preview')&&html.includes('ppCreativeFreebiesAdmin({getToken:requirePricingToken'),'Fresh Neon freebie module receives the existing authenticated token getter explicitly');
 assert.ok(worker.includes('public.pp_studio_creative_freebies_read($1::uuid)')&&worker.includes('public.pp_studio_creative_freebie_write($1::uuid')&&worker.includes('resource_changed'),'Worker owns bounded freebie reads and optimistic writes');
 assert.ok(freebiesSql.includes('public.pp_studio_neon_admin_allowed(p_subject)')&&freebiesSql.includes('FOR UPDATE')&&freebiesSql.includes("p_expected->>'updated_at'")&&freebiesSql.includes('LIMIT 50'),'Freebie RPC enforces owner, locking, concurrency and bounded PII');
 assert.ok(/REVOKE ALL ON FUNCTION public[.]pp_studio_creative_freebies_read\([^;]+ FROM PUBLIC;/i.test(freebiesSql)&&/GRANT EXECUTE ON FUNCTION public[.]pp_studio_creative_freebie_write\([^;]+ TO pp_worker;/i.test(freebiesSql),'Freebie RPC is Worker-only');
@@ -136,7 +136,7 @@ assert.ok(html.includes("tab==='games',feedback:studioFeedback")&&html.includes(
 assert.ok(games.includes("notify(notice,'Catálogo y precios guardados y verificados en el servidor.','ok')"));
 assert.ok(freebies.includes('notify(status,"Guardado y verificado en el servidor.","ok")'));
 assert.ok(tools.includes("if(run===epoch&&tab==='planners')studioFeedback(status.textContent,'ok')"));
-assert.ok(games.includes("window.ppGamesAdmin({sb,view,isCurrent,feedback})"));
+assert.ok(games.includes("window.ppGamesAdmin({sb,view,isCurrent,feedback,getCatalog,saveCatalog,connectLegacy})"));
 
 const freebieCountsSql=fs.readFileSync('supabase/migrations/20261207000311_pp_studio_freebie_counts.sql','utf8');
 assert.ok(freebieCountsSql.includes("security definer set search_path=''")&&freebieCountsSql.includes("public.studio_admins")&&freebieCountsSql.includes("auth.uid() is null")&&freebieCountsSql.includes("from public,anon,authenticated"));

@@ -35,5 +35,5 @@ assert.match(freebieSender,/COVER_URL:r\.cover_url/,'Published freebie template 
 assert.match(freebieSender,/Idempotency-Key/,'Freebie deliveries must stay idempotent');
 assert.match(creative,/pp_creative_starter_claim/,'Creative delivery must claim through restricted Neon functions');
 assert.match(creative,/Idempotency-Key/,'Creative Worker delivery must remain idempotent');
-assert.match(studio,/creative-freebies\.js\?v=20261210-neon/,'Studio must load fresh Neon freebie and R2 uploader asset');
+assert.match(studio,/creative-freebies\.js\?v=20261226-freebie-preview/,'Studio must load fresh Neon freebie and R2 uploader asset');
 console.log('Pop & Peel email Studio R2/Resend contract QA passed; zero real provider calls.');
