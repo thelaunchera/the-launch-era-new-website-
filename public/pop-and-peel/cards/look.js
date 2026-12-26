@@ -34,14 +34,12 @@
  /* sample card: the same animated envelope a recipient opens */
  const intro=document.querySelector('.intro');if(!intro)return;
  const wrap=document.createElement('div');wrap.className='pc-try';const demo=document.createElement('div');demo.className='stage pc-demo';wrap.append(demo);
- for(const s of ['jstar','butterfly','bowcharm','puppy']){const i=document.createElement('img');i.src=base+s+'.webp';i.alt='';wrap.append(i)}
  const cta=document.createElement('button');cta.type='button';cta.className='pc-cta';cta.onclick=()=>{setDesignPanel(false);$('designs').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
  intro.append(wrap,cta);
  const words={en:['Choose my design','Sofia','Another year of you is a gift to me too. Have the sweetest day.','With love, Camila'],es:['Elegir mi diseño','Sofía','Otro año contigo cerca también es un regalo para mí. Que tengas un día precioso.','Con cariño, Camila']};
  let shown='';const play=async()=>{const l=lang==='es'?'es':'en',w=words[l];cta.textContent=w[0];if(shown===l)return;shown=l;
   try{const art=(await loadVintage(l)).birthday;if(!isArt(art)||shown!==l)return;
    await PopPeelCards.show(demo,{id:'vintage-birthday',lang:l,format:'animated',bg:'original~rose~rose',to:w[1],from:w[3],message:w[2]},true,{preview:true,previewArtwork:art,previewExtras:{}});demo.style.background='';
-   const scene=demo.querySelector('.pp-card-scene');if(scene){const sync=()=>wrap.classList.toggle('is-open',scene.dataset.state!=='closed');new MutationObserver(sync).observe(scene,{attributes:true,attributeFilter:['data-state']});sync()}
   }catch{shown='';wrap.hidden=true}};
  new MutationObserver(play).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});play();
 })();

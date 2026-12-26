@@ -20,15 +20,9 @@ main.wrap>.intro h1[data-x="title"][data-x]{color:#fff6ee!important;-webkit-text
 .pc-demo .pp-envelope-wrap{filter:drop-shadow(0 20px 26px #1d000866)}
 .pc-demo .pp-envelope-caption{max-width:17ch;margin:14px auto 0!important}
 .pc-demo .pp-envelope-caption,.pc-demo .pp-card-caption{color:var(--pc-butter)!important;font:italic 600 19px/1.25 "Playfair Display",Georgia,serif!important}
-.pc-try>img{position:absolute;z-index:2;height:auto;pointer-events:none;filter:drop-shadow(0 7px 8px #1d000873);transition:opacity .4s}
-.pc-try>img:nth-of-type(1){width:78px;left:-2px;top:-8px;transform:rotate(-14deg)}
-.pc-try>img:nth-of-type(2){width:80px;right:-2px;top:2px;transform:rotate(12deg)}
-.pc-try>img:nth-of-type(3){width:74px;left:-2px;bottom:74px;transform:rotate(-8deg)}
-.pc-try>img:nth-of-type(4){width:76px;right:-2px;bottom:62px;transform:rotate(5deg)}
-.pc-try.is-open>img{opacity:0}
 .pc-cta{min-height:54px;border:0;border-radius:27px;padding:0 28px;background:var(--pc-butter);color:var(--pc-ink);font:800 18px/1.1 Nunito,sans-serif;margin-top:24px;cursor:pointer}
 .pc-cta:focus-visible{outline:3px solid #fff;outline-offset:3px}
-@media(min-width:900px){main.wrap>.intro{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto auto;text-align:left;padding:34px max(24px,calc(50vw - 656px)) 48px;column-gap:40px}.intro>div:first-child{align-self:end;justify-self:start}.intro h1[data-x="title"],.intro p[data-x="intro"]{margin-left:0;margin-right:0}.intro p[data-x="intro"]{font-size:19px}.pc-cta{justify-self:start;align-self:start}.pc-try>img:nth-of-type(n+3){bottom:78px}.pc-try{grid-area:1/2/3/3;width:min(100%,470px)}.pc-try>img:nth-of-type(n){width:104px}.pc-demo .pp-card-scene{min-height:390px}.pc-demo .pp-card-face{max-width:290px}}
+@media(min-width:900px){main.wrap>.intro{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto auto;text-align:left;padding:34px max(24px,calc(50vw - 656px)) 48px;column-gap:40px}.intro>div:first-child{align-self:end;justify-self:start}.intro h1[data-x="title"],.intro p[data-x="intro"]{margin-left:0;margin-right:0}.intro p[data-x="intro"]{font-size:19px}.pc-cta{justify-self:start;align-self:start}.pc-try{grid-area:1/2/3/3;width:min(100%,470px)}.pc-demo .pp-card-scene{min-height:390px}.pc-demo .pp-card-face{max-width:290px}}
 /* pick a design */
 #designs:not([hidden]){display:flex;flex-direction:column}#designs>.section-head,#designs>#vintageNotice,#designs>#tabs{order:-1}#designs>#catalogMore{align-self:center}
 #designs{border:0!important;background:none!important;box-shadow:none!important;padding:0!important;scroll-margin-top:90px}
@@ -83,7 +77,7 @@ main.wrap>.intro h1[data-x="title"][data-x]{color:#fff6ee!important;-webkit-text
 #editor .pp-purchase-actions #add{background:var(--pc-butter)!important;border-color:var(--pc-butter)!important;color:var(--pc-ink)!important}
 /* The finish summary showed both languages at once. */
 html[lang=en] #ppFrameFinishes summary [lang=es],html[lang=es] #ppFrameFinishes summary [lang=en]{display:none}
-@media(prefers-reduced-motion:reduce){#designs .design,#designs .tabs button,#designs .tabs button img,.pc-try>img{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#designs .design,#designs .tabs button,#designs .tabs button img{transition:none!important}}
 
 /* organised editor: one step at a time */
 #editor .pc-off{display:none!important}
