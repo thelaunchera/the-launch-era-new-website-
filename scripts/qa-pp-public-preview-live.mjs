@@ -127,7 +127,7 @@ async function verifyImage(label,url){
   const type=response.headers.get('content-type')?.split(';')[0]||'';
   const bytes=new Uint8Array(await response.arrayBuffer());
   const head=new TextDecoder().decode(bytes.slice(0,1024));
-  const valid=(type==='image/png'&&bytes[0]===137&&head.slice(1,4)==='PNG')||(type==='image/jpeg'&&bytes[0]===255&&bytes[1]===216&&bytes.at(-2)===255&&bytes.at(-1)===217)||(type==='image/webp'&&head.slice(0,4)==='RIFF'&&head.slice(8,12)==='WEBP')||(type==='image/svg+xml'&&/<svg\\b/.test(head)&&!/<html\\b/i.test(head));
+  const valid=(type==='image/png'&&bytes[0]===137&&head.slice(1,4)==='PNG')||(type==='image/jpeg'&&bytes[0]===255&&bytes[1]===216&&bytes.at(-2)===255&&bytes.at(-1)===217)||(type==='image/webp'&&head.slice(0,4)==='RIFF'&&head.slice(8,12)==='WEBP')||(type==='image/svg+xml'&&/<svg\b/.test(head)&&!/<html\b/i.test(head));
   if(!response.ok||bytes.length<64||!valid){console.log(label+' FAIL '+response.status+' '+type);return false;}
   console.log(label+' PASS '+type+' '+bytes.length+' bytes');return true;
  }catch(e){console.log(label+' FAIL '+(e?.name||'transport'));return false;}
@@ -138,3 +138,48 @@ const plannerResults=await Promise.all(plannerNames.map(id=>verifyImage('Planner
 const heroResult=await verifyImage('Storefront hero',root+'assets/pop-peel-hero.png');
 console.log('Game covers '+coverResults.filter(Boolean).length+'/'+coverResults.length+'; planner preview photos '+plannerResults.filter(Boolean).length+'/'+plannerResults.length+'; hero '+(heroResult?'PASS':'FAIL'));
 if([...coverResults,...plannerResults,heroResult].some(x=>!x))throw Error('One or more public product images are unavailable');
+
+
+// Audit reduced Card Club previews only. Read the approved manifest from the checkout and test the live files.
+const {readFileSync}=await import('node:fs');
+const cardRoot=root+'cards/';
+const manifestSource=readFileSync(new URL('../public/pop-and-peel/cards/approved-preview-catalog.js',import.meta.url),'utf8');
+const manifest=JSON.parse(manifestSource.slice(manifestSource.indexOf('['),manifestSource.lastIndexOf(']')+1));
+if(!Array.isArray(manifest)||!manifest.length)throw Error('Missing Card Club approved manifest');
+const cardJsonCache=new Map();
+async function cardJson(path){
+ if(!cardJsonCache.has(path))cardJsonCache.set(path,fetch(cardRoot+path,{redirect:'error',signal:AbortSignal.timeout(30000)}).then(async res=>{if(!res.ok)throw Error('HTTP '+res.status);return res.json()}));
+ return cardJsonCache.get(path);
+}
+function checkJpegData(src){
+ if(typeof src!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(src))return false;
+ const b=Buffer.from(src.slice('data:image/jpeg;base64,'.length),'base64');
+ return b.length>64&&b[0]===255&&b[1]===216&&b.at(-2)===255&&b.at(-1)===217;
+}
+const cardFailures=[];
+let approvedChecked=0,legacyChecked=0;
+for(const lang of ['en','es']){
+ try{
+  const baseCards=await cardJson('previews-vintage-'+lang+'.json?v=1');
+  for(const [id,src] of Object.entries(baseCards)){if(checkJpegData(src))legacyChecked++;else cardFailures.push('legacy '+lang+' '+id);}
+ }catch{cardFailures.push('legacy bundle '+lang)}
+}
+for(let i=0;i<manifest.length;i+=5){
+ await Promise.all(manifest.slice(i,i+5).map(async d=>{
+  try{
+   const data=await cardJson(d.previewBundle||'new-previews/'+d.previewFile);
+   if(!checkJpegData(d.previewBundle?data[d.previewKey]:data.preview))throw Error('Invalid JPEG');
+   approvedChecked++;
+  }catch{cardFailures.push('approved '+d.id)}
+ }));
+}
+const liveCards=await query('SELECT public.pp_public_card_club_catalog() AS catalog');
+const publishedCards=liveCards.rows?.[0]?.catalog?.catalog;
+if(!Array.isArray(publishedCards))throw Error('Published card catalog unavailable');
+let dynamicChecked=0;
+for(const d of publishedCards)for(const lang of ['en','es']){
+ const url='https://downloads.thelaunchera.com/commerce/card-preview?'+new URLSearchParams({design_id:d.id,lang});
+ if(await verifyImage('Published card '+d.id+' '+lang,url))dynamicChecked++;else cardFailures.push('published '+d.id+' '+lang);
+}
+console.log('Card Club reduced previews: '+approvedChecked+'/'+manifest.length+' approved; '+legacyChecked+' legacy language variants; '+dynamicChecked+'/'+(publishedCards.length*2)+' published Studio variants');
+if(cardFailures.length){console.log(JSON.stringify({card_preview_failures:cardFailures}));throw Error('One or more public Card Club previews are unavailable');}
