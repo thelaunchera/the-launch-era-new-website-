@@ -62,3 +62,5 @@ assert.ok(!splitter.includes('options.sb.auth.getSession')&&!splitter.includes('
 assert.ok(splitter.indexOf('await options.requireToken()')<splitter.indexOf('window.ppImportSticker(null, null, null, form)'),'Neon authorization must precede import');
 
 assert.ok(studio.includes("kind:'metricool_approve'")&&!studio.includes("sb.from('pp_metricool_approval_queue')"),'Instagram approval must use restricted Neon route');
+
+assert.ok(studio.includes("kind:'card_prices_write',expected:expectedCardPrices,prices")&&!studio.includes("saveStudioSetting('pop_peel_card_pricing'"),'Card prices must use restricted Neon compare-and-save route');

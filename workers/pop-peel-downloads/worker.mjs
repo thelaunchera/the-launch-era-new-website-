@@ -417,6 +417,16 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
     if(data?.ok!==true||data.updated!==b.p_items.length||data.pack_slug!==(b.p_pack_price===null?null:b.p_slug)||(b.p_collection==="__keep"?data.collection_id!==null:!uuid.test(data.collection_id||"")||(b.p_collection!=="__new"&&data.collection_id!==b.p_collection)))return json({error:"write_unverified"},503);
     return json(data);
    }
+   if(b?.kind==="card_prices_write"){
+    const valid=x=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).sort().join(",")==="animated,digital,print"&&Object.values(x).every(v=>Number.isSafeInteger(v)&&v>=1&&v<=1000000);
+    if(Object.keys(b).sort().join(",")!=="expected,kind,prices"||!valid(b.expected)||!valid(b.prices))return json({error:"invalid_prices"},400);
+    const q=queryFactory(env);let r;
+    try{r=await q("select public.pp_studio_card_prices_write($1::uuid,$2::jsonb,$3::jsonb) as data",[subject,JSON.stringify(b.expected),JSON.stringify(b.prices)]);}
+    catch(e){if(e?.code==="40001")return json({error:"prices_changed"},409);throw e;}
+    const raw=r.rows?.[0]?.data,value=typeof raw==="string"?JSON.parse(raw):raw;
+    if(value?.currency!=="usd"||!valid(value.prices)||Object.keys(b.prices).some(k=>value.prices[k]!==b.prices[k]))return json({error:"write_unverified"},503);
+    return json({ok:true,value});
+   }
    if(b?.kind==="metricool_approve"){
     const payload=b.payload;
     if(Object.keys(b).length!==2||!payload||typeof payload!=="object"||Array.isArray(payload)||Object.keys(payload).sort().join(",")!=="asset_url,caption,format,language,scheduled_date,source_url,title"||!["source_url","title","caption","asset_url","format","scheduled_date"].every(k=>typeof payload[k]==="string")||!(payload.language===null||typeof payload.language==="string"))return json({error:"invalid_approval"},400);
