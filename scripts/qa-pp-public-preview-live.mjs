@@ -248,3 +248,57 @@ for(const item of giftCatalog.stickers){
 console.log('Card extras: '+papersChecked+'/'+paperCatalog.length+' paper previews; '+envelopesChecked+'/'+envelopeCatalog.envelopes.length+' envelope thumbnails; '+layersChecked+' original envelope layers; classic '+classicChecked+'/4 layers; '+giftsChecked+'/10 gift previews; '+bonusChecked+'/3 Bonus Vault covers');
 console.log('Public gift IDs: '+giftCatalog.stickers.map(x=>x.id).sort().join(', '));
 if(extrasFailures.length){console.log(JSON.stringify({extrasFailures}));throw Error('One or more Card Club extras are unavailable');}
+
+
+// Freebie previews and readiness: public GET requests only; never submit a claim or send email.
+const freebieApi='https://downloads.thelaunchera.com/freebies/creative-starter-kit';
+const expectedFreebies=(await query('SELECT public.pp_creative_starter_catalog() AS catalog')).rows?.[0]?.catalog;
+const publicFreebies=await fetch(freebieApi,{redirect:'error',signal:AbortSignal.timeout(20000)});
+const freebieCatalog=await publicFreebies.json();
+if(!publicFreebies.ok||!Array.isArray(freebieCatalog.resources)||!Array.isArray(expectedFreebies)||!expectedFreebies.length||
+ freebieCatalog.resources.length!==expectedFreebies.length)throw Error('Live creative freebies catalog unavailable');
+const freebieFailures=[];
+const canCover=url=>typeof url==='string'&&(
+ /^https:\/\/(?:www\.)?thelaunchera\.com\/pop-and-peel\/assets\/[A-Za-z0-9][A-Za-z0-9._-]{0,180}\.(?:png|jpe?g|webp)$/.test(url)||
+ /^https:\/\/raw\.githubusercontent\.com\/thelaunchera\/the-launch-era-new-website-\/[0-9a-f]{40}\/public\/pop-and-peel\/assets\/[a-z0-9-]+\.png$/.test(url)||
+ /^https:\/\/pop-peel-previews\.thelaunchera\.workers\.dev\/marketing\/email\/[a-f0-9]{64}\.png$/.test(url));
+let freebieCovers=0;
+for(const r of freebieCatalog.resources){
+ const key=r.product+' '+r.language;
+ const expected=expectedFreebies.find(e=>e.product===r.product&&e.language===r.language);
+ if(!expected||r.title!==expected.title||r.cover_url!==expected.cover_url||!canCover(r.cover_url)||Object.keys(r).some(k=>!['product','title','description','category','language','cover_url'].includes(k))){
+  freebieFailures.push('catalog '+key);continue;
+ }
+ const url=new URL(r.cover_url);
+ let localBytes=null;
+ if(['thelaunchera.com','www.thelaunchera.com'].includes(url.hostname))localBytes=readFileSync(new URL('../public'+url.pathname,import.meta.url));
+ if(await verifyImage('Freebie '+key,r.cover_url,localBytes))freebieCovers++;else freebieFailures.push('cover '+key);
+}
+const starterStatus=await fetch('https://downloads.thelaunchera.com/freebies/starter-pack/status',{redirect:'error',signal:AbortSignal.timeout(20000)});
+const starterReady=await starterStatus.json();
+if(!starterStatus.ok||starterReady.ready!==true||starterReady.assets_ready!==true||starterReady.count!==5)freebieFailures.push('fitness starter pack readiness');
+const starterIds=['fitness-freebie-yoga','fitness-freebie-strength','fitness-freebie-pilates','fitness-freebie-cardio','fitness-freebie-lunge'];
+const {assets:surpriseAssets}=await import('../workers/pop-peel-downloads/business-surprise-assets.mjs');
+const surpriseIds=surpriseAssets.map(x=>x.id);
+const studioFreebiesSource=readFileSync(new URL('../public/pop-peel-studio/creative-freebies.js',import.meta.url),'utf8');
+if(!studioFreebiesSource.includes('addStickerPreviews(giftPreviews,'+JSON.stringify(surpriseIds)+')'))freebieFailures.push('Studio surprise preview manifest');
+let starterPreviews=0,surprisePreviews=0;
+for(const [group,ids] of [['fitness',starterIds],['surprise',surpriseIds]]){
+ for(let i=0;i<ids.length;i+=5)await Promise.all(ids.slice(i,i+5).map(async id=>{
+  if(await verifyImage(group+' '+id,base+encodeURIComponent(id)+'?v=5')){if(group==='fitness')starterPreviews++;else surprisePreviews++}else freebieFailures.push(group+' '+id);
+ }));
+}
+const miniImage=await verifyImage('Mini Planner illustration',base+'creator-pink-checklist?v=5');
+if(!miniImage)freebieFailures.push('Mini Planner illustration');
+const miniPage=await fetch(root+'planners/mini/',{redirect:'error',signal:AbortSignal.timeout(20000)});
+const miniHtml=await miniPage.text();
+if(!miniPage.ok||!miniHtml.includes('id="signupForm"')||!miniHtml.includes('id="plannerApp"')||!/id="plannerApp"\s+hidden/.test(miniHtml))freebieFailures.push('Mini Planner public signup');
+const surprisePage=await fetch(root+'surprise/',{redirect:'error',signal:AbortSignal.timeout(20000)});
+const surpriseHtml=await surprisePage.text();
+if(!surprisePage.ok||!surpriseHtml.includes('id="peel"')||!surpriseHtml.includes('gift=business-surprise'))freebieFailures.push('Business Surprise presentation');
+let surpriseArt=0;
+for(const id of ['gingham','heart','laptop','smiley','stars','washi']){
+ if(await verifyImage('Surprise decoration '+id,root+'surprise/stickers/'+id+'.svg'))surpriseArt++;else freebieFailures.push('surprise decoration '+id);
+}
+console.log('Freebies: '+freebieCovers+'/'+expectedFreebies.length+' creative cover images; fitness '+starterPreviews+'/5 previews and '+(starterReady.assets_ready===true?'5/5 private assets ready':'private assets unavailable')+'; Mini Planner '+(miniImage?'art PASS':'art FAIL')+'; Business Surprise '+surprisePreviews+'/10 gift previews and '+surpriseArt+'/6 decorations');
+if(freebieFailures.length){console.log(JSON.stringify({freebieFailures}));throw Error('One or more public freebie assets are unavailable');}
