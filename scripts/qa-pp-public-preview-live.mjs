@@ -121,14 +121,14 @@ const expectedGameCovers={
  'game-wedding-guest-quest':legacy+'game-wedding-guest-quest'
 };
 for(const [sku,url] of Object.entries(gameCoverRoutes))if(expectedGameCovers[sku]!==url)throw Error('Invalid public game cover mapping: '+sku);
-async function verifyImage(label,url){
+async function verifyImage(label,url,expectedBytes=null){
  try{
   const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(20000)});
   const type=response.headers.get('content-type')?.split(';')[0]||'';
   const bytes=new Uint8Array(await response.arrayBuffer());
   const head=new TextDecoder().decode(bytes.slice(0,1024));
-  const valid=(type==='image/png'&&bytes[0]===137&&head.slice(1,4)==='PNG')||(type==='image/jpeg'&&bytes[0]===255&&bytes[1]===216&&bytes.at(-2)===255&&bytes.at(-1)===217)||(type==='image/webp'&&head.slice(0,4)==='RIFF'&&head.slice(8,12)==='WEBP')||(type==='image/svg+xml'&&/<svg\b/.test(head)&&!/<html\b/i.test(head));
-  if(!response.ok||bytes.length<64||!valid){console.log(label+' FAIL '+response.status+' '+type);return false;}
+  const valid=(type==='image/png'&&bytes[0]===137&&head.slice(1,4)==='PNG')||(type==='image/jpeg'&&bytes[0]===255&&bytes[1]===216&&bytes.at(-2)===255&&bytes.at(-1)===217)||(type==='image/webp'&&bytes.length>=20&&Buffer.from(bytes.subarray(0,4)).toString('ascii')==='RIFF'&&Buffer.from(bytes.subarray(8,12)).toString('ascii')==='WEBP'&&new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint32(4,true)+8===bytes.length)||(type==='image/svg+xml'&&/<svg\b/.test(head)&&!/<html\b/i.test(head));
+  if(!response.ok||bytes.length<64||!valid||(expectedBytes&&!Buffer.from(bytes).equals(expectedBytes))){console.log(label+' FAIL '+response.status+' '+type);return false;}
   console.log(label+' PASS '+type+' '+bytes.length+' bytes');return true;
  }catch(e){console.log(label+' FAIL '+(e?.name||'transport'));return false;}
 }
@@ -192,7 +192,7 @@ const paperCatalog=JSON.parse(paperSource.slice(paperSource.indexOf('['),paperSo
 if(!Array.isArray(paperCatalog)||!paperCatalog.length)throw Error('Missing paper catalog');
 let papersChecked=0;
 for(let i=0;i<paperCatalog.length;i+=5)await Promise.all(paperCatalog.slice(i,i+5).map(async p=>{
- if(!/^\/pop-and-peel\/cards\/assets\/papers\/[a-z0-9-]+\.webp$/.test(p.url)||!await verifyImage('Card paper '+p.id,new URL(p.url,root).href))extrasFailures.push('paper '+p.id);else papersChecked++;
+ if(!/^\/pop-and-peel\/cards\/assets\/papers\/[a-z0-9-]+\.webp$/.test(p.url)||!await verifyImage('Card paper '+p.id,new URL(p.url,root).href,readFileSync(new URL('../public'+p.url,import.meta.url))))extrasFailures.push('paper '+p.id);else papersChecked++;
 }));
 function webpData(src){
  if(typeof src!=='string'||!/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(src))return null;
