@@ -142,3 +142,18 @@ html[lang=en] #ppFrameFinishes summary [lang=es],html[lang=es] #ppFrameFinishes 
 #formats .pp-format-animated .pp-format-art:after{display:none}
 #editor .pp-envelope-control-row{display:block!important}
 #editor #atelierHeading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* the peel card, between the opening and the designs */
+#pcPeel{margin:0 0 34px;padding:26px 0 0}
+#pcPeel[hidden]{display:none}
+.pc-peel-head{display:grid;gap:6px;margin-bottom:16px}
+.pc-peel-head h2{font:800 clamp(27px,7vw,42px)/1.04 Poppins,"Arial Black",sans-serif;letter-spacing:-.025em;margin:0;text-wrap:balance}
+.pc-peel-head p{font:italic 600 19px/1.3 "Playfair Display",Georgia,serif;margin:0}
+.pc-peel-head strong{font:800 19px/1.2 Nunito,sans-serif;color:#b3204f}
+.pc-peel-row{display:grid;grid-auto-flow:column;grid-auto-columns:148px;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 10px}
+.pc-peel-row a{scroll-snap-align:start;position:relative;aspect-ratio:1/1.32;border-radius:22px;overflow:hidden;background-size:cover;background-position:center;color:#3b1a26;text-decoration:none;display:flex;flex-direction:column;justify-content:space-between;padding:14px 12px 10px}
+.pc-peel-row a.pc-dark{color:#fff6ee}.pc-peel-row b{font:800 18px/1.08 Poppins,sans-serif;letter-spacing:-.02em}
+.pc-peel-row img{width:100%;height:68%;object-fit:contain;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.pc-peel-row a:hover img,.pc-peel-row a:focus-visible img{transform:translateY(-5px) rotate(-3deg)}
+.pc-peel-row a:focus-visible{outline:3px solid #3b1a26;outline-offset:2px}
+@media(min-width:1000px){.pc-peel-row{grid-auto-flow:row;grid-template-columns:repeat(8,minmax(0,1fr));overflow:visible}.pc-peel-row b{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.pc-peel-row img{transition:none}}

@@ -1,5 +1,6 @@
 import {freezeCardDecorations} from "./private-card-decor-snapshot.mjs";
 import {mediaData} from "./private-card-personalization.mjs";
+import {cleanPeel,peelNeedsSheet} from "./private-card-peel.mjs";
 // Existing card draft quota and immutable media ledger; no public R2 URLs.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const origin="https://thelaunchera.com";
@@ -21,8 +22,14 @@ function media(value,kind){
 const allowed=(v,values)=>typeof v==="string"&&values.includes(v);
 const color=v=>typeof v==="string"&&/^#[a-f0-9]{6}$/i.test(v);
 function settings(v){
- if(!obj(v)||Object.keys(v).some(k=>!["frontOnly","frontText","coverRef","atelierDesign","font","color","audioKind","reveal","curtain","intro","back","stickers"].includes(k)))throw Error("invalid_settings");
+ if(!obj(v)||Object.keys(v).some(k=>!["frontOnly","frontText","coverRef","atelierDesign","font","color","audioKind","reveal","curtain","intro","back","stickers","peel"].includes(k)))throw Error("invalid_settings");
  const s=structuredClone(v);
+ if(s.peel!==undefined){
+  // A peel card carries only its own state plus one private picture sheet and one audio file.
+  if(Object.keys(s).some(k=>!["peel","back","audioKind"].includes(k))||(s.back!==undefined&&(!obj(s.back)||Object.keys(s.back).some(k=>k!=="photo"))))throw Error("invalid_settings");
+  s.peel=cleanPeel(s.peel);
+  if(peelNeedsSheet(s.peel)!==!!s.back?.photo)throw Error("invalid_settings");
+ }
  if(s.coverRef!==undefined&&!UUID.test(s.coverRef))throw Error("invalid_settings");
  if(s.frontOnly!==undefined&&typeof s.frontOnly!=="boolean")throw Error("invalid_settings");
  if(s.frontText!==undefined){const f=s.frontText;if(!obj(f)||Object.keys(f).some(k=>!["text","x","y","size","width","font","color","align","bold","italic"].includes(k))||typeof f.text!=="string"||f.text.length>240||["bold","italic"].some(k=>f[k]!==undefined&&typeof f[k]!=="boolean")||(f.font!==undefined&&!allowed(f.font,["Georgia","Arial","Times New Roman","Palatino","cursive"]))||(f.color!==undefined&&!color(f.color))||(f.align!==undefined&&!allowed(f.align,["left","center","right"]))||[["x",6,94],["y",6,94],["size",2.5,11],["width",20,88]].some(([k,a,b])=>f[k]!==undefined&&!num(f[k],a,b)))throw Error("invalid_settings");}

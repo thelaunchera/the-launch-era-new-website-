@@ -53,3 +53,16 @@
   }catch{shown='';wrap.hidden=true}};
  new MutationObserver(play).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});play();
 })();
+/* The peel card: its own editor lives at /cards/peel/. Shown only while it is on sale; ?peel=1 lets the owner look before that. */
+(()=>{
+ const intro=document.querySelector('main .intro');if(!intro)return;
+ const list=[['cumple','rosa','heartcake','Birthday','Cumpleaños'],['boda','salvia','ringbox','Wedding','Boda'],['baby','cielo','caballo','Baby shower','Baby shower'],['genero','mantequilla','globo','Gender reveal','Gender reveal'],['navidad','vino','campanas','Christmas','Navidad'],['nuevo','noche','disco','New Year','Año Nuevo'],['quince','lila','perfume','Quinceañera','Quinceañera'],['grado','marino','birrete','Graduation','Graduación']];
+ const box=document.createElement('section');box.id='pcPeel';box.hidden=true;box.setAttribute('aria-labelledby','pcPeelTitle');
+ box.innerHTML='<div class="pc-peel-head"><h2 id="pcPeelTitle"></h2><p></p><strong></strong></div><div class="pc-peel-row"></div>';intro.after(box);
+ const row=box.lastChild,[title,line,cost]=box.firstChild.children;
+ row.append(...list.map(([k,p,s])=>{const a=document.createElement('a'),i=document.createElement('img'),b=document.createElement('b');a.dataset.occ=k;a.style.backgroundImage='url(/pop-and-peel/cards/peel/img/t/'+p+'.webp)';if(['vino','noche','marino'].includes(p))a.className='pc-dark';i.src='/pop-and-peel/cards/peel/img/s/'+s+'.webp';i.alt='';i.loading='lazy';i.decoding='async';a.append(b,i);return a}));
+ const draw=()=>{const es=lang==='es',peek=new URLSearchParams(location.search).get('peel')==='1';box.hidden=ppPeelPrice===null&&!peek;if(box.hidden)return;
+  title.textContent=es?'La tarjeta que se despega':'The card you peel open';line.textContent=es?'Despega la portada, descubre los mensajes escondidos y lee la carta.':'Peel off the cover, find the hidden messages and read the letter.';cost.textContent=ppPeelPrice===null?(es?'Próximamente':'Coming soon'):usd(ppPeelPrice);
+  [...row.children].forEach((a,n)=>{a.firstChild.textContent=list[n][es?4:3];a.href='/pop-and-peel/cards/peel/?lang='+(es?'es':'en')+'&occ='+list[n][0]})};
+ document.addEventListener('pp-card-prices',draw);new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});draw();
+})();

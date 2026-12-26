@@ -246,9 +246,11 @@ test("recipient delivery only classifies explicit SQL null as legacy and rejects
 
 test("Personal cover availability follows all existing production private-delivery gates",()=>{
  const env={...base,PP_DELIVERY_MIXED_READY:"true",PP_CARD_HISTORICAL_DELIVERY_ENABLED:"true",PP_CARD_STAGE_ENABLED:"true",PP_CARD_PERSONALIZATION_ENABLED:"true"};
- assert.deepEqual(cardPurchaseCapabilities(env,{checkout_enabled:true}),{checkout_enabled:true,custom_cover_ready:true});
- for(const k of ["PP_CARD_STAGE_ENABLED","PP_CARD_PERSONALIZATION_ENABLED"])assert.deepEqual(cardPurchaseCapabilities({...env,[k]:"false"},{checkout_enabled:true}),{checkout_enabled:true,custom_cover_ready:false});
- for(const k of ["PP_DELIVERY_MIXED_READY","PP_CARD_HISTORICAL_DELIVERY_ENABLED","PP_LIVE_CHECKOUT_ENABLED","PP_DELIVERY_R2_READY","PP_PUBLIC_CATALOG_ENABLED","PP_NEON_DATABASE_URL","ASSETS"])assert.deepEqual(cardPurchaseCapabilities({...env,[k]:undefined},{checkout_enabled:true}),{checkout_enabled:false,custom_cover_ready:false});
- assert.deepEqual(cardPurchaseCapabilities({...env,PP_NEON_TARGET:"preproduction"},{checkout_enabled:true}),{checkout_enabled:false,custom_cover_ready:false});
- assert.deepEqual(cardPurchaseCapabilities(env,{checkout_enabled:false}),{checkout_enabled:false,custom_cover_ready:false});
+ assert.deepEqual(cardPurchaseCapabilities(env,{checkout_enabled:true}),{checkout_enabled:true,custom_cover_ready:true,peel_ready:false});
+ assert.equal(cardPurchaseCapabilities(env,{checkout_enabled:true,prices:{peel:700}}).peel_ready,true);
+ for(const peel of [0,-1,"700",1.5,null])assert.equal(cardPurchaseCapabilities(env,{checkout_enabled:true,prices:{peel}}).peel_ready,false);
+ for(const k of ["PP_CARD_STAGE_ENABLED","PP_CARD_PERSONALIZATION_ENABLED"])assert.deepEqual(cardPurchaseCapabilities({...env,[k]:"false"},{checkout_enabled:true}),{checkout_enabled:true,custom_cover_ready:false,peel_ready:false});
+ for(const k of ["PP_DELIVERY_MIXED_READY","PP_CARD_HISTORICAL_DELIVERY_ENABLED","PP_LIVE_CHECKOUT_ENABLED","PP_DELIVERY_R2_READY","PP_PUBLIC_CATALOG_ENABLED","PP_NEON_DATABASE_URL","ASSETS"])assert.deepEqual(cardPurchaseCapabilities({...env,[k]:undefined},{checkout_enabled:true}),{checkout_enabled:false,custom_cover_ready:false,peel_ready:false});
+ assert.deepEqual(cardPurchaseCapabilities({...env,PP_NEON_TARGET:"preproduction"},{checkout_enabled:true}),{checkout_enabled:false,custom_cover_ready:false,peel_ready:false});
+ assert.deepEqual(cardPurchaseCapabilities(env,{checkout_enabled:false}),{checkout_enabled:false,custom_cover_ready:false,peel_ready:false});
 });

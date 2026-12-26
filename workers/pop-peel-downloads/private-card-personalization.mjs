@@ -1,4 +1,5 @@
 import {readCardDecorations} from "./private-card-decor.mjs";
+import {cleanPeel,isPeelDesign,peelNeedsSheet} from "./private-card-peel.mjs";
 // Server-only reader. No signed URLs, R2 keys, draft references or raw settings reach the browser.
 const uuid="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const audioTypes=new Set(["audio/mp4","audio/webm","audio/mpeg","audio/ogg","audio/wav"]);
@@ -45,6 +46,12 @@ export async function readCardPersonalization({env,query,params,card}){
  const s=object(m.settings),assets=object(m.media),custom=card.id==="vintage-new-personal-cover";
  if(custom!==!!assets.cover||Object.keys(assets).some(k=>!["photo","audio","cover"].includes(k)))throw Error("Invalid private cover");
  if(s.frontOnly===true&&s.stickers!==undefined&&(!Array.isArray(s.stickers)||s.stickers.length))throw Error("Invalid front-only decorations");
+ if(isPeelDesign(card.id)||s.peel!==undefined){
+  const peel=cleanPeel(s.peel);
+  if(card.id!=="peel-"+peel.occ||assets.cover||peelNeedsSheet(peel)!==!!assets.photo)throw Error("Invalid peel card");
+  const [sheet,audio]=await Promise.all([mediaData(env.ASSETS,assets.photo,"photo"),mediaData(env.ASSETS,assets.audio,"audio")]);
+  return {extras:{peel,sheet,audioData:audio}};
+ }
  const stickers=await readCardDecorations({env,query,params,stickers:s.stickers});
  if(s.frontOnly===true&&(assets.audio||assets.photo))throw Error("Invalid front-only personalization");
  const [cover,photo,audio]=await Promise.all([mediaData(env.ASSETS,assets.cover,"cover"),mediaData(env.ASSETS,assets.photo,"photo"),mediaData(env.ASSETS,assets.audio,"audio")]);

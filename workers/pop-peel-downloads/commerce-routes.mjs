@@ -2,6 +2,7 @@ import {applyPurchaseVisuals} from "./email-visuals.mjs";
 import {giftReady,sendCardGift} from "./card-gift-delivery.mjs";
 import {handleCardDecorVersionSeed} from "./private-card-decor-seed.mjs";
 import {stageCardPersonalization} from "./private-card-stage.mjs";
+import {isPeelDesign} from "./private-card-peel.mjs";
 import {cardStageRate} from "./private-card-stage-rate.mjs";
 import {isCardTestAttempt,cardTestQuote,cardTestRedeem} from "./private-card-test-checkout.mjs";
 import {isPlannerTestAttempt,plannerTestQuote,plannerTestRedeem} from "./private-planner-test-checkout.mjs";
@@ -50,7 +51,9 @@ function mixedDeliveryReady(env){return env?.PP_DELIVERY_MIXED_READY==="true";}
 // A personal cover must use the same private stage, quote, historical delivery and verified reader as ordinary cards.
 export function cardPurchaseCapabilities(env,prices){
   const checkout_enabled=liveCheckoutReady(env)&&mixedDeliveryReady(env)&&prices?.checkout_enabled===true&&env.PP_CARD_HISTORICAL_DELIVERY_ENABLED==="true";
-  return {checkout_enabled,custom_cover_ready:checkout_enabled&&env.PP_CARD_STAGE_ENABLED==="true"&&env.PP_CARD_PERSONALIZATION_ENABLED==="true"};
+  const custom_cover_ready=checkout_enabled&&env.PP_CARD_STAGE_ENABLED==="true"&&env.PP_CARD_PERSONALIZATION_ENABLED==="true",peel=prices?.prices?.peel;
+  // The peel card stays off sale until the owner saves its own price.
+  return {checkout_enabled,custom_cover_ready,peel_ready:custom_cover_ready&&Number.isSafeInteger(peel)&&peel>0&&peel<=1000000};
 }
 function freeCheckoutReady(env){return liveCheckoutReady(env)&&env?.PP_FREE_CHECKOUT_ENABLED==="true";}
 function cardTestReady(env){return freeCheckoutReady(env)&&mixedDeliveryReady(env)&&env.PP_CARD_TEST_CHECKOUT_ENABLED==="true"&&env.PP_CARD_STAGE_ENABLED==="true"&&env.PP_CARD_PERSONALIZATION_ENABLED==="true"&&env.PP_CARD_HISTORICAL_DELIVERY_ENABLED==="true";}
@@ -192,8 +195,8 @@ export async function cardDelivery(request,env,query,headers,url){
     try{
       personalization=await readCardPersonalization({env,query,params:buyer?[null,bearer,key]:[bearer,null,null],card});
     }catch{return json({error:"card_customization_unavailable"},409,headers);}
-  }else if(card.id==="vintage-new-personal-cover")return json({error:"card_customization_unavailable"},409,headers);
-  const artwork=card.id.startsWith("vintage-")?{}:cardArtwork(card.id,card.lang);
+  }else if(card.id==="vintage-new-personal-cover"||isPeelDesign(card.id))return json({error:"card_customization_unavailable"},409,headers);
+  const artwork=card.id.startsWith("vintage-")||isPeelDesign(card.id)?{}:cardArtwork(card.id,card.lang);
   return json({card:{...card,...artwork,...personalization},...(buyer?{share_id:delivery.share_id}:{})},200,headers);
 }
 

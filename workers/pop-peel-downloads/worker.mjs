@@ -436,7 +436,7 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
     return json({ok:true,value});
    }
    if(b?.kind==="card_prices_write"){
-    const valid=x=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).sort().join(",")==="animated,digital,print"&&Object.values(x).every(v=>Number.isSafeInteger(v)&&v>=1&&v<=1000000);
+    const valid=x=>x&&typeof x==="object"&&!Array.isArray(x)&&["animated,digital,print","animated,digital,peel,print"].includes(Object.keys(x).sort().join(","))&&Object.values(x).every(v=>Number.isSafeInteger(v)&&v>=1&&v<=1000000);
     if(Object.keys(b).sort().join(",")!=="expected,kind,prices"||!valid(b.expected)||!valid(b.prices))return json({error:"invalid_prices"},400);
     const q=queryFactory(env);let r;
     try{r=await q("select public.pp_studio_card_prices_write($1::uuid,$2::jsonb,$3::jsonb) as data",[subject,JSON.stringify(b.expected),JSON.stringify(b.prices)]);}
