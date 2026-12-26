@@ -66,3 +66,6 @@ assert.ok(studio.includes("kind:'metricool_approve'")&&!studio.includes("sb.from
 assert.ok(studio.includes("kind:'card_prices_write',expected:expectedCardPrices,prices")&&!studio.includes("saveStudioSetting('pop_peel_card_pricing'"),'Card prices must use restricted Neon compare-and-save route');
 
 assert.ok(studio.includes('function renderLegacyConnection(')&&studio.includes('shouldCreateUser:false')&&studio.includes("sb.auth.verifyOtp({email,token,type:'email'})")&&studio.includes('renderLegacyConnection(panel,')&&studio.includes('renderLegacyConnection(connection,'),'Hybrid legacy access must be recoverable without creating new accounts');
+
+const business=await readFile(new URL('../public/pop-peel-studio/business-tools.js',import.meta.url),'utf8');
+assert.ok(business.includes("kind:'planner_prices_repair',expected:cfg,edit:next")&&!business.includes('await saveStudioSetting(key,next);const verified=await studioSettingFresh(key);'),'Live planner prices must not write to the legacy database');
