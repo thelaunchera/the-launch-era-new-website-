@@ -16,6 +16,7 @@ WHEN 'analytics_excluded' THEN SELECT coalesce(jsonb_agg(jsonb_build_object('vis
 WHEN 'instagram_snapshot' THEN SELECT to_jsonb(t) INTO result FROM (SELECT account,period_start,period_end,synced_at,metrics FROM public.pp_instagram_snapshot WHERE account='popandpeelstudio' ORDER BY synced_at DESC LIMIT 1) t;
 WHEN 'email_snapshot' THEN SELECT to_jsonb(t) INTO result FROM (SELECT synced_at,metrics FROM public.email_analytics_snapshot WHERE id=1 LIMIT 1) t;
 WHEN 'historical_products' THEN SELECT coalesce(jsonb_agg(to_jsonb(p)||jsonb_build_object('product_stickers',(SELECT coalesce(jsonb_agg(jsonb_build_object('sticker_id',s.sticker_id)),'[]'::jsonb) FROM public.product_stickers s WHERE s.product_id=p.id)) ORDER BY p.created_at DESC),'[]'::jsonb) INTO result FROM public.products p;
+WHEN 'inquiry_counts' THEN SELECT jsonb_build_array(jsonb_build_object('new',count(*) FILTER (WHERE status='new'),'total',count(*))) INTO result FROM public.inquiries;
 WHEN 'size_prices' THEN SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.size),'[]'::jsonb) INTO result FROM public.shop_size_prices t;
 ELSE RAISE EXCEPTION 'Invalid kind' USING ERRCODE='22023';
 END CASE; RETURN result; END $function$

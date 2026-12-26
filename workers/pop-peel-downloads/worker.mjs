@@ -435,7 +435,7 @@ export async function handleStudioLibrary(request,env,{authorize=authenticatedAd
    return json({ok:true,row});
   }
   const kind=url.searchParams.get("kind"),offsetText=url.searchParams.get("offset")??"0",limitText=url.searchParams.get("limit")??"500";
-  if(["metricool_approvals","metricool_posts","analytics_events","analytics_archive","analytics_excluded","instagram_snapshot","email_snapshot","historical_products","size_prices"].includes(kind)){
+  if(["metricool_approvals","metricool_posts","analytics_events","analytics_archive","analytics_excluded","instagram_snapshot","email_snapshot","historical_products","size_prices","inquiry_counts"].includes(kind)){
    if([...url.searchParams.keys()].some(k=>k!=="kind")||url.searchParams.getAll("kind").length!==1)return json({error:"invalid_page"},400);
    const q=queryFactory(env),r=await q("select public.pp_studio_migrated_read($1::uuid,$2::text) as data",[subject,kind]);
    if(r.rows?.length!==1)return json({error:"library_unavailable"},503);
