@@ -388,7 +388,7 @@ function checkoutAnalytics(value:any){
   };
 }
 async function stripe(path:string,method="GET",data?:URLSearchParams,idempotency?:string){const r=await fetch("https://api.stripe.com/v1/"+path,{method,headers:{"Authorization":"Bearer "+ENV("STRIPE_SECRET_KEY"),...(data?{"Content-Type":"application/x-www-form-urlencoded"}:{}),...(idempotency?{"Idempotency-Key":idempotency}:{})},body:data});if(!r.ok)throw Error("Stripe request failed: "+r.status);return await r.json()}
-function secretsReady(){return !!(key&&project&&ENV("STRIPE_SECRET_KEY")&&ENV("STRIPE_WEBHOOK_SECRET")&&ENV("MAKE_API_TOKEN")&&ENV("POP_PEEL_ACCESS_SECRET").length>=32&&ENV("POP_PEEL_RETRY_SECRET").length>=32)}
+function secretsReady(){return !!(key&&project&&ENV("STRIPE_SECRET_KEY")&&ENV("STRIPE_WEBHOOK_SECRET")&&ENV("RESEND_API_KEY")&&ENV("POP_PEEL_ACCESS_SECRET").length>=32&&ENV("POP_PEEL_RETRY_SECRET").length>=32)}
 function paymentMode(){const k=ENV("STRIPE_SECRET_KEY");return /^[sr]k_live_/.test(k)?"live":/^[sr]k_test_/.test(k)?"test":"unconfigured"}
 async function bridgeConfig(){const c=await rpc("shop_checkout_bridge_config",{});return c?.ready===true&&typeof c.endpoint==="string"&&/^https:\/\/hook\.us2\.make\.com\/[a-zA-Z0-9_-]+$/.test(c.endpoint)?c:null}
 async function enabled(){const config=await bridgeConfig();if(config){const rows=await api("studio_settings?key=eq.checkout_enabled&select=value");return rows?.[0]?.value===true}if(!secretsReady()||paymentMode()==="unconfigured")return false;const live=paymentMode()==="live";if(live&&(ENV("POP_PEEL_LIVE_APPROVED")!=="true"||ENV("POP_PEEL_CHECKOUT_ENABLED")!=="true"))return false;const rows=await api("studio_settings?key=eq.checkout_enabled&select=value");return rows?.[0]?.value===true}
@@ -724,8 +724,8 @@ Deno.serve(async(req:Request)=>{
       }catch(e){console.error("Purchase analytics event could not be recorded")}
       if(session.livemode===true){try{await rpc("pp_enroll_paid_buyer_marketing",{p_order:id,p_session:session.id})}catch{console.error("Buyer marketing enrollment failed")}}
       const purchasedGames=await api("shop_order_games?order_id=eq."+param(id)+"&select=game_slug,game_title");const gameSummary=(purchasedGames||[]).map((g:any)=>g.game_title||g.game_slug).join(", ");await notifyAdmin("purchase:"+id,"purchase",session.customer_details?.email||session.customer_email||null,gameSummary?"A customer completed a paid order including: "+gameSummary+".":"A customer completed a paid order.",Number.isSafeInteger(session.amount_total)?session.amount_total:null,session.currency||"USD",{order_id:id,payment_intent:session.payment_intent||null,games:(purchasedGames||[]).map((g:any)=>g.game_slug)});
-      // A failed Make call remains recorded and Stripe will retry this signed event.
-      if(!ENV("MAKE_API_TOKEN"))return response({error:"Delivery not configured"},503);
+      // A failed direct delivery remains recorded and Stripe will retry this signed event.
+      if(!ENV("RESEND_API_KEY"))return response({error:"Delivery not configured"},503);
       await dispatch(id);return response({received:true});
     }
     if(route==="checkout-return"){
