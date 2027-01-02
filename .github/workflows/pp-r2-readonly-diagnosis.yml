@@ -1,4 +1,4 @@
-name: Pop Peel live 390px storefront media verification
+name: Pop Peel Love Edit mobile verification
 on:
   push:
     branches: ['diagnostics/pp-r2-readonly-20270102']
@@ -15,49 +15,42 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install temporary browser testing package
-        run: npm install --prefix "$RUNNER_TEMP/pp-mobile-qa" --no-save --no-package-lock --ignore-scripts playwright@1.51.1
-      - name: Verify deployed live iPhone-width storefront and actual media
+      - run: npm install --prefix "$RUNNER_TEMP/pp-mobile-qa" --no-save --no-package-lock --ignore-scripts playwright@1.51.1
+      - name: Compare live Love pack and Love cards on fresh mobile sessions without checkout
         run: |
           node <<'NODE'
           const {chromium}=require(process.env.RUNNER_TEMP+'/pp-mobile-qa/node_modules/playwright');
           (async()=>{
-            const url='https://thelaunchera.com/pop-and-peel/?lang=es&pp-preview-qa=1';
-            let released=false;for(let attempt=0;attempt<24;attempt++){try{const live=await fetch(url+'&check='+attempt,{cache:'no-store',signal:AbortSignal.timeout(15000)});const html=await live.text();if(live.ok&&html.includes('publicLegacyPreviewChunks=Object.freeze')){released=true;break}}catch{}await new Promise(r=>setTimeout(r,5000))}if(!released)throw Error('Live release has not propagated');
             const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
             try{
-              const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
-              const errors=[];page.on('pageerror',e=>errors.push(e.message));
-              await page.goto(url,{waitUntil:'domcontentloaded',timeout:35000});
-              await page.locator('#ppPreviewOutage').waitFor({state:'visible',timeout:45000});
-              const notice=(await page.locator('#ppPreviewOutage').innerText()).trim();
-              if(!notice.includes('131')||!notice.includes('1199'))throw Error('Backup count notice incorrect: '+notice);
-              await page.locator('#gallery .shopping-tile img').first().scrollIntoViewIfNeeded();
-              await page.waitForFunction(()=>Array.from(document.querySelectorAll('#gallery .shopping-tile img')).some(i=>i.naturalWidth>0),{},{timeout:30000});
-              const initialImages=await page.locator('#gallery .shopping-tile img').count();
-              for(let i=0;i<initialImages;i++){await page.locator('#gallery .shopping-tile img').nth(i).scrollIntoViewIfNeeded();await page.waitForFunction(i=>document.querySelectorAll('#gallery .shopping-tile img')[i]?.naturalWidth>0,i,{timeout:15000})}
-              await page.locator('#gallery .shopping-tile img').first().scrollIntoViewIfNeeded();
-              const result=await page.evaluate(()=>({width:innerWidth,docWidth:document.documentElement.scrollWidth,tiles:document.querySelectorAll('#gallery .shopping-tile').length,loaded:[...document.querySelectorAll('#gallery .shopping-tile img')].filter(i=>i.naturalWidth>0&&i.src.startsWith('data:image/')).length,categoryTiles:document.querySelectorAll('#categoryCards button').length,packs:document.querySelectorAll('#bookShelf .product-pack').length,allBackups:[...document.querySelectorAll('#gallery .shopping-tile img')].every(i=>i.src.startsWith('data:image/')),addDisabled:[...document.querySelectorAll('#gallery [data-add-sticker]')].every(b=>b.disabled)}));
-              console.log('Mobile gallery evidence',JSON.stringify(result));
-              if(result.width!==390||result.docWidth>392||result.loaded!==result.tiles||result.tiles<1||!result.allBackups||!result.addDisabled)throw Error('Mobile backup grid failed');
-              await page.screenshot({path:process.env.RUNNER_TEMP+'/pp-mobile-backup.png'});
-              const avatar=page.locator('#categoryCards [data-discover="avatars"]');
-              if(await avatar.count()){
-                await avatar.click();await page.locator('#gallery .shopping-tile img').first().scrollIntoViewIfNeeded();
-                await page.waitForFunction(()=>Array.from(document.querySelectorAll('#gallery .shopping-tile img')).some(i=>i.naturalWidth>0&&i.src.startsWith('data:image/')),{},{timeout:30000});
-                const grid=await page.locator('#gallery .shopping-tile').count();
-                console.log('Mobile avatar category tiles',grid);if(grid<1)throw Error('Category empty');
+              const checks=[
+                ['pack','https://thelaunchera.com/pop-and-peel/?pack=collection-social-life&lang=es'],
+                ['cards','https://thelaunchera.com/pop-and-peel/cards/?collection=love&lang=es']
+              ];
+              for(const [name,url] of checks){
+                const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+                await page.goto(url,{waitUntil:'domcontentloaded',timeout:40000});
+                if(name==='pack'){
+                  await page.waitForFunction(()=>document.querySelector('#resultCount')?.textContent?.includes('diseños'),{},{timeout:40000});
+                  await page.waitForFunction(()=>document.querySelector('#gallery')?.children.length>0&&document.querySelector('#gallery').getAttribute('aria-busy')!=='true',{},{timeout:30000});
+                  const r=await page.evaluate(()=>({width:innerWidth,notice:document.querySelector('#ppPreviewOutage')?.innerText,noticeVisible:!document.querySelector('#ppPreviewOutage')?.hidden,gallery:document.querySelector('#gallery')?.innerText.slice(0,300),tiles:document.querySelectorAll('#gallery .shopping-tile').length,pictures:[...document.querySelectorAll('#gallery .shopping-tile img')].filter(i=>i.naturalWidth>0).length,loveCta:[...document.querySelectorAll('[data-pp-love-link="stickers"]')].map(e=>({text:e.textContent,href:e.getAttribute('href'),disabled:e.getAttribute('aria-disabled')}))}));
+                  console.log('LIVE Love pack '+JSON.stringify(r));
+                }else{
+                  await page.waitForFunction(()=>document.querySelectorAll('#gallery img').length>0,{},{timeout:40000});
+                  await page.locator('#gallery img').first().scrollIntoViewIfNeeded();
+                  await page.waitForFunction(()=>[...document.querySelectorAll('#gallery img')].some(i=>i.naturalWidth>0),{},{timeout:30000});
+                  const r=await page.evaluate(()=>({width:innerWidth,filter:document.querySelector('[data-filter="love"]')?.getAttribute('aria-pressed'),images:document.querySelectorAll('#gallery img').length,loaded:[...document.querySelectorAll('#gallery img')].filter(i=>i.naturalWidth>0).length,notice:document.querySelector('#vintageNotice')?.innerText.slice(0,120)}));
+                  console.log('LIVE Love cards '+JSON.stringify(r));
+                }
+                await page.screenshot({path:process.env.RUNNER_TEMP+'/pp-love-'+name+'.png'});
+                await page.close();
               }
-              await page.locator('#lang').click();
-              if(!(await page.locator('#ppPreviewOutage').innerText()).includes('temporarily limited'))throw Error('English outage notice missing');
-              if(errors.length)throw Error('Browser page errors: '+JSON.stringify(errors.slice(0,6)));
-              console.log('Mobile picture, category, language and purchase guard checks PASS');
-            } finally {await browser.close();}
+            }finally{await browser.close()}
           })().catch(e=>{console.error(e.message);process.exitCode=1});
           NODE
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: live-mobile-backup-preview
-          path: ${{ runner.temp }}/pp-mobile-backup.png
+          name: love-edit-mobile
+          path: ${{ runner.temp }}/pp-love-*.png
           if-no-files-found: ignore
