@@ -1,4 +1,4 @@
-name: Pop Peel Love Edit mobile verification
+name: Pop Peel Love CTA candidate mobile QA
 on:
   push:
     branches: ['diagnostics/pp-r2-readonly-20270102']
@@ -16,41 +16,41 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --prefix "$RUNNER_TEMP/pp-mobile-qa" --no-save --no-package-lock --ignore-scripts playwright@1.51.1
-      - name: Compare live Love pack and Love cards on fresh mobile sessions without checkout
+      - name: Verify actual outage mode and simulate restored preview status (no checkout)
         run: |
           node <<'NODE'
           const {chromium}=require(process.env.RUNNER_TEMP+'/pp-mobile-qa/node_modules/playwright');
           (async()=>{
+            const url='https://thelaunchera.com/pop-and-peel/?lang=es&love-cta-qa=1';
+            const r=await fetch('https://raw.githubusercontent.com/thelaunchera/the-launch-era-new-website-/eb566d3019d8bbbf4398a8431c13ae14b7c93aa1/public/pop-and-peel/index.html');
+            if(!r.ok)throw Error('Candidate HTML unavailable');const html=await r.text();
             const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
             try{
-              const checks=[
-                ['pack','https://thelaunchera.com/pop-and-peel/?pack=collection-social-life&lang=es'],
-                ['cards','https://thelaunchera.com/pop-and-peel/cards/?collection=love&lang=es']
-              ];
-              for(const [name,url] of checks){
-                const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
-                await page.goto(url,{waitUntil:'domcontentloaded',timeout:40000});
-                if(name==='pack'){
-                  await page.waitForFunction(()=>document.querySelector('#resultCount')?.textContent?.includes('diseños'),{},{timeout:40000});
-                  await page.waitForFunction(()=>document.querySelector('#gallery')?.children.length>0&&document.querySelector('#gallery').getAttribute('aria-busy')!=='true',{},{timeout:30000});
-                  const r=await page.evaluate(()=>({width:innerWidth,notice:document.querySelector('#ppPreviewOutage')?.innerText,noticeVisible:!document.querySelector('#ppPreviewOutage')?.hidden,gallery:document.querySelector('#gallery')?.innerText.slice(0,300),tiles:document.querySelectorAll('#gallery .shopping-tile').length,pictures:[...document.querySelectorAll('#gallery .shopping-tile img')].filter(i=>i.naturalWidth>0).length,loveCta:[...document.querySelectorAll('[data-pp-love-link="stickers"]')].map(e=>({text:e.textContent,href:e.getAttribute('href'),disabled:e.getAttribute('aria-disabled')}))}));
-                  console.log('LIVE Love pack '+JSON.stringify(r));
-                }else{
-                  await page.waitForFunction(()=>document.querySelectorAll('#gallery img').length>0,{},{timeout:40000});
-                  await page.locator('#gallery img').first().scrollIntoViewIfNeeded();
-                  await page.waitForFunction(()=>[...document.querySelectorAll('#gallery img')].some(i=>i.naturalWidth>0),{},{timeout:30000});
-                  const r=await page.evaluate(()=>({width:innerWidth,filter:document.querySelector('[data-filter="love"]')?.getAttribute('aria-pressed'),images:document.querySelectorAll('#gallery img').length,loaded:[...document.querySelectorAll('#gallery img')].filter(i=>i.naturalWidth>0).length,notice:document.querySelector('#vintageNotice')?.innerText.slice(0,120)}));
-                  console.log('LIVE Love cards '+JSON.stringify(r));
-                }
-                await page.screenshot({path:process.env.RUNNER_TEMP+'/pp-love-'+name+'.png'});
-                await page.close();
-              }
+              const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+              await page.route(url,r=>r.fulfill({status:200,contentType:'text/html',body:html}));
+              await page.goto(url,{waitUntil:'domcontentloaded',timeout:40000});
+              await page.locator('#ppPreviewOutage').waitFor({state:'visible',timeout:40000});
+              const sticker=page.locator('[data-pp-love-link="stickers"]'),card=page.locator('.pp-love-actions [data-pp-love-link="cards"]');
+              const outcome={width:await page.evaluate(()=>innerWidth),sticker:await sticker.innerText(),href:await sticker.getAttribute('href'),disabled:await sticker.getAttribute('aria-disabled'),card:await card.getAttribute('href'),copy:await page.locator('#ppLoveDescription').innerText()};
+              console.log('Actual outage candidate '+JSON.stringify(outcome));
+              if(outcome.width!==390||outcome.href!==null||outcome.disabled!=='true'||!outcome.sticker.includes('temporalmente no disponibles')||!outcome.card.includes('collection=love&lang=es')||!outcome.copy.includes('compras y descargas'))throw Error('Outage CTA semantics failed');
+              await page.locator('#lang').click();
+              if(!(await sticker.innerText()).includes('temporarily unavailable')||!(await card.getAttribute('href')).includes('lang=en'))throw Error('English translation unavailable');
+              await page.close();
+              const recovered=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+              await recovered.route(url,r=>r.fulfill({status:200,contentType:'text/html',body:html}));
+              await recovered.route('https://downloads.thelaunchera.com/public/preview/**',async route=>{
+                if(new URL(route.request().url()).searchParams.get('check')==='1')return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({ready:true})});
+                return route.continue();
+              });
+              await recovered.goto(url,{waitUntil:'domcontentloaded',timeout:40000});
+              const restored=recovered.locator('[data-pp-love-link="stickers"]');
+              await recovered.waitForFunction(()=>document.querySelector('[data-pp-love-link="stickers"]')?.getAttribute('href')?.includes('collection-social-life'),{},{timeout:40000});
+              const restoredState={text:await restored.innerText(),href:await restored.getAttribute('href'),disabled:await restored.getAttribute('aria-disabled')};
+              console.log('Simulated recovery candidate '+JSON.stringify(restoredState));
+              if(restoredState.disabled!==null||!restoredState.href.includes('collection-social-life&lang=es'))throw Error('CTA restore failed');
+              console.log('Candidate Love CTA actual outage and simulated recovery PASS');
+              await recovered.close();
             }finally{await browser.close()}
           })().catch(e=>{console.error(e.message);process.exitCode=1});
           NODE
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: love-edit-mobile
-          path: ${{ runner.temp }}/pp-love-*.png
-          if-no-files-found: ignore
