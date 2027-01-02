@@ -22,14 +22,14 @@ jobs:
           node <<'NODE'
           const {chromium}=require(process.env.RUNNER_TEMP+'/pp-drive-qa/node_modules/playwright');
           const jpeg=require(process.env.RUNNER_TEMP+'/pp-drive-qa/node_modules/jpeg-js');
-          const main='https://raw.githubusercontent.com/thelaunchera/the-launch-era-new-website-/bb0f962b0ba2d8e4f2683200a640818c251f713a/public/';
+          const main='https://raw.githubusercontent.com/thelaunchera/the-launch-era-new-website-/564ffb9b71eab2b9518fa92065ac130e3601c587/public/';
           function requireOk(value,message){if(!value)throw Error(message)}
           (async()=>{
             const h=await fetch(main+'pop-and-peel/index.html');requireOk(h.ok,'Candidate index unavailable');const html=await h.text();
             const map=JSON.parse(html.match(/const publicLegacyPreviewChunks=Object\.freeze\((\{[^;]+\})\);/)[1]);
-            requireOk(Object.keys(map).length===770,'Total backup map mismatch');
+            requireOk(Object.keys(map).length===790,'Total backup map mismatch');
             const driveIds=Object.keys(map).filter(id=>/^drive-master-preview-\d{3}$/.test(map[id]));
-            requireOk(driveIds.length===639,'New ID count mismatch');
+            requireOk(driveIds.length===659,'New ID count mismatch');
             const chunks=[...new Set(driveIds.map(id=>map[id]))],assets=new Map(),seen=new Set();
             let bytes=0;
             for(let i=0;i<chunks.length;i+=4)await Promise.all(chunks.slice(i,i+4).map(async name=>{
@@ -45,7 +45,7 @@ jobs:
               }
               assets.set(name,script);
             }));
-            requireOk(seen.size===639&&driveIds.every(id=>seen.has(id)),'Bundle completeness mismatch');
+            requireOk(seen.size===659&&driveIds.every(id=>seen.has(id)),'Bundle completeness mismatch');
             console.log('Candidate preview data QA',JSON.stringify({count:seen.size,chunks:chunks.length,bytes,totalMap:Object.keys(map).length,dimensions:'320x320 JPEG'}));
             const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
             try{
@@ -56,7 +56,7 @@ jobs:
               await page.route(url,r=>r.fulfill({status:200,contentType:'text/html',body:html}));
               await page.goto(url,{waitUntil:'domcontentloaded',timeout:40000});
               await page.locator('#ppPreviewOutage').waitFor({state:'visible',timeout:40000});
-              const notice=await page.locator('#ppPreviewOutage').innerText();requireOk(notice.includes('770')&&notice.includes('1199')&&notice.includes('entrega privada'),'Outage copy inaccurate');
+              const notice=await page.locator('#ppPreviewOutage').innerText();requireOk(notice.includes('790')&&notice.includes('1199')&&notice.includes('entrega privada'),'Outage copy inaccurate');
               await page.waitForFunction(()=>document.querySelectorAll('#gallery .shopping-tile').length===20,{},{timeout:45000});
               for(let i=0;i<20;i++){await page.locator('#gallery .shopping-tile img').nth(i).scrollIntoViewIfNeeded();await page.waitForFunction(i=>document.querySelectorAll('#gallery .shopping-tile img')[i]?.naturalWidth===320,i,{timeout:15000})}
               const evidence=await page.evaluate(()=>({width:innerWidth,docWidth:document.documentElement.scrollWidth,tiles:document.querySelectorAll('#gallery .shopping-tile').length,loaded:[...document.querySelectorAll('#gallery .shopping-tile img')].filter(i=>i.naturalWidth===320&&i.src.startsWith('data:image/jpeg;base64,')).length,addDisabled:[...document.querySelectorAll('#gallery [data-add-sticker]')].every(b=>b.disabled),cta:document.querySelector('[data-pp-love-link="stickers"]')?.textContent,ctaHref:document.querySelector('[data-pp-love-link="stickers"]')?.getAttribute('href')}));
