@@ -21,7 +21,7 @@ jobs:
           node <<'NODE'
           const {chromium}=require(process.env.RUNNER_TEMP+'/pp-drive-qa/node_modules/playwright');
           const jpeg=require(process.env.RUNNER_TEMP+'/pp-drive-qa/node_modules/jpeg-js');
-          const raw='https://raw.githubusercontent.com/thelaunchera/the-launch-era-new-website-/adbdc9c33119ecbd5b96923ff3cd977425c61de3/public/';
+          const raw='https://raw.githubusercontent.com/thelaunchera/the-launch-era-new-website-/fb7e2087db6bf32b350396b5bfc91d30843316cb/public/';
           const live='https://thelaunchera.com/';
           const data='digital-stickers/assets/data/';
           function ok(x,m){if(!x)throw Error(m)}
@@ -52,14 +52,8 @@ jobs:
                 const errors=[],cache=new Map();pg.on('pageerror',e=>errors.push(e.message));
                 await pg.route('https://thelaunchera.com/pop-and-peel/**',async route=>{if(route.request().isNavigationRequest())await route.fulfill({status:200,contentType:'text/html',body:html});else await route.continue()});
                 await pg.route(/https:\/\/thelaunchera\.com\/digital-stickers\/assets\/data\/pp-new-preview-.*\.js(?:\?.*)?$/,async route=>{const name=route.request().url().split('/').pop().split('?')[0].replace('.js','');await route.fulfill({status:200,contentType:'application/javascript',body:chunks.get(name)})});
-                await pg.route('https://downloads.thelaunchera.com/commerce/catalog/**',async route=>{
-                  const url=route.request().url(),u=new URL(url),key=u.pathname+'?'+u.searchParams.get('offset');
-                  if(!cache.has(key)){const resp=await route.fetch();const original=await resp.json();cache.set(key,{resp,body:original})}
-                  const a=cache.get(key);let body=a.body;
-                  if(u.pathname.endsWith('/shop_catalog')&&body.length<500){body=[...body,...release.items.map((x,i)=>({public_id:x.id,display_number:100000+i,category:x.category,preview_chunk:x.chunk,preview_path:null,preview_qa:'passed',sale_enabled:false,original_verified:false,published_at:null}))]}
-                  if(u.pathname.endsWith('/shop_categories')&&u.searchParams.get('offset')==='0'){body=[...body,...release.categories]}
-                  await route.fulfill({response:a.resp,body:JSON.stringify(body)});
-                });
+                await pg.route(/https:\/\/thelaunchera\.com\/digital-stickers\/assets\/data\/pp-20270102-release\.json(?:\?.*)?$/,r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(release)}));
+                await pg.addInitScript(id=>{try{sessionStorage.setItem('popPeelSessionCartV2',JSON.stringify({singles:[id],packs:[],cards:[],planners:[],games:[]}))}catch{}},release.items[0].id);
                 if(mode==='healthy')await pg.route(/\/preview\/.*\?check=1/,r=>r.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'https://thelaunchera.com'},body:'{}'}));
                 const cats=mode==='outage'?release.categories:release.categories.slice(0,1);
                 for(const cat of cats){
@@ -67,12 +61,12 @@ jobs:
                   await pg.locator('#ppNewRelease').waitFor({state:'visible',timeout:45000});
                   try{await pg.waitForFunction(()=>document.querySelectorAll('#gallery .shopping-tile').length===10,{},{timeout:25000})}catch(e){console.log('Gallery diagnostic',await pg.evaluate(()=>({url:location.href,tiles:document.querySelectorAll('#gallery .shopping-tile').length,result:document.querySelector('#resultCount')?.textContent,gallery:document.querySelector('#gallery')?.textContent?.slice(0,200),release:document.querySelector('#ppNewRelease')?.textContent?.slice(0,200),scripts:[...document.scripts].filter(x=>x.src.includes('pp-new-preview')).map(x=>x.src)})),errors);throw e}
                   for(let i=0;i<10;i++){await pg.locator('#gallery .shopping-tile img').nth(i).scrollIntoViewIfNeeded();await pg.waitForFunction(i=>document.querySelectorAll('#gallery .shopping-tile img')[i]?.naturalWidth===320,i,{timeout:15000})}
-                  const evidence=await pg.evaluate(()=>({width:innerWidth,doc:document.documentElement.scrollWidth,tiles:document.querySelectorAll('#gallery .shopping-tile').length,decoded:[...document.querySelectorAll('#gallery .shopping-tile img')].filter(i=>i.naturalWidth===320&&i.src.startsWith('data:image/jpeg;base64,')).length,disabled:[...document.querySelectorAll('#gallery [data-add-sticker]')].every(b=>b.disabled),prices:[...document.querySelectorAll('#gallery .pp-sticker-meta')].every(x=>x.innerText.includes('$0.89')),links:document.querySelectorAll('#ppNewReleaseLinks a').length,headline:document.querySelector('#ppNewReleaseTitle').textContent}));
-                  console.log('Release collection',mode,cat.slug,JSON.stringify(evidence));ok(evidence.width===390&&evidence.doc<=392&&evidence.tiles===10&&evidence.decoded===10&&evidence.disabled&&evidence.prices&&evidence.links===10&&evidence.headline.includes('100'),'mobile release failed');
+                  const evidence=await pg.evaluate(()=>({width:innerWidth,doc:document.documentElement.scrollWidth,tiles:document.querySelectorAll('#gallery .shopping-tile').length,decoded:[...document.querySelectorAll('#gallery .shopping-tile img')].filter(i=>i.naturalWidth===320&&i.src.startsWith('data:image/jpeg;base64,')).length,disabled:[...document.querySelectorAll('#gallery [data-add-sticker]')].every(b=>b.disabled),prices:[...document.querySelectorAll('#gallery .pp-sticker-meta')].every(x=>x.innerText.includes('$0.89')),links:document.querySelectorAll('#ppNewReleaseLinks a').length,headline:document.querySelector('#ppNewReleaseTitle').textContent,bag:JSON.parse(sessionStorage.getItem('popPeelSessionCartV2')||'{}').singles?.length,notice:document.querySelector('#ppPreviewOutage')?.textContent}));
+                  console.log('Release collection',mode,cat.slug,JSON.stringify(evidence));ok(evidence.width===390&&evidence.doc<=392&&evidence.tiles===10&&evidence.decoded===10&&evidence.disabled&&evidence.prices&&evidence.links===10&&evidence.headline.includes('100')&&evidence.bag===0&&(mode==='healthy'||evidence.notice.includes('864')&&evidence.notice.includes('1199')),'mobile release failed');
                 }
                 ok(errors.length===0,'Page errors '+errors.join(';'));await pg.close();
               }
             }finally{await browser.close()}
-            console.log('100 published-candidate designs, 10 collections, 89 cent display, no checkout PASS');
+            console.log('100 draft-only lookbook designs, 10 collections, 89 cent display, no checkout PASS');
           })().catch(e=>{console.error(e.message);process.exitCode=1});
           NODE
