@@ -138,3 +138,15 @@ Before any import or activation:
    suites; verify alerting and production readiness with no real charge or
    email. Keep the current live readiness gate until independently certified
    delivery coverage, credentials and owner-authorized fixture have passed.
+
+## Prepared sticker-only entitlement integration (still not mounted)
+
+The draft now includes `private-drive-paid-sticker.mjs` as an isolated disabled-by-default GET handler for the existing /commerce/asset path. It imports the actual `createNeonAdapter` and calls `pp_authorize_paid_r2_asset` **before** looking up any storage metadata or making any Drive call. The proposed `private-drive-sticker-source.DRAFT.sql` rechecks that same entitlement in the mapping RPC and returns only a mapped logical key joined to the existing verified ledger on SHA/size/MIME. It limits the worker role to execution, not direct registry reads. It is a review artifact, not an auto-applied migration; SQL has not been executed or certified on production. No database, Worker, checkout, or buyer page changes are part of this draft.
+
+Run both synthetic suites:
+
+`node --test workers/pop-peel-downloads/private-drive-storage.test.mjs workers/pop-peel-downloads/private-drive-paid-sticker.test.mjs`
+
+The added fixture exercises the real existing authorization adapter plus the new storage reader through a mocked paid entitlement + mapping query and synthetic OAuth/Drive responses; unrelated owner, missing entitlement, wrong origin, invalid token, untrusted input, missing/invalid map, and provider failure paths fail closed with zero inappropriate upstream access. It is not a real Google/Neon entitlement or buyer delivery test. Five additional tests passed locally.
+
+Google Cloud project and IAM service-account console pages were inaccessible before sign-in (HTTP 403) on retry. No GCP command-line tool is installed in the available environment, and no linked credential was verified. An authorized owner-controlled Google Cloud environment is required to complete credential setup, share only the designated private delivery folder as Viewer, and validate the real synthetic fixture. Do not send raw keys to chat, upload them to public Drive, or upgrade billing to resolve this access blocker. Do not enable or mount this handler before independent owner-approved fixture and release QA; this does not alter sale availability.
