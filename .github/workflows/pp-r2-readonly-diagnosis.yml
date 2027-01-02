@@ -1,4 +1,4 @@
-name: Pop Peel public preview storage read-only diagnosis
+name: Pop Peel 390px mobile preview fallback QA
 on:
   push:
     branches: ['diagnostics/pp-r2-readonly-20270102']
@@ -10,41 +10,53 @@ jobs:
   inspect:
     if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/diagnostics/pp-r2-readonly-20270102'
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 6
     steps:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check existing bucket metadata and failing public previews (no writes)
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Install temporary browser testing package
+        run: npm install --prefix "$RUNNER_TEMP/pp-mobile-qa" --no-save --no-package-lock --ignore-scripts playwright@1.51.1
+      - name: Check actual public data and matching preview bundles at iPhone width
         run: |
-          node --input-type=module <<'NODE'
-          const token=process.env.CLOUDFLARE_API_TOKEN, account=process.env.CLOUDFLARE_ACCOUNT_ID;
-          const check=async (name, url, init={})=>{
-            const r=await fetch(url,{...init,redirect:'error',signal:AbortSignal.timeout(18000)});
-            const data=await r.json().catch(()=>null);
-            const codes=(data?.errors||[]).map(x=>x.code).filter(Number.isInteger).slice(0,8);
-            const messages=(data?.errors||[]).map(x=>String(x.message||'').toLowerCase());
-            const tag=messages.some(x=>/billing|payment|subscription|suspend|deactivat/.test(x))?'billing_or_suspension':messages.some(x=>/permission|forbidden|auth/.test(x))?'authorization':messages.some(x=>/limit|quota/.test(x))?'limit_or_quota':messages.some(x=>/not found|does not exist/.test(x))?'missing':messages.length?'other':'none';
-            console.log(name+' HTTP '+r.status+'; provider codes '+(codes.join(',')||'none')+'; category '+tag);
-            return {r,data};
-          };
-          if(token&&account){
-            const root='https://api.cloudflare.com/client/v4/accounts/'+account;
-            const headers={Authorization:'Bearer '+token,Accept:'application/json'};
-            const bucket=await check('Existing Pop Peel R2 bucket',root+'/r2/buckets/pop-peel-assets',{headers});
-            if(bucket.r.ok)console.log('Bucket identity verified='+String(bucket.data?.success===true&&bucket.data?.result?.name==='pop-peel-assets'));
-            const worker=await check('Existing Worker settings',root+'/workers/scripts/pop-peel-downloads/settings',{headers});
-            if(worker.r.ok){
-              const bindings=worker.data?.result?.bindings||[];
-              const asset=bindings.find(b=>b.name==='ASSETS');
-              console.log('Expected existing R2 binding verified='+String(asset?.type==='r2_bucket'&&asset?.bucket_name==='pop-peel-assets'));
-            }
-          }else console.log('Existing deployment service authorization unavailable.');
-          for(const id of ['avatar-01-curly-coffee-woman','01---morning-mishap','20261130-jelly-pink-heart','09-love-love']){
-            const result=await check('Public preview '+id,'https://downloads.thelaunchera.com/public/preview/'+id+'?check=1');
-            console.log('Public preview status '+id+'='+String(result.data?.ready===true?'ready':['preview_unavailable','preview_not_ready','not_found'].includes(result.data?.error)?result.data.error:'unrecognized'));
-          }
+          node <<'NODE'
+          const {chromium}=require(process.env.RUNNER_TEMP+'/pp-mobile-qa/node_modules/playwright');
+          (async()=>{
+            const url='https://thelaunchera.com/pop-and-peel/?lang=es&pp-preview-qa=1';
+            const branch=await fetch('https://raw.githubusercontent.com/thelaunchera/the-launch-era-new-website-/101154c8d266acabf807cfe78db8a82c506be9bd/public/pop-and-peel/index.html');
+            if(!branch.ok)throw Error('Candidate HTML unavailable');const html=await branch.text();
+            const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+            try{
+              const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+              const errors=[];page.on('pageerror',e=>errors.push(e.message));
+              await page.route(url,r=>r.fulfill({status:200,contentType:'text/html',body:html}));
+              await page.goto(url,{waitUntil:'domcontentloaded',timeout:35000});
+              await page.locator('#ppPreviewOutage').waitFor({state:'visible',timeout:45000});
+              const notice=(await page.locator('#ppPreviewOutage').innerText()).trim();
+              if(!notice.includes('131')||!notice.includes('1199'))throw Error('Backup count notice incorrect: '+notice);
+              await page.locator('#gallery .shopping-tile img').first().scrollIntoViewIfNeeded();
+              await page.waitForFunction(()=>Array.from(document.querySelectorAll('#gallery .shopping-tile img')).some(i=>i.naturalWidth>0),{},{timeout:30000});
+              const result=await page.evaluate(()=>({width:innerWidth,docWidth:document.documentElement.scrollWidth,tiles:document.querySelectorAll('#gallery .shopping-tile').length,loaded:[...document.querySelectorAll('#gallery .shopping-tile img')].filter(i=>i.naturalWidth>0&&i.src.startsWith('data:image/')).length,categoryTiles:document.querySelectorAll('#categoryCards button').length,packs:document.querySelectorAll('#bookShelf .product-pack').length,allBackups:[...document.querySelectorAll('#gallery .shopping-tile img')].every(i=>i.src.startsWith('data:image/')),addDisabled:[...document.querySelectorAll('#gallery [data-add-sticker]')].every(b=>b.disabled)}));
+              console.log('Mobile gallery evidence',JSON.stringify(result));
+              if(result.width!==390||result.docWidth>392||result.loaded<1||result.tiles<1||!result.allBackups||!result.addDisabled)throw Error('Mobile backup grid failed');
+              await page.screenshot({path:process.env.RUNNER_TEMP+'/pp-mobile-backup.png'});
+              const avatar=page.locator('#categoryCards [data-discover="avatars"]');
+              if(await avatar.count()){
+                await avatar.click();await page.locator('#gallery .shopping-tile img').first().scrollIntoViewIfNeeded();
+                await page.waitForFunction(()=>Array.from(document.querySelectorAll('#gallery .shopping-tile img')).some(i=>i.naturalWidth>0&&i.src.startsWith('data:image/')),{},{timeout:30000});
+                const grid=await page.locator('#gallery .shopping-tile').count();
+                console.log('Mobile avatar category tiles',grid);if(grid<1)throw Error('Category empty');
+              }
+              await page.locator('#lang').click();
+              if(!(await page.locator('#ppPreviewOutage').innerText()).includes('temporarily limited'))throw Error('English outage notice missing');
+              if(errors.length)throw Error('Browser page errors: '+JSON.stringify(errors.slice(0,6)));
+              console.log('Mobile picture, category, language and purchase guard checks PASS');
+            } finally {await browser.close();}
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
           NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-backup-preview
+          path: ${{ runner.temp }}/pp-mobile-backup.png
+          if-no-files-found: ignore
