@@ -1,4 +1,4 @@
-name: Pop Peel 390px mobile preview fallback QA
+name: Pop Peel live 390px storefront media verification
 on:
   push:
     branches: ['diagnostics/pp-r2-readonly-20270102']
@@ -17,28 +17,29 @@ jobs:
           node-version: '22'
       - name: Install temporary browser testing package
         run: npm install --prefix "$RUNNER_TEMP/pp-mobile-qa" --no-save --no-package-lock --ignore-scripts playwright@1.51.1
-      - name: Check actual public data and matching preview bundles at iPhone width
+      - name: Verify deployed live iPhone-width storefront and actual media
         run: |
           node <<'NODE'
           const {chromium}=require(process.env.RUNNER_TEMP+'/pp-mobile-qa/node_modules/playwright');
           (async()=>{
             const url='https://thelaunchera.com/pop-and-peel/?lang=es&pp-preview-qa=1';
-            const branch=await fetch('https://raw.githubusercontent.com/thelaunchera/the-launch-era-new-website-/101154c8d266acabf807cfe78db8a82c506be9bd/public/pop-and-peel/index.html');
-            if(!branch.ok)throw Error('Candidate HTML unavailable');const html=await branch.text();
+            let released=false;for(let attempt=0;attempt<24;attempt++){try{const live=await fetch(url+'&check='+attempt,{cache:'no-store',signal:AbortSignal.timeout(15000)});const html=await live.text();if(live.ok&&html.includes('publicLegacyPreviewChunks=Object.freeze')){released=true;break}}catch{}await new Promise(r=>setTimeout(r,5000))}if(!released)throw Error('Live release has not propagated');
             const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
             try{
               const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
               const errors=[];page.on('pageerror',e=>errors.push(e.message));
-              await page.route(url,r=>r.fulfill({status:200,contentType:'text/html',body:html}));
               await page.goto(url,{waitUntil:'domcontentloaded',timeout:35000});
               await page.locator('#ppPreviewOutage').waitFor({state:'visible',timeout:45000});
               const notice=(await page.locator('#ppPreviewOutage').innerText()).trim();
               if(!notice.includes('131')||!notice.includes('1199'))throw Error('Backup count notice incorrect: '+notice);
               await page.locator('#gallery .shopping-tile img').first().scrollIntoViewIfNeeded();
               await page.waitForFunction(()=>Array.from(document.querySelectorAll('#gallery .shopping-tile img')).some(i=>i.naturalWidth>0),{},{timeout:30000});
+              const initialImages=await page.locator('#gallery .shopping-tile img').count();
+              for(let i=0;i<initialImages;i++){await page.locator('#gallery .shopping-tile img').nth(i).scrollIntoViewIfNeeded();await page.waitForFunction(i=>document.querySelectorAll('#gallery .shopping-tile img')[i]?.naturalWidth>0,i,{timeout:15000})}
+              await page.locator('#gallery .shopping-tile img').first().scrollIntoViewIfNeeded();
               const result=await page.evaluate(()=>({width:innerWidth,docWidth:document.documentElement.scrollWidth,tiles:document.querySelectorAll('#gallery .shopping-tile').length,loaded:[...document.querySelectorAll('#gallery .shopping-tile img')].filter(i=>i.naturalWidth>0&&i.src.startsWith('data:image/')).length,categoryTiles:document.querySelectorAll('#categoryCards button').length,packs:document.querySelectorAll('#bookShelf .product-pack').length,allBackups:[...document.querySelectorAll('#gallery .shopping-tile img')].every(i=>i.src.startsWith('data:image/')),addDisabled:[...document.querySelectorAll('#gallery [data-add-sticker]')].every(b=>b.disabled)}));
               console.log('Mobile gallery evidence',JSON.stringify(result));
-              if(result.width!==390||result.docWidth>392||result.loaded<1||result.tiles<1||!result.allBackups||!result.addDisabled)throw Error('Mobile backup grid failed');
+              if(result.width!==390||result.docWidth>392||result.loaded!==result.tiles||result.tiles<1||!result.allBackups||!result.addDisabled)throw Error('Mobile backup grid failed');
               await page.screenshot({path:process.env.RUNNER_TEMP+'/pp-mobile-backup.png'});
               const avatar=page.locator('#categoryCards [data-discover="avatars"]');
               if(await avatar.count()){
@@ -57,6 +58,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mobile-backup-preview
+          name: live-mobile-backup-preview
           path: ${{ runner.temp }}/pp-mobile-backup.png
           if-no-files-found: ignore
