@@ -1,4 +1,4 @@
-name: Pop Peel historical public preview provenance inventory
+name: Pop Peel 100 sticker release candidate QA
 on:
   push:
     branches: ['diagnostics/pp-r2-readonly-20270102']
@@ -6,38 +6,73 @@ on:
 permissions:
   contents: read
 jobs:
-  inventory:
+  inspect:
     if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/diagnostics/pp-r2-readonly-20270102'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Look for exact public catalog ID in explicitly mapped historical preview chunks
+          node-version: '22'
+      - name: Install browser and JPEG validator
+        run: npm install --prefix "$RUNNER_TEMP/pp-drive-qa" --no-save --no-package-lock --ignore-scripts playwright@1.51.1 jpeg-js@0.4.4
+      - name: Validate all 100 real previews and preview-only behavior on mobile
         run: |
-          python3 <<'PY'
-          import subprocess,json,re
-          paths={}
-          p=subprocess.run(['git','rev-list','--objects','--all'],capture_output=True,check=True,text=True)
-          for line in p.stdout.splitlines():
-            sha,_,path=line.partition(' ')
-            if re.search(r'pop.?peel|digital.stickers|content.lab|catalog|recovered',path,re.I) and path.lower().endswith(('.js','.json','.html','.css')):
-              paths[sha]=path
-          q=subprocess.run(['git','cat-file','--batch-check=%(objectname) %(objecttype) %(objectsize)'],input='\n'.join(paths)+'\n',capture_output=True,check=True,text=True)
-          chunk_count=map_entries=0; matches={}
-          pat=re.compile(rb'["\x27]([a-zA-Z0-9_-]{3,180})["\x27]\s*:\s*["\x27](data:image/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]+)["\x27]')
-          for line in q.stdout.splitlines():
-            sha,typ,sz=line.split();sz=int(sz)
-            if typ!='blob' or sz<1000:continue
-            raw=subprocess.check_output(['git','cat-file','blob',sha])
-            found=list(pat.finditer(raw))
-            if found:chunk_count+=1
-            map_entries+=len(found)
-            for m in found:
-              id=m.group(1).decode()
-              matches.setdefault(id,[sha,len(m.group(2))])
-          print('Mapped preview coverage',json.dumps({'historical_text_blobs':len(paths),'preview_chunk_versions':chunk_count,'mapped_entries_scanned':map_entries,'unique_mapped_public_ids':len(matches)}))
-          print('Provenance object IDs only',json.dumps(matches))
-          PY
+          node <<'NODE'
+          const {chromium}=require(process.env.RUNNER_TEMP+'/pp-drive-qa/node_modules/playwright');
+          const jpeg=require(process.env.RUNNER_TEMP+'/pp-drive-qa/node_modules/jpeg-js');
+          const raw='https://raw.githubusercontent.com/thelaunchera/the-launch-era-new-website-/adbdc9c33119ecbd5b96923ff3cd977425c61de3/public/';
+          const live='https://thelaunchera.com/';
+          const data='digital-stickers/assets/data/';
+          function ok(x,m){if(!x)throw Error(m)}
+          (async()=>{
+            const html=await (await fetch(raw+'pop-and-peel/index.html')).text();
+            const release=await (await fetch(raw+data+'pp-20270102-release.json')).json();
+            ok(release.items.length===100&&release.categories.length===10&&release.priceCents===89,'release manifest mismatch');
+            const map=JSON.parse(html.match(/const publicLegacyPreviewChunks=Object\.freeze\((\{[^;]+\})\);/)[1]);
+            ok(Object.keys(map).length===964,'backup map count');
+            const chunks=new Map(),ids=new Set();
+            for(const name of new Set(release.items.map(x=>x.chunk))){
+              const response=await fetch(raw+data+name+'.js');ok(response.ok,'missing preview chunk');
+              const text=await response.text();chunks.set(name,text);
+              const values=JSON.parse(text.slice(text.indexOf('||{},')+5,text.lastIndexOf(');')));
+              for(const [id,src] of Object.entries(values)){
+                ok(!ids.has(id)&&map[id]===name&&release.items.some(i=>i.id===id),'invalid preview id');ids.add(id);
+                ok(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src),'not reduced JPEG');
+                const bytes=Buffer.from(src.split(',')[1],'base64');ok(bytes.length<=36000,'too large');
+                const img=jpeg.decode(bytes,{useTArray:true,maxResolutionInMP:1,maxMemoryUsageInMB:16});
+                ok(img.width===320&&img.height===320,'not 320px');
+              }
+            }
+            ok(ids.size===100&&chunks.size===10,'not 100 unique previews');
+            const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+            try{
+              for(const mode of ['outage','healthy']){
+                const pg=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+                const errors=[],cache=new Map();pg.on('pageerror',e=>errors.push(e.message));
+                await pg.route('https://thelaunchera.com/pop-and-peel/**',async route=>{if(route.request().isNavigationRequest())await route.fulfill({status:200,contentType:'text/html',body:html});else await route.continue()});
+                await pg.route('https://thelaunchera.com/digital-stickers/assets/data/pp-new-preview-*.js',async route=>{const name=route.request().url().split('/').pop().split('?')[0].replace('.js','');await route.fulfill({status:200,contentType:'application/javascript',body:chunks.get(name)})});
+                await pg.route('https://downloads.thelaunchera.com/commerce/catalog/**',async route=>{
+                  const url=route.request().url(),u=new URL(url),key=u.pathname+'?'+u.searchParams.get('offset');
+                  if(!cache.has(key)){const resp=await route.fetch();const original=await resp.json();cache.set(key,{resp,body:original})}
+                  const a=cache.get(key);let body=a.body;
+                  if(u.pathname.endsWith('/shop_catalog')&&body.length<500){body=[...body,...release.items.map((x,i)=>({public_id:x.id,display_number:100000+i,category:x.category,preview_chunk:x.chunk,preview_path:null,preview_qa:'passed',sale_enabled:false,original_verified:false,published_at:null}))]}
+                  if(u.pathname.endsWith('/shop_categories')&&u.searchParams.get('offset')==='0'){body=[...body,...release.categories]}
+                  await route.fulfill({response:a.resp,body:JSON.stringify(body)});
+                });
+                if(mode==='healthy')await pg.route(/\/preview\/.*\?check=1/,r=>r.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'https://thelaunchera.com'},body:'{}'}));
+                const cats=mode==='outage'?release.categories:release.categories.slice(0,1);
+                for(const cat of cats){
+                  await pg.goto(live+'pop-and-peel/?collection='+cat.slug+'&lang=es',{waitUntil:'domcontentloaded',timeout:40000});
+                  await pg.locator('#ppNewRelease').waitFor({state:'visible',timeout:45000});
+                  await pg.waitForFunction(()=>document.querySelectorAll('#gallery .shopping-tile').length===10,{},{timeout:45000});
+                  for(let i=0;i<10;i++){await pg.locator('#gallery .shopping-tile img').nth(i).scrollIntoViewIfNeeded();await pg.waitForFunction(i=>document.querySelectorAll('#gallery .shopping-tile img')[i]?.naturalWidth===320,i,{timeout:15000})}
+                  const evidence=await pg.evaluate(()=>({width:innerWidth,doc:document.documentElement.scrollWidth,tiles:document.querySelectorAll('#gallery .shopping-tile').length,decoded:[...document.querySelectorAll('#gallery .shopping-tile img')].filter(i=>i.naturalWidth===320&&i.src.startsWith('data:image/jpeg;base64,')).length,disabled:[...document.querySelectorAll('#gallery [data-add-sticker]')].every(b=>b.disabled),prices:[...document.querySelectorAll('#gallery .pp-sticker-meta')].every(x=>x.innerText.includes('$0.89')),links:document.querySelectorAll('#ppNewReleaseLinks a').length,headline:document.querySelector('#ppNewReleaseTitle').textContent}));
+                  console.log('Release collection',mode,cat.slug,JSON.stringify(evidence));ok(evidence.width===390&&evidence.doc<=392&&evidence.tiles===10&&evidence.decoded===10&&evidence.disabled&&evidence.prices&&evidence.links===10&&evidence.headline.includes('100'),'mobile release failed');
+                }
+                ok(errors.length===0,'Page errors '+errors.join(';'));await pg.close();
+              }
+            }finally{await browser.close()}
+            console.log('100 published-candidate designs, 10 collections, 89 cent display, no checkout PASS');
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
