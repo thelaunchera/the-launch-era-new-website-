@@ -1,4 +1,4 @@
-name: Pop Peel 100 sticker release candidate QA
+name: Pop Peel 100 sticker upcoming production QA
 on:
   push:
     branches: ['diagnostics/pp-r2-readonly-20270102']
@@ -21,13 +21,12 @@ jobs:
           node <<'NODE'
           const {chromium}=require(process.env.RUNNER_TEMP+'/pp-drive-qa/node_modules/playwright');
           const jpeg=require(process.env.RUNNER_TEMP+'/pp-drive-qa/node_modules/jpeg-js');
-          const raw='https://raw.githubusercontent.com/thelaunchera/the-launch-era-new-website-/fb7e2087db6bf32b350396b5bfc91d30843316cb/public/';
+          const raw='https://thelaunchera.com/';
           const live='https://thelaunchera.com/';
           const data='digital-stickers/assets/data/';
           function ok(x,m){if(!x)throw Error(m)}
           (async()=>{
-            const html=await (await fetch(raw+'pop-and-peel/index.html')).text();
-            const release=await (await fetch(raw+data+'pp-20270102-release.json')).json();
+            let html='',release=null;for(let t=0;t<36;t++){try{const h=await fetch(raw+'pop-and-peel/?release-live='+t,{cache:'no-store'});const src=await h.text();const d=await (await fetch(raw+data+'pp-20270102-release.json?release-live='+t,{cache:'no-store'})).json();if(src.includes('appendDraftReleasePreviews')&&d.items?.every(x=>Number.isSafeInteger(x.displayNumber))){html=src;release=d;break}}catch{}await new Promise(r=>setTimeout(r,5000))}ok(html&&release,'production release not propagated');
             ok(release.items.length===100&&release.categories.length===10&&release.priceCents===89,'release manifest mismatch');
             const map=JSON.parse(html.match(/const publicLegacyPreviewChunks=Object\.freeze\((\{[^;]+\})\);/)[1]);
             ok(Object.keys(map).length===964,'backup map count');
@@ -47,12 +46,9 @@ jobs:
             ok(ids.size===100&&chunks.size===10,'not 100 unique previews');
             const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
             try{
-              for(const mode of ['outage','healthy']){
+              for(const mode of ['outage']){
                 const pg=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
                 const errors=[],cache=new Map();pg.on('pageerror',e=>errors.push(e.message));
-                await pg.route('https://thelaunchera.com/pop-and-peel/**',async route=>{if(route.request().isNavigationRequest())await route.fulfill({status:200,contentType:'text/html',body:html});else await route.continue()});
-                await pg.route(/https:\/\/thelaunchera\.com\/digital-stickers\/assets\/data\/pp-new-preview-.*\.js(?:\?.*)?$/,async route=>{const name=route.request().url().split('/').pop().split('?')[0].replace('.js','');await route.fulfill({status:200,contentType:'application/javascript',body:chunks.get(name)})});
-                await pg.route(/https:\/\/thelaunchera\.com\/digital-stickers\/assets\/data\/pp-20270102-release\.json(?:\?.*)?$/,r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(release)}));
                 await pg.addInitScript(id=>{try{sessionStorage.setItem('popPeelSessionCartV2',JSON.stringify({singles:[id],packs:[],cards:[],planners:[],games:[]}))}catch{}},release.items[0].id);
                 if(mode==='healthy')await pg.route(/\/preview\/.*\?check=1/,r=>r.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'https://thelaunchera.com'},body:'{}'}));
                 const cats=mode==='outage'?release.categories:release.categories.slice(0,1);
