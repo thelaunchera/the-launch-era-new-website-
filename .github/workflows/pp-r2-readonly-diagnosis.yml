@@ -1,4 +1,4 @@
-name: Pop Peel older website and app Git asset inventory
+name: Pop Peel historical public preview provenance inventory
 on:
   push:
     branches: ['diagnostics/pp-r2-readonly-20270102']
@@ -9,42 +9,35 @@ jobs:
   inventory:
     if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/diagnostics/pp-r2-readonly-20270102'
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 12
     steps:
-      - name: Read full public historical refs, compare original-sized PNG objects
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Look for exact public catalog ID in explicitly mapped historical preview chunks
         run: |
-          git clone --quiet --mirror https://github.com/thelaunchera/The-launch-era-Website-.git "$RUNNER_TEMP/old-website.git"
-          git clone --quiet --mirror https://github.com/thelaunchera/launch-Era-App-.git "$RUNNER_TEMP/old-app.git"
           python3 <<'PY'
-          import subprocess,json,os,zipfile,io
-          sizes=set([1004589,445722,55002,51068,60896,52397,43797,36074,94605,98922,95003,74459,93870,125758,73354,71169,91525,100842,90439,87739,118907,73115,107665,3278493,3336750,264041,279038,2806592,2396523,452043,3355076,312602,3828492,396288,3761697,347140,4378123,447455,3709687,3195839,204076,3132597,338823,3146829,332456,287158,243880,259106,244575,1928296,753450,222851,271210,448664,266799,1004479,705729,683143,907729,545703,1137128,1989631,579267,783685,766304,500768,420359,970526,891803,638155,520657,208659,938760,1450799,815660,272131,247735,2062805,1894576,208005,1802391,327475,716631,1607265,461985,412683,291601,596361,317584,895824,388359,590967,262918,436916,302978,429635,607675,563083,303466,345704,630663,910161,385418,1729427,2078305,489984,650736,924484,668889,298969,474086,478205,3375999,2368288,1806225,2787863,2370989,3166300,2810409,2334474,2105038,2335143,2585900,2813272,3441067,64787,75541,81383,70631,82517,120326,73604,76059,68239,83274,63046,67101,81649,76652,80852,94766,77362,97345,351515,421626,660313,347094,367729,603840,629400,587203,616976,551764,589381,1793735,1611697,1806726,2325424,2277928,1782471,2605017,2334920,2628636,2742347,2729031,2633407,2366090,2732918,2299714,2919398,2660621,2637398,92954,129467,804230,909240,974417,688664,761843,913876,245062,449930,271916,363012,977303,301750,357244,665476,368036,165519,433906,656386,346884,312812,393725,351511,228402,763981,292826,539037,623934,494453,750878,482481,750903,448851,365238,341915,604569,513610,244827,400539,558846,357224,637653,575032,586392,655084,579843,384399,240754,466724,222648,171997,162654,31681,340558,79104,195748,54875,226716,187477,157831,184980,155894,143200,134457,137332,257159,144440,123059,387655,398880,103693,67355,44584,113026,59590,867737,732983,1046467,454861,909539,1174203,890782,643422,924061,662231,1552100,896456,1157817,250776,1073365,253347,985656,1765994,265865,1253646,951620,1059012,920250,1645464,666862,1736914,1334174,433570,1289433,481287,201559,1916814,856720,707400,218728,157488,1858033,891166,1542261,221298,1641738,171585,733140,2121948,1110897,999904,1016194,2170759,1206609,2098918,2263552,629740,508922,1984031,699413,1161217,2680924,1403340,611703,367356,785067,248020,269524,1395888,775184,764262,2105846,812867,862841,207383,255491,1257522,1126792,1249793,1291708,763305,88505,77170,75714,141789,732424,478324,822563,156364,96175,859257,75484,1530226,556944,605899,775696,463568,68047,696005,99863,85783,105993,834427,799209,498695,68077,627888,738192,798830,119361,98088,441448,153447,918857,488815,83374,235781,260144,511987,906009,1005536,1109709,698842,1095109,1137684,1018314,1289776,1063839,1158205,814108,809512,993103,1268273,1461433])
-          for name in ['old-website','old-app']:
-            root=os.path.join(os.environ['RUNNER_TEMP'],name+'.git')
-            def git(args,**kw):return subprocess.run(['git','-C',root,*args],check=True,capture_output=True,**kw)
-            refs=git(['for-each-ref','--format=%(refname)'],text=True).stdout.splitlines()
-            commits=int(git(['rev-list','--all','--count'],text=True).stdout)
-            objects={}
-            for line in git(['rev-list','--all','--objects'],text=True).stdout.splitlines():
-              sha,_,path=line.partition(' ');objects[sha]=path
-            q=git(['cat-file','--batch-check=%(objectname) %(objecttype) %(objectsize)'],input='\n'.join(objects)+'\n',text=True).stdout
-            count=pngs=zips=zip_pngs=0; matches=[]
-            for line in q.splitlines():
-              sha,typ,sz=line.split(); sz=int(sz)
-              if typ!='blob':continue
-              count+=1;path=objects[sha]
-              if path.lower().endswith('.png'):pngs+=1
-              if sz in sizes:
-                raw=git(['cat-file','blob',sha]).stdout
-                if raw[:8]==b'\x89PNG\r\n\x1a\n':matches.append([sha,'PNG blob',sz])
-              if path.lower().endswith('.zip'):
-                raw=git(['cat-file','blob',sha]).stdout
-                if zipfile.is_zipfile(io.BytesIO(raw)):
-                  zips+=1
-                  with zipfile.ZipFile(io.BytesIO(raw)) as z:
-                    for i,x in enumerate(z.infolist()):
-                      if x.filename.lower().endswith('.png'):
-                        zip_pngs+=1
-                        if x.file_size in sizes and not x.flag_bits&1:matches.append([sha,'ZIP member index',i,x.file_size])
-            print('Old history coverage',json.dumps({'repo':name,'refs':len(refs),'commits':commits,'objects':len(objects),'blobs':count,'pngs':pngs,'zips':zips,'zip_png_entries':zip_pngs,'size_candidates':len(matches)}))
-            print('Candidate object IDs only',json.dumps(matches))
+          import subprocess,json,re
+          paths={}
+          p=subprocess.run(['git','rev-list','--objects','--all'],capture_output=True,check=True,text=True)
+          for line in p.stdout.splitlines():
+            sha,_,path=line.partition(' ')
+            if re.search(r'pop.?peel|digital.stickers|content.lab|catalog|recovered',path,re.I) and path.lower().endswith(('.js','.json','.html','.css')):
+              paths[sha]=path
+          q=subprocess.run(['git','cat-file','--batch-check=%(objectname) %(objecttype) %(objectsize)'],input='\n'.join(paths)+'\n',capture_output=True,check=True,text=True)
+          chunk_count=map_entries=0; matches={}
+          pat=re.compile(rb'["\x27]([a-zA-Z0-9_-]{3,180})["\x27]\s*:\s*["\x27](data:image/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]+)["\x27]')
+          for line in q.stdout.splitlines():
+            sha,typ,sz=line.split();sz=int(sz)
+            if typ!='blob' or sz<1000:continue
+            raw=subprocess.check_output(['git','cat-file','blob',sha])
+            found=list(pat.finditer(raw))
+            if found:chunk_count+=1
+            map_entries+=len(found)
+            for m in found:
+              id=m.group(1).decode()
+              matches.setdefault(id,[sha,len(m.group(2))])
+          print('Mapped preview coverage',json.dumps({'historical_text_blobs':len(paths),'preview_chunk_versions':chunk_count,'mapped_entries_scanned':map_entries,'unique_mapped_public_ids':len(matches)}))
+          print('Provenance object IDs only',json.dumps(matches))
           PY
