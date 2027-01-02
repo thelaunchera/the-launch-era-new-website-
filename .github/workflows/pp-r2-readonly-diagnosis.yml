@@ -1,0 +1,50 @@
+name: Pop Peel public preview storage read-only diagnosis
+on:
+  push:
+    branches: ['diagnostics/pp-r2-readonly-20270102']
+    paths:
+      - '.github/workflows/pp-r2-readonly-diagnosis.yml'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'thelaunchera/the-launch-era-new-website-' && github.ref == 'refs/heads/diagnostics/pp-r2-readonly-20270102'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check existing bucket metadata and failing public previews (no writes)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node --input-type=module <<'NODE'
+          const token=process.env.CLOUDFLARE_API_TOKEN, account=process.env.CLOUDFLARE_ACCOUNT_ID;
+          const check=async (name, url, init={})=>{
+            const r=await fetch(url,{...init,redirect:'error',signal:AbortSignal.timeout(18000)});
+            const data=await r.json().catch(()=>null);
+            const codes=(data?.errors||[]).map(x=>x.code).filter(Number.isInteger).slice(0,8);
+            const messages=(data?.errors||[]).map(x=>String(x.message||'').toLowerCase());
+            const tag=messages.some(x=>/billing|payment|subscription|suspend|deactivat/.test(x))?'billing_or_suspension':messages.some(x=>/permission|forbidden|auth/.test(x))?'authorization':messages.some(x=>/limit|quota/.test(x))?'limit_or_quota':messages.some(x=>/not found|does not exist/.test(x))?'missing':messages.length?'other':'none';
+            console.log(name+' HTTP '+r.status+'; provider codes '+(codes.join(',')||'none')+'; category '+tag);
+            return {r,data};
+          };
+          if(token&&account){
+            const root='https://api.cloudflare.com/client/v4/accounts/'+account;
+            const headers={Authorization:'Bearer '+token,Accept:'application/json'};
+            const bucket=await check('Existing Pop Peel R2 bucket',root+'/r2/buckets/pop-peel-assets',{headers});
+            if(bucket.r.ok)console.log('Bucket identity verified='+String(bucket.data?.success===true&&bucket.data?.result?.name==='pop-peel-assets'));
+            const worker=await check('Existing Worker settings',root+'/workers/scripts/pop-peel-downloads/settings',{headers});
+            if(worker.r.ok){
+              const bindings=worker.data?.result?.bindings||[];
+              const asset=bindings.find(b=>b.name==='ASSETS');
+              console.log('Expected existing R2 binding verified='+String(asset?.type==='r2_bucket'&&asset?.bucket_name==='pop-peel-assets'));
+            }
+          }else console.log('Existing deployment service authorization unavailable.');
+          for(const id of ['avatar-01-curly-coffee-woman','01---morning-mishap','20261130-jelly-pink-heart','09-love-love']){
+            const result=await check('Public preview '+id,'https://downloads.thelaunchera.com/public/preview/'+id+'?check=1');
+            console.log('Public preview status '+id+'='+String(result.data?.ready===true?'ready':['preview_unavailable','preview_not_ready','not_found'].includes(result.data?.error)?result.data.error:'unrecognized'));
+          }
+          NODE
