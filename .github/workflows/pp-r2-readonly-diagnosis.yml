@@ -1,4 +1,4 @@
-name: Pop Peel Drive backup preview candidate QA
+name: Pop Peel Drive backup preview production QA
 on:
   push:
     branches: ['diagnostics/pp-r2-readonly-20270102']
@@ -22,10 +22,10 @@ jobs:
           node <<'NODE'
           const {chromium}=require(process.env.RUNNER_TEMP+'/pp-drive-qa/node_modules/playwright');
           const jpeg=require(process.env.RUNNER_TEMP+'/pp-drive-qa/node_modules/jpeg-js');
-          const main='https://raw.githubusercontent.com/thelaunchera/the-launch-era-new-website-/295c9b1fede5d40eeb99c3e125b0616030f71cbe/public/';
+          const main='https://thelaunchera.com/';
           function requireOk(value,message){if(!value)throw Error(message)}
           (async()=>{
-            let html='';for(let i=0;i<36;i++){try{const h=await fetch(main+'pop-and-peel/index.html?drive-live-check='+i,{cache:'no-store',signal:AbortSignal.timeout(12000)});if(h.ok){const src=await h.text();const mm=src.match(/const publicLegacyPreviewChunks=Object\.freeze\((\{[^;]+\})\);/);if(mm&&Object.keys(JSON.parse(mm[1])).length===864){html=src;break}}}catch{}await new Promise(r=>setTimeout(r,5000))}requireOk(html,'Candidate release not propagated');
+            let html='';for(let i=0;i<36;i++){try{const h=await fetch(main+'pop-and-peel/?drive-live-check='+i,{cache:'no-store',signal:AbortSignal.timeout(12000)});if(h.ok){const src=await h.text();const mm=src.match(/const publicLegacyPreviewChunks=Object\.freeze\((\{[^;]+\})\);/);if(mm&&Object.keys(JSON.parse(mm[1])).length===864){html=src;break}}}catch{}await new Promise(r=>setTimeout(r,5000))}requireOk(html,'Production release not propagated');
             const map=JSON.parse(html.match(/const publicLegacyPreviewChunks=Object\.freeze\((\{[^;]+\})\);/)[1]);
             requireOk(Object.keys(map).length===864,'Total backup map mismatch');
             const driveIds=Object.keys(map).filter(id=>/^drive-master-preview-\d{3}$/.test(map[id]));
@@ -51,8 +51,6 @@ jobs:
             try{
               const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
               const errors=[];page.on('pageerror',e=>errors.push(e.message));
-              await page.route('https://thelaunchera.com/pop-and-peel/**',async route=>{if(route.request().isNavigationRequest())await route.fulfill({status:200,contentType:'text/html',body:html});else await route.continue()});
-              await page.route('https://thelaunchera.com/digital-stickers/assets/data/drive-master-preview-*.js',async route=>{const name=route.request().url().split('/').pop().split('?')[0].replace('.js','');if(assets.has(name))await route.fulfill({status:200,contentType:'application/javascript',body:assets.get(name)});else await route.continue()});
               const url='https://thelaunchera.com/pop-and-peel/?pack=collection-social-life&lang=es&drive-preview-live=1';
               await page.goto(url,{waitUntil:'domcontentloaded',timeout:40000});
               await page.locator('#ppPreviewOutage').waitFor({state:'visible',timeout:40000});
