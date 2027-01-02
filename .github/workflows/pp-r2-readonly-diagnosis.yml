@@ -1,4 +1,4 @@
-name: Pop Peel Drive backup preview candidate QA
+name: Pop Peel Drive backup preview production QA
 on:
   push:
     branches: ['diagnostics/pp-r2-readonly-20270102']
@@ -22,10 +22,10 @@ jobs:
           node <<'NODE'
           const {chromium}=require(process.env.RUNNER_TEMP+'/pp-drive-qa/node_modules/playwright');
           const jpeg=require(process.env.RUNNER_TEMP+'/pp-drive-qa/node_modules/jpeg-js');
-          const main='https://raw.githubusercontent.com/thelaunchera/the-launch-era-new-website-/564ffb9b71eab2b9518fa92065ac130e3601c587/public/';
+          const main='https://thelaunchera.com/';
           function requireOk(value,message){if(!value)throw Error(message)}
           (async()=>{
-            const h=await fetch(main+'pop-and-peel/index.html');requireOk(h.ok,'Candidate index unavailable');const html=await h.text();
+            let html='';for(let i=0;i<36;i++){try{const h=await fetch(main+'pop-and-peel/?drive-live-check='+i,{cache:'no-store',signal:AbortSignal.timeout(12000)});if(h.ok){const src=await h.text();const mm=src.match(/const publicLegacyPreviewChunks=Object\.freeze\((\{[^;]+\})\);/);if(mm&&Object.keys(JSON.parse(mm[1])).length===790){html=src;break}}}catch{}await new Promise(r=>setTimeout(r,5000))}requireOk(html,'Production release not propagated');
             const map=JSON.parse(html.match(/const publicLegacyPreviewChunks=Object\.freeze\((\{[^;]+\})\);/)[1]);
             requireOk(Object.keys(map).length===790,'Total backup map mismatch');
             const driveIds=Object.keys(map).filter(id=>/^drive-master-preview-\d{3}$/.test(map[id]));
@@ -46,30 +46,36 @@ jobs:
               assets.set(name,script);
             }));
             requireOk(seen.size===659&&driveIds.every(id=>seen.has(id)),'Bundle completeness mismatch');
-            console.log('Candidate preview data QA',JSON.stringify({count:seen.size,chunks:chunks.length,bytes,totalMap:Object.keys(map).length,dimensions:'320x320 JPEG'}));
+            console.log('Production preview data QA',JSON.stringify({count:seen.size,chunks:chunks.length,bytes,totalMap:Object.keys(map).length,dimensions:'320x320 JPEG'}));
             const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
             try{
               const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
               const errors=[];page.on('pageerror',e=>errors.push(e.message));
-              await page.route(/https:\/\/thelaunchera\.com\/digital-stickers\/assets\/data\/drive-master-preview-\d{3}\.js(?:\?|$)/,route=>{const name=new URL(route.request().url()).pathname.split('/').pop().replace(/\.js$/,'');return route.fulfill({status:200,contentType:'application/javascript',body:assets.get(name)||''})});
-              const url='https://thelaunchera.com/pop-and-peel/?pack=collection-social-life&lang=es&drive-preview-qa=1';
-              await page.route(url,r=>r.fulfill({status:200,contentType:'text/html',body:html}));
+              const url='https://thelaunchera.com/pop-and-peel/?pack=collection-social-life&lang=es&drive-preview-live=1';
               await page.goto(url,{waitUntil:'domcontentloaded',timeout:40000});
               await page.locator('#ppPreviewOutage').waitFor({state:'visible',timeout:40000});
               const notice=await page.locator('#ppPreviewOutage').innerText();requireOk(notice.includes('790')&&notice.includes('1199')&&notice.includes('entrega privada'),'Outage copy inaccurate');
               await page.waitForFunction(()=>document.querySelectorAll('#gallery .shopping-tile').length===20,{},{timeout:45000});
               for(let i=0;i<20;i++){await page.locator('#gallery .shopping-tile img').nth(i).scrollIntoViewIfNeeded();await page.waitForFunction(i=>document.querySelectorAll('#gallery .shopping-tile img')[i]?.naturalWidth===320,i,{timeout:15000})}
               const evidence=await page.evaluate(()=>({width:innerWidth,docWidth:document.documentElement.scrollWidth,tiles:document.querySelectorAll('#gallery .shopping-tile').length,loaded:[...document.querySelectorAll('#gallery .shopping-tile img')].filter(i=>i.naturalWidth===320&&i.src.startsWith('data:image/jpeg;base64,')).length,addDisabled:[...document.querySelectorAll('#gallery [data-add-sticker]')].every(b=>b.disabled),cta:document.querySelector('[data-pp-love-link="stickers"]')?.textContent,ctaHref:document.querySelector('[data-pp-love-link="stickers"]')?.getAttribute('href')}));
-              console.log('Candidate Love pack mobile evidence',JSON.stringify(evidence));requireOk(evidence.width===390&&evidence.docWidth<=392&&evidence.tiles===20&&evidence.loaded===20&&evidence.addDisabled&&evidence.cta.includes('vistas previas')&&evidence.ctaHref.includes('collection-social-life'),'Mobile browsing or purchase guard failed');
-              await page.locator('#gallery .shopping-tile img').first().scrollIntoViewIfNeeded();await page.screenshot({path:process.env.RUNNER_TEMP+'/pp-drive-candidate.png'});
+              console.log('Production Love pack mobile evidence',JSON.stringify(evidence));requireOk(evidence.width===390&&evidence.docWidth<=392&&evidence.tiles===20&&evidence.loaded===20&&evidence.addDisabled&&evidence.cta.includes('vistas previas')&&evidence.ctaHref.includes('collection-social-life'),'Mobile browsing or purchase guard failed');
+              await page.locator('#gallery .shopping-tile img').first().scrollIntoViewIfNeeded();await page.screenshot({path:process.env.RUNNER_TEMP+'/pp-drive-production.png'});
               requireOk(errors.length===0,'Browser page errors');
-              console.log('Candidate Drive backup Love collection and read-only purchase guard PASS');
+              await page.goto('https://thelaunchera.com/pop-and-peel/?lang=es&drive-home-live=1',{waitUntil:'domcontentloaded',timeout:40000});
+              await page.locator('#ppPreviewOutage').waitFor({state:'visible',timeout:45000});
+              await page.locator('#gallery .shopping-tile img').first().scrollIntoViewIfNeeded();
+              const homeCount=await page.locator('#gallery .shopping-tile img').count();
+              for(let i=0;i<Math.min(12,homeCount);i++){await page.locator('#gallery .shopping-tile img').nth(i).scrollIntoViewIfNeeded();await page.waitForFunction(i=>document.querySelectorAll('#gallery .shopping-tile img')[i]?.naturalWidth>0,i,{timeout:15000})}
+              const home=await page.evaluate(()=>({width:innerWidth,docWidth:document.documentElement.scrollWidth,tiles:document.querySelectorAll('#gallery .shopping-tile').length,loaded:[...document.querySelectorAll('#gallery .shopping-tile img')].filter(i=>i.naturalWidth>0).length,categoryTiles:document.querySelectorAll('#categoryCards button').length,addDisabled:[...document.querySelectorAll('#gallery [data-add-sticker]')].every(b=>b.disabled)}));
+              console.log('Production home mobile evidence',JSON.stringify(home));requireOk(home.width===390&&home.docWidth<=392&&home.tiles>=12&&home.loaded>=12&&home.addDisabled,'Home browsing failed');
+              await page.locator('#gallery .shopping-tile img').first().scrollIntoViewIfNeeded();await page.screenshot({path:process.env.RUNNER_TEMP+'/pp-drive-home-production.png'});
+              console.log('Production Drive backup Love collection and read-only purchase guard PASS');
             }finally{await browser.close()}
           })().catch(e=>{console.error(e.message);process.exitCode=1});
           NODE
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pp-drive-candidate-mobile
-          path: ${{ runner.temp }}/pp-drive-candidate.png
+          name: pp-drive-production-mobile
+          path: ${{ runner.temp }}/pp-drive-*-production.png
           if-no-files-found: ignore
